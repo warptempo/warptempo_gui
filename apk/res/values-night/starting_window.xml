@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE STARTING WINDOW'S GROUND BELOW API 34, DARK (values/themes.xml's
+     head, THE STARTING WINDOW, holds the rule): the dark baseline's surface,
+     the library's own color by reference (Material Components 1.14.0,
+     res/values: m3_sys_color_dark_surface, Base.V14.Theme.Material3.Dark's
+     colorSurface). -->
+<resources>
+    <color name="starting_window_background">@color/m3_sys_color_dark_surface</color>
+</resources>

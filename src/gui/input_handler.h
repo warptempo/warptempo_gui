@@ -1079,8 +1079,9 @@ struct GuiInputHandler {
     //   * note_fling_offer — the platform's hook: the lift's offer stored;
     //   * catch_canvas_scroll — every first contact's down (asked through
     //     the pan-zone query's hook, main.cpp): a live fling and a key's
-    //     camera in flight stopped, a slide landed (canvas_scroll.h's THE
-    //     SLIDE), and on the rows that scroll with the song a showing stretch
+    //     camera in flight stopped, a slide and a fade landed
+    //     (canvas_scroll.h's THE SLIDE and THE FADE), and on the rows that
+    //     scroll with the song a showing stretch
     //     caught and the contact marked; an offer no navigation took
     //     discarded;
     //   * swallow_caught_press — on_button_press's arm: whether this press
@@ -1199,6 +1200,29 @@ struct GuiInputHandler {
                                     char still_panel, char live_panel);
     void         tick_canvas_slide();
     void         step_canvas_slide(int64_t frame_ns);
+    // THE FADE (architect 2026-12-06; the rule at canvas_scroll.h's THE
+    // FADE, the bodies in canvas_scroll.cpp):
+    //   * start_canvas_fade — an open's, asked once a set where main.cpp's
+    //     THE OPEN'S RELEASE asks the release: the incoming half alone, its
+    //     share from the threshold at rest, at once where the rule says so;
+    //   * start_canvas_fade_through — the score viewer's, asked after its
+    //     open answered true and after its close by its key (the SCORE key's
+    //     tap, which Back sends; input_key_dispatch.cpp): a standing fade
+    //     and a standing slide landed first, then the whole fade-through,
+    //     its outgoing half a still of the last frame presented, at once
+    //     where the rule says so;
+    //   * tick_canvas_fade — the tick's, beside the slide's: the landings
+    //     the tick sees, the start's commit after its first frame was
+    //     painted, and while it lives the canvas column's damage that
+    //     invites the next frame;
+    //   * step_canvas_fade — the pre-paint hook's, at the frame's own time
+    //     `frame_ns` (0: now), after the slide's step (it reads the frame's
+    //     stretch and give): the share stepped, or the fade landed, and the
+    //     frame's fade written for the GL canvas.
+    void         start_canvas_fade();
+    void         start_canvas_fade_through();
+    void         tick_canvas_fade();
+    void         step_canvas_fade(int64_t frame_ns);
     // THE PEN'S RETAINED ANCHOR RELEASED — the platform's release hook
     // (GuiPlatform::set_pen_zoom_anchor_release_hook, whose inventory is the
     // list of what ends it): a

@@ -130,8 +130,12 @@
      (UiHub.noticeAnchor).
 
      THE SCORE VIEWER'S ROW (bottom_score; architect 2026-12-01, the scrubs
-     get their room), shown in the main page's row's stead while the score
-     viewer is the overlay (MainPageSurface fills it from the model): its
+     get their room), shown over the bottom row while the score viewer is
+     the overlay, the main page's row (bottom_main) gone under it
+     (MainPageSurface fills it from the model; the two come and go by the
+     library's MaterialFadeThrough, architect 2026-12-06,
+     MainPageSurface.ROWS_FADE_THROUGH, the bottom row's band standing
+     throughout): its
      keys, the stock Slider and the label, STANDING TALLER THAN THE BOTTOM
      ROW, OVER THE PAGE'S FOOT: the root's last child, at its foot, Material's
      docked toolbar's height, 64 dp (by reference,

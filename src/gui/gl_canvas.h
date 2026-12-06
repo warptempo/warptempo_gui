@@ -13,7 +13,8 @@ struct GuiCanvasPage;
 // is GLES 3.0 and neither EGL nor a window — the programs and their
 // shaders, the backbuffer's texture, the canvas list's instance buffer, the
 // plate's bounds texture and the score viewer's page textures, the
-// offscreen frames' two targets (the stretch pass's and the slide pass's), the upload
+// offscreen frames' two targets (the stretch pass's, the slide pass's and the
+// fade pass's), the upload
 // walk and the frame's draw — in ONE platform-neutral object the
 // platform's present drives (the one canvas road, architect 2026-10-30).
 // THE PLATFORM KEEPS
@@ -59,7 +60,8 @@ public:
     // the source being specialized per grow (build_list_program below) —
     // with their vertex array, their instance buffer and the plate's bounds
     // texture, the GPU page's (2026-10-27), the stretch pass's (architect
-    // 2026-11-29) and the slide pass's (architect 2026-12-03).
+    // 2026-11-29), the slide pass's (architect 2026-12-03) and the fade
+    // pass's (architect 2026-12-06).
     void ensure_programs();
     // THE CANVAS TEXTURE FOLLOWS THE BACKBUFFER (the definition): remade at
     // a size of w x h it does not have.
@@ -75,7 +77,11 @@ public:
     // (THE STRETCH PASS at the definition), or ON A FRAME THE LIST MARKS
     // SLIDING (GuiCanvasDrawList::slide, architect 2026-12-03) drawn into the
     // live target and shown beside the still the other target holds (THE
-    // SLIDE PASS at the definition).
+    // SLIDE PASS at the definition), or ON A FRAME THE LIST MARKS FADING
+    // (GuiCanvasDrawList::fade, architect 2026-12-06) drawn into the live
+    // target and shown over the plain grounds by the frame's incoming alpha,
+    // or the still the other target holds shown over them by its outgoing
+    // alpha (a whole fade-through's; THE FADE PASS at the definition).
     // `list` the GUI's canvas frame (its px the surface's, the canvas
     // column's), null before the first, its page's
     // REPORT written here (GuiCanvasPage, canvas_sink.h); `surface_w` x
@@ -118,17 +124,22 @@ private:
     void build_list_program(int grow);
     void upload_list(const GuiCanvasDrawList& list);
     void reconcile_pages(GuiCanvasPage& page);
-    void draw_page(GuiCanvasPage& page, const int clip[4]);
     static void frame_clip(const GuiCanvasDrawList* list, int clip[4]);
-    // THE FRAME'S DRAW, KEPT (present_frame's THE SLIDE'S STILL): what the
-    // last frame drew into its target — nothing yet (a texture with no frame
-    // on it), the texture alone (no list or an empty one), the list under the
-    // texture, or the score viewer's page — and, for the list, every
-    // parameter of that draw: the clip, the program (the core's or the
-    // list's), the viewport's size and the scrim's two uniforms. The list's
-    // instances and its bounds texture stand beside it until the next
-    // frame's upload_list, the backbuffer's texture until the next upload
-    // walk, so draw_list and draw_texture over it are that frame's own draw.
+    // THE FRAME'S DRAW, KEPT (present_frame's THE SLIDE'S STILL, the fade's
+    // still alike): what the last frame drew into its target — nothing yet
+    // (a texture with no frame on it), the texture alone (no list or an
+    // empty one), the list under the texture, or the score viewer's page
+    // under the texture — and every parameter of that draw: the clip and the
+    // viewport's size; for the list, the program (the core's or the list's)
+    // and the scrim's two uniforms; FOR THE PAGE (architect 2026-12-06, the
+    // score viewer's close fades through from its still), what the page's
+    // draw read: the field's word, the page texture drawn (its GL name, 0
+    // where the field stands alone) and its place in surface px (x, y, w,
+    // h; all 0 with no texture). The list's instances and its bounds texture
+    // stand beside it until the next frame's upload_list, the page textures
+    // until the next reconcile_pages, the backbuffer's texture until the
+    // next upload walk, so draw_list, draw_page_picture and draw_texture
+    // over it are that frame's own draw.
     struct FrameDraw {
         enum class Kind : uint8_t { None, Texture, List, Page };
         Kind  kind = Kind::None;
@@ -138,7 +149,16 @@ private:
         int   surface_h       = 0;
         float scrim_places[4] = {0.0f, 0.0f, 0.0f, 0.0f};
         float scrim[4]        = {0.0f, 0.0f, 0.0f, 0.0f};
+        uint32_t     page_field   = 0;
+        unsigned int page_texture = 0;
+        int          page_place[4] = {0, 0, 0, 0};
     };
+    // THE PAGE'S DRAW (the definition): the page on screen chosen from the
+    // request and the held textures, kept in `d` (its field, its texture,
+    // its place), drawn by draw_page_picture, and the report's session and
+    // page written.
+    void draw_page(GuiCanvasPage& page, FrameDraw& d);
+    void draw_page_picture(const FrameDraw& d);
     void draw_list(const FrameDraw& d);
     void draw_texture();
     bool redraw_last_frame(unsigned int fbo);
@@ -244,19 +264,26 @@ private:
     // present_frame's THE STRETCH PASS, the mapping stretch_mapping.h's):
     // the program and its uniforms, made with the others. THE SLIDE PASS'S
     // (architect 2026-12-03; present_frame's THE SLIDE PASS,
-    // kSlideFragmentShader): its program and uniforms, made with them.
+    // kSlideFragmentShader): its program and uniforms, made with them. THE
+    // FADE PASS'S (architect 2026-12-06; present_frame's THE FADE PASS,
+    // kFadeFragmentShader): its program and uniforms, made with them.
     // THE OFFSCREEN FRAMES' TWO TARGETS, each a framebuffer over one GL_RGBA8
     // texture of the backbuffer's size (ensure_frame_target), MADE AT THE
     // FIRST FRAME THAT NEEDS ONE and kept, remade when the backbuffer's size
-    // moves, so a session that never meets a wall or a slide holds none and
-    // no plain frame touches one: THE LIVE TARGET (live_target_), into which
-    // a stretched or a sliding frame is drawn whole, sampled on unit 3, and
-    // the other, THE STILL'S, made at the first slide, sampled on unit 4. A
+    // moves, so a session that never meets a wall, a slide or a fade holds
+    // none and no plain frame touches one: THE LIVE TARGET (live_target_),
+    // into which a stretched, a sliding or a fading frame is drawn whole,
+    // sampled on unit 3, and
+    // the other, THE STILL'S, made at the first slide or the first whole
+    // fade-through, sampled on unit 4 (a fade and a slide are never one
+    // frame, so they share it and never meet). A
     // turn of a slide trades their roles (live_target_ flips). WHAT THEY
-    // HOLD, by the slide's panel ids (GuiCanvasDrawList::Slide): the live
+    // HOLD, by the slide's panel ids (GuiCanvasDrawList::Slide) and the
+    // fade's still id (GuiCanvasDrawList::Fade): the live
     // target the live panel `live_target_id_` where the last frame drawn was
-    // a sliding one (0 otherwise), the still's target the panel `still_id_`
-    // (0 where none), `still_ok_` whether its capture drew anything.
+    // a sliding one (0 otherwise), the still's target the panel or the
+    // fade's still `still_id_` (0 where none), `still_ok_` whether its
+    // capture drew anything.
     // forget() forgets the names; the context's destruction frees the
     // objects.
     struct FrameTarget {
@@ -288,6 +315,14 @@ private:
     int          slide_lane_end_uniform_ = -1;
     int          slide_lane_uniform_     = -1;
     int          slide_ground_uniform_   = -1;
+    unsigned int fade_program_          = 0;
+    int          fade_rect_uniform_     = -1;
+    int          fade_alpha_uniform_    = -1;
+    int          fade_still_alpha_uniform_ = -1;
+    int          fade_height_uniform_   = -1;
+    int          fade_lane_end_uniform_ = -1;
+    int          fade_lane_uniform_     = -1;
+    int          fade_ground_uniform_   = -1;
     FrameTarget  targets_[2];
     int          live_target_    = 0;
     uint64_t     live_target_id_ = 0;

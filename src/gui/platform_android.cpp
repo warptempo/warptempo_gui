@@ -400,9 +400,10 @@ void append_utf16(std::vector<jchar>& out, std::string_view s) {
 // The panel's rate and the vsync callback's sink
 // ---------------------------------------------------------------------------
 
-// THE PANEL'S RATE, ONE NUMBER WITH TWO READERS: adopt_window's setFrameRate
-// vote (the pin and its ruling are there) and THE BEAT below, whose unit T
-// is this rate's period. detect_refresh_rate_ms's 5-ms tick
+// THE PANEL'S RATE, ONE NUMBER WITH THREE READERS: adopt_window's
+// setFrameRate vote (the pin and its ruling are there), THE BEAT below,
+// whose unit T is this rate's period, and the canvas's fade's commit, which
+// reads the period through GuiPlatform::panel_period_ns. detect_refresh_rate_ms's 5-ms tick
 // is a choice made against this rate and says so there; it reads no number.
 constexpr int     kPanelRefreshHz = 90;
 constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
@@ -691,6 +692,9 @@ GuiPlatform* g_vsync_sink = nullptr;
 
 // THE BEAT'S LENGTH for an asker off the vsync gate (the declaration's).
 int64_t GuiPlatform::frame_beat_ns() { return g_frame_beat * kPanelPeriodNs; }
+
+// THE PANEL'S REFRESH PERIOD (the declaration's).
+int64_t GuiPlatform::panel_period_ns() { return kPanelPeriodNs; }
 
 // THE BEAT'S ONE SEAT (the declaration's; the rule at g_frame_beat): the
 // device config's `frame_beat`, the reader's own word, so a 2 or a 3.
@@ -1280,6 +1284,16 @@ void GuiPlatform::adopt_window(bool fire_resize, bool resize_callback) {
     // interval (ensure_gl_surface), and the queue's buffers reallocated at
     // the new surface's first dequeues; at a wake, two re-makings a few ms
     // apart, accepted.
+    // THE EDGE LEFT STANDING (architect 2026-12-06: "In that first frame, I'm
+    // not able to use the app anyways ... My inclination is to let things
+    // settle as I wake the tablet."): the adoption samples the surface's size
+    // once, so at a wake, where the system grows the surface by the
+    // taskbar's height and shrinks it back, a frame painted at the grown size
+    // can meet a buffer dequeued after the shrink — one frame at the wrong
+    // size — which the shrink's own adoption replaces within a beat (it
+    // re-makes the surface, below, and declares full damage, at the tail).
+    // Reading the size back from the driver at the present is what
+    // GuiPlatform::present avoids on purpose (its note on the viewport).
     if (resize_callback && surface_kept) {
         destroy_gl_surface();
         ensure_gl_surface();
@@ -1731,8 +1745,10 @@ bool GuiPlatform::paint_one_frame(bool held_frame) {
     // callback at the same pass's tail, so the retry is the next vsync's
     // frame.
     // THE HOLD ENDS HERE, AT THE RELEASE'S POST (release_presentation): the
-    // finished picture is on the glass, so the hold and the owed release
-    // clear together and the GUI's open_unseen() gates open. A failed post
+    // release's frame is on the glass (the finished picture, or the open's
+    // fade's first frame, canvas_scroll.h's THE FADE), so the hold and the
+    // owed release clear together and the GUI's open_unseen() gates open.
+    // A failed post
     // keeps both, as it keeps the damage, and the next vsync's frame retries.
     // A FRAME WITH NOTHING VISIBLE TO SHOW (present's PresentOutcome::
     // NothingVisible: every damage rect off the surface, the change
@@ -2298,15 +2314,16 @@ void GuiPlatform::on_app_cmd(int32_t cmd) {
         case APP_CMD_TERM_WINDOW:
             // PAINTING SUSPENDS AND NOTHING ELSE HAPPENS. The window is
             // borrowed, so it is dropped rather than released; the backbuffer
-            // survives, holding the last frame, so the next INIT_WINDOW at the
-            // same size re-posts without a repaint. Input state is untouched:
+            // survives, holding the last frame, and the next INIT_WINDOW's
+            // adoption declares full damage, so its first frame repaints and
+            // posts the whole picture. Input state is untouched:
             // a lost window is not a lost touch stream (the hard end has its
             // own edge, APP_CMD_PAUSE below and touch_cancel).
             // THE GL CANVAS LETS GO OF THE WINDOW HERE: its EGL surface is
             // destroyed before the glue releases the window, the context and
             // the texture kept — the texture's content goes back up with the
-            // full damage the next adoption declares, as the backbuffer is
-            // re-posted (destroy_gl_surface).
+            // full damage the next adoption declares, in that frame's
+            // repaint (destroy_gl_surface).
             destroy_gl_surface();
             window_ = nullptr;
             break;

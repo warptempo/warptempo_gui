@@ -305,6 +305,12 @@ public:
     // at the default three, 22.2 ms at two. ONE ASKER: the Material chrome's
     // moving sections, which cross at most once a beat (ui_snapshot_publish).
     static int64_t frame_beat_ns();
+    // THE PANEL'S REFRESH PERIOD, ns (kPanelPeriodNs, platform_android.cpp,
+    // the number's one statement: the pinned 90 Hz panel's 11.1 ms). ONE
+    // ASKER: the canvas's fade's commit (GuiInputHandler::tick_canvas_fade),
+    // the refresh interval the Choreographer's commit arm reckons its
+    // lateness in (canvas_scroll.h's THE FADE, ITS FIRST FRAME).
+    static int64_t panel_period_ns();
     // THE BEAT'S ONE SEAT (architect 2026-12-04; the rule at g_frame_beat):
     // gui_main hands the device config's `frame_beat` here ONCE, before the
     // loop runs, the parsed word's refreshes (parse_frame_beat,
@@ -561,7 +567,9 @@ private:
     // the paint's hold gate and the vsync post at pump's tail, and clears
     // with the hold, both bits together, only once that frame's post
     // succeeds — so every open_unseen() gate (main.cpp's hook block) drops
-    // input until the finished picture is on the glass. request_run_stop
+    // input until the release's frame is on the glass (the finished picture,
+    // or the open's fade's first frame, canvas_scroll.h's THE FADE).
+    // request_run_stop
     // clears it (the next set's hold is its own to release).
     bool presentation_held_ = true;
     bool held_frame_owed_   = true;

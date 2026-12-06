@@ -4818,6 +4818,16 @@ struct AppState {
     // and end it (GuiInputHandler's, canvas_scroll.cpp).
     GuiCanvasSlide canvas_slide;
 
+    // THE FADE — AT AN OPEN THE FINISHED PICTURE FADES IN OVER THE EMPTY
+    // PAGE, AND THE SCORE VIEWER FADES THROUGH BOTH WAYS (architect
+    // 2026-12-06; the rule, the state's members and its lifetime at
+    // canvas_scroll.h's THE FADE): whether it lives, its share on the
+    // theme's slow effects spring, and whether it is a whole fade-through
+    // with its still's serial. Presentation alone: nothing of the
+    // deciding half reads it but the canvas's hover gate. Its own bodies
+    // start and end it (GuiInputHandler's, canvas_scroll.cpp).
+    GuiCanvasFade canvas_fade;
+
 
     // THE MARKER PAINTER'S STASH — hit geometry PUBLISHED BY THE PAINTER (the
     // displayed-basis doctrine: a clickable rect is exactly the painted one

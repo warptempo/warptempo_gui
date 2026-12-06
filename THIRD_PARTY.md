@@ -33,7 +33,11 @@ of platform/frameworks/base at the tag `android-15.0.0_r1`; two rules of
 `src/gui/scroll_physics.cpp`. The waveform's growth at the magnification lamp's edge (architect 2026-12-02) runs on a
 port of androidx's spring, `src/gui/spring_physics.{h,cpp}` from `dynamicanimation/dynamicanimation/src/main/java/
 androidx/dynamicanimation/animation/{SpringForce,SpringAnimation,DynamicAnimation}.java` (platform/frameworks/support,
-read at androidx-main, its constants checked against the 1.1.0 artifact the APK links). Apache-2.0, © The Android
+read at androidx-main, its constants checked against the 1.1.0 artifact the APK links); the canvas's fade rides the
+same port, and one rule of the framework's animator is restated for it, the commit of an animation's start after its
+first frame (`core/java/android/animation/ValueAnimator.java`'s `commitAnimationFrame` and
+`core/java/android/view/Choreographer.java`'s commit arm, at the same tag), in `src/gui/canvas_scroll.cpp` and
+`src/gui/spring_physics.{h,cpp}`. Apache-2.0, © The Android
 Open Source Project.
 
 ## The APK's Java libraries

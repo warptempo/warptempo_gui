@@ -7756,8 +7756,12 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
     // grid iterations admit it (read_only_key_blocked's is_score_viewer).
     // Under the standing viewer the key is its router's close
     // (route_score_viewer_key) and never reaches here, so this arm opens.
+    // AN OPEN FADES THROUGH ON THE CANVAS (architect 2026-12-06;
+    // canvas_scroll.h's THE FADE): the main page's picture out, the
+    // viewer's page in; a refused open shows nothing.
     if (key == GuiKeys::M && !ctrl && !shift && !alt) {
-        if (score_viewer != nullptr) (void)score_viewer->open();
+        if (score_viewer != nullptr && score_viewer->open())
+            start_canvas_fade_through();
         return true;
     }
 
@@ -7795,11 +7799,16 @@ void GuiInputHandler::route_render_player_key(GuiKey key, GuiInputState mods) {
 // 2026-10-30): bare `m`, the SCORE key's tap, closes it — the one roster
 // arm the viewer's veil admits. Every other act is a controls-row button's
 // (the OverlayAct door, run_overlay_button) or the page scrub's (the Scrub
-// door).
+// door). THE CLOSE FADES THROUGH ON THE CANVAS (architect 2026-12-06;
+// canvas_scroll.h's THE FADE): the viewer's page out, the main page in;
+// this router is reached only while the viewer stands (on_key's fork), so
+// its close always closes.
 void GuiInputHandler::route_score_viewer_key(GuiKey key, GuiInputState mods) {
     if (score_viewer == nullptr) return;
-    if (key == GuiKeys::M && !mods.ctrl && !mods.shift && !mods.alt)
+    if (key == GuiKeys::M && !mods.ctrl && !mods.shift && !mods.alt) {
         score_viewer->close();
+        start_canvas_fade_through();
+    }
 }
 
 void GuiInputHandler::close_score_viewer() {

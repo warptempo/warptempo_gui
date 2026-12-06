@@ -70,7 +70,9 @@ import com.google.android.material.listitem.ListItemCardView;
  * focused, pressed and window-focused states, the enabled one to
  * setRippleActive alone, the press's wave), so a control greyed under the
  * hovering pen keeps its hover until the pen leaves (View.onHoverEvent keeps
- * a hovered view's state, disabled or not, until its HOVER_EXIT).
+ * a hovered view's state, disabled or not, until its HOVER_EXIT); the
+ * greying is a change of state, so the run starts again from 0 (the first
+ * arm above, {@link Core#onState}), on the disabled state's colors.
  * THE PEN MEETS THE EXIT AT EVERY PRESS: the platform sends a hovered view
  * its HOVER_EXIT before the tip's DOWN (View.onHoverEvent's
  * ACTION_HOVER_EXIT arm, setHovered(false); on this tablet a millisecond
@@ -103,9 +105,11 @@ import com.google.android.material.listitem.ListItemCardView;
  *     while lit), the layer composited over the button's container list
  *     as its tint ({@link #button}; a key's is the band's role at rest and
  *     the toolbar's selected container lit, Widget.Warptempo.Key's
- *     backgroundTint): a key's hover is 8 % of its
+ *     backgroundTint): an enabled key's hover is 8 % of its
  *     glyph's role over the band's container, or over the secondary
- *     container while lit, in the shape that container has in that state.
+ *     container while lit, in the shape that container has in that state
+ *     (the roles an enabled key wears; a key that greys under the hovering
+ *     pen restarts its hover on its disabled faces, as above).
  * <li>A LIST ITEM CARD (the settings page's, the trim presets', the BPM
  *     form's and the render player's rows): the card's own ripple list
  *     (MaterialCardView.getRippleColor, the list item style's

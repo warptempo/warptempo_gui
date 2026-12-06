@@ -30,6 +30,9 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:enforceStatusBarContrast">false</item>
+        <!-- THE STARTING WINDOW'S GROUND (values/themes.xml's head, THE
+             STARTING WINDOW): the color's dark definitions. -->
+        <item name="android:windowSplashScreenBackground">@color/starting_window_background</item>
     </style>
 
     <!-- GOOGLE'S OWN DEFAULT SCHEME, DARK (values/themes.xml's head): the

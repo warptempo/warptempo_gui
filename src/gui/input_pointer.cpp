@@ -4112,6 +4112,11 @@ bool GuiInputHandler::main_page_takes_press_at_pointer() const {
     // slide's catch, swallowed (catch_canvas_scroll), so nothing of the
     // canvas hovers; the walk brings the hover back once it lands.
     if (app.canvas_slide.live) return false;
+    // A FADE IN FLIGHT THE SAME WAY (architect 2026-12-06; canvas_scroll.h's
+    // THE FADE): the picture under the pen is coming in and a press there is
+    // the fade's catch, swallowed; the walk brings the hover back once it
+    // lands.
+    if (app.canvas_fade.live) return false;
     return !app.drag.active && !app.region_drag.active &&
            !(app.trim_flag_press.active && app.trim_flag_press.moved);
 }

@@ -5,6 +5,7 @@ import android.graphics.Color;
 import androidx.dynamicanimation.animation.SpringForce;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.motion.MotionUtils;
+import com.google.android.material.transition.FadeThroughProvider;
 
 /**
  * THE CANVAS'S COLORS, READ ONCE (2026-11-30; the rule's owner is
@@ -26,9 +27,15 @@ import com.google.android.material.motion.MotionUtils;
  * (architect 2026-12-03: the waveform grows or shrinks on it at MAGNIFY's
  * edge, src/gui/app_state.h's AppState::magnify_spring, and a key's camera
  * move, the trim's scrim's edges, the two slides and a moved flag ride it),
- * both the Standard scheme's (architect 2026-12-04, send below), and the
+ * both the Standard scheme's (architect 2026-12-04, send below), the
  * text highlight's alpha (architect 2026-12-03: the phase reset's lead-in
- * band, src/gui/paint_handler.cpp's paint_phase_reset_lead_in_band), handed
+ * band, src/gui/paint_handler.cpp's paint_phase_reset_lead_in_band), and the
+ * canvas's fade's two (architect 2026-12-06: the fade at an open and the
+ * score viewer's fade-through, src/gui/canvas_scroll.h's THE FADE): the
+ * fade-through's threshold, read off the library's FadeThroughProvider, and
+ * the theme's slow effects spring, the Standard scheme's too, the fade's
+ * clock (the bottom row's transition is MaterialFadeThrough itself on the
+ * library's own clock, MainPageSurface.ROWS_FADE_THROUGH; send below), handed
  * down in one call to MainActivity.nativeCanvasScheme before nativeCreate
  * (the JNI contract, src/gui/android_bridge_glue.cpp's head). Nothing is
  * sent after the start,
@@ -125,9 +132,9 @@ final class CanvasScheme {
 
     // Reads every role off the themed context `themed` (the activity), the
     // five state opacities off their owner, res/values/canvas.xml, the
-    // scrim's opacity off the library, the springs off the theme, and the
+    // scrim's opacity off the library, the three springs off the theme, the
     // text highlight's opacity off the highlight's own color as read, and
-    // sends them down.
+    // the fade-through's threshold off the library, and sends them down.
     // THE SCRIM'S OPACITY IS THE LIBRARY'S TOKEN, read as it stands:
     // m3_comp_scrim_container_opacity, 0.32 (Material Components 1.14.0,
     // res/values only, no version override), the number every Material 3
@@ -152,11 +159,23 @@ final class CanvasScheme {
     // m3_sys_motion_standard_spring_default_spatial_stiffness 700). No class
     // of the library reads that attribute in 1.14.0, so the fallback style is
     // ours, the fast call's pattern: the Standard scheme's Default Spatial,
-    // worn only by a theme that lacks the attribute. THE THEME'S ATTRIBUTES
-    // AND BOTH FALLBACKS NAME THE SAME STYLES.
-    // THE TWO PAIRS' CHARACTER, THE ONE STATEMENT OF IT (mass 1, a start from
-    // rest; the arithmetic of SpringForce's underdamped arm, which the
-    // canvas's port runs, src/gui/spring_physics.h): both are under-damped,
+    // worn only by a theme that lacks the attribute. THE SLOW EFFECTS SPRING
+    // IS READ THE SAME WAY (architect 2026-12-06, the canvas's fade,
+    // src/gui/canvas_scroll.h's THE FADE, which says why this one), on the
+    // theme's motionSpringSlowEffects (Material Components 1.14.0, res/values,
+    // read: an attribute of the library's, which the app's base theme names
+    // with the other five, res/values/hover.xml, as
+    // Motion.Material3.Spring.Standard.Slow.Effects: damping
+    // m3_sys_motion_standard_spring_slow_effects_damping 1, stiffness
+    // m3_sys_motion_standard_spring_slow_effects_stiffness 800, res/values
+    // only, no version override). No class of the library reads that
+    // attribute in 1.14.0, so its fallback style is ours, the same pattern:
+    // the Standard scheme's Slow Effects. THE THEME'S ATTRIBUTES AND THE
+    // THREE FALLBACKS NAME THE SAME STYLES.
+    // THE THREE PAIRS' CHARACTER, THE ONE STATEMENT OF IT (mass 1, a start
+    // from rest; the arithmetic of SpringForce's underdamped and critically
+    // damped arms, which the canvas's port runs, src/gui/spring_physics.h).
+    // THE TWO SPATIAL PAIRS are under-damped,
     // so the value crosses its end once and comes back, by
     // exp(−π · 0.9 / √(1 − 0.9²)) = 0.152 % of the travel at its crest:
     // under a device px for a travel under about 650 px (a flag's width, a
@@ -167,9 +186,21 @@ final class CanvasScheme {
     // rad/s, ωd = ω0 √(1 − 0.9²) = 11.53 rad/s: the first crossing of the end
     // 233 ms in, the crest at π / ωd = 272 ms, back at the end 506 ms in.
     // THE FAST, ω0 = √1400 = 37.42 rad/s, ωd = 16.31 rad/s: the first
-    // crossing 165 ms in, the crest 193 ms, back at the end 358 ms in. Where
-    // each canvas motion comes to rest is its own minimum visible change's
-    // (each motion's owner says).
+    // crossing 165 ms in, the crest 193 ms, back at the end 358 ms in.
+    // THE SLOW EFFECTS PAIR is critically damped, a ratio of exactly 1: the
+    // value never crosses its end and has no crest, as the spec asks of an
+    // effects spring ("where there shouldn't be any overshoot"); ω0 = √800 =
+    // 28.28 rad/s, its share of the travel still to go (1 + ω0·t)·e^(−ω0·t),
+    // within half an 8-bit step of the end (0.5 / 255 of the travel) 300 ms
+    // in. Where each canvas motion comes to rest is its own minimum visible
+    // change's (each motion's owner says).
+    // THE FADE-THROUGH'S THRESHOLD IS READ AS MaterialFadeThrough's PROVIDER
+    // HOLDS IT (Material Components 1.14.0, read): FadeThroughProvider's own
+    // getProgressThreshold on a fresh provider, its default the library's
+    // FADE_THROUGH_THRESHOLD, 0.35, the progress at which the outgoing
+    // content is gone and the incoming begins (createAppear and
+    // createDisappear); the canvas runs it on the share of its spring
+    // (src/gui/canvas_scroll.h's THE FADE).
     static void send(Context themed) {
         final int[] argb = new int[ROLES.length];
         for (int i = 0; i < ROLES.length; ++i) {
@@ -197,15 +228,23 @@ final class CanvasScheme {
                 com.google.android.material.R.attr.motionSpringDefaultSpatial,
                 com.google.android.material.R.style
                         .Motion_Material3_Spring_Standard_Default_Spatial);
+        final SpringForce slowEffectsSpring = MotionUtils.resolveThemeSpringForce(
+                themed,
+                com.google.android.material.R.attr.motionSpringSlowEffects,
+                com.google.android.material.R.style
+                        .Motion_Material3_Spring_Standard_Slow_Effects);
         // THE TEXT HIGHLIGHT'S OPACITY: the alpha byte of the color read for
         // its role above, over 255 (0.6 on the tablet: 153 / 255), so the
         // strength is the theme's own and none is ours.
         final int highlight = argb[roleIndex(android.R.attr.textColorHighlight)];
         final float highlightOpacity = Color.alpha(highlight) / 255f;
+        final float fadeThreshold = new FadeThroughProvider().getProgressThreshold();
         MainActivity.nativeCanvasScheme(argb, hover, pressed, dragged,
                 disabledContainer, disabledContent, scrim,
                 spring.getDampingRatio(), spring.getStiffness(),
                 defaultSpring.getDampingRatio(), defaultSpring.getStiffness(),
-                highlightOpacity);
+                highlightOpacity, fadeThreshold,
+                slowEffectsSpring.getDampingRatio(),
+                slowEffectsSpring.getStiffness());
     }
 }

@@ -22,7 +22,12 @@
 // ground, over the lane's rows too (gui_theme.h), so the box shows where it
 // stands by its page alone. The viewer's keys and its scrub
 // are the Material chrome's, in a row standing over the bottom row and the
-// surface's foot (MainPageSurface.java; kScoreRowU below).
+// surface's foot (MainPageSurface.java; kScoreRowU below). THE BOX COMES AND
+// GOES BY A FADE-THROUGH OF THE WHOLE CANVAS COLUMN, the box and the rows
+// under the viewer's row alike (architect 2026-12-06; canvas_scroll.h's THE
+// FADE, score_viewer.h's HOW IT COMES AND GOES): those rows hold the plain
+// ground in the viewer's frames (the erase, render_background), so they fade
+// with the column and show under the viewer's row while it fades.
 //
 // Geometry here, every rect a fact that asks no standing, and the box's
 // standing predicate beside it (modal_box_stands).

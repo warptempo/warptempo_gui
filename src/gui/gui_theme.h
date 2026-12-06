@@ -28,7 +28,8 @@
 // and handed down before the loop thread exists (android_bridge_glue.cpp's JNI CONTRACT,
 // nativeCanvasScheme), with Material's state-layer opacities (and, in the
 // same call, the scrim's opacity, the theme's two spatial springs, the
-// fast and the default, and the text highlight's opacity, GuiCanvasScheme).
+// fast and the default, the text highlight's opacity, the fade-through's
+// threshold and the theme's slow effects spring, GuiCanvasScheme).
 // ONE MAPPING,
 // canvas_tones_from_scheme below, makes the canvas's row of tones off them;
 // render.cpp's install_palette makes it at the launch and fills every
@@ -105,7 +106,16 @@ inline constexpr std::size_t kGuiSchemeRoleCount =
 // ROLE EITHER, AND IT CROSSES AS THE SCRIM DOES: its color the
 // `TextHighlight` role's word, its alpha dropped with every role's, and its
 // strength this opacity alone, both the theme's (CanvasScheme.java reads
-// the attribute and owns what it resolves to).
+// the attribute and owns what it resolves to) — and THE CANVAS'S FADE'S TWO
+// (architect 2026-12-06, the transitions' design and the fade's clock;
+// canvas_scroll.h's THE FADE, their one reader): THE FADE-THROUGH'S
+// THRESHOLD, FadeThroughProvider's progress threshold, the share at which
+// the outgoing content is gone and the incoming begins, read off the
+// library (CanvasScheme.send), and THE THEME'S SLOW EFFECTS SPRING,
+// `motionSpringSlowEffects`, its damping ratio and its stiffness read as the
+// spatial pairs are (CanvasScheme.send states the pair and its character):
+// Material's spring for opacity, at the speed the spec's table gives a
+// full-screen content refresh (THE FADE owns why).
 struct GuiCanvasScheme {
     std::array<uint32_t, kGuiSchemeRoleCount> rgb{};
     double hover_opacity   = 0.0;
@@ -119,6 +129,9 @@ struct GuiCanvasScheme {
     double default_spatial_damping   = 0.0;
     double default_spatial_stiffness = 0.0;
     double text_highlight_opacity    = 0.0;
+    double fade_through_threshold    = 0.0;
+    double slow_effects_damping      = 0.0;
+    double slow_effects_stiffness    = 0.0;
     uint32_t operator[](GuiSchemeRole r) const {
         return rgb[static_cast<std::size_t>(r)];
     }
@@ -138,7 +151,10 @@ void set_canvas_scheme(const GuiCanvasScheme& scheme);
 // (GuiInputHandler::step_trim_scrim) and a moved flag's
 // (GuiInputHandler::step_flag_widths, its moves); THE FAST PAIR'S TWO are a
 // flag's corners' (GuiInputHandler::step_flag_corners) and its enter's,
-// exit's, resize's and the lane's switch's (GuiInputHandler::step_flag_widths).
+// exit's, resize's and the lane's switch's (GuiInputHandler::step_flag_widths);
+// THE FADE-THROUGH'S THRESHOLD AND THE SLOW EFFECTS PAIR have one reader,
+// the canvas's fade (GuiInputHandler::start_canvas_fade,
+// start_canvas_fade_through and step_canvas_fade).
 const GuiCanvasScheme& canvas_scheme();
 
 // The canvas's row of tones: every sRGB word the canvas paints (0xRRGGBB),

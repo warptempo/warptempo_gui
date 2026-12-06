@@ -1459,6 +1459,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // THE SETTINGS FILE'S SETTLED BASELINE IS TAKEN (its one writer, the
     // tick's release block): once, at the open's release.
     bool settings_baseline_settled = false;
+    // THE OPEN'S FADE IS ASKED (its one writer, the tick's release block):
+    // once, at the open's release (canvas_scroll.h's THE FADE).
+    bool open_fade_asked = false;
 
     // THE SESSION'S FATAL-LOAD BIT (2026-08-29), the ONE owner of this
     // session's non-zero exit status. Every in-session load refusal is
@@ -1791,6 +1794,11 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // the landings the tick sees, and while it flies the damage that
         // invites each frame. One bool at rest.
         input_handler.tick_canvas_slide();
+        // THE FADE the same way (architect 2026-12-06;
+        // GuiInputHandler::tick_canvas_fade, canvas_scroll.h's THE FADE): the
+        // landings the tick sees, and while it lives the damage that invites
+        // each frame. One bool at rest.
+        input_handler.tick_canvas_fade();
 
         // THE DISPLAY KEEP-ALIVE (architect 2026-11-13 / 2026-12-01; the
         // facts and the ruling — a brief window after a fast Stop, and the
@@ -2017,7 +2025,15 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // the published plate is the live view's
         // (GuiPaintHandler::live_plate_published, whose declaration says
         // what COMPLETE checks and why), the platform presents the whole
-        // window in one frame. HERE, after both dirty-detects, so the plate a
+        // window, and THE RELEASE'S FRAME IS THE FADE'S FIRST (architect
+        // 2026-12-06; canvas_scroll.h's THE FADE): the open's fade is asked
+        // here once a set, ahead of the release, so that frame's pre-paint
+        // hook records its spring's time and shows the canvas column at
+        // alpha 0, the empty page the hold's one frame showed, and the
+        // finished picture fades in over it on the frames after; under
+        // "Remove animations" no
+        // fade starts and the release's frame is the finished picture in one
+        // present. HERE, after both dirty-detects, so the plate a
         // completion published and the flag cache rebuilt against it are in
         // hand; an owed synchronous rebuild is paid first, since the hold
         // paints no frame whose pre-paint hook would pay it and the worker
@@ -2038,6 +2054,13 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
                 if (!settings_baseline_settled) {
                     settings_baseline_settled = true;
                     app.saved_settings_text = live_settings_text(app);
+                }
+                // THE OPEN'S FADE, ONCE A SET (the block's head): the
+                // release is asked every tick while it is owed, and the fade
+                // must not restart.
+                if (!open_fade_asked) {
+                    open_fade_asked = true;
+                    input_handler.start_canvas_fade();
                 }
                 gui.release_presentation();
             }
@@ -2444,6 +2467,14 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // the slide), and ahead of every return below (a frame with no audio
         // lands it).
         input_handler.step_canvas_slide(gui.painting_vsync_frame_ns());
+        // THE FADE AT THIS FRAME'S OWN TIME (architect 2026-12-06;
+        // GuiInputHandler::step_canvas_fade, canvas_scroll.h's THE FADE): the
+        // clock read at the same vsync's time and the frame's fade written
+        // for the GL canvas — after the slide's step, and the fling's, whose
+        // stretch for this frame it reads (a frame that needs the stretch
+        // pass lands the fade), and ahead of every return below (a frame with
+        // no audio lands it). Its first frame is the open's release's.
+        input_handler.step_canvas_fade(gui.painting_vsync_frame_ns());
         // THE MAGNIFICATION'S SPRING AT THIS FRAME'S OWN TIME (architect
         // 2026-12-02; GuiInputHandler::step_magnify_spring, AppState::
         // magnify_spring): the share stepped to the same vsync's time, and

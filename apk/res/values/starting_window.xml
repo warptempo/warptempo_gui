@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE STARTING WINDOW'S GROUND BELOW API 34, LIGHT (values/themes.xml's
+     head, THE STARTING WINDOW, holds the rule and why the four definitions):
+     the baseline's surface, the library's own color by reference (Material
+     Components 1.14.0, res/values: m3_sys_color_light_surface,
+     Base.V14.Theme.Material3.Light's colorSurface). values-night/ holds the
+     dark twin, values-v34/ and values-night-v34/ the tablet's own from
+     API 34. -->
+<resources>
+    <color name="starting_window_background">@color/m3_sys_color_light_surface</color>
+</resources>

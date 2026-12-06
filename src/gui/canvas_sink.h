@@ -443,6 +443,35 @@ struct GuiCanvasDrawList {
         uint64_t live_id      = 0;
         uint64_t still_id     = 0;
     } slide;
+    // THE FRAME'S FADE (architect 2026-12-06; the rule at canvas_scroll.h's
+    // THE FADE): `active` whether the frame is a fading one; `rect` the
+    // canvas column in surface px (canvas_scroll_rect); `alpha` the incoming
+    // picture's, in [0, 1); `still_alpha` the outgoing picture's, in [0, 1],
+    // over the outgoing half of a whole fade-through and 0 everywhere else
+    // (never both above 0: one picture alone over the ground), and
+    // `still_id` the still that picture is — the fade-through's serial with
+    // a low byte of 0, by which the GL canvas knows whether the still it
+    // holds is this one or must be the last frame drawn, drawn again (the
+    // slide's road; 0, no still, on an open's fade); and the plain grounds
+    // it fades through, the empty page's own and the slide's gap's along x,
+    // each argb32_opaque_word of its palette tone — the lane's word over the
+    // surface rows above `lane_end_row` (the waveform's first row, surface
+    // px) and the waveform's ground's from it down. WRITTEN BY THE PRE-PAINT
+    // HOOK (GuiInputHandler::step_canvas_fade) for the frame about to paint,
+    // `active` false on every frame with no fade; READ BY THE GL CANVAS
+    // (GuiGlCanvas::present_frame's THE FADE PASS). A fading frame owes the
+    // column's damage like any other GPU-visible change, declared by its
+    // owner (GuiInputHandler::tick_canvas_fade).
+    struct Fade {
+        bool     active       = false;
+        GuiRect  rect{};
+        float    alpha        = 0.0f;
+        float    still_alpha  = 0.0f;
+        uint64_t still_id     = 0;
+        uint32_t lane_word    = 0;
+        uint32_t ground_word  = 0;
+        int      lane_end_row = 0;
+    } fade;
 };
 GuiCanvasDrawList& gui_canvas_frame();
 

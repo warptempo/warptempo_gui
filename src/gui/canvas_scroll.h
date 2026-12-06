@@ -407,6 +407,11 @@ GuiRect canvas_scroll_rect(const AppState& app);
 // keyboard_modal_editor_active.
 bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
                           bool editor);
+// THE SAME VEIL LESS THE SCORE VIEWER'S STANDING, the fade's (THE FADE
+// below, WHAT LANDS IT: the score viewer's open fades through under its own
+// page); canvas_scroll_veiled is this or the viewer standing.
+bool canvas_fade_veiled(const AppState& app, const GuiAudio& audio,
+                        bool editor);
 
 // =========================================================================
 // THE CAMERA IN FLIGHT — A KEY'S CAMERA MOVE RUNS TO ITS LANDING ON THE
@@ -922,8 +927,12 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // never a diagonal); the undo's and the redo's restore is the one road that
 // can. AT ONCE, each for its reason: THE MARCHES' ROUND TRIP
 // (handle_tab_switch_keys' march arm: it ends on the tab it started from, so
-// no picture is switched); A LOAD, A PIECE'S OPEN, LOAD IN PLACE AND A PULL
-// (architect 2026-12-04: "For now, leave that instant"); and, where the slide
+// no picture is switched); A PIECE'S OPEN AND THE PULL'S RELOAD, WHICH TAKE
+// THE FADE INSTEAD (THE FADE below: the open's one road, platform.h's THE
+// OPEN'S PRESENTATION HOLD); LOAD IN PLACE, the same piece and the same
+// waveform (render.h's FlagWidthMotions, NOTHING ENTERS AFTER A SWITCH OF
+// PICTURE, names it; architect 2026-12-06, the transitions' design: at
+// once); and, where the slide
 // is asked, under the system's "Remove animations" (gui_animators_enabled),
 // under a page of the chrome over the lanes (canvas_scroll_veiled, the score
 // viewer's page among them), with no audio, and where the switch left its
@@ -987,9 +996,12 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // own motion is not asked while a slide flies (ask_flag_lane, app_state.h:
 // the picture is in motion, and nothing enters during a switch of
 // picture). THE GL CANVAS'S OWN FALLBACK: a frame whose still it
-// cannot hold (the last frame drawn was the score viewer's page, or no frame
-// was drawn on the texture standing) is drawn plain, the slide then
-// presenting nothing until it rests.
+// cannot hold (no frame drawn on the texture standing, which an adoption at
+// a new size remakes) is drawn plain, the slide then presenting nothing
+// until it rests. The score viewer's page is a still it holds
+// (GuiGlCanvas::redraw_last_frame keeps the page's draw); no slide starts
+// under the page (canvas_scroll_veiled), but one asked on the frame after
+// its close carries the page out as its still, the picture last presented.
 //
 // THE CANVAS'S HOVER IS OFF WHILE A SLIDE FLIES (main_page_takes_press_at_
 // pointer's slide term): the picture under the pen is in motion and a press
@@ -1023,3 +1035,303 @@ struct GuiCanvasSlide {
 // fields to tell it: an undo's or a redo's restore (Undo::restore_history_
 // entry) and a Load in Place (GuiInputHandler::apply_recipe_in_place).
 void land_canvas_slide(Viewport& viewport);
+
+// =========================================================================
+// THE FADE — MATERIAL'S FADE-THROUGH ON THE CANVAS, ON THE THEME'S SLOW
+// EFFECTS SPRING: AT EVERY OPEN THE FINISHED PICTURE FADES IN OVER THE EMPTY PAGE,
+// ITS INCOMING HALF; AND THE SCORE VIEWER FADES THROUGH, BOTH WAYS, THE WHOLE
+// OF IT (architect 2026-12-06, the transitions' design, agreed: "I agree
+// with your design for the transitions."; of the opens, "I had said we could
+// leave them instant, but that was mostly because I couldn't think of what
+// to do"; of the score viewer, his question "how would the icons change
+// without fading?"). THE RULE'S ONE
+// STATEMENT; its state GuiCanvasFade below (AppState::canvas_fade), its
+// bodies GuiInputHandler's in canvas_scroll.cpp beside the slide's, its
+// picture GuiGlCanvas::present_frame's THE FADE PASS. THE SLIDE's sibling,
+// in its shape wherever the same question arises.
+//
+// THE CANVAS IS OURS AND BORROWS: Material's fade-through, its top-level
+// pattern (the Transitions page, "Transition patterns", read: "The exiting
+// screen quickly fades out and then the entering screen fades in. Since the
+// content of top level destinations isn't necessarily related, the motion
+// intentionally does not use grouping or persistent elements"; "Applying
+// transitions", Clean fades, read: "Fully fade out content before fading new
+// content in"), and the skeleton loader's own words for a launch (read: "A
+// skeleton loader is used after an app launches to indicate content is
+// loading"; "Once content is loaded, it quickly fades in on top of the
+// skeleton loader"). A borrowing, a line of stock_deviations.md.
+// IT RIDES THE THEME'S SLOW EFFECTS SPRING, AS THE SLIDES RIDE ITS DEFAULT
+// SPATIAL ONE (architect 2026-12-06, of the fade's clock: "we should just
+// follow whatever we're doing with the other animations"; "I guess the
+// closest ones would be the source target or AB transitions. And those look
+// smooth and are timed well. So ... not to say that it should be the exact
+// same time as the others, but it should follow the same whatever
+// guidelines were used for those"; "Don't feel like they need to be fast so
+// I can start working. On a tablet especially, I expect latency in a small
+// settling in period. For example, on opening the app or on switching apps
+// or switching projects. And even going in and out of score."). The slides'
+// guideline is Material's motion physics system, which the Transitions page
+// names as the system its transitions are moving to (THE SLIDE's head), and
+// that system's spring for opacity is the effects spring (Motion physics
+// system, How it works, Style, read: "Effects spring tokens are used to
+// animate properties such as color and opacity animations, where there
+// shouldn't be any overshoot."), AT THE SLOW SPEED: the Speed table's effects
+// example for slow is "Full-screen content refresh", default's "Opacity of
+// the content within a navigation rail" (the same page, Speed, read: "Most
+// motion should use the default speed, while smaller elements may use fast
+// and larger elements may use slow"), and a fade of the whole canvas column
+// at an open or the score viewer's coming and going refreshes the screen's
+// content whole, with his word that it need not be fast. THE TWO SPEEDS
+// DIFFER BY THE TABLE'S TWO COLUMNS, A RECORDED ASYMMETRY: the slides read
+// the spatial column, whose default example is "Animations that partially
+// cover the screen" (AppState::magnify_spring's reading), and the fade the
+// effects column, whose slow example names this case. THE SPRING is
+// `motionSpringSlowEffects`, the Standard scheme's (canvas_scheme()'s slow
+// effects pair, CanvasScheme.send, which states the numbers and their
+// character, read; level 2): critically damped, no crossing and no crest.
+// THE SHARE AND THE ALPHAS: one share s on GuiSpring, as the slide's, run
+// through FadeThroughProvider's own arithmetic (createFadeThroughAnimator's
+// lerp) with its threshold (gui_theme.h's GuiCanvasScheme; level 2): the
+// outgoing content's alpha 1 − s / threshold over [0, threshold] and the
+// incoming content's (s − threshold) / (1 − threshold) over [threshold, 1];
+// NEVER A CROSS FADE: at every frame one picture alone stands over the plain
+// ground, the outgoing one before the threshold and the incoming one after
+// it. THE CANVAS'S HALF AND THE ROWS' ARE NOT ONE CLOCK: the bottom row's
+// transition is the library's MaterialFadeThrough at its own duration and
+// easing (MainPageSurface.ROWS_FADE_THROUGH: the chrome's component
+// transitions are stock's own), the canvas's this spring; both turn at the
+// same threshold, each on its own progress. THE
+// LIBRARY'S INCOMING GROW FROM 92 % (MaterialFadeThrough's secondary
+// provider, ScaleProvider at DEFAULT_START_SCALE 0.92) IS NOT TAKEN: the
+// spec's words name the fades alone, and its Stable layouts says "Avoid
+// content shifting positions or instantly popping in as it loads"; his to
+// ask back. THE PLAIN GROUND is the empty page's own, the slide's gap's
+// along x: the lane's tone over the lane's rows and the waveform's ground
+// under them, colorSurface both (gui_theme.h's lane_face and
+// waveform_canvas), which is also the score viewer's own field
+// (score_pane_face).
+//
+// WHICH ROADS FADE, AND HOW MUCH OF IT:
+//   * EVERY OPEN, THE ONE ROAD IN (platform.h's THE OPEN'S PRESENTATION
+//     HOLD: the cold launch, the picker's choice, Revert and the pull's
+//     reload through Revert's road), THE INCOMING HALF ALONE. THE OUTGOING
+//     PICTURE IS THE EMPTY PAGE ALREADY — the hold's one frame (main.cpp's
+//     THE HOLD'S ONE FRAME), at once as ever — so AN OPEN'S FADE ENTERS AT
+//     THE THRESHOLD: its share starts at rest at the threshold and runs to
+//     1, the incoming alpha (s − threshold) / (1 − threshold) — the spring's
+//     own response from rest, over the incoming half's span, scaled to it.
+//     NO FADE-OUT OF THE OLD PROJECT: the load blocks the loop thread, which
+//     paints, so a fade-out first would delay the load (THE ACT IS NEVER
+//     DELAYED). LOAD IN PLACE STAYS AT ONCE (THE SLIDE's WHICH SWITCHES
+//     SLIDE).
+//   * THE SCORE VIEWER'S OPEN AND ITS CLOSE (GuiScoreViewer::open answering
+//     true, at the SCORE key's tap; GuiScoreViewer::close at that key's tap
+//     under the viewer, which the system's Back sends,
+//     GuiInputHandler::route_score_viewer_key), THE WHOLE FADE-THROUGH, ITS
+//     SHARE FROM 0 AT REST (start_canvas_fade_through): THE OUTGOING PICTURE
+//     IS A STILL of the last frame presented before the act — at the open the
+//     main page's picture, at the close the viewer's page — which the GL
+//     canvas takes as the slide takes its still (the last frame's draw drawn
+//     again at the next frame's head, GuiGlCanvas::redraw_last_frame, whose
+//     proof covers the page's draw), shown mixed toward the plain ground by
+//     the outgoing alpha; THE INCOMING PICTURE IS THE LIVE FRAME — at the
+//     open the viewer's page in its box over the plain field, at the close
+//     the main page, whose first frame paints the whole waveform at once
+//     (the plate the cache holds, its dirty-detect and the flag cache's
+//     check run every tick and frame under the viewer as on the main page).
+//     The chrome's half is its own: the bottom row and the viewer's row by
+//     the library's MaterialFadeThrough (MainPageSurface.onOverlay), the
+//     top row at once, as published. The viewer's road out to a quit
+//     (GuiInputHandler::close_score_viewer, the close road's step ahead of
+//     its question) is AT ONCE: the activity leaves, or its question veils
+//     the canvas.
+// THE RECT is the canvas column (canvas_scroll_rect) for every road: under
+// the viewer its box is the column less its row's overhang
+// (modal_box_rect), and the column's last rows under the chrome's taller
+// row hold the plain ground in the viewer's frames (the erase,
+// render_background, in body_face, the lane's tone), so they fade with the
+// column and show under that row while it fades.
+//
+// THE INCOMING HALF WAITS FOR ITS PICTURE (the planner's settlement
+// 2026-12-06, told to him): the score viewer's page arrives across presents
+// (its decode on the worker, one page's upload a present: GuiCanvasPage,
+// canvas_sink.h), and a field with no page popping to a page is what the
+// spec's Stable layouts rules out ("Avoid content shifting positions or
+// instantly popping in as it loads"). So THE SHARE STANDS AT THE THRESHOLD
+// AT REST, the plain ground showing (the viewer's own field's tone), ON
+// EVERY FRAME WHOSE STEP FINDS THE SHARE AT OR PAST THE THRESHOLD AND THE
+// INCOMING PICTURE NOT YET COMPLETE — re-seated there with no velocity, a
+// fresh start (GuiSpring::start_from) — and the first frame that finds the
+// picture complete is that start's first frame: it records the time and
+// moves nothing, and the incoming half runs from the threshold, from rest,
+// on the frames after. A PICTURE ALREADY COMPLETE WHEN THE SHARE REACHES THE
+// THRESHOLD IS PASSED STRAIGHT THROUGH, the share running on with its
+// velocity, as at every frame off the viewer. THE PREDICATE, ITS ONE
+// STATEMENT (fade_incoming_waits, canvas_scroll.cpp): THE SCORE VIEWER'S
+// PAGE STANDS AND THE GL CANVAS'S LAST REPORT DOES NOT SAY THE SHOWN PAGE
+// ON SCREEN FOR THIS SESSION (GuiCanvasPage's drawn_session and drawn_page
+// against the viewer's session and shown page) — the page the last present
+// put on screen, which is the shown page where its texture is held and the
+// field alone where its decode failed (draw_page's own first arm), the
+// report the owed position write's gate also reads (ScoreViewer::
+// painted_page). Off the viewer it never waits: an open's picture is
+// complete at the hold's release, and the main page's at the close. THE
+// LAST WAITING FRAME IS THE ONE THAT FIRST DRAWS THE PAGE, at alpha 0: the
+// step that finds the report complete is the next one, the restart's first
+// frame, at alpha 0 again, so the incoming half moves two beats after the
+// page's first draw. A REOPEN MEETS NO WAIT: its pages' textures survive the
+// close, the open's first frame draws the page, and the share reaches the
+// threshold a frame or two later (THE MOTION's beats). NO TIMEOUT: the
+// worker always completes (NO BACKSTOPS FOR ADVERSARIAL USE).
+//
+// ITS FIRST FRAME. AN OPEN'S IS THE RELEASE'S FRAME: started once a set
+// where main.cpp's THE OPEN'S RELEASE asks release_presentation (asked every
+// tick while owed, so the start is gated once a set there), and the
+// release's frame is the one frame the hold lets through, its pre-paint
+// hook run under the hold (GuiPlatform::paint_one_frame's hold gate). That
+// frame records the time and moves nothing, the springs' common start
+// (GuiSpring::do_frame's first frame), and shows alpha 0: in the canvas
+// column it is the empty page again, so the hold ends on a picture the glass
+// already shows. A FAILED POST OF THAT FRAME (the damage kept, the retry at
+// the next vsync) LEAVES THE TIME RECORDED: the spring steps on from it, and
+// the retry shows the fade where its share stands. THE SCORE VIEWER'S is the
+// first frame after its act: it records the time with the share at 0, the
+// still at full, the picture the glass already shows.
+// THE START IS COMMITTED AFTER THAT FRAME'S DRAW, AS THE PLATFORM'S OWN
+// ANIMATOR COMMITS ITS START (architect 2026-12-06: the fade need not be
+// fast and should read as the slides do; the platform's rule taken as AOSP
+// writes it). THE FIRST FRAME IS THE HEAVY ONE — at an open the project's
+// first full draw (the list's first upload, the plate's bounds texture, the
+// live target made), at the score viewer's switch the still drawn again
+// beside the frame — and a spring timed from that frame's vsync would spend
+// the frame's cost before its second frame shows, its first steps never on
+// the glass. THE PLATFORM'S LINES, read (AOSP android-15.0.0_r1):
+// ValueAnimator.doAnimationFrame clears mStartTimeCommitted on an
+// animation's first frame, and AnimationHandler.doAnimationFrame then posts
+// a Choreographer.CALLBACK_COMMIT callback that calls
+// ValueAnimator.commitAnimationFrame(the Choreographer's frame time), which,
+// once, moves mStartTime forward by that frame time less the first frame's
+// ("to compensate for jank between when the animation first ran and when
+// the frame was drawn"), never backward; and Choreographer.doCallbacks'
+// commit arm hands the commit the frame's own vsync time unless it runs
+// TWO OR MORE REFRESH INTERVALS LATE, where it hands now − (jitter mod
+// interval + interval), jitter = now − the frame's vsync time ("ensuring
+// the commit time is always at least one frame behind"). THE FADE'S
+// ARITHMETIC, ITS ONE STATEMENT: at the first tick after the start's first
+// frame has been painted (pump's order: that frame's pre-paint step
+// records the time, its CPU walk, upload, draw and swap run inside the same
+// paint call, and the tick runs at the next pass's head, ahead of the next
+// frame's step), with the interval the panel's refresh period
+// (GuiPlatform::panel_period_ns, 11.1 ms) and now the frames' own clock
+// (scroll_now_ns, CLOCK_MONOTONIC as the vsync times are), the spring's
+// recorded time moves to the commit's frame time where the jitter is two
+// intervals or more, and stays where it is under that (fade_commit_frame_ns;
+// GuiSpring::commit_first_frame, forward only, while nothing has moved).
+// So a commit under 22.2 ms after the first frame's vsync changes nothing,
+// and a first frame drawn in 60 or 100 ms (its commit at the draw's end)
+// leaves a step of 22.2 ms to the next frame's vsync at the default beat,
+// where it would otherwise be 67 or 111 ms. A tick that comes
+// only after the second frame finds the spring moved and commits nothing.
+// THE WAIT'S RESTART OWES NO COMMIT: its first frame is a light one (the
+// page already drawn, nothing uploaded for the fade), and its time is
+// recorded at that frame's own vsync. THE SLIDES AND EVERY OTHER SPRING OF
+// THE CANVAS TIME THEIR FIRST FRAME FROM ITS VSYNC, uncommitted.
+//
+// THE MOTION. The share stepped on the slow effects pair at each painting
+// frame's own time in the pre-paint hook, after the slide's step
+// (step_canvas_fade); while it lives the tick declares the canvas column's
+// damage (tick_canvas_fade), which invites each frame on the beat; AT REST
+// IT COSTS NOTHING (one bool in the tick and in the step). IT LANDS AT THE
+// SPRING'S REST, SpringForce's own test (isAtEquilibrium), its minimum
+// visible change HALF AN 8-BIT STEP OF THE INCOMING ALPHA: that alpha moves
+// 1 / (1 − threshold) for a unit of s, so the change is
+// (1 − threshold) · 0.5 / 255 of s, 0.00127 at 0.35 (its value threshold
+// 0.75 times that, the incoming alpha within 0.375 of a step of 1, and its
+// velocity threshold 62.5 times the value's); the landed frame is the plain
+// frame, drawn into the window's own buffer. AT THE DEFAULT BEAT (33.3 ms),
+// computed on the pair CanvasScheme.send states: an open's incoming alpha
+// 0, 0.24, 0.56, 0.77, 0.89, 0.95, 0.98, 0.99, 1.00, 1.00 over the release's
+// frame and the nine after it, landing on the tenth, 333 ms in; a whole
+// fade-through's outgoing alpha 1 on its first frame and 0.31 on the next,
+// its incoming alpha 0.33, 0.65, 0.83, 0.92, 0.96, 0.98, 0.99, 1.00 on the
+// eight after those, landing on the tenth frame after the first, 333 ms in
+// (where its incoming half waits, the open's run from the restart's first
+// frame on). The test is read at each frame's time, so the beat sets the
+// frame it lands on. These beats are a first frame drawn inside its beat,
+// where the commit (ITS FIRST FRAME) changes nothing.
+//
+// THE ACT IS AT ONCE; THE FADE IS PRESENTATION ALONE. Nothing of the deciding
+// half reads it but the canvas's hover gate; the keys are live from the
+// release's post as at every open, and from the act under the score viewer;
+// THE INCOMING PICTURE IS THE LIVE PICTURE, drawn every frame as every frame
+// is, so whatever it does while it fades in (a key's camera in flight, the
+// scanner, a flag's motion, Magnify; under the viewer a page turned by its
+// keys or its scrub) shows inside it. A CHANGE OF THE PICTURE BY ANOTHER ROAD
+// DOES NOT LAND IT: the slide lands on one because its spatial model names
+// the picture its live panel carries in (A left of B, Source above Target),
+// and a fade carries in whatever the live frame shows, its still the
+// picture left.
+//
+// WHAT LANDS IT AT ONCE (the next frame the plain frame): A CONTACT ON THE
+// CANVAS, then SWALLOWED as the catch of a fling is (catch_canvas_scroll: it
+// places no playhead and grabs nothing; the planner's settlement 2026-12-06,
+// told to him: the standing rule "a contact that catches a motion is
+// swallowed", the slide's own arm — in the fade's first frames the picture
+// under the contact is not yet on the glass, and ON SCREEN IS AS PAINTED);
+// under the score viewer the same, its page taking no press of its own (the
+// overlays' veil, on_button_press) — a key of a row, the viewer's row and
+// its scrub among them, is the chrome's and its touch never reaches the
+// canvas: it acts at once, and the fade goes on;
+// the system's animations going off (gui_animators_enabled: under "Remove
+// animations" no fade starts, the release's frame is the plain frame and the
+// score viewer's switch is at once, as ever);
+// A SLIDE'S START (start_canvas_slide lands it first, and the slide starts its
+// own from the last frame drawn again, as the other pair's slide does: a
+// fading frame and a sliding frame are never one frame); THE OTHER WAY ASKED
+// MID-FADE (the viewer opened during a fade, or closed during its open's
+// fade): start_canvas_fade_through lands the standing fade first, at once,
+// and starts its own from the last frame drawn again, the slide's OTHER
+// PAIR MID-SLIDE rule (no turn: the share run back would bring the still
+// back in, and the picture the other way brings in is the live one); THE
+// FIRST FRAME THAT
+// NEEDS THE STRETCH PASS (a fading frame and a stretched frame are never one
+// frame, the slide's rule against the stretch the model); no audio, or a
+// load; and A PAGE OF THE CHROME OVER THE LANES BUT THE SCORE VIEWER
+// (canvas_fade_veiled, canvas_scroll_veiled's terms less the viewer's: a
+// question, the progress page, an editor, the picker's contents — the
+// picture over the column is then another surface's; the viewer's own
+// question, RESET's, among them). THE SCORE VIEWER'S STANDING LANDS NO
+// FADE: the only fade that can live under it is its own open's (its start
+// lands any other first, and every project open finds the viewer closed),
+// which runs under its own page.
+//
+// THE CANVAS'S HOVER IS OFF WHILE IT FLIES (main_page_takes_press_at_
+// pointer's fade term, beside the slide's): the picture under the pen is
+// coming in and a press there is the catch; it comes back by the gate's own
+// walk once it lands.
+
+// THE FADE (AppState::canvas_fade), the loop thread's alone.
+struct GuiCanvasFade {
+    bool      live = false;
+    // THE SHARE s on the slow effects pair (the rule's THE SHARE AND THE
+    // ALPHAS), toward 1: an open's from the threshold at rest, its incoming
+    // half alone; a whole fade-through's from 0 at rest; and, while the
+    // incoming half waits for its picture (the rule's THE INCOMING HALF
+    // WAITS), re-seated at the threshold at rest at each waiting frame.
+    GuiSpring spring;
+    // THE START'S COMMIT IS OWED (the rule's ITS FIRST FRAME): raised at a
+    // start, paid at the first tick after its first frame was painted
+    // (GuiInputHandler::tick_canvas_fade), dropped once a frame has stepped
+    // the share or the wait re-seats it.
+    bool      commit_owed = false;
+    // WHETHER IT IS A WHOLE FADE-THROUGH, its outgoing half a still of the
+    // last frame presented before the act (the score viewer's open and
+    // close); and its serial, raised at each one's start, the GL canvas's id
+    // for that still (GuiCanvasDrawList::Fade's still_id).
+    bool     still  = false;
+    uint64_t serial = 0;
+};
+
+// THE FADE LANDED AT ONCE (the rule's WHAT LANDS IT): the canvas column
+// damaged, so the next frame is the plain frame. Nothing where none lives.
+void land_canvas_fade(Viewport& viewport);

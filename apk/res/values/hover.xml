@@ -44,8 +44,10 @@
              MaterialCardViewHelper.createSpringForce: a card's corner morph;
              SearchViewAnimationHelper, a view the app does not show; each
              through MotionUtils.resolveThemeSpringForce); and THE CANVAS, its
-             fast and default spatial pairs (CanvasScheme.send, which states
-             the numbers). -->
+             fast and default spatial pairs and its slow effects pair, the
+             fade's (CanvasScheme.send, which states the numbers; the slow
+             effects attribute is the last item below, named as the other
+             five are, architect 2026-12-06). -->
         <item name="motionSpringFastSpatial">@style/Motion.Material3.Spring.Standard.Fast.Spatial</item>
         <item name="motionSpringFastEffects">@style/Motion.Material3.Spring.Standard.Fast.Effects</item>
         <item name="motionSpringDefaultSpatial">@style/Motion.Material3.Spring.Standard.Default.Spatial</item>

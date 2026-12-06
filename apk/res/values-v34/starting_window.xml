@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE STARTING WINDOW'S GROUND FROM API 34, LIGHT (values/themes.xml's
+     head, THE STARTING WINDOW, holds the rule): the tablet's own surface,
+     the library's own dynamic color by reference (Material Components
+     1.14.0: ThemeOverlay.Material3.DynamicColors.Light names
+     m3_sys_color_dynamic_light_surface for colorSurface, res/values-v31,
+     and res/values-v34 defines it as the platform's own
+     @android:color/system_surface_light), the color the page wears under
+     `system`, value for value. -->
+<resources>
+    <color name="starting_window_background">@color/m3_sys_color_dynamic_light_surface</color>
+</resources>

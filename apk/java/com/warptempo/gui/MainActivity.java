@@ -189,7 +189,10 @@ public class MainActivity extends AppCompatActivity {
     // state-layer opacities, the disabled state's container and content opacities, the
     // scrim's opacity, the theme's fast spatial spring, its damping ratio
     // and its stiffness, the theme's default spatial spring, its damping
-    // ratio and its stiffness, and the text highlight's opacity.
+    // ratio and its stiffness, the text highlight's opacity, the
+    // fade-through's threshold, and the theme's slow effects spring, its
+    // damping ratio and its stiffness (src/gui/gui_theme.h's
+    // GuiCanvasScheme; the canvas's fade).
     static native void nativeCanvasScheme(int[] roles, float hoverOpacity,
                                           float pressedOpacity,
                                           float draggedOpacity,
@@ -200,7 +203,10 @@ public class MainActivity extends AppCompatActivity {
                                           float springStiffness,
                                           float defaultSpringDamping,
                                           float defaultSpringStiffness,
-                                          float highlightOpacity);
+                                          float highlightOpacity,
+                                          float fadeThroughThreshold,
+                                          float slowEffectsDamping,
+                                          float slowEffectsStiffness);
     // THE GUI'S SCALE (from onCreate ONCE, before nativeCreate): the
     // display's density, device px per dp; one dp is the canvas's unit
     // (src/gui/render.h's GUI scale block, the rule's owner).
@@ -370,9 +376,24 @@ public class MainActivity extends AppCompatActivity {
         //   where it does not the baseline's own ladder stands whole, the
         //   bands on its surface container, as under MATERIAL. Laid as the
         //   library lays its own (ThemeUtils.applyThemeOverlay:
-        //   Theme.applyStyle, force true; the decor's theme it also reaches
-        //   does not exist yet, before super.onCreate), after it, so the role
-        //   it names is the tablet's. The options are the library's defaults
+        //   Theme.applyStyle, force true), after it, so the role it names is
+        //   the tablet's.
+        //   NEITHER OVERLAY REACHES THE DECOR'S OWN CONTEXT: ThemeUtils
+        //   patches only a decor that already stands (getWindowDecorViewTheme,
+        //   Window.peekDecorView; Material Components 1.14.0, read), and none
+        //   does before super.onCreate; the decor made later builds its
+        //   context from the manifest's theme by resource id
+        //   (PhoneWindow.generateDecor: a DecorContext over the application
+        //   context, setTheme(mTheme), the id Activity.setTheme handed the
+        //   window; AOSP android-15.0.0_r1, read), so that context wears
+        //   Google's baseline. NO WRONG BAND FOLLOWS: the window's attributes
+        //   are read off the activity's own theme (PhoneWindow.generateLayout's
+        //   Window.getWindowStyle, its context the activity), the layout is
+        //   inflated with the activity (AppCompatDelegateImpl.setContentView's
+        //   LayoutInflater.from(mContext), AppCompat 1.7.0, read), and the
+        //   canvas's scheme reads the activity (CanvasScheme.send below); the
+        //   decor's context serves what the app never shows (ThemeUtils' own
+        //   note names the context menu). The options are the library's defaults
         //   but the callback (DynamicColorsOptions.Builder: the default
         //   overlay, the precondition that always allows), so the dynamic
         //   overlay itself is laid as the one-argument call lays it

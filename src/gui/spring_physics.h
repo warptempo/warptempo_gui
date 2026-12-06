@@ -17,28 +17,37 @@
 // androidx.dynamicanimation 1.1.0, the version the APK links
 // (deps/toolchain/material_closure.txt), read at androidx-main's source and
 // checked against the 1.1.0 classes' constants:
-//   * SpringForce — the underdamped arm of updateValues (the closed form),
-//     isAtEquilibrium and setValueThreshold;
+//   * SpringForce — the underdamped and the critically damped arms of
+//     updateValues (the closed forms, each its ratio's as init and
+//     updateValues choose them), isAtEquilibrium and setValueThreshold;
 //   * SpringAnimation — animateToFinalPosition and updateValueAndVelocity
 //     (a final position changed while running: half the step toward the old
 //     one, half toward the new);
 //   * DynamicAnimation — doAnimationFrame's first frame (it records the
 //     time and moves nothing), getValueThreshold (the minimum visible
 //     change times THRESHOLD_MULTIPLIER) and setStartVelocity (the velocity
-//     a start begins with, mVelocity, which start() keeps).
+//     a start begins with, mVelocity, which start() keeps);
+// and ONE RULE OF THE PLATFORM'S OWN ANIMATOR, restated, not of androidx's
+// spring: ValueAnimator.commitAnimationFrame's start adjustment (AOSP
+// android-15.0.0_r1, read; commit_first_frame below), for the canvas's fade
+// alone.
 // THE TWO NUMBERS ARE THE THEME'S, never restated here: the damping ratio and
-// the stiffness the activity's theme gives a spatial spring —
+// the stiffness the activity's theme gives a spring —
 // motionSpringDefaultSpatial for the waveform's grow, a key's camera move,
 // the trim's scrim, the two slides and a moved flag, motionSpringFastSpatial
-// for a flag's corners, its enter, exit and resize and the lane's switch
+// for a flag's corners, its enter, exit and resize and the lane's switch,
+// motionSpringSlowEffects for the canvas's fade
 // (gui_theme.h's canvas_scheme() names every reader) — read
 // at the start
 // (CanvasScheme.java; the JNI contract's nativeCanvasScheme,
 // android_bridge_glue.cpp), which carry the mass of 1 SpringForce assumes.
-// NOTHING HERE ASSUMES EITHER PAIR: every step takes its pair as an argument.
-// ONLY THE UNDERDAMPED ARM IS PORTED: the theme's spatial springs damp under
-// 1 (CanvasScheme.send states both pairs as the library's tokens give
-// them), and the native refuses the start on any other ratio
+// NOTHING HERE ASSUMES ANY PAIR: every step takes its pair as an argument.
+// TWO ARMS ARE PORTED, THE RATIO CHOOSING AS SpringForce CHOOSES: the
+// theme's spatial springs damp under 1, the underdamped arm's, and its
+// effects springs at exactly 1, the critically damped arm's (CanvasScheme.send
+// states the three pairs as the library's tokens give them); the overdamped
+// arm (a ratio over 1) is not ported, no pair the canvas reads having one,
+// and the native refuses the start on a ratio outside (0, 1]
 // (Java_com_warptempo_gui_MainActivity_nativeCanvasScheme).
 // WHAT IS NOT PORTED: SpringAnimation's float storage of the value and the
 // velocity (MassState; here doubles, the no-grid rule's), the millisecond
@@ -58,7 +67,8 @@
 inline constexpr double kSpringValueThresholdMultiplier = 0.75;
 
 // THE SPRING'S TWO NUMBERS as SpringForce takes them: the damping ratio
-// (setDampingRatio, in (0, 1) here) and the stiffness (setStiffness, mass 1).
+// (setDampingRatio, in (0, 1], the two arms ported, here) and the stiffness
+// (setStiffness, mass 1).
 struct GuiSpringParams {
     double damping_ratio = 0.0;
     double stiffness     = 0.0;
@@ -79,6 +89,9 @@ struct GuiSpring {
     bool    pending          = false;   // mPendingPosition set
     double  pending_position = 0.0;
     int64_t last_frame_ns    = 0;
+    // Whether a frame has stepped the spring since its start (false from
+    // the start through its first frame, which records the time alone).
+    bool    stepped          = false;
 
     // SpringAnimation.animateToFinalPosition: while running, the new final
     // position waits for the next frame (pending), the value and the
@@ -91,11 +104,15 @@ struct GuiSpring {
     // A FRESH START WITH A VELOCITY: DynamicAnimation.cancel, then
     // setStartVelocity(`start_velocity`, units a second) and start() from
     // `start_value` toward `final` — the first frame records the time and
-    // moves nothing, as every start's does. Its two callers are the camera's
-    // flight (GuiCameraFlight, canvas_scroll.h), whose retarget re-bases the
-    // share on a new path and carries the motion's velocity onto it, and the
-    // slide (GuiCanvasSlide, canvas_scroll.h), whose turn runs the share back
-    // from where it stands with its velocity negated.
+    // moves nothing, as every start's does. Its four callers are the
+    // camera's flight (GuiCameraFlight, canvas_scroll.h), whose retarget
+    // re-bases the share on a new path and carries the motion's velocity onto
+    // it, the slide (GuiCanvasSlide, canvas_scroll.h), whose turn runs the
+    // share back from where it stands with its velocity negated, a flag's
+    // resize (FlagWidthMotions, render.cpp), which carries the edge's
+    // velocity onto the new width's share, and the fade (GuiCanvasFade,
+    // canvas_scroll.h), whose share starts from rest at 0 or at the threshold
+    // and starts again there, from rest, after a wait.
     void start_from(double final, double start_value, double start_velocity,
                     double min_visible_change);
     // DynamicAnimation.doAnimationFrame at `frame_ns`: the first frame
@@ -108,6 +125,18 @@ struct GuiSpring {
     // The spring at rest on `final` at once (SpringAnimation.skipToEnd's
     // landing, without its next frame).
     void land(double final);
+    // THE START COMMITTED LATER (ValueAnimator.commitAnimationFrame's
+    // adjustment, AOSP android-15.0.0_r1, read: "to compensate for jank
+    // between when the animation first ran and when the frame was drawn";
+    // the time its next step is measured from, mStartTime's role here):
+    // the recorded first-frame time moved forward to `commit_frame_ns`, ONLY
+    // while the spring runs and has recorded its first frame and not yet
+    // stepped (nothing has moved, so the start and the recorded time are one
+    // instant), and NEVER BACKWARD — anywhere else nothing. Its one caller
+    // is the canvas's fade (GuiInputHandler::tick_canvas_fade, the rule at
+    // canvas_scroll.h's THE FADE, ITS FIRST FRAME), which computes the
+    // commit's frame time as the Choreographer does.
+    void commit_first_frame(int64_t commit_frame_ns);
     // THE VALUE THRESHOLD RE-READ IN FLIGHT from a new minimum visible
     // change, the same arithmetic as animate_to's (getValueThreshold, times
     // THRESHOLD_MULTIPLIER). OURS, NOT androidx's: SpringAnimation applies

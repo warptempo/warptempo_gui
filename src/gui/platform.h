@@ -57,7 +57,12 @@
 // THE MOMENT A PROJECT OPEN IS CERTAIN UNTIL THE NEW PROJECT'S FIRST
 // COMPLETE PICTURE, EXACTLY ONE FRAME IS PRESENTED — THE NEW SET'S PICTURE
 // WITH NO PROJECT LOADED, at the load's entry — and then nothing until the
-// finished picture replaces it in one present. ONE RULE FOR EVERY ROAD IN:
+// release's frame, FROM WHICH THE FINISHED PICTURE FADES IN OVER IT
+// (architect 2026-12-06, the transitions' design; canvas_scroll.h's THE
+// FADE: the release's frame shows the canvas column at alpha 0, the empty
+// page again, and the frames after it the incoming half of Material's
+// fade-through); under the system's "Remove animations" the finished
+// picture replaces it in one present. ONE RULE FOR EVERY ROAD IN:
 // the cold launch, the picker's choice and Revert (a dirty reopen's prompt
 // answered, on either) and the pull's reload. THREE BITS — the hold,
 // `presentation_held()`, its one frame's debt, and the owed release (the
@@ -83,8 +88,9 @@
 //     IT LEAVES THE HOLD STANDING: the frame is a paint, not a release, so
 //     presentation_held() reads true across it and input stays dropped. At a
 //     cold launch it is the surface's first buffer — the glass leaves the
-//     system's starting window (the theme's windowBackground,
-//     Theme.Warptempo) for it.
+//     system's starting window (Theme.Warptempo's
+//     windowSplashScreenBackground, apk/res/values/themes.xml's THE STARTING
+//     WINDOW) for it.
 //     Called once per arming;
 //     its one caller is gated once per set (main.cpp), and a second call is
 //     a program bug (the debt's assert).
@@ -105,7 +111,10 @@
 //     the stop, would otherwise find its own picture complete and present
 //     it — the hold a stop arms is the next set's to release. THE ROAD OUT
 //     (recorded at release_presentation, platform_android.cpp): the hold
-//     reads true until the finished picture is presented — the release is
+//     reads true until the release's frame is presented (the finished
+//     picture, or the fade's first frame over the empty page: canvas_
+//     scroll.h's THE FADE, whose catch keeps a contact from acting on a
+//     picture not yet shown) — the release is
 //     marked OWED and the hold left standing, the pass's tail posts the
 //     vsync callback as for any damage, the paint's hold gate lets that
 //     frame through, and the hold and the owed release clear together only
@@ -127,7 +136,8 @@
 // entry — the next tick, a few milliseconds — the last frame it was shown
 // (the old project's picture; at a cold launch nothing of ours, the
 // system's starting window); then the one frame, the empty waveform,
-// through the load and the plate's render; then the finished picture.
+// through the load and the plate's render; then the finished picture,
+// fading in over it (canvas_scroll.h's THE FADE).
 //
 // THE DAMAGE CALL: invalidate_region takes a rect of the GUI's whole
 // geometry, which is the surface's (the canvas column, the SurfaceView's

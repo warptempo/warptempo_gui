@@ -7,11 +7,13 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.transition.TransitionManager;
 import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.badge.BadgeUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.loadingindicator.LoadingIndicator;
 import com.google.android.material.slider.Slider;
+import com.google.android.material.transition.MaterialFadeThrough;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -136,7 +138,12 @@ import java.util.Set;
  * THE PAGE'S FOOT (architect 2026-12-01, the scrubs get their room;
  * res/layout/main.xml's head gives its height and the score page's box that
  * stands shorter for it): it takes the pen wherever it stands, and the timed
- * cards stand above it while it shows (attachScoreRow, onOverlay).
+ * cards stand above it while it shows (attachScoreRow, onOverlay). IT COMES
+ * AND GOES BY THE LIBRARY'S FADE-THROUGH (architect 2026-12-06;
+ * ROWS_FADE_THROUGH): at the viewer's open the bottom row's keys fade out
+ * over the row's band and the viewer's row fades in, the mirror at its
+ * close, as the canvas fades through between the main page's picture and the
+ * page (src/gui/canvas_scroll.h's THE FADE); the top row changes at once.
  */
 final class MainPageSurface implements UiSurface {
 
@@ -505,6 +512,84 @@ final class MainPageSurface implements UiSurface {
 
     // ---- THE SCORE VIEWER'S ROW -------------------------------------------
 
+    // THE ROWS FADE THROUGH AT THE SCORE VIEWER'S COMING AND GOING (architect
+    // 2026-12-06, the transitions' design, agreed: "I agree with your design
+    // for the transitions."; his question it answers, "how would the icons
+    // change without fading?"): the main page's bottom row's keys fade out
+    // and the viewer's taller row fades in, and the mirror at its close, by
+    // the library's own transition, while the canvas fades through between
+    // the two pictures on the theme's slow effects spring
+    // (src/gui/canvas_scroll.h's THE FADE); the top row changes at once, as
+    // published.
+    // MaterialFadeThrough AT ITS DEFAULTS (Material Components 1.14.0, read):
+    // its duration motionDurationLong1 and its easing
+    // motionEasingEmphasizedInterpolator, applied off the scene root's
+    // context, the activity, by MaterialVisibility.maybeApplyThemeValues
+    // through TransitionUtils. THE LIBRARY'S OWN CLOCK STANDS (architect
+    // 2026-12-06): the chrome's component transitions are stock's own, as a
+    // dialog's and a snackbar's are, where stock has a default it being
+    // taken; the canvas's half rides the theme's slow effects spring instead
+    // (src/gui/canvas_scroll.h's THE FADE), so THE TWO HALVES ARE NOT ONE
+    // CLOCK: both turn at the fade-through's threshold, each on its own
+    // progress. Its primary provider,
+    // FadeThroughProvider: the leaving row's alpha 1 to 0 over the eased
+    // progress [0, 0.35], the entering row's 0 to 1 over [0.35, 1]
+    // (FADE_THROUGH_THRESHOLD; createFadeThroughAnimator's lerp), never a
+    // cross fade. ONE KNOWING DEPARTURE, a line of stock_deviations.md: ITS
+    // SECONDARY PROVIDER, THE ENTERING ROW'S GROW FROM 92 % (ScaleProvider,
+    // DEFAULT_START_SCALE 0.92), IS SET TO NONE
+    // (MaterialVisibility.setSecondaryAnimatorProvider, which takes null and
+    // whose createAnimator then adds no animator for it): the spec's words
+    // name the fades alone (Transitions, Clean fades, read: "Fully fade out
+    // content before fading new content in") and its Stable layouts says
+    // "Avoid content shifting positions or instantly popping in as it
+    // loads"; the canvas does not take the grow either. The way back: drop
+    // the setSecondaryAnimatorProvider call.
+    // THE TARGETS ARE THE TWO ROWS ALONE (Transition.addTarget by id:
+    // bottom_main and bottom_score), so nothing else of the page animates
+    // with them. THE SCENE ROOT IS THE PAGE'S ROOT (R.id.root), the nearest
+    // view holding both: bottom_main stands inside bottom_row inside
+    // main_page, and bottom_score is the root's last child; the
+    // TransitionManager captures the start values under the root it is
+    // handed and the end values there at the next pre-draw
+    // (beginDelayedTransition; androidx.transition 1.5.0, the closure's).
+    // HOW A ROW GOES (androidx.transition's Visibility.onDisappear, read): a
+    // view turning GONE that stays in its parent is kept in place, in no
+    // overlay, visible to drawing and to touch until its animator ends
+    // (View.setTransitionVisibility; DisappearListener sets it GONE then), its
+    // parent's layout suppressed meanwhile (bottom_row's at the open, the
+    // root's at the close: a layout asked in there runs at the transition's
+    // end). So THE BOTTOM 40 dp NEVER LOSES ITS BAND: bottom_row stays shown
+    // and wears the band itself, the main page's keys fade over it, and the
+    // viewer's row carries the band itself and fades whole, its upper 24 dp
+    // over the canvas's foot. NOTHING RELAYS THE CANVAS: both rows are fixed
+    // heights and the transition animates alpha alone. A SECOND SWITCH
+    // WHILE ONE RUNS IS THE LIBRARY'S: a call while one is pending on the
+    // root is ignored (TransitionManager.beginDelayedTransition's
+    // sPendingTransitions); while one runs it is paused for the new start
+    // values and the new one cancels its animators of the same rows
+    // (Transition.playTransition), FadeThroughProvider's end restoring each
+    // row's alpha, and fades them from there. A ROW AT PARTIAL ALPHA TAKES
+    // A TAP: alpha gates no touch (View.canReceivePointerEvents reads the
+    // visibility alone), and the viewer's row, the root's last child,
+    // stands over the bottom row taking every touch and hover in its 64 dp
+    // while shown or fading out (attachScoreRow) — at the close its keys
+    // send the closed viewer's session, which meets silence (the contract's
+    // stale command), until its animator ends. Under the system's "Remove
+    // animations" the library's own answer: every animator's duration is
+    // scaled to 0 (ValueAnimator.getScaledDuration) and ends at its first
+    // animation frame, so the new row stands one display frame after the
+    // swap's.
+    private static final MaterialFadeThrough ROWS_FADE_THROUGH = rowsFadeThrough();
+
+    private static MaterialFadeThrough rowsFadeThrough() {
+        final MaterialFadeThrough t = new MaterialFadeThrough();
+        t.setSecondaryAnimatorProvider(null);
+        t.addTarget(R.id.bottom_main);
+        t.addTarget(R.id.bottom_score);
+        return t;
+    }
+
     private void attachScoreRow(ViewGroup root) {
         // THE ROW TAKES THE PEN WHERE IT STANDS: a touch or a hover on its
         // ground, which no key, slider or label takes (a ViewGroup hands each
@@ -558,6 +643,11 @@ final class MainPageSurface implements UiSurface {
     private void onOverlay(UiModels.Overlay overlay) {
         final ViewGroup root = hub.root();
         final boolean score = overlay.owner == UiModels.Overlay.OWNER_SCORE;
+        // THE ROWS FADE THROUGH at the viewer's coming and going alone
+        // (ROWS_FADE_THROUGH says how), asked before the swap it animates.
+        if (score != scoreStands) {
+            TransitionManager.beginDelayedTransition(root, ROWS_FADE_THROUGH);
+        }
         setShown(root.findViewById(R.id.bottom_main), !score);
         setShown(root.findViewById(R.id.bottom_score), score);
         // The timed cards above the row while it stands, at its coming and

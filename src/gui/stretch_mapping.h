@@ -60,8 +60,8 @@ inline bool gui_stretch_vector_empty(float vector) {
 // A FRAME WITH NEITHER A STRETCH NOR A GIVE (GuiCanvasDrawList::Stretch's
 // `vector` and `give`): each under the same test, the give's damped vector
 // being the stretch's own number. Its readers: the GL canvas's choice of the
-// stretch pass (present_frame) and the slide's yield to that pass
-// (GuiInputHandler::step_canvas_slide).
+// stretch pass (present_frame) and the slide's and the fade's yield to that
+// pass (GuiInputHandler::step_canvas_slide, step_canvas_fade).
 inline bool gui_stretch_frame_empty(float vector, float give) {
     return gui_stretch_vector_empty(vector) && gui_stretch_vector_empty(give);
 }

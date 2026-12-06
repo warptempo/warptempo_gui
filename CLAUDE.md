@@ -115,7 +115,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE TRIM PRESETS ARE A FULL-SCREEN PAGE (`PresetsBpmSurface`; trim_presets_file.h; `trim_presets_render`); THE BPM FORM IS A FULL-SCREEN PAGE (`open_bpm_form`, `kBpmFieldNames`).
 - THE EDITORS ARE ONE SHAPE, THE ONE-FIELD DIALOG UNDER THE SYSTEM'S KEYBOARD: one labeled stock field, Cancel and OK, NOTHING COMPLETES, the text selected whole at the open, a refused commit on the field's own error line (`EditorSurface`'s class comment; `write_editor`, `editor_label`).
 - AN ERASED BOUND COMMITS ZERO ON ITS OWN BOUND ALONE (`iter_bound_partner_refusal`).
-- THE SCORE VIEWER has no window of its own: drawn on the canvas, its 64 dp row over the bottom row (score_viewer.h; `score_row_overhang_px`).
+- THE SCORE VIEWER has no window of its own: drawn on the canvas, its 64 dp row over the bottom row, in and out by THE FADE (score_viewer.h; `score_row_overhang_px`).
 
 ### The canvas
 
@@ -175,10 +175,11 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE WALLS STRETCH, the whole canvas as one picture: A PAN'S WALL STRETCHES AT THE WALL; A ZOOM'S LIMIT GIVES ABOUT THE STEM (canvas_scroll.h's THE WALLS; `gui_give_scale`, `give_pivot`; `present_frame`'s THE STRETCH PASS).
 - A KEY'S CAMERA MOVE FLIES TO ITS LANDING ON THE THEME'S DEFAULT SPATIAL SPRING: THE BRAIN DECIDES ON THE LANDING; the overshoot at a song wall is that wall's stretch, at a zoom limit its give; a contact stops it; WHERE AN ACT'S MOTIONS CONFLICT THE LARGER SHOWS (canvas_scroll.h's THE CAMERA IN FLIGHT, THE LADDER; `AppState::camera_flight`, `camera_flight_deciding_basis`).
 - THE TWO SWITCHES BETWEEN WHOLE PICTURES SLIDE THE CANVAS COLUMN, by any road: A left of B, Source above Target; THE ACT IS AT ONCE AND THE SLIDE IS PRESENTATION ALONE (canvas_scroll.h's THE SLIDE; `AppState::canvas_slide`).
+- THE FADE: an open's picture fades in on the empty page and the score viewer fades through, on the slow effects spring; LOAD IN PLACE AT ONCE (canvas_scroll.h's THE FADE).
 
 ### The tones, the icons, text
 
-- THE CANVAS'S TONES ARE THE THEME'S COLOR ROLES, WHICHEVER PALETTE STANDS: handed down once with Material's state opacities, the scrim's and the theme's two spatial springs; ONE MAPPING; NO TONE IS HAND-SET (gui_theme.h's head: `GuiSchemeRole`, `canvas_tones_from_scheme`; `CanvasScheme.java`; `kGuiPaletteFill`).
+- THE CANVAS'S TONES ARE THE THEME'S COLOR ROLES, WHICHEVER PALETTE STANDS: handed down once with Material's state opacities, the scrim's and the theme's springs; ONE MAPPING; NO TONE IS HAND-SET (gui_theme.h's head: `GuiSchemeRole`, `canvas_tones_from_scheme`; `CanvasScheme.java`; `kGuiPaletteFill`).
 - THE ICONS ARE MATERIAL SYMBOLS ROUNDED, FOR EVERYTHING: one list, one importer (`tools/icons/material_symbols.txt`, `tools/icons/import_material_symbols.py`; `icons.h`, the names alone).
 - TEXT IS THE SYSTEM'S FACE, ON THE CHROME AND ON THE CANVAS: Label Small digits, Label Medium labels, nothing bundled, one shaping chokepoint (gui_font.h's head; `src/gui/text_shape.{h,cpp}`).
 
@@ -214,7 +215,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list; Round 23 is built (2026-12-06); next: THE TRANSITIONS (app open, project open, score), designed and agreed 2026-12-06, built on his go; THE ASTRA REVIEW last, at his word.
+`docs/engineering/ruled_not_built.md` is the whole list; Round 24, the transitions, is built; THE ASTRA REVIEW last, at his word.
 
 ## Never re-propose without his word
 

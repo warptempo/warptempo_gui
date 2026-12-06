@@ -44,6 +44,20 @@
 // so the active tab is the viewer's for its whole life. Its state is AppState::ScoreViewer and the
 // piece's range keys (app_state.h); this struct owns the acts.
 //
+// HOW IT COMES AND GOES — A FADE-THROUGH, BOTH WAYS, NOT A SHEET RISING FROM
+// THE BOTTOM (architect 2026-12-06, the transitions' design, agreed): the
+// open and the close are at once, and their presentation is Material's
+// fade-through, the canvas's on the theme's slow effects spring and the
+// rows' on the library's own transition, not one clock. ON THE CANVAS
+// (canvas_scroll.h's THE FADE, the rule's one statement): at the open the
+// main page's picture fades out and the page fades in, its incoming half
+// waiting at the threshold, on the plain field, until the shown page is the
+// page on screen; the close the mirror, the page out and the main page in.
+// IN THE ROWS (MainPageSurface.ROWS_FADE_THROUGH): the bottom row's keys fade
+// out and the viewer's taller row fades in, the mirror at the close; the
+// top row changes at once, as published. Under the system's "Remove
+// animations" the switch is at once.
+//
 // TWO FACES OF THE VIEWER'S ROW, decided by whether the soundtrack is present
 // (loaded or loading, GuiScoreAudio::present; architect 2026-10-26:
 // "when there's audio, the scrub should just be a media player scrub, just
