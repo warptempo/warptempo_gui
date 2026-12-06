@@ -61,7 +61,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 ### The page
 
 - THE LAYOUT: the system's bars, shown; ONE TOP ROW of keys, 40 dp; THE CANVAS between (`CanvasView`); ONE BOTTOM ROW, 40 dp. No title bar or state line of ours; the page never relays the canvas, and after the system's moment of resize at a wake the next frame is painted whole at the new size (`apk/res/layout/main.xml`'s head; `GuiPlatform::adopt_window`).
-- THE GROUND: the window, the lane and the waveform wear `colorSurface`; EVERY ROW OF KEYS IS A TOOLBAR ON `colorSurfaceContainer`, the system's bar beside it with it (TWO BANDS). THE PALETTE IS ONE DEVICE SETTING OF TWO, read at the launch: `material`, THE DEFAULT, Google's baseline, no role of ours; `system`, the tablet's own through dynamic color (`themes.xml`'s head; `MainActivity.onCreate`).
+- THE GROUND: the window, the lane and the waveform wear `colorSurface`; EVERY ROW OF KEYS IS A TOOLBAR ON `bandColor`, the system's bar with it (TWO BANDS): surface container under `material`, container highest, the slate, under `system`. THE PALETTE IS ONE DEVICE SETTING OF TWO, read at the launch: `material`, THE DEFAULT, Google's baseline, no role of ours; `system`, the tablet's own through dynamic color (`themes.xml`'s head; `MainActivity.onCreate`).
 - THE TOP ROW: THE PLAIN KEYS AS ONE RUN from the left edge, Open to History, THE ZOOM'S TWO KEYS after Render; the pairs flush right. THE PIECE'S NAME IS ON NO ROW; no three-dot menu (`MainPageSurface`'s class comment).
 - THE BOTTOM ROW: THE TIMESTAMP (`write_timestamp`, a static cell measured from the face; it presses nothing) and THE UPDATE'S INDICATOR at the left; flush right, one run: Copy, Paste, the skips, the marker verbs, the walk keys, Center, Left, Right, Play (`redesign_button_in_transport_row`). No key floats over the canvas.
 - IN THE HISTORY VIEW the stand-ins take the seats of the keys the view hides (`roster_key_seated`; `MainPageSurface.onKeys`); UNDER THE SCORE VIEWER its own 64 dp row stands over the bottom row.
@@ -214,7 +214,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list; Round 22 is built (2026-12-06); left, in its section 0: the bands' ground under `system` (mocks pushed, his pick owed), which palette is the default, a dialog list's radio dots; the Astra review, for performance, at his word.
+`docs/engineering/ruled_not_built.md` is the whole list; Round 22 is built (2026-12-06); left, in its section 0: the lit keys and pairs in Chrome's tint (mocked), which palette is the default, `material`'s fate, the radio dots; the Astra review, for performance, at his word.
 
 ## Never re-propose without his word
 

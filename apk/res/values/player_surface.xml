@@ -22,7 +22,7 @@
      - backgroundDimEnabled false: nothing shows under the page to dim;
      - statusBarColor colorSurface: the status bar beside the page's top app
        bar at rest, the app bar's own container; the navigation bar stays the
-       activity's, colorSurfaceContainer, the band of the page's foot row
+       activity's, the bands' role, bandColor, the band of the page's foot row
        (values/themes.xml's Base.Theme.Warptempo.Window says which window's
        bars wear which role, and how a dialog's window reads them off this
        overlay over the activity's theme).

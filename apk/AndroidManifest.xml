@@ -78,8 +78,9 @@
          and dark following the system. The starting window wears this theme under
          either palette.
          THE SYSTEM'S BARS ARE SHOWN (architect 2026-11-29), each in the band
-         of the row of keys beside it, colorSurfaceContainer (the theme's
-         window items, architect 2026-12-06), and the window is laid inside them, targetSdk
+         of the row of keys beside it, the bands' role (the theme's window
+         items, architect 2026-12-06: surface container under `material`,
+         surface container highest under `system`), and the window is laid inside them, targetSdk
          being 34
          (deps/toolchain/00_env.sh owns that number).
 

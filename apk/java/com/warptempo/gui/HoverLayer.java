@@ -100,8 +100,10 @@ import com.google.android.material.listitem.ListItemCardView;
  *     styles' m3_button_ripple_color_selector; a key's under its style's
  *     overlay, the toolbar's content roles, values/styles.xml's
  *     Widget.Warptempo.Key: on-surface-variant, and on-secondary-container
- *     while lit), the layer composited over the button's stock container
- *     list as its tint ({@link #button}): a key's hover is 8 % of its
+ *     while lit), the layer composited over the button's container list
+ *     as its tint ({@link #button}; a key's is the band's role at rest and
+ *     the toolbar's selected container lit, Widget.Warptempo.Key's
+ *     backgroundTint): a key's hover is 8 % of its
  *     glyph's role over the band's container, or over the secondary
  *     container while lit, in the shape that container has in that state.
  * <li>A LIST ITEM CARD (the settings page's, the trim presets', the BPM
@@ -271,14 +273,15 @@ final class HoverLayer {
     // -- A MaterialButton ----------------------------------------------------
 
     /**
-     * A button's layer: THE CONTAINER'S TINT is the stock container list's
+     * A button's layer: THE CONTAINER'S TINT is the style's container list's
      * color for the real state with the layer composited over it
      * (MaterialColors.layer), set at every state change and every step of
      * the fade, so the layer takes the container's own MaterialShapeDrawable,
      * its Expressive shape and press morph; one formula for the transparent
-     * containers (text buttons) and the filled ones (the keys, the
-     * toolbar's container list; the pairs). The
-     * stock list is the tint the button stands with when seated, read once.
+     * containers (text buttons) and the filled ones (the keys, their
+     * container list on the band's role, values/styles.xml's
+     * Widget.Warptempo.Key; the pairs). The
+     * style's list is the tint the button stands with when seated, read once.
      * The real state reaches the core through a foreground that draws nothing
      * (MaterialButton and its helper set no foreground; View hands a
      * foreground the view's drawable state as it hands the background).

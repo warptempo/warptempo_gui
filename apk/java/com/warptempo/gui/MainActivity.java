@@ -26,6 +26,7 @@ import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.color.DynamicColors;
+import com.google.android.material.color.DynamicColorsOptions;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -50,13 +51,14 @@ import java.nio.charset.StandardCharsets;
  * <p>THE SYSTEM'S BARS ARE SHOWN (architect 2026-11-29): the window is laid
  * inside the status bar and the taskbar (targetSdk 34; deps/toolchain/00_env.sh
  * owns the number and says why it stays), each bar wearing the band of the
- * row of keys beside it, colorSurfaceContainer (architect 2026-12-06), by the
- * theme's own items (res/values/themes.xml's Base.Theme.Warptempo.Window,
- * which says which window's bars wear which role). Nothing here hides, sizes
+ * row of keys beside it, the bands' role (architect 2026-12-06: surface
+ * container under `material`, surface container highest under `system`), by
+ * the theme's own items (res/values/themes.xml's Base.Theme.Warptempo.Window,
+ * which says why and which window's bars wear which role). Nothing here hides, sizes
  * or colors a bar and nothing here names a color: the manifest's theme is
  * Google's own default scheme, the config's default palette, `material`; onCreate lays the
  * tablet's own over it, by Material dynamic color, where the config's
- * palette is `system`; the theme's bar items then read those roles (the theme's head says who wins where). THE DECOR FITS THE SYSTEM WINDOWS, the platform's
+ * palette is `system`, the bands' slate with it; the theme's bar items then read those roles (the theme's head says who wins where). THE DECOR FITS THE SYSTEM WINDOWS, the platform's
  * default (setDecorFitsSystemWindows is never called): the window's own
  * content root takes the bars' insets and consumes them, so no view of the
  * layout hears an inset dispatch, and none needs one (the editors are
@@ -360,6 +362,23 @@ public class MainActivity extends AppCompatActivity {
         //   33 it is always available, so always on the tablet), and there
         //   the manifest's Theme.Warptempo beneath stands, as under
         //   MATERIAL: Google's baseline.
+        //   WITH IT, THE BANDS ON THE SLATE (architect 2026-12-06):
+        //   ThemeOverlay.Warptempo.SystemBands, the bands' role surface
+        //   container highest (res/values/themes.xml's window items say why),
+        //   laid in the library's own callback, DynamicColorsOptions'
+        //   onAppliedCallback, which DynamicColors.applyToActivityIfAvailable
+        //   runs right after it has laid its overlay and never where it lays
+        //   none: so ours stands exactly where the tablet's palette does, and
+        //   where it does not the baseline's own ladder stands whole, the
+        //   bands on its surface container, as under MATERIAL. Laid as the
+        //   library lays its own (ThemeUtils.applyThemeOverlay:
+        //   Theme.applyStyle, force true; the decor's theme it also reaches
+        //   does not exist yet, before super.onCreate), after it, so the role
+        //   it names is the tablet's. The options are the library's defaults
+        //   but the callback (DynamicColorsOptions.Builder: the default
+        //   overlay, the precondition that always allows), so the dynamic
+        //   overlay itself is laid as the one-argument call lays it
+        //   (Material Components 1.14.0, read).
         // - MATERIAL, THE DEFAULT: Google's own default scheme, the manifest's
         //   Theme.Warptempo as it stands, both modes; nothing is applied.
         // - A READ THAT REFUSES (-1: a config the launch refuses): the
@@ -375,7 +394,12 @@ public class MainActivity extends AppCompatActivity {
         final int palette =
                 nativePalette(getAssets(), getFilesDir().getAbsolutePath());
         if (palette == PALETTE_SYSTEM) {
-            DynamicColors.applyToActivityIfAvailable(this);
+            DynamicColors.applyToActivityIfAvailable(this,
+                    new DynamicColorsOptions.Builder()
+                            .setOnAppliedCallback(activity -> activity.getTheme()
+                                    .applyStyle(R.style.ThemeOverlay_Warptempo_SystemBands,
+                                                true))
+                            .build());
         }
         // PALETTE_MATERIAL and -1: the manifest's theme, as it stands.
         super.onCreate(savedInstanceState);

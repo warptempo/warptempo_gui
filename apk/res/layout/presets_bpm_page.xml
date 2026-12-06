@@ -28,8 +28,8 @@
        m3_comp_toolbar_docked_container_height, the minHeight of Material
        Components 1.14.0's Base.Widget.Material3.DockedToolbar. The keys and
        the words keep their own 40 dp, centered in it. THE FOOT ROW IS A
-       BAND, as the render player's (layout/player_surface.xml): the docked
-       toolbar's standard container, colorSurfaceContainer. A timed notice
+       BAND, as the render player's (layout/player_surface.xml): the bands'
+       role, the app's bandColor. A timed notice
        stands above the row's top (UiHub.inFront's foot: the snackbar's anchor is
        this row itself, BaseTransientBottomBar.calculateBottomMarginForAnchorView
        reading its top at the show).
@@ -71,7 +71,7 @@
         android:id="@+id/presets_bpm_page_buttons"
         android:layout_width="match_parent"
         android:layout_height="@dimen/m3_comp_toolbar_docked_container_height"
-        android:background="?attr/colorSurfaceContainer"
+        android:background="?attr/bandColor"
         android:gravity="end|center_vertical"
         android:orientation="horizontal" />
 </LinearLayout>

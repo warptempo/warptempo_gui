@@ -114,11 +114,13 @@
      the layout's alone.
 
      THE TWO BANDS (architect 2026-12-06): each row that holds keys is a
-     toolbar and wears the docked toolbar's standard container itself,
-     colorSurfaceContainer, the top row, the bottom row and the score
-     viewer's row alike, the system's bar beside each row wearing the same
-     role (values/themes.xml's Base.Theme.Warptempo.Window owns the rule and
-     its reasons); the canvas between them stands on the window's surface.
+     toolbar and wears the bands' role itself, the app's bandColor (surface
+     container, the docked toolbar's standard container, under `material`;
+     surface container highest under `system`), the top row, the bottom row
+     and the score viewer's row alike, the system's bar beside each row
+     wearing the same role (values/themes.xml's Base.Theme.Warptempo.Window
+     owns the rule and its reasons); the canvas between them stands on the
+     window's surface.
      The rows keep their 40 dp, paddings and seats: only the ground is the
      toolbar's.
 
@@ -139,7 +141,7 @@
      stands whole at its own 48 dp (mtrl_slider_widget_height, the room its
      44 dp handle asks) and the keys at their 40 dp, all centered. It covers
      the 40 dp bottom row and the canvas's last 24 dp above it, OPAQUE IN THE
-     BOTTOM ROW'S BAND, colorSurfaceContainer (THE TWO BANDS, above), and
+     BOTTOM ROW'S BAND, bandColor (THE TWO BANDS, above), and
      taking the pen there, its
      touches and its hover (MainPageSurface.attachScoreRow); the canvas's
      surface keeps its size and THE SCORE PAGE'S BOX IS DRAWN SHORTER BY THAT
@@ -172,7 +174,7 @@
         android:id="@+id/top_row"
         android:layout_width="match_parent"
         android:layout_height="40dp"
-        android:background="?attr/colorSurfaceContainer"
+        android:background="?attr/bandColor"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="4dp"
@@ -485,7 +487,7 @@
         android:id="@+id/bottom_row"
         android:layout_width="match_parent"
         android:layout_height="40dp"
-        android:background="?attr/colorSurfaceContainer">
+        android:background="?attr/bandColor">
 
         <LinearLayout
             android:id="@+id/bottom_main"
@@ -690,7 +692,7 @@
         android:layout_width="match_parent"
         android:layout_height="@dimen/m3_comp_toolbar_docked_container_height"
         android:layout_gravity="bottom"
-        android:background="?attr/colorSurfaceContainer"
+        android:background="?attr/bandColor"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="4dp"

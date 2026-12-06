@@ -19,8 +19,9 @@
 // maerial spec"): `colorSurface` is the window's ground behind the canvas
 // (apk/res/values/themes.xml's window items), the lane's and the waveform's
 // (canvas_tones_from_scheme's lines own the reasons); the rows of keys
-// above and below it stand in the chrome's two bands, surface container
-// (architect 2026-12-06; the same file's window items own them). The canvas column (the lane, its ruler and its flags, the waveform, the score
+// above and below it stand in the chrome's two bands, the bands' role,
+// surface container under `material` and surface container highest under
+// `system` (architect 2026-12-06; the same file's window items own them). The canvas column (the lane, its ruler and its flags, the waveform, the score
 // viewer's page) paints in the roles of the activity's theme, read
 // once by Java at the start, after the palette is laid over the theme
 // (apk/java/com/warptempo/gui/CanvasScheme.java)

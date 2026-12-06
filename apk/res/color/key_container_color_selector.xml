@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE KEY'S CONTAINER (values/styles.xml's Widget.Warptempo.Key; architect
+     2026-12-06, the bands under `system` on the slate): the library's toolbar
+     list, m3_standard_toolbar_icon_button_container_color_selector (Material
+     Components 1.14.0, res/color, read), item for item in its order and on
+     its states, with the band's role, the app's bandColor
+     (values/themes.xml), where the library's names the toolbar's container,
+     m3_comp_toolbar_standard_button_container_color, surface container: so a
+     key at rest and a greyed key show no container on whichever band they
+     stand on, and a lit key wears the toolbar's selected container, the
+     library's own macro. Under `material` bandColor is surface container, so
+     every state resolves as the library's list resolves. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Disabled state -->
+  <item android:color="?attr/bandColor" android:state_enabled="false"/>
+  <!-- Checkable, checked state -->
+  <item android:color="@macro/m3_comp_toolbar_standard_selected_button_container_color" android:state_checkable="true" android:state_checked="true"/>
+  <!-- Default, Enabled state -->
+  <item android:color="?attr/bandColor"/>
+</selector>

@@ -52,12 +52,17 @@
        every one of its 13 text colors is replaced (read item for item
        against the resolved Theme.Warptempo, both modes, 1.14.0 over
        AppCompat 1.7.0), and none of the baseline's roles stays on screen.
+       WITH IT, AND ONLY WHERE IT IS LAID, ONE ITEM OF OURS: the bands'
+       role, bandColor, surface container highest
+       (ThemeOverlay.Warptempo.SystemBands below, which says why;
+       MainActivity.onCreate lays it in the library's own callback after
+       the overlay, DynamicColorsOptions' onAppliedCallback).
        WHERE DYNAMIC COLOR IS NOT AVAILABLE (DynamicColors
        .isDynamicColorAvailable false: below API 31, which the manifest's
        floor of 30 admits, or 31 and 32 on a maker the library does not
        list; never on the tablet), the call does nothing and the manifest's
        Theme.Warptempo beneath stands, the fallback, as under `material`:
-       Google's baseline.
+       Google's baseline, the bands' role its surface container with it.
      - `material`, THE DEFAULT: Theme.Warptempo as the manifest sets it;
        onCreate applies nothing, so the library's baseline stands, every
        role and text color, in both modes, and none of ours is anywhere.
@@ -74,13 +79,14 @@
        createLayoutParameters, SplashscreenWindowCreator's attach listener,
        AOSP android-15.0.0_r1, read); so the bars take the bands' role when
        the activity's own window shows.
-     - EVERY OTHER ITEM IS Base.Theme.Warptempo.Window's UNDER EVERY WORD: the
-       window background, the bars and their icons' lightness, and
-       Base.Theme.Warptempo's list item card style (values/hover.xml), none of
-       which the overlay names. Those that wear a color read a
-       role through ?attr, which resolves against the theme as it stands when
-       it is read, so they wear the winning role. So does everything of the
-       parent that wears a color (colorPrimaryDark, colorPrimaryVariant,
+     - EVERY OTHER ITEM IS Base.Theme.Warptempo.Window's UNDER EVERY WORD, the
+       bands' role aside (above): the window background, the bars and their
+       icons' lightness, and Base.Theme.Warptempo's list item card style
+       (values/hover.xml), none of which the overlay names. Those that wear
+       a color read a role through ?attr, which resolves against the theme
+       as it stands when it is read, so they wear the winning role. So does
+       everything of the parent that wears a color (colorPrimaryDark,
+       colorPrimaryVariant,
        colorSecondaryVariant, elevationOverlayColor, textColorLink; the
        components' styles, color lists, drawables and macros, none of which
        names a baseline role). The one place the library names the baseline
@@ -95,9 +101,11 @@
        tooltipForegroundColor and android:panelBackground.
      - So on screen: the window is colorSurface, and so are the canvas's
        lane and its waveform; THE TWO BANDS, each row that holds keys with
-       the system's bar beside it, are colorSurfaceContainer, the docked
-       toolbar's standard container (the window's items below say which
-       window's bars wear which role, and why); the timestamp colorOnSurface
+       the system's bar beside it, wear the bands' role, bandColor: under
+       `material` colorSurfaceContainer, the docked toolbar's standard
+       container, under `system` colorSurfaceContainerHighest (the window's
+       items below say why, and which window's bars wear which role); the
+       timestamp colorOnSurface
        (textColorPrimary); a key, the docked toolbar's icon button
        (values/styles.xml's Widget.Warptempo.Key), its icon
        colorOnSurfaceVariant on the band's container, a lit key's
@@ -112,11 +120,18 @@
      The parent's other attributes (shapes, type) stay stock, the list item
      card's style and the six spring attributes aside (values/hover.xml). -->
 <resources>
-    <!-- THE ITEMS EVERY PALETTE WEARS ALIKE (the head): the window, the bars
-         and their icons, read through ?attr against whichever palette
-         stands. -->
+    <!-- THE BANDS' ROLE, an attribute of the app's own (architect
+         2026-12-06): the one color every band and the system's bar beside it
+         read, set by Base.Theme.Warptempo.Window and, under `system`, by
+         ThemeOverlay.Warptempo.SystemBands (their items say what it resolves
+         to and why). -->
+    <attr name="bandColor" format="color" />
+
+    <!-- THE ITEMS EVERY PALETTE WEARS ALIKE (the head): the window, the
+         bands' role, the bars and their icons, read through ?attr against
+         whichever palette stands. -->
     <style name="Base.Theme.Warptempo.Window" parent="Base.Theme.Warptempo">
-        <!-- THE CANVAS ON SURFACE, THE TWO BANDS ON SURFACE CONTAINER
+        <!-- THE CANVAS ON SURFACE, THE TWO BANDS ON THE BANDS' ROLE
              (architect 2026-12-06, the two bands: "Otherwise they look like
              the sort of part of the canvas"; "Number 1, yes, they look
              right"; under his rule of 2026-12-04, "i prefer we just follow
@@ -130,7 +145,36 @@
              backgroundTint ?attr/colorSurfaceContainer), and THE SYSTEM'S BAR
              BESIDE SUCH A ROW WEARS IT WITH IT, the row and the bar one band
              (the same style runs its container under the navigation bar,
-             fitsSystemWindows true). The rows wear it themselves
+             fitsSystemWindows true). THE BAND'S COLOR IS ONE ATTRIBUTE OF
+             OURS, bandColor, read by both bar items here, by every band
+             (layout/main.xml's top_row, bottom_row and bottom_score, the
+             pages' foot rows, player_foot and presets_bpm_page_buttons) and
+             by the keys' resting container (values/styles.xml's
+             Widget.Warptempo.Key), ONE ROLE PER PALETTE:
+             - `material`, and wherever dynamic color is not laid: this
+               item, surface container, the spec's token (his word of it
+               under `material`: "I think this background works").
+             - `system`: ThemeOverlay.Warptempo.SystemBands (below), surface
+               container highest, A KNOWING DEPARTURE
+               (docs/engineering/stock_deviations.md). One UI's surface
+               ladder is not Material's order: on the tablet, dark, surface
+               container is 3A3A3D, a light neutral grey, lighter than
+               container highest, 23262E, a dark bluish slate
+               (docs/engineering/tablet_palette.md, read on the device),
+               where Material's rule from the same seed gives a dark
+               container below highest (the same sheet) and Google's
+               baseline keeps that order (Material Components 1.14.0,
+               res/values, read: m3_sys_color_dark_surface_container
+               neutral12, _surface_container_highest neutral22; light
+               neutral94 and neutral90: the container the nearer the
+               surface in both modes). His word of the container under `system`: "It's
+               too bright, and also ... it looks a little neutral compared to
+               the bluish hue that everything else has"; of the slate: "The
+               darker, the slate is what I would expect." Chrome on the same
+               tablet wears container highest on its tab strip and status
+               bar and surface on its page: the nearest analog, recorded
+               (level 5).
+             The rows wear it themselves
              (layout/main.xml's head; the pages' foot rows); the window
              background, behind the canvas and under every row, stays
              surface, "Surface: Default color for backgrounds" (the spec's
@@ -142,14 +186,13 @@
              (Toolbars, Guidelines, read).
              WHICH WINDOW'S BARS WEAR WHICH ROLE, the one statement:
              - THE MAIN PAGE, the activity's window (these items): both bars
-               surface container, the top row's band and the bottom row's.
+               the bands' role, the top row's band and the bottom row's.
              - THE RENDER PLAYER'S, THE TRIM PRESETS' AND THE BPM FORM'S
                PAGES (values/player_surface.xml's overlay): the status bar
                surface, beside the page's top app bar at rest (the App bars
                specs' tokens, read: "App bar container color" #FEF7FF, the
-               baseline's light surface); the navigation bar surface
-               container, these items' own, beside the page's foot row of
-               keys, a band.
+               baseline's light surface); the navigation bar the bands' role,
+               these items' own, beside the page's foot row of keys, a band.
              - THE SETTINGS PAGE (values/picker_settings.xml's overlay): both
                bars surface, a top app bar and no foot row.
              - The alert dialogs and the one-field editors float and draw no
@@ -163,12 +206,19 @@
              statusBarColor and navigationBarColor off that theme
              (Window.getWindowStyle), floating or not, and a window that does
              not float draws them (windowDrawsSystemBarBackgrounds) (AOSP
-             android-15.0.0_r1, read). So a page's overlay names only the bar
-             that differs from these items.
+             android-15.0.0_r1, read); the copy is of the theme as it
+             stands, ThemeOverlay.Warptempo.SystemBands with it where it is
+             laid, so a page's bands and its navigation bar read the same
+             bandColor as the main page's. So a page's overlay names only the
+             bar that differs from these items.
              Light mode and dark take the same roles, so the two modes stay
              one rule. The ?attr is read when the window's decor is made
              (setContentView, a page's show), after MainActivity.onCreate has
-             laid the palette, so it resolves to the winning role (the head).
+             laid the palette, so it resolves to the winning role (the head);
+             bandColor's own ?attr is followed in the same read, a theme
+             attribute that names another resolving through it
+             (Theme::GetAttribute, libs/androidfw/AssetManager2.cpp, AOSP
+             android-15.0.0_r1, read).
              EACH ITEM REPLACES A STOCK DEFAULT OF ANOTHER ROLE, SO ALL THREE
              STAY: the window background the parent's
              ?android:attr/colorBackground (Base.V14.Theme.Material3.Light /
@@ -182,8 +232,9 @@
              which the parent sets to colorPrimary; the navigation bar
              @color/navigation_bar_default, black). -->
         <item name="android:windowBackground">?attr/colorSurface</item>
-        <item name="android:statusBarColor">?attr/colorSurfaceContainer</item>
-        <item name="android:navigationBarColor">?attr/colorSurfaceContainer</item>
+        <item name="bandColor">?attr/colorSurfaceContainer</item>
+        <item name="android:statusBarColor">?attr/bandColor</item>
+        <item name="android:navigationBarColor">?attr/bandColor</item>
         <!-- Dark icons on the light bars (light mode). -->
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
@@ -202,4 +253,16 @@
          `material`'s whole and `system`'s beneath its overlay, the library's
          roles and text colors as its parent sets them; no item of ours. -->
     <style name="Theme.Warptempo" parent="Base.Theme.Warptempo.Window" />
+
+    <!-- THE BANDS UNDER `system` (architect 2026-12-06, his go: "Number 1,
+         yes."): the bands' role surface container highest, the slate
+         (Base.Theme.Warptempo.Window's items say why: One UI's surface
+         ladder). An overlay, the one item, laid by MainActivity.onCreate on
+         the activity's theme only where Material dynamic color is laid, in
+         the library's callback after its own overlay, with the same
+         Theme.applyStyle, force true; mode-free, its role resolving per
+         mode. -->
+    <style name="ThemeOverlay.Warptempo.SystemBands" parent="">
+        <item name="bandColor">?attr/colorSurfaceContainerHighest</item>
+    </style>
 </resources>
