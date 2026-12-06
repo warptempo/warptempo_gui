@@ -1068,7 +1068,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // first session runs, so the first configure and the first painted frame
     // are at the display's scale.
     if (!window_up) {
-        if (!gui.init(app.width, app.height, "warptempo_gui")) {
+        if (!gui.init(app.width, app.height)) {
             return {1, {}};
         }
         window_up = true;

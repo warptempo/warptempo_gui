@@ -3962,8 +3962,12 @@ void render_playhead(GuiCanvasSink& sink,
 //     PLACE for both (GuiPaintHandler::hover_handle_x) — the same layer,
 //     behind the flags, cut to the waveform's columns (paint_ruler_row).
 //     NO FADE: the line and its bar appear, move and leave at once, as the
-//     scanner does; no gate, hold, fade or clock of the bar's own — every
-//     edge that removes the line removes it.
+//     scanner does; no hold, fade or clock of the bar's own — the bar's
+//     place is the line's (hover_handle_x reads hover_line_x), so every
+//     edge that takes the line's place away removes the bar with it, and
+//     where the line stands but is not drawn under a later line the bar
+//     stands or not as ITS ORDER, below, and WHERE THE BAR STANDS, above,
+//     say.
 //   ITS ORDER: THE CANVAS'S LOWEST LINE, IN THE WAVEFORM AND IN THE LANE
 //     (architect 2026-12-05, of the trim's stems once under it: "yes, i
 //     agree, hover under trim stems to close the remaining asymmetry"):

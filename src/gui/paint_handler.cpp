@@ -2176,7 +2176,8 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     // THE CURSOR PLAYHEAD ALWAYS PAINTS (architect 2026-07-30): ONE playhead
     // form at the resting cursor column whatever the selection is doing — a
     // SOLID 4-U LINE, opaque on every pixel it covers whole, before the
-    // scanner.
+    // scanner — save where the running scanner stands on its exact x and
+    // covers it whole (THE COINCIDENT LINES, below).
     //
     // THE MARKERS' ONE STEM ON SCREEN, THE PLAYHEAD'S LINE (architect
     // 2026-12-03: "the
@@ -2253,10 +2254,23 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     // under this line — the common case, the pen
     // back over the place it just tapped, the tap's landing and the cursor
     // one frame through one expression on one basis and so one double — or
-    // under the running scanner (scanner_exact_x on the same basis); and
-    // THE TRIM'S STEMS (paint_trim_stems; architect 2026-12-04), under this
+    // under the running scanner (scanner_exact_x on the same basis); THE
+    // TRIM'S STEMS (paint_trim_stems; architect 2026-12-04), under this
     // line and the scanner, and Begin's under End's on one exact place
-    // (yield_coincident_trim_stems). WHY:
+    // (yield_coincident_trim_stems); and THIS LINE ITSELF (architect
+    // 2026-12-06), in any of its tones, under the running scanner on its
+    // exact x (scanner_exact_x on the same basis, one double) — the
+    // scanner is seeded at the launch frame
+    // (GuiPlaybackLifecycle::launch_playback_window), which for a play from
+    // the cursor is the playhead's own frame, so the two coincide until the
+    // predictor's first advance, and nowhere at rest: no scanner stands
+    // without a play. Its bar in the lane is not this pass's and stays (the
+    // scanner has no part in the lane). THE DAMAGE THAT SHOWS THE LINE
+    // AGAIN is the scanner's own: its advance, its jump and its teardown
+    // each damage the cells it last stood on (invalidate_scanner_line,
+    // Viewport::invalidate_standing_scanner), which are this line's cells
+    // at the same x and width over the same rows, and the frame that paints
+    // them rebuilds the list whole. WHY:
     // each line is blended over what lies beneath by its coverage, so two
     // lines on one fractional place would leave the lower one's color in
     // the upper's fringe (at half coverage a quarter of it of a solid lower
@@ -2274,12 +2288,17 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     //
     // THE SCANNER IS ITS OWN PASS (architect 2026-08-01) — paint_scanner,
     // invoked after this one, solid over everything in the canvas while it
-    // runs, this cursor included.
+    // runs, this cursor included where they overlap, which yields to it on
+    // its exact x (THE COINCIDENT LINES, above).
     // A SELECTED TRIM FLAG THE PLAYHEAD RESTS ON makes the line its stem by
     // the same rule (AppState::trim_flag_selected's THE STEM;
     // trim_stem_word, its fill as painted), where no selected marker does —
     // the two selections never stand together. Its damage is the trim
     // flags' comparator's (damage_trim_flags).
+    if (app.playhead_scanner_active &&
+        x == scanner_exact_x(app, wf_cache.fp_vp_start, basis.spp,
+                             basis.lattice_origin))
+        return;
     const std::optional<uint32_t> trim_stem =
         app.marker_stem ? std::nullopt : trim_stem_word(trim_flags_now());
     const GuiColor tone =
@@ -2297,7 +2316,8 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
 // is at the paint-order block in on_redraw), still under the flags.
 //
 // SO THE SCANNER STANDS OVER EVERY LINE IN THE WAVEFORM AREA while it runs —
-// over the cursor where they overlap, over the waveform's
+// over the cursor where they overlap (on its exact x the cursor's line is
+// not drawn, THE COINCIDENT LINES, paint_playheads' paragraph), over the waveform's
 // hover line (render.h's render_hover_line), over the plate; only
 // the zoom anchor's stem and a standing sweep highlight (which tints it
 // with everything else, paint_sweep_highlight, architect 2026-11-12) come

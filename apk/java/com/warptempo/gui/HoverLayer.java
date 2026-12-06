@@ -65,6 +65,12 @@ import com.google.android.material.listitem.ListItemCardView;
  * <li>not hovered: the opacity runs from where it is to 0
  *     (exitPatternedBackgroundAnimation);
  * </ul>
+ * THE HOVER ASKS NOTHING OF THE ENABLED STATE, as stock's does not
+ * (RippleDrawable.onStateChange hands setBackgroundActive the hovered,
+ * focused, pressed and window-focused states, the enabled one to
+ * setRippleActive alone, the press's wave), so a control greyed under the
+ * hovering pen keeps its hover until the pen leaves (View.onHoverEvent keeps
+ * a hovered view's state, disabled or not, until its HOVER_EXIT).
  * THE PEN MEETS THE EXIT AT EVERY PRESS: the platform sends a hovered view
  * its HOVER_EXIT before the tip's DOWN (View.onHoverEvent's
  * ACTION_HOVER_EXIT arm, setHovered(false); on this tablet a millisecond

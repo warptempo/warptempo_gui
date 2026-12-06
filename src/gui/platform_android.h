@@ -77,11 +77,8 @@ public:
     // until APP_CMD_INIT_WINDOW has landed and only then calls gui_main, so
     // init() adopts a live ANativeWindow rather than waiting for one. The
     // width/height arguments are therefore ADVISORY ONLY — the surface's own
-    // size wins, since CanvasView's layout, not the GUI, sizes it — and
-    // the title argument is unused: the window has no title surface, the
-    // Material chrome showing no name of the piece (architect 2026-12-05:
-    // the top row holds none).
-    bool init(int width, int height, const char* title);
+    // size wins, since CanvasView's layout, not the GUI, sizes it.
+    bool init(int width, int height);
 
     // THE DEVICE CONFIG'S FIRST-RUN TEMPLATE — the per-device preferences this
     // backend is born with, stamped into `$XDG_CONFIG_HOME/warptempo_gui/config`
@@ -503,8 +500,8 @@ private:
     // CONTEXT AND PROGRAMS ARE THE PROCESS'S, made at the first adoption and
     // kept until shutdown; THE SURFACE IS THE WINDOW'S (egl_window_ names
     // the window it was made on): made at an adoption of a new window,
-    // re-made at an adoption that moved the size (adopt_window's THE FRAME
-    // AFTER A MOVE), destroyed at the window's loss. EVERYTHING GLES AND NEITHER EGL NOR
+    // re-made at an adoption a resize callback asked for (adopt_window's THE
+    // FRAME AFTER A RESIZE), destroyed at the window's loss. EVERYTHING GLES AND NEITHER EGL NOR
     // WINDOW — the programs, the texture that follows the backbuffer's size,
     // the canvas list's objects, the upload walk and the frame's draw — is
     // gl_canvas_'s (GuiGlCanvas, gl_canvas.h), the one owner
@@ -804,8 +801,10 @@ private:
     // (re-read every time — it is the window, width_'s rule), the backbuffer,
     // the core's surface width, has_initial_configure_, and full damage.
     // `fire_resize` is false for init()'s adoption alone (see
-    // initial_resize_owed_) and true everywhere else.
-    void adopt_window(bool fire_resize);
+    // initial_resize_owed_) and true everywhere else; `resize_callback` is
+    // true for the WINDOW_RESIZED arm's alone, whose adoption re-makes a kept
+    // surface (adopt_window's THE FRAME AFTER A RESIZE).
+    void adopt_window(bool fire_resize, bool resize_callback);
     void ensure_backbuffer(int w, int h);
     void destroy_backbuffer();
     // `held_frame` is the open's hold's one frame (present_held_frame), the

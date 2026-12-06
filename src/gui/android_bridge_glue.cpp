@@ -212,9 +212,9 @@
 //   nativePalette, above, is defined too.)
 //   No START / STOP / FOCUS / CONFIG_CHANGED native exists: on_app_cmd
 //   reads none of them (its arms are INIT_WINDOW, TERM_WINDOW,
-//   WINDOW_RESIZED, CONFIG_CHANGED, RESUME, PAUSE and DESTROY, and
-//   CONFIG_CHANGED's adoption is WINDOW_RESIZED's own, which the surface's
-//   change already brings).
+//   WINDOW_RESIZED, RESUME, PAUSE and DESTROY; a configuration's change
+//   that moves the surface reaches it as the surface's change,
+//   WINDOW_RESIZED).
 //
 // UPCALLS (C++ -> Java), all instance methods of MainActivity, all made ON
 // THE LOOP THREAD; NONE MAY WAIT ON THE UI THREAD (the UI thread can itself

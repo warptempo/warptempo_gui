@@ -18,7 +18,7 @@
      SYSTEM MOVES IT FOR A MOMENT AT A WAKE (architect 2026-12-05): the
      taskbar is absent from the window as the screen wakes and the canvas
      grows by its height, then shrinks back. The canvas wears its view's
-     size, and the frame after a move is painted whole at it
+     size, and the frame after each resize is painted whole at it
      (src/gui/platform_android.cpp's GuiPlatform::adopt_window). THE
      ROOT IS A FRAME around the page (main_page, the two rows and the
      canvas, top to bottom) so that the score viewer's row can stand over

@@ -1238,8 +1238,9 @@ private:
     // in the fill as painted of the selected flag it rests on, off the stem
     // record the flag pass published (AppState::marker_stem, stem_tone_word),
     // else in the palette's static `playhead_line` (render_playhead's
-    // paragraph, 2026-11-12). The rule, THE ONE-STATE RULE, the damage of the
-    // tone and THE COINCIDENT LINES at the definition.
+    // paragraph, 2026-11-12); not drawn where the running scanner stands on
+    // its exact x. The rule, THE ONE-STATE RULE, the damage of the tone and
+    // THE COINCIDENT LINES at the definition.
     //
     // NO PAINT-TIME OVERRIDE FROM AN EDITOR (architect 2026-10-03): the
     // stem record is the whole answer; an open editor's refusal recolors
@@ -1277,7 +1278,8 @@ private:
                                          const GuiRect& area) const;
     // THE MOVING PLAYBACK LINE, its own pass, invoked AFTER
     // paint_playheads: the scanner draws OVER the cursor where they meet,
-    // at the predictor position's exact place.
+    // at the predictor position's exact place (on its exact x the cursor's
+    // line yields, THE COINCIDENT LINES, paint_playheads' paragraph).
     // Waveform-only, gated on playhead_scanner_active —
     // see the definition for the ruling.
     void paint_scanner(GuiCanvasSink& sink, const GuiRect& area);

@@ -357,9 +357,9 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // and versions better than either the audio filename or the output
     // `title=` settings key (a different thing entirely: that one names the
     // render). The chrome shows no name of the piece (architect 2026-12-05:
-    // the top row holds none), and the window has no title surface
-    // (GuiPlatform::init, platform_android.h); the dirty indicator is the
-    // Save key's dot (the KEYS section's badge, save_badge_shown).
+    // the top row holds none), and the window has no title surface; the
+    // dirty indicator is the Save key's dot (the KEYS section's badge,
+    // save_badge_shown).
     //
     // TAKEN FROM THE RESOLVED PROJECT, never derived from the source's parent:
     // the model already answered which folder this is, and a derivation off the

@@ -359,7 +359,8 @@ public class MainActivity extends AppCompatActivity {
         //   DynamicColors.isDynamicColorAvailable is false (below API 31,
         //   and at 31 and 32 on a maker the library does not list; from API
         //   33 it is always available, so always on the tablet), and there
-        //   Google's baseline beneath stands.
+        //   the manifest's Theme.Warptempo beneath stands, as under
+        //   MATERIAL: Google's baseline, in dark mode with the one accent.
         // - MATERIAL, THE DEFAULT: Google's own default scheme, the manifest's
         //   Theme.Warptempo as it stands (in dark mode with the one accent,
         //   res/values-night/themes.xml); nothing is applied.

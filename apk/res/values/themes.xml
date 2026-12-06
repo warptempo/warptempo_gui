@@ -57,8 +57,10 @@
        WHERE DYNAMIC COLOR IS NOT AVAILABLE (DynamicColors
        .isDynamicColorAvailable false: below API 31, which the manifest's
        floor of 30 admits, or 31 and 32 on a maker the library does not
-       list; never on the tablet), the call does nothing and Google's
-       baseline beneath stands, the fallback.
+       list; never on the tablet), the call does nothing and the manifest's
+       Theme.Warptempo beneath stands, the fallback, as under `material`:
+       Google's baseline, in dark mode with THE ONE ACCENT (the dark twin's
+       three items, which no overlay then replaces).
      - `material`, THE DEFAULT: Theme.Warptempo as the manifest sets it;
        onCreate applies nothing, so the library's baseline stands, every
        role and text color, in light mode whole; in dark mode the baseline with THE ONE ACCENT,

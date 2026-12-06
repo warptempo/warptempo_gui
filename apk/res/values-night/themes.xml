@@ -7,12 +7,12 @@
      manifest's Theme.Warptempo, here the dark overlay,
      ThemeOverlay.Material3Expressive.DynamicColors.Dark, every role on the
      tablet one of the device's @android:color/system_* colors (the dark ones,
-     system_*_dark, and the fixed ones both modes share), the library's dark
-     baseline beneath wherever the platform has no dynamic color; under
-     `material` the manifest's Theme.Warptempo alone, the library's dark
-     baseline with THE ONE ACCENT (this file's Theme.Warptempo, the twins'
-     one difference of items; under `system` the overlay replaces all three
-     of its items). Every style's root is the light twin's, Base.Theme.Warptempo
+     system_*_dark, and the fixed ones both modes share), the manifest's
+     Theme.Warptempo beneath, as under `material`, wherever the platform has
+     no dynamic color; under `material` the manifest's Theme.Warptempo alone,
+     the library's dark baseline with THE ONE ACCENT (this file's
+     Theme.Warptempo, the twins' one difference of items; under `system` the
+     overlay replaces all three of its items where it is laid). Every style's root is the light twin's, Base.Theme.Warptempo
      (values/hover.xml), whose own parent's DayNight name resolves here to the
      dark Material 3 Expressive theme. -->
 <resources>
@@ -76,7 +76,9 @@
          UNDER `system` NONE OF THE THREE STANDS: colorPrimary,
          colorOnPrimary and android:textColorHighlight are each an item of
          ThemeOverlay.Material3.DynamicColors.Dark (values-v31, read), which
-         MainActivity.onCreate lays with force (values/themes.xml's head).
+         MainActivity.onCreate lays with force (values/themes.xml's head)
+         wherever dynamic color is available, always on the tablet; where it
+         is not, the overlay is not laid and the three stand.
          The way back: delete the three items. -->
     <style name="Theme.Warptempo" parent="Base.Theme.Warptempo.Window">
         <item name="colorPrimary">?attr/colorPrimaryInverse</item>
