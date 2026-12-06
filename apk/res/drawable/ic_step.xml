@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols, Outlined: step, copied unchanged from
+<!-- Material Symbols, Rounded: step, copied unchanged from
      github.com/google/material-design-icons at commit
      10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7,
-     symbols/android/step/materialsymbolsoutlined/step_24px.xml (Apache License 2.0).
+     symbols/android/step/materialsymbolsrounded/step_24px.xml (Apache License 2.0).
      Written by tools/icons/import_material_symbols.py from its list,
      material_symbols.txt beside it, which names what the glyph serves; its
      tint is its view's where the view sets one (a button's iconTint), which
@@ -15,5 +15,5 @@
     android:tint="?attr/colorControlNormal">
   <path
       android:fillColor="@android:color/white"
-      android:pathData="M760,600Q709,600 674.5,565.5Q640,531 640,480Q640,429 674.5,394.5Q709,360 760,360Q811,360 845.5,394.5Q880,429 880,480Q880,531 845.5,565.5Q811,600 760,600ZM360,680L304,623L407,520L80,520L80,440L407,440L304,336L360,280L560,480L360,680Z"/>
+      android:pathData="M760,600Q709,600 674.5,565.5Q640,531 640,480Q640,429 674.5,394.5Q709,360 760,360Q811,360 845.5,394.5Q880,429 880,480Q880,531 845.5,565.5Q811,600 760,600ZM407,520L120,520Q103,520 91.5,508.5Q80,497 80,480Q80,463 91.5,451.5Q103,440 120,440L407,440L332,364Q321,353 320.5,336.5Q320,320 332,308Q343,297 360,297Q377,297 388,308L532,452Q544,464 544,480Q544,496 532,508L388,652Q376,664 360,663.5Q344,663 332,651Q321,639 320.5,623Q320,607 332,595L407,520Z"/>
 </vector>

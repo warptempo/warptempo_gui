@@ -6,7 +6,7 @@
      buttons guidelines: "If a filled version of the icon doesn't exist, use
      semibold weight instead."; ic_step_toggle.xml). Hand-kept beside the
      imported drawings, in the set's own form, on Material Symbols' grid (960
-     units, 40 a dp).
+     units, 40 a dp), on the Rounded style's parts (architect 2026-12-06).
      THE DOT IS FOLLOW'S LIT DOT, EXACTLY (architect 2026-12-05: the two dots
      "at the exact same height when they're dark and when they're lit ...
      restrict should just follow", in place and in size): the first subpath
@@ -16,9 +16,11 @@
      as `step`'s by construction, its row the box's middle, y 483.395.
      THE WALL: x 620 to 727 (107 wide, `step`'s semibold line), 668 tall,
      centered on the dot's row, y 149.395 to 817.395 (the half written to
-     three decimals, one more than the set's two), so the gap between dot
-     and wall stays 120 units (3 dp) and the wall's left edge stands where
-     the unlit drawing's does. -->
+     three decimals, one more than the set's two), its two ends ROUND, half
+     circles of radius 53.5, half the wall's width, as Rounded `step`'s
+     semibold stem ends in a half circle of its own half width, written as
+     arcs; so the gap between dot and wall stays 120 units (3 dp) and the
+     wall's left edge stands where the unlit drawing's does. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -27,5 +29,5 @@
     android:tint="?attr/colorControlNormal">
   <path
       android:fillColor="@android:color/white"
-      android:pathData="M365.87,618.09Q309.78,618.09 271.04,578.78Q232.3,539.48 232.3,483.39Q232.3,427.3 271.04,388Q309.78,348.7 365.87,348.7Q421.96,348.7 460.98,388Q500,427.3 500,483.39Q500,539.48 460.98,578.78Q421.96,618.09 365.87,618.09Z M620,817.395V149.395H727V817.395Z"/>
+      android:pathData="M365.87,618.09Q309.78,618.09 271.04,578.78Q232.3,539.48 232.3,483.39Q232.3,427.3 271.04,388Q309.78,348.7 365.87,348.7Q421.96,348.7 460.98,388Q500,427.3 500,483.39Q500,539.48 460.98,578.78Q421.96,618.09 365.87,618.09Z M620,202.895A53.5,53.5 0 0,1 727,202.895V763.895A53.5,53.5 0 0,1 620,763.895Z"/>
 </vector>

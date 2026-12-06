@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols, Outlined, filled (FILL 1): fast_rewind, copied unchanged from
+<!-- Material Symbols, Rounded, filled (FILL 1): fast_rewind, copied unchanged from
      github.com/google/material-design-icons at commit
      10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7,
-     symbols/android/fast_rewind/materialsymbolsoutlined/fast_rewind_fill1_24px.xml (Apache License 2.0).
+     symbols/android/fast_rewind/materialsymbolsrounded/fast_rewind_fill1_24px.xml (Apache License 2.0).
      Written by tools/icons/import_material_symbols.py from its list,
      material_symbols.txt beside it, which names what the glyph serves; its
      tint is its view's where the view sets one (a button's iconTint), which
@@ -15,5 +15,5 @@
     android:tint="?attr/colorControlNormal">
   <path
       android:fillColor="@android:color/white"
-      android:pathData="M860,720L500,480L860,240L860,720ZM460,720L100,480L460,240L460,720Z"/>
+      android:pathData="M798,679L550,513Q541,507 536.5,498.5Q532,490 532,480Q532,470 536.5,461.5Q541,453 550,447L798,281Q803,277 809,276Q815,275 820,275Q836,275 848,286Q860,297 860,315L860,645Q860,663 848,674Q836,685 820,685Q815,685 809,684Q803,683 798,679ZM398,679L150,513Q141,507 136.5,498.5Q132,490 132,480Q132,470 136.5,461.5Q141,453 150,447L398,281Q403,277 409,276Q415,275 420,275Q436,275 448,286Q460,297 460,315L460,645Q460,663 448,674Q436,685 420,685Q415,685 409,684Q403,683 398,679Z"/>
 </vector>

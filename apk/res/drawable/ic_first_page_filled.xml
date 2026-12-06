@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols, Outlined, filled (FILL 1): first_page, copied unchanged from
+<!-- Material Symbols, Rounded, filled (FILL 1): first_page, copied unchanged from
      github.com/google/material-design-icons at commit
      10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7,
-     symbols/android/first_page/materialsymbolsoutlined/first_page_fill1_24px.xml (Apache License 2.0).
+     symbols/android/first_page/materialsymbolsrounded/first_page_fill1_24px.xml (Apache License 2.0).
      Written by tools/icons/import_material_symbols.py from its list,
      material_symbols.txt beside it, which names what the glyph serves; its
      tint is its view's where the view sets one (a button's iconTint), which
@@ -15,5 +15,5 @@
     android:tint="?attr/colorControlNormal">
   <path
       android:fillColor="@android:color/white"
-      android:pathData="M240,720L240,240L320,240L320,720L240,720ZM680,720L440,480L680,240L736,296L552,480L736,664L680,720Z"/>
+      android:pathData="M280,720Q263,720 251.5,708.5Q240,697 240,680L240,280Q240,263 251.5,251.5Q263,240 280,240Q297,240 308.5,251.5Q320,263 320,280L320,680Q320,697 308.5,708.5Q297,720 280,720ZM552,480L708,636Q719,647 719,664Q719,681 708,692Q697,703 680,703Q663,703 652,692L468,508Q462,502 459.5,495Q457,488 457,480Q457,472 459.5,465Q462,458 468,452L652,268Q663,257 680,257Q697,257 708,268Q719,279 719,296Q719,313 708,324L552,480Z"/>
 </vector>

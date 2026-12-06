@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols, Outlined: height, copied unchanged from
+<!-- Material Symbols, Rounded: height, copied unchanged from
      github.com/google/material-design-icons at commit
      10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7,
-     symbols/android/height/materialsymbolsoutlined/height_24px.xml (Apache License 2.0).
+     symbols/android/height/materialsymbolsrounded/height_24px.xml (Apache License 2.0).
      Written by tools/icons/import_material_symbols.py from its list,
      material_symbols.txt beside it, which names what the glyph serves; its
      tint is its view's where the view sets one (a button's iconTint), which
@@ -15,5 +15,5 @@
     android:tint="?attr/colorControlNormal">
   <path
       android:fillColor="@android:color/white"
-      android:pathData="M480,840L320,680L376,624L440,687L440,273L376,336L320,280L480,120L640,280L584,337L520,273L520,687L584,624L640,680L480,840Z"/>
+      android:pathData="M440,687L440,273L404,309Q393,320 376.5,320Q360,320 348,308Q337,297 337,280Q337,263 348,252L452,148Q458,142 465,139.5Q472,137 480,137Q488,137 495,139.5Q502,142 508,148L612,252Q623,263 623,279.5Q623,296 612,308Q600,320 583.5,320Q567,320 555,308L520,273L520,687L556,651Q567,640 583.5,640Q600,640 612,652Q623,663 623,680Q623,697 612,708L508,812Q502,818 495,820.5Q488,823 480,823Q472,823 465,820.5Q458,818 452,812L348,708Q337,697 336.5,680.5Q336,664 348,652Q359,641 376,641Q393,641 404,652L440,687Z"/>
 </vector>

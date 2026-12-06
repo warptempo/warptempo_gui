@@ -1,7 +1,10 @@
 # THE MATERIAL SYMBOLS LIST: every glyph the chrome wears (architect
 # 2026-11-29: "we use material icons for everything"), read by
 # import_material_symbols.py beside this file, which writes each one's
-# apk/res/drawable/ic_<glyph>*.xml.
+# apk/res/drawable/ic_<glyph>*.xml in the set's ROUNDED style (architect
+# 2026-12-06: "most everything else uses rounded style"; the importer's
+# STYLE). A face named below is an axis within that style (FILL, weight),
+# never a style of its own.
 #
 # A LINE IS `<glyph> <faces> <what it serves>`: the glyph's Material Symbols
 # name, then the faces its wearer takes by Material 3's Icon buttons
@@ -36,7 +39,8 @@
 # own. I wouldn't be opposed"): a key no Material Symbol serves wears a
 # drawing of the app's own, HAND-KEPT in apk/res/drawable/ beside the list's
 # as ic_own_<name>*.xml, each under a head comment stating its geometry on
-# the set's grid; the importer never opens them. Each stands in this list as
+# the set's grid and the Rounded parts it borrows (architect 2026-12-06);
+# the importer never opens them. Each stands in this list as
 # a `#own` comment line where its key's line would stand, `#own <name>
 # <faces> <what it serves>`, so the list stays the record of what every key
 # wears: Restrict (lit, its lit twin drawn to the semibold weight) and Jump

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols, Outlined, filled (FILL 1): keyboard_arrow_down, copied unchanged from
+<!-- Material Symbols, Rounded, filled (FILL 1): keyboard_arrow_down, copied unchanged from
      github.com/google/material-design-icons at commit
      10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7,
-     symbols/android/keyboard_arrow_down/materialsymbolsoutlined/keyboard_arrow_down_fill1_24px.xml (Apache License 2.0).
+     symbols/android/keyboard_arrow_down/materialsymbolsrounded/keyboard_arrow_down_fill1_24px.xml (Apache License 2.0).
      Written by tools/icons/import_material_symbols.py from its list,
      material_symbols.txt beside it, which names what the glyph serves; its
      tint is its view's where the view sets one (a button's iconTint), which
@@ -15,5 +15,5 @@
     android:tint="?attr/colorControlNormal">
   <path
       android:fillColor="@android:color/white"
-      android:pathData="M480,616L240,376L296,320L480,504L664,320L720,376L480,616Z"/>
+      android:pathData="M480,599Q472,599 465,596.5Q458,594 452,588L268,404Q257,393 257,376Q257,359 268,348Q279,337 296,337Q313,337 324,348L480,504L636,348Q647,337 664,337Q681,337 692,348Q703,359 703,376Q703,393 692,404L508,588Q502,594 495,596.5Q488,599 480,599Z"/>
 </vector>

@@ -9,17 +9,25 @@
      jump_to_defining_marker` line; the importer never opens it), in the
      set's own form: 24 dp, a 960 x 960 viewport, its tint
      colorControlNormal, its fill white, on Material Symbols' grid (960
-     units, 40 a dp, a 2 dp line 80). A default icon button's drawing, the
-     key never lit, so one face.
+     units, 40 a dp, a 2 dp line 80), on the Rounded style's parts as the set
+     the app wears (architect 2026-12-06: "the caret that we use for flag for
+     the jump to defining should probably also get updated"). A default icon
+     button's drawing, the key never lit, so one face.
      THE GEOMETRY: THE POLE, x 160 to 240 (2 dp, the set's line), y 100 to
-     860 (19 dp). THE PENNANT, the stock `flag`'s filled one (FILL 1, eight
-     points from (280, 160) to (800, 640)) scaled by 0.8 about its corner
-     (280, 160), set on the pole's top at (240, 100): (240, 100), (464, 100),
-     (476.8, 164), (656, 164), (656, 484), (432, 484), (419.2, 420), (240,
-     420). AT THE POLE'S FOOT THE CHEVRON, pointing left: a 2 dp line (stroke
-     80, mitered corner, butt ends, no fill) through (628, 590), (518, 700),
-     (628, 810), its arms at 45 degrees, so the butt ends' outer corners
-     reach x 656, the pennant's right edge. -->
+     860 (19 dp), Rounded `flag`'s pole (FILL 1, x 200 to 280, y 160 to 840)
+     with its corners as the set draws them, moved by (-40, -60) at the top
+     and (-40, +20) at the foot: its top-left corner rounded 40 (two
+     quadratic segments from (160, 140) to (200, 100)), its top-right corner
+     square where the pennant meets it, its foot a round end (four quadratic
+     segments from (240, 820) through (200, 860) to (160, 820)). THE
+     PENNANT, Rounded `flag`'s filled one right of its pole (x 280 and on,
+     from (280, 160) round its rounded corners to (280, 560)) scaled by 0.8
+     about its corner (280, 160) and set on the pole's top at (240, 100),
+     every point written out: its right edge x 656, its foot y 484. AT THE
+     POLE'S FOOT THE CHEVRON, pointing left, Rounded `navigate_before`'s
+     line: a 2 dp line (stroke 80, ROUND JOIN, ROUND CAPS, no fill) through
+     (616, 602), (518, 700), (616, 798), its arms at 45 degrees, so the round
+     caps reach x 656, the pennant's right edge. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -28,11 +36,11 @@
     android:tint="?attr/colorControlNormal">
   <path
       android:fillColor="@android:color/white"
-      android:pathData="M160,860V100H240V860Z M240,100L464,100L476.8,164L656,164L656,484L432,484L419.2,420L240,420Z"/>
+      android:pathData="M160,140Q160,123 171.5,111.5Q183,100 200,100L240,100L240,820Q240,837 228.5,848.5Q217,860 200,860Q183,860 171.5,848.5Q160,837 160,820Z M240,100L437.6,100Q448.8,100 457.6,107.2Q466.4,114.4 468.8,125.6L476.8,164L624,164Q637.6,164 646.8,173.2Q656,182.4 656,196L656,452Q656,465.6 646.8,474.8Q637.6,484 624,484L458.4,484Q447.2,484 438.4,476.8Q429.6,469.6 427.2,458.4L419.2,420L240,420Z"/>
   <path
       android:strokeColor="@android:color/white"
       android:strokeWidth="80"
-      android:strokeLineJoin="miter"
-      android:strokeLineCap="butt"
-      android:pathData="M628,590L518,700L628,810"/>
+      android:strokeLineJoin="round"
+      android:strokeLineCap="round"
+      android:pathData="M616,602L518,700L616,798"/>
 </vector>

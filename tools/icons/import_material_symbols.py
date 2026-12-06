@@ -9,13 +9,16 @@ grammar): each glyph the chrome wears and the faces its wearers take, and
 the one glyph the launcher icon wears. For every key glyph of the list, in
 the list's order of first appearance, it fetches Material Symbols' own
 Android vector drawables from github.com/google/material-design-icons AT
-THE PINNED COMMIT (COMMIT below; the set's style is Outlined, its file
-names' unnamed axes the defaults, weight 400 and grade 0, and `_24px` the
-optical size 24, the library's default face), and writes into
-apk/res/drawable/ each face any of the glyph's lines takes:
+THE PINNED COMMIT (COMMIT below; THE SET'S STYLE IS ROUNDED, its folder
+STYLE below (architect 2026-12-06: "most everything else uses rounded
+style. Certainly, like the radio buttons, for example, the ruler the flags,
+everything's rounded."), its file names' unnamed axes the defaults, weight
+400 and grade 0, and `_24px` the optical size 24, the library's default
+face), and writes into apk/res/drawable/ each face any of the glyph's lines
+takes:
 
   - ic_<glyph>.xml, the outlined face (FILL 0), for an `outlined` or `lit`
-    line, symbols/android/<glyph>/materialsymbolsoutlined/<glyph>_24px.xml;
+    line, symbols/android/<glyph>/materialsymbolsrounded/<glyph>_24px.xml;
   - ic_<glyph>_filled.xml, the filled face (FILL 1, the same weight, grade
     and optical size), for a `filled` line, and for a `lit` line whose glyph
     has a filled face of its own, the same folder's <glyph>_fill1_24px.xml
@@ -81,13 +84,15 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 LIST = os.path.join(HERE, 'material_symbols.txt')
 OUT = os.path.join(REPO, 'apk', 'res', 'drawable')
 FACES = ('outlined', 'filled', 'lit', 'launcher')
+# THE SET'S STYLE, the tree's folder name for it under each glyph.
+STYLE = 'materialsymbolsrounded'
 
 XML_DECL = '<?xml version="1.0" encoding="utf-8"?>\n'
 
 # THE HEAD COMMENT of a written drawing: its source, its licence, its writer,
 # and how it is tinted (the file's own android:tint, colorControlNormal,
 # stands unless its view sets a tint; a MaterialButton's iconTint does).
-HEAD = """<!-- Material Symbols, Outlined{kind}: {glyph}, copied unchanged from
+HEAD = """<!-- Material Symbols, Rounded{kind}: {glyph}, copied unchanged from
      github.com/google/material-design-icons at commit
      {commit},
      {source} (Apache License 2.0).
@@ -199,7 +204,7 @@ SOURCE_FILL = 'android:fillColor="@android:color/white"'
 
 LAUNCHER_HEAD = """<!-- THE LAUNCHER ICON'S FOREGROUND AND MONOCHROME LAYER
      (../mipmap-anydpi-v26/ic_launcher.xml's head holds the adaptive icon's
-     rules and its colors): Material Symbols, Outlined: {glyph}, its path data
+     rules and its colors): Material Symbols, Rounded: {glyph}, its path data
      copied unchanged from github.com/google/material-design-icons at commit
      {commit},
      {source} (Apache License 2.0),
@@ -350,7 +355,7 @@ def main():
     glyphs, launcher = read_list(LIST)
     semibold_glyphs = []
     for glyph, asked in glyphs.items():
-        folder = f'symbols/android/{glyph}/materialsymbolsoutlined/'
+        folder = f'symbols/android/{glyph}/{STYLE}/'
         outlined = folder + f'{glyph}_24px.xml'
         filled = folder + f'{glyph}_fill1_24px.xml'
         semibold = ('toggle' in asked
@@ -373,7 +378,7 @@ def main():
             write(f'ic_{glyph}_toggle.xml', toggle.format(glyph=glyph))
             written.append('toggle')
         print(f'{glyph:28} {" ".join(written)}')
-    source = f'symbols/android/{launcher}/materialsymbolsoutlined/{launcher}_24px.xml'
+    source = f'symbols/android/{launcher}/{STYLE}/{launcher}_24px.xml'
     write('ic_launcher_foreground.xml', launcher_layer(launcher, source, fetch(source)))
     print(f'{launcher:28} launcher')
     lit = sum('toggle' in asked for asked in glyphs.values())

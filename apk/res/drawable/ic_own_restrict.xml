@@ -7,12 +7,17 @@
      (tools/icons/material_symbols.txt's `#own restrict` line; the importer
      never opens it), in the set's own form: 24 dp, a 960 x 960 viewport,
      its tint colorControlNormal, its fill white, on Material Symbols' grid
-     (960 units, 40 a dp, a 2 dp line 80).
-     THE GEOMETRY, built to match Follow's `step` (ic_step.xml): `step`'s own
-     dot, a disc of radius 120 (6 dp across), centered (380, 480); 120 units
-     (3 dp) to its right THE WALL, a bar x 620 to 700 (2 dp, the set's line)
-     and y 160 to 800 (16 dp tall), centered on the dot's row. Its lit twin
-     is ic_own_restrict_semibold.xml, the selector between them
+     (960 units, 40 a dp, a 2 dp line 80), on the Rounded style's parts as
+     the set the app wears (architect 2026-12-06: "be aware that step being
+     updated means that restrict should also be updated").
+     THE GEOMETRY, built to match Follow's Rounded `step` (ic_step.xml):
+     `step`'s own dot, a disc of radius 120 (6 dp across), centered (380,
+     480); 120 units (3 dp) to its right THE WALL, a bar x 620 to 700 (2 dp,
+     the set's line) and y 160 to 800 (16 dp tall), centered on the dot's
+     row, its two ends ROUND, half circles of radius 40, the end Rounded
+     `step` gives its line (its stem's end at x 80, a half circle of radius
+     40 about (120, 480)), here written as arcs. Its lit twin is
+     ic_own_restrict_semibold.xml, the selector between them
      ic_own_restrict_toggle.xml. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
@@ -22,5 +27,5 @@
     android:tint="?attr/colorControlNormal">
   <path
       android:fillColor="@android:color/white"
-      android:pathData="M260,480a120,120 0 1,0 240,0a120,120 0 1,0 -240,0Z M620,800V160H700V800Z"/>
+      android:pathData="M260,480a120,120 0 1,0 240,0a120,120 0 1,0 -240,0Z M620,200A40,40 0 0,1 700,200V760A40,40 0 0,1 620,760Z"/>
 </vector>
