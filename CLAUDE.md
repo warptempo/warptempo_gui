@@ -214,7 +214,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list; Round 23 is built (2026-12-06); left, in its section 0: the ruler's strip's ground (mocked), the launcher following `palette`, the radio dots; THE ASTRA REVIEW, his lean for the next session, at his word.
+`docs/engineering/ruled_not_built.md` is the whole list; Round 23 is built (2026-12-06); next: a small Sol round, then THE TRANSITIONS (app open, project open, score), the planner's plan put to him BEFORE any build; THE ASTRA REVIEW last, at his word.
 
 ## Never re-propose without his word
 

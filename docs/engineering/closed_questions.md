@@ -109,6 +109,7 @@ Closed 2026-12-06 with Round 22:
 - A darker accent of our own under `material` (the primary at the baseline's tone 40), or one accent for every "on" (a pair's selected member, a lit key's container in the primary): the three languages are the spec's and stand.
 - A round container for a lit key (the spec's rounded square stands), or the two rows of keys on different grounds (they share one).
 - The top row as an app bar (surface, a lit key by its glyph alone: not the spec's answer for a row of many actions), or the rows as floating pills (the bands stand as built).
+- The ruler's strip on a ground of its own, or the launcher following the app's `palette`.
 
 Closed 2026-12-06 with Round 20:
 
@@ -1270,6 +1271,9 @@ THE CANVAS WAS REDRAWN FROM MATERIAL'S PARTS on 2026-12-03, every line his pick 
 - **The top row of keys on the app bar's surface while the bottom row wears the toolbar's container, a lit key in the top row shown by its glyph alone (the planner's reading of the spec that day, WRONG: the spec sends a row of many actions to a toolbar, App bars, Guidelines; `design_as_it_stands.md`, THE GROUND)** — not taken, architect 2026-12-06 ("the top icon row and the bottom icon row should absolutely share the same background, whatever that is"; and on full-page mocks of both palettes, "I definitely don't like the one ... where we remove the background at the top. It makes the problem come back"): both rows are one band role; WHICH ROLE under `system` is open (`ruled_not_built.md`). Owner: `Base.Theme.Warptempo.Window`, `apk/res/layout/main.xml`.
 
 - **Both rows of keys as the spec's floating toolbars (full-round pills in the band's role, 16 dp in from the window's edges, the system's bars on surface; full-page mocks of both palettes)** — not taken, architect 2026-12-06 ("Leave them as built."): the rows are the docked-style bands, the bottom one the spec's own, the top one departing in its place alone (`stock_deviations.md`, The top row's place). Owner: `apk/res/layout/main.xml`, `Base.Theme.Warptempo.Window`.
+
+- **The ruler's strip on a ground of its own (the band's role, or a tone between the band and the canvas; four full-page mocks), and the lane or the waveform on a second ground** — not taken, architect 2026-12-06 ("The ruler strip, no, let's leave it as it is."): the lane and the waveform share the page's surface. Owner: render.h's THE SURFACE IS THE CANVAS COLUMN; `canvas_tones_from_scheme`.
+- **The launcher icon following the app's `palette` (two launcher entries, an activity alias a palette), and the palette switched live or by a restart at the pick** — not taken, architect 2026-12-06 ("The launcher doesn't need to follow the palette. Let's just leave it as system."): one icon, in `system`'s slate, live from the tablet's palette; the palette is read at the launch. Owner: `apk/res/mipmap-anydpi-v26/ic_launcher.xml`'s head; `MainActivity.onCreate`.
 
 ## Reopened or moot by the port to Material 3, 2026-11-29 / 30
 
