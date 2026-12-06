@@ -104,6 +104,12 @@ Closed 2026-12-04 at Round 14's go:
 
 - A motion at a marker drag's threshold (a pop or a wobble of the flag as the drag crosses the slop; the stem never: "There could be like a little floppiness to the flag ... I would imagine there's some present in material for that"): MATERIAL DESCRIBES NONE ("Dragged states should be low emphasis, to avoid distracting users from their task", states_applying-states.txt; the dragged state a 16 % layer and the press's own shape, which the flag has), and he closed it on that reading ("I agree on the no pop because of material on a drag over marker"). THE ONE WAY IT COULD REOPEN, not in hand: the value of the lists' dragged shape token; if it is a shape of its own, a dragged flag may take it, his to rule.
 
+Closed 2026-12-06 with the transitions' design (agreed, not built; `ruled_not_built.md`, section 0):
+
+- The score viewer as a sheet rising from the bottom with its row growing (it fades through; the canvas's vertical axis is Source above Target's).
+- The launcher's logo held through the load, a fade-out of the old project before its load, the fade-through's 92 % grow, or a pulse on the empty page.
+- A motion for Load in Place (at once; nothing enters after a switch of picture).
+
 Closed 2026-12-06 with Round 22:
 
 - A darker accent of our own under `material` (the primary at the baseline's tone 40), or one accent for every "on" (a pair's selected member, a lit key's container in the primary): the three languages are the spec's and stand.
@@ -1274,6 +1280,18 @@ THE CANVAS WAS REDRAWN FROM MATERIAL'S PARTS on 2026-12-03, every line his pick 
 
 - **The ruler's strip on a ground of its own (the band's role, or a tone between the band and the canvas; four full-page mocks), and the lane or the waveform on a second ground** — not taken, architect 2026-12-06 ("The ruler strip, no, let's leave it as it is."): the lane and the waveform share the page's surface. Owner: render.h's THE SURFACE IS THE CANVAS COLUMN; `canvas_tones_from_scheme`.
 - **The launcher icon following the app's `palette` (two launcher entries, an activity alias a palette), and the palette switched live or by a restart at the pick** — not taken, architect 2026-12-06 ("The launcher doesn't need to follow the palette. Let's just leave it as system."): one icon, in `system`'s slate, live from the tablet's palette; the palette is read at the launch. Owner: `apk/res/mipmap-anydpi-v26/ic_launcher.xml`'s head; `MainActivity.onCreate`.
+
+## The transitions' design (2026-12-06, session 219; agreed, not built)
+
+HIS WORD ON THE DESIGN AS PUT TO HIM: "I agree with your design for the transitions." The design, the spec's quotes and the pointers for the brief are `ruled_not_built.md`, section 0's first paragraph; nothing is built, so each owner below is where the rule will live.
+
+- **An open, a Revert and a pull's reload at once (the finished picture replacing the empty page in one cut; architect 2026-12-04: "For now, leave that instant")** — REOPENED BY HIS WORD 2026-12-06 ("I had said we could leave them instant, but that was mostly because I couldn't think of what to do") and ruled on the planner's design: the finished picture fades in over the empty page, the fade-through's incoming half on the library's numbers; the cold launch is the same open. Owner: platform.h's THE OPEN'S PRESENTATION HOLD; canvas_scroll.h's WHICH SWITCHES SLIDE (the at-once list).
+- **The score viewer's page as a sheet rising from the bottom edge with the bottom row growing to its 64 dp (the enter and exit pattern along y; the planner's first reading of the spec, 2026-12-06)** — not taken, architect 2026-12-06, with the design: the viewer fades through, both ways (the spec of that pattern: "Sliding content the full height of the screen is excessive"; the canvas's vertical axis is Source above Target's; the page is decoded as it opens). Owner: score_viewer.h's head; `MainPageSurface.onOverlay`.
+- **The launcher's logo held on the screen through the load (the platform's documented hold of the splash screen, the app's first frame withheld until the picture is whole), then the system's exit alone** — not taken, architect 2026-12-06, with the design: the launch stays the system's as it is and the waveform fades in after it, as at every open; a hold between the two halves of the app and a second rule for the launch are not built. Owner: platform.h's THE OPEN'S PRESENTATION HOLD; `values/themes.xml`'s THE STARTING WINDOW.
+- **A fade-out of the old project's picture before its load** — not taken, with the design: the load blocks the thread that paints, so the fade would delay the load (THE ACT IS NEVER DELAYED); the empty page stands at once under the chooser's own closing. Owner: platform.h's THE OPEN'S PRESENTATION HOLD.
+- **The fade-through's incoming grow from 92 % (the library's default, `ScaleProvider`), on the canvas or on the rows; a rise or a shrink of the picture with its fade (his lead)** — not taken, with the design, his to ask back: the spec's words name the fades alone ("Avoid content shifting positions ... as it loads"). Owner: `MainPageSurface.onOverlay`; canvas_scroll.h (the fade's rule, when built).
+- **A pulse on the empty page while a piece loads (the skeleton loader's animation)** — not taken, with the design: the loads are under half a second and the empty lane and ground are the stable layout. Owner: main.cpp's THE HOLD'S ONE FRAME.
+- **A motion for Load in Place (a fade-through of the same waveform, or the lane's switch)** — stays closed, architect 2026-12-04 (NOTHING ENTERS AFTER A SWITCH OF PICTURE) and with the design 2026-12-06: the same piece, at once; from the render player the page's own leaving is the act's motion. Owner: `FlagWidthMotions` (render.h), `ask_flag_lane` (app_state.h).
 
 ## Reopened or moot by the port to Material 3, 2026-11-29 / 30
 
