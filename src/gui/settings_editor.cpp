@@ -148,7 +148,7 @@ std::string GuiSettingsEditor::setting_value(const std::string& key) const {
 // row's text carries NO UNIT (architect 2026-10-28 night: "the units are not
 // present in the setup main page, so let's remove it from the lists.
 // consistent with linux unitless values (ffmpeg, etc)"): it is the value as
-// the page's own row shows it, `1.25`, or a word's name, `Tablet`
+// the page's own row shows it, `1.25`, or a word's name, `System`
 // (settings_value_name, settings_editor.h), the unit living in the key's
 // name and its grammar alone.
 std::vector<std::string> GuiSettingsEditor::value_choices(
@@ -589,12 +589,12 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
     }
 
     // THE PALETTE (architect 2026-12-04, a permanent key; the head's list in
-    // device_config.h): one of three words under its one grammar owner
+    // device_config.h): one of two words under its one grammar owner
     // (parse_palette), IN FORCE AT THE NEXT LAUNCH, which reads it before the
     // activity's theme is final (MainActivity.onCreate's nativePalette): the
     // live struct takes it and the config is written, and nothing else acts
     // — NO CARD, no restart prompt, no live re-theming (his ruling). The page
-    // opens its VALUE LIST (3 words, kSettingsValueListKeys), its one door
+    // opens its VALUE LIST (2 words, kSettingsValueListKeys), its one door
     // (recall_gui_setting_value the list's seat).
     if (key == "palette") {
         const std::optional<DevicePalette> palette = parse_palette(value);

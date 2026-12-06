@@ -60,16 +60,15 @@
 //                            the defaults file's (1 there, his ruling of
 //                            2026-11-04 night at parse_waveform_grow)
 //   palette=<word>           THE PALETTE THE CHROME AND THE CANVAS WEAR
-//                            (architect 2026-12-04, `material` the
-//                            default: "i like the idea of not being bound
-//                            by samsung's choices"; "at some point I'm
-//                            hoping to freeze the app more or less"): one
-//                            of three words (parse_palette below) —
-//                            `tablet`, the tablet's own palette through
-//                            Material dynamic color; `frozen`, the
-//                            tablet's palette as read, frozen into the APK;
-//                            `material`, Google's own default scheme
-//                            (apk/res/values/themes.xml's head owns the three
+//                            (architect 2026-12-04 / 2026-12-05, `system`
+//                            the default: "go on dropping frozen and making
+//                            system the new default"): one of two words
+//                            (parse_palette below) — `system`, the tablet's
+//                            own palette through Material dynamic color;
+//                            `material`, Google's own default scheme, its
+//                            word not "default" ("Default implies it's the
+//                            tablet's default when it's not")
+//                            (apk/res/values/themes.xml's head owns the
 //                            themes and who wins where). READ ONCE, AT THE
 //                            LAUNCH, before the activity's theme is final
 //                            and ahead of the loop (MainActivity.onCreate's
@@ -79,7 +78,7 @@
 //                            apply_device_setting) writes it for the next
 //                            launch and nothing on screen changes before
 //                            then; PERMANENT and REQUIRED; the first-run
-//                            value the defaults file's (`material` there)
+//                            value the defaults file's (`system` there)
 //   frame_beat=<refreshes>   THE BEAT, the refreshes of the pinned 90 Hz
 //                            panel that follow every frame (architect
 //                            2026-12-04, "Yes on the beat key": "so I could
@@ -259,9 +258,8 @@ struct DeviceLitLamps {
 // one act, in kPaletteWords' order; nothing persists the numbers, the file
 // carrying the words.
 enum class DevicePalette : int {
-    Tablet   = 0,
-    Frozen   = 1,
-    Material = 2,
+    System   = 0,
+    Material = 1,
 };
 
 // The whole file, typed. The member defaults are CONSTRUCTION STATE, not load
@@ -295,8 +293,8 @@ struct DeviceConfig {
     // 1 px (kWaveformGrowDefaultQuarters below).
     int         waveform_grow_quarters = 4;
     // THE PALETTE (2026-12-04, the head's list): required; the construction
-    // state is `material`.
-    DevicePalette palette = DevicePalette::Material;
+    // state is `system`.
+    DevicePalette palette = DevicePalette::System;
     // THE BEAT in refreshes of the pinned panel (2026-12-04, the head's
     // list): required; the construction state is 3.
     int         frame_beat = 3;
@@ -439,17 +437,17 @@ inline std::optional<DeviceLitLamps> parse_lit_lamps(std::string_view v) {
     return out;
 }
 
-// THE palette GRAMMAR (architect 2026-12-04, the head's list) — the one owner
+// THE palette GRAMMAR (architect 2026-12-04 / 2026-12-05, the head's list) — the one owner
 // the reader, the writer, the settings editor's commit and its recall read,
 // and the settings page's value list (format_palette, parse_palette): THE
 // VOCABULARY IS kPaletteWords, one word per DevicePalette in its order, the
-// list's order too; the reader admits exactly the three words, anything else
+// list's order too; the reader admits exactly the two words, anything else
 // the launch's hard fail as every key's off-spelling is.
 inline constexpr const char* kPaletteWords[] = {
-    "tablet", "frozen", "material",
+    "system", "material",
 };
 inline constexpr const char* kPaletteGrammarReason =
-    "must be tablet, frozen or material";
+    "must be system or material";
 inline constexpr const char* format_palette(DevicePalette p) {
     return kPaletteWords[static_cast<int>(p)];
 }

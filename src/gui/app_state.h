@@ -7200,7 +7200,7 @@ struct AppState {
     // 2026-10-28: a settings page row is
     // the line the editor opens with, `waveform_grow=1`, and a value list's
     // rows the value as the config spells it, `-9`, `4`, or a word's name,
-    // `Tablet`, settings_value_name, settings_editor.h), and DISABLED the
+    // `System`, settings_value_name, settings_editor.h), and DISABLED the
     // same drawing in its dim print, AND IT IS
     // INERT (architect 2026-10-29, the settings page's `scale` and `bpm`:
     // "bpm and scale should be viewable but disabled. they are useful for

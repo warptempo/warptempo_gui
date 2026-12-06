@@ -103,11 +103,10 @@ The chrome's drawings are data copied into `apk/res/`, each file's comment namin
 Material Symbols Outlined vector drawables (https://github.com/google/material-design-icons, commit
 `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7`, `symbols/android/`; Apache-2.0), the files `apk/res/drawable/ic_*.xml`,
 the launcher icon's layer `ic_launcher_foreground.xml` among them (its path data the set's, laid on the adaptive
-icon's 108 dp canvas in a color resource of the app, the dark on-surface over the dark slate of the rows: the
-system's own colors from API 34, the frozen palette's below).
+icon's 108 dp canvas in a color resource of the app, `apk/res/values/launcher.xml`, a reference to the library's
+own dark baseline colors, its secondary over its surface).
 The theme's colors are the device's palette at run time through the Material library's dynamic color by default,
-or one of two schemes the APK carries (the device config's `palette`; `apk/res/values/themes.xml`'s head): the
-tablet's own color roles as read on 2026-12-03 (`apk/res/values/frozen_palette.xml`, written by hand-run
-`tools/scheme/frozen_palette.py` from `docs/engineering/tablet_palette.md`), or the library's own baseline scheme.
+or the library's own baseline scheme, which the APK carries (the device config's `palette`;
+`apk/res/values/themes.xml`'s head).
 `tools/scheme/SchemeColors.java`, which generates a scheme from one seed with the library's own color classes
 (`com.google.android.material.color.utilities`), is kept unrun; no file of the tree is its output.

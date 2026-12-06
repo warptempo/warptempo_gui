@@ -13,7 +13,7 @@ import com.google.android.material.motion.MotionUtils;
  * canvas paints in, read with the library's own reader once the theme is
  * final (the palette the device config names laid on it, then
  * super.onCreate, MainActivity.onCreate), so they are the palette's the
- * chrome wears: Google's, the default, the tablet's own or the frozen one
+ * chrome wears: the tablet's own, the default, or Google's
  * (res/values/themes.xml's head),
  * the five state opacities the canvas uses (the hover's, the press's and the
  * drag's layers, and the disabled state's container and content, architect
@@ -83,11 +83,8 @@ final class CanvasScheme {
         // primary (m3_sys_color_dynamic_dark_primary /
         // _light_primary, at API 34 and up @android:color/system_primary_dark
         // / _light, the tablet's own accent) at android:alpha
-        // material_emphasis_medium, 0.6. Under the frozen palette (and where
-        // the platform has no dynamic color) the app's frozen style sets it
-        // (res/values/themes.xml and values-night): frozen_light_text_highlight
-        // and frozen_dark_text_highlight, the same selectors on the frozen
-        // primary; under Google's own scheme the library's baseline lists,
+        // material_emphasis_medium, 0.6. Under Google's own scheme (and where
+        // the platform has no dynamic color) the library's baseline lists,
         // the same alpha on another role in light, m3_highlighted_text on
         // ?attr/colorOnPrimaryContainer, and on the baseline primary in
         // dark, m3_dark_highlighted_text on m3_sys_color_dark_primary

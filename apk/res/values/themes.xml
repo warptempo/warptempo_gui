@@ -6,13 +6,14 @@
      takes the list item card's lift off and sets the motion scheme to
      Material's Standard one (values/hover.xml).
 
-     THE PALETTE IS ONE DEVICE SETTING OF THREE, `material` THE DEFAULT
-     (architect 2026-12-04: "i like the idea of not being bound by samsung's
-     choices"; "at some point I'm hoping to freeze the app more or less"):
-     the device config's `palette` (src/gui/device_config.h owns the key and
-     its three words), read at the launch and applied by
-     MainActivity.onCreate before super.onCreate, a change taking effect at
-     the next launch. THREE STYLES OF STOCK PARTS, EACH TWIN'S:
+     THE PALETTE IS ONE DEVICE SETTING OF TWO, `system` THE DEFAULT
+     (architect 2026-12-05: "go on dropping frozen and making system the new
+     default"; `material` keeps its word, "Default implies it's the tablet's
+     default when it's not"): the device config's `palette`
+     (src/gui/device_config.h owns the key and its two words), read at the
+     launch and applied by MainActivity.onCreate before super.onCreate, a
+     change taking effect at the next launch. TWO STYLES OF STOCK PARTS, EACH
+     TWIN'S:
      - Base.Theme.Warptempo.Window: the items every palette wears alike, the
        window background, the bars and their icons' lightness (below).
      - Theme.Warptempo, the manifest's: GOOGLE'S OWN DEFAULT SCHEME, no role
@@ -22,69 +23,46 @@
        m3_default_* text colors, the four on-container roles
        Base.Theme.Material3Expressive.Light's tone-30 palette colors (Material
        Components 1.14.0, res/values, read).
-     - Theme.Warptempo.Frozen: THE FROZEN PALETTE, the tablet's own color
-       roles as read (values/frozen_palette.xml, written from
-       docs/engineering/tablet_palette.md's table by
-       tools/scheme/frozen_palette.py, its head the rule), every role a color of
-       the APK. Its items are the library's dynamic overlay's own, ITEM FOR
-       ITEM: the 46 roles and the 13 text colors, each text color one of
-       apk/res/color's frozen_*_text_* lists, the library's m3_dynamic_* list
-       of the same item on the frozen roles (the inverse ones the other mode's,
-       as the overlay's are). isMaterial3DynamicColorApplied is not set: it
-       only says that dynamic color was applied, and no resource or class of
-       the library reads it. The parent's own text colors are not left standing
-       beneath because they read the library's baseline roles by name
-       (m3_default_color_primary_text is m3_sys_color_light_on_surface, not
-       ?attr/colorOnSurface).
      WHO WINS WHERE, BY THE WORD:
-     - `material`, THE DEFAULT: Theme.Warptempo as the manifest sets it;
-       onCreate applies nothing, so the library's baseline stands, every role
-       and text color, and none of ours is anywhere.
-     - `frozen`: Theme.Warptempo.Frozen, set on the activity over the
-       manifest's theme (Activity.setTheme: ContextThemeWrapper.setTheme
-       applies the style to the theme the activity already holds with
-       Theme.applyStyle(style, force true), and Activity.setTheme hands the
-       same id to its window, AOSP android-15.0.0_r1), whose bag carries its
-       parents' items, so every role and text color of the baseline is
-       replaced by the frozen one; no overlay: the tablet's palette as read,
-       whatever the system's palette is now.
-     - `tablet`: THE TABLET'S OWN PALETTE, WHOLE, through Material dynamic
-       color over Theme.Warptempo.Frozen (architect 2026-12-02: "I think we
-       can just go back to wearing the palette whole"). onCreate sets the
-       frozen style as under `frozen`, then
+     - `system`, THE DEFAULT: THE TABLET'S OWN PALETTE, WHOLE, through
+       Material dynamic color over Theme.Warptempo (architect 2026-12-02: "I
+       think we can just go back to wearing the palette whole").
        DynamicColors.applyToActivityIfAvailable lays the theme's
        dynamicColorThemeOverlay over the activity's theme as it stands,
        ThemeOverlay.Material3Expressive.DynamicColors.Light (dark: .Dark,
-       the item of Base.Theme.Material3Expressive.Light / .Dark, which the
-       frozen style does not name, so the call reads the same overlay off
-       it; that read is the one read of the theme between the two calls),
-       whose parent
-       ThemeOverlay.Material3.DynamicColors.Light (Material Components 1.14.0,
-       values-v31) sets the 46 color roles, android:colorBackground among
-       them, to the library's m3_sys_color_dynamic_light_* resources, the 13
-       text colors to its m3_dynamic_* lists over those roles, and
-       isMaterial3DynamicColorApplied; at API 34 and up (the tablet) those
-       resources are the device's own @android:color/system_* colors
-       (values-v34: colorSurface is system_surface_light, colorPrimary
-       system_primary_light, colorError system_error_light, colorPrimaryFixed
-       system_primary_fixed, and so on). The overlay is applied with
-       Theme.applyStyle(overlay, force true) (ThemeUtils.applyThemeOverlay),
-       so each of its items replaces the frozen style's item of the same
-       name: the role block and the text colors are every one replaced, and
-       none of the frozen palette stays on screen. WHERE DYNAMIC COLOR IS NOT
-       AVAILABLE (DynamicColors.isDynamicColorAvailable false: below API 31,
-       which the manifest's floor of 30 admits, or 31 and 32 on a maker the
-       library does not list; never on the tablet), the call does nothing and
-       the frozen palette stands, the fallback.
+       the item of Base.Theme.Material3Expressive.Light / .Dark), whose
+       parent ThemeOverlay.Material3.DynamicColors.Light (Material Components
+       1.14.0, values-v31) sets the 46 color roles, android:colorBackground
+       among them, to the library's m3_sys_color_dynamic_light_* resources,
+       the 13 text colors to its m3_dynamic_* lists over those roles, and
+       isMaterial3DynamicColorApplied, the Expressive overlay adding no item
+       of its own; at API 34 and up (the tablet) those resources are the
+       device's own @android:color/system_* colors (values-v34: colorSurface
+       is system_surface_light, colorPrimary system_primary_light, colorError
+       system_error_light, colorPrimaryFixed system_primary_fixed, and so
+       on). The overlay is applied with Theme.applyStyle(overlay, force true)
+       (ThemeUtils.applyThemeOverlay), so each of its items replaces the
+       baseline's item of the same name: every role the baseline sets and
+       every one of its 13 text colors is replaced (read item for item
+       against the resolved Theme.Warptempo, both modes, 1.14.0 over
+       AppCompat 1.7.0), and none of the baseline's roles stays on screen.
+       WHERE DYNAMIC COLOR IS NOT AVAILABLE (DynamicColors
+       .isDynamicColorAvailable false: below API 31, which the manifest's
+       floor of 30 admits, or 31 and 32 on a maker the library does not
+       list; never on the tablet), the call does nothing and Google's
+       baseline beneath stands, the fallback.
+     - `material`: Theme.Warptempo as the manifest sets it; onCreate applies
+       nothing, so the library's baseline stands, every role and text color,
+       and none of ours is anywhere.
      - THE STARTING WINDOW, before onCreate runs, wears the manifest's
-       Theme.Warptempo under every word: the baseline's ground, so under
+       Theme.Warptempo under either word: the baseline's ground, so under
        `material` the launch's picture does not change at onCreate; under
-       `frozen` and `tablet` the ground changes once, at onCreate, from the
-       baseline's to the palette's (architect 2026-12-04: "fine also").
+       `system` the ground changes once, at onCreate, from the baseline's to
+       the tablet's (architect 2026-12-04: "fine also").
      - EVERY OTHER ITEM IS Base.Theme.Warptempo.Window's UNDER EVERY WORD: the
        window background, the bars and their icons' lightness, and
        Base.Theme.Warptempo's list item card style (values/hover.xml), none of
-       which the overlay or a palette names. Those that wear a color read a
+       which the overlay names. Those that wear a color read a
        role through ?attr, which resolves against the theme as it stands when
        it is read, so they wear the winning role. So does everything of the
        parent that wears a color (colorPrimaryDark, colorPrimaryVariant,
@@ -93,7 +71,13 @@
        names a baseline role). The one place the library names the baseline
        outside its themes is actionBarPopupTheme
        (ThemeOverlay.Material3.Light), the popup of an action bar's menu,
-       which the app never shows.
+       which the app never shows. NINE ITEMS OF THE PARENT HOLD FIXED COLORS
+       OF APPCOMPAT'S OWN, no role at all and the same under either word
+       (AppCompat 1.7.0 and the library 1.14.0, read in the resolved theme):
+       colorBackgroundFloating, colorButtonNormal, colorControlHighlight,
+       colorSwitchThumbNormal, scrimBackground (mtrl_scrim_color),
+       AppCompat's textColorAlertDialogListItem, textColorSearchUrl,
+       tooltipForegroundColor and android:panelBackground.
      - So on screen: the window, the system's bars and the two key rows'
        ground are colorSurface (the window's items below; the rows paint no
        background, so they show the window), and so are the canvas's lane
@@ -165,73 +149,7 @@
     </style>
 
     <!-- GOOGLE'S OWN DEFAULT SCHEME (the head): the manifest's theme,
-         `material`'s, the library's roles and text colors as its parent sets
-         them. -->
+         `material`'s whole and `system`'s beneath its overlay, the library's
+         roles and text colors as its parent sets them. -->
     <style name="Theme.Warptempo" parent="Base.Theme.Warptempo.Window" />
-
-    <!-- THE FROZEN PALETTE, LIGHT (the head says what each item is and who
-         wins where): worn alone under `frozen`, beneath the tablet's palette
-         under `tablet`. -->
-    <style name="Theme.Warptempo.Frozen" parent="Base.Theme.Warptempo.Window">
-        <item name="colorPrimary">@color/frozen_light_primary</item>
-        <item name="colorOnPrimary">@color/frozen_light_on_primary</item>
-        <item name="colorPrimaryInverse">@color/frozen_light_primary_inverse</item>
-        <item name="colorPrimaryContainer">@color/frozen_light_primary_container</item>
-        <item name="colorOnPrimaryContainer">@color/frozen_light_on_primary_container</item>
-        <item name="colorPrimaryFixed">@color/frozen_light_primary_fixed</item>
-        <item name="colorPrimaryFixedDim">@color/frozen_light_primary_fixed_dim</item>
-        <item name="colorOnPrimaryFixed">@color/frozen_light_on_primary_fixed</item>
-        <item name="colorOnPrimaryFixedVariant">@color/frozen_light_on_primary_fixed_variant</item>
-        <item name="colorSecondary">@color/frozen_light_secondary</item>
-        <item name="colorOnSecondary">@color/frozen_light_on_secondary</item>
-        <item name="colorSecondaryContainer">@color/frozen_light_secondary_container</item>
-        <item name="colorOnSecondaryContainer">@color/frozen_light_on_secondary_container</item>
-        <item name="colorSecondaryFixed">@color/frozen_light_secondary_fixed</item>
-        <item name="colorSecondaryFixedDim">@color/frozen_light_secondary_fixed_dim</item>
-        <item name="colorOnSecondaryFixed">@color/frozen_light_on_secondary_fixed</item>
-        <item name="colorOnSecondaryFixedVariant">@color/frozen_light_on_secondary_fixed_variant</item>
-        <item name="colorTertiary">@color/frozen_light_tertiary</item>
-        <item name="colorOnTertiary">@color/frozen_light_on_tertiary</item>
-        <item name="colorTertiaryContainer">@color/frozen_light_tertiary_container</item>
-        <item name="colorOnTertiaryContainer">@color/frozen_light_on_tertiary_container</item>
-        <item name="colorTertiaryFixed">@color/frozen_light_tertiary_fixed</item>
-        <item name="colorTertiaryFixedDim">@color/frozen_light_tertiary_fixed_dim</item>
-        <item name="colorOnTertiaryFixed">@color/frozen_light_on_tertiary_fixed</item>
-        <item name="colorOnTertiaryFixedVariant">@color/frozen_light_on_tertiary_fixed_variant</item>
-        <item name="android:colorBackground">@color/frozen_light_background</item>
-        <item name="colorOnBackground">@color/frozen_light_on_background</item>
-        <item name="colorSurface">@color/frozen_light_surface</item>
-        <item name="colorOnSurface">@color/frozen_light_on_surface</item>
-        <item name="colorSurfaceVariant">@color/frozen_light_surface_variant</item>
-        <item name="colorOnSurfaceVariant">@color/frozen_light_on_surface_variant</item>
-        <item name="colorSurfaceInverse">@color/frozen_light_surface_inverse</item>
-        <item name="colorOnSurfaceInverse">@color/frozen_light_on_surface_inverse</item>
-        <item name="colorSurfaceBright">@color/frozen_light_surface_bright</item>
-        <item name="colorSurfaceDim">@color/frozen_light_surface_dim</item>
-        <item name="colorSurfaceContainer">@color/frozen_light_surface_container</item>
-        <item name="colorSurfaceContainerLow">@color/frozen_light_surface_container_low</item>
-        <item name="colorSurfaceContainerHigh">@color/frozen_light_surface_container_high</item>
-        <item name="colorSurfaceContainerLowest">@color/frozen_light_surface_container_lowest</item>
-        <item name="colorSurfaceContainerHighest">@color/frozen_light_surface_container_highest</item>
-        <item name="colorOutline">@color/frozen_light_outline</item>
-        <item name="colorOutlineVariant">@color/frozen_light_outline_variant</item>
-        <item name="colorError">@color/frozen_light_error</item>
-        <item name="colorOnError">@color/frozen_light_on_error</item>
-        <item name="colorErrorContainer">@color/frozen_light_error_container</item>
-        <item name="colorOnErrorContainer">@color/frozen_light_on_error_container</item>
-
-        <item name="android:textColorPrimary">@color/frozen_light_text_primary</item>
-        <item name="android:textColorPrimaryInverse">@color/frozen_dark_text_primary</item>
-        <item name="android:textColorSecondary">@color/frozen_light_text_secondary</item>
-        <item name="android:textColorSecondaryInverse">@color/frozen_dark_text_secondary</item>
-        <item name="android:textColorTertiary">@color/frozen_light_text_secondary</item>
-        <item name="android:textColorTertiaryInverse">@color/frozen_dark_text_secondary</item>
-        <item name="android:textColorPrimaryDisableOnly">@color/frozen_light_text_primary_disable_only</item>
-        <item name="android:textColorPrimaryInverseDisableOnly">@color/frozen_dark_text_primary_disable_only</item>
-        <item name="android:textColorHint">@color/frozen_light_text_hint</item>
-        <item name="android:textColorHintInverse">@color/frozen_dark_text_hint</item>
-        <item name="android:textColorHighlight">@color/frozen_light_text_highlight</item>
-        <item name="android:textColorHighlightInverse">@color/frozen_dark_text_highlight</item>
-        <item name="android:textColorAlertDialogListItem">@color/frozen_light_text_primary</item>
-    </style>
 </resources>

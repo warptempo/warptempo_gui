@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The frozen palette's light text color of its kind: the library's m3_dynamic_hint_foreground
-     (Material Components 1.14.0, color-v31) item for item, on the frozen
-     roles (values/frozen_palette.xml). values/themes.xml's head says which
-     theme item wears it. -->
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_enabled="true" android:state_pressed="true" android:alpha="@dimen/material_emphasis_medium" android:color="@color/frozen_light_on_background" />
-    <item android:alpha="@dimen/material_emphasis_disabled" android:color="@color/frozen_light_on_background" />
-</selector>

@@ -162,10 +162,12 @@ shopt -s nocaseglob
 #      file at every run) -- A LINE ALREADY THERE IS KEPT, so an
 #      existing tablet keeps every value as it tuned it (the app rewrites
 #      the whole file in its writer's order at its next launch), but for
-#      one correction: a retired lamp's word is taken out of the lit_lamps
+#      two corrections: a retired lamp's word is taken out of the lit_lamps
 #      line's list, every other word kept in its place (tips, the tooltip
 #      lamp, retired 2026-11-30 with the painted tooltips: the system's
-#      hover names are always on; RETIRED_LAMPS below), since the app
+#      hover names are always on; RETIRED_LAMPS below), and a retired
+#      palette word becomes `system` (tablet, renamed system, and frozen,
+#      dropped, 2026-12-05; RETIRED_PALETTES below), since the app
 #      refuses to start on a word it does not know -- and
 #      every line of a retired key the app refuses to start with is
 #      removed --
@@ -375,6 +377,14 @@ RETIRED_KEYS=(sync_path theme_level
 # alone becomes the empty value (every lamp dark), `magnify,tips` becomes
 # `magnify` and `magnify,tips,release` becomes `magnify,release`.
 RETIRED_LAMPS=(tips)
+# THE RETIRED PALETTE WORDS setup's correction turns into `system` on the
+# palette line (step 5), each one a word the app now refuses there (the
+# value's grammar, src/gui/device_config.h's parse_palette): tablet, the
+# tablet's own palette, renamed system 2026-12-05, and frozen, the tablet's
+# palette as read into the APK, dropped the same day, whose nearest word is
+# system. The line stays (palette is a live key); only a retired word is
+# replaced, `material` and `system` kept as they are.
+RETIRED_PALETTES=(tablet frozen)
 TABLET_KEY="${WARPTEMPO_TABLET_DEPLOY_KEY:-}"
 
 die() { printf 'warptempo_sync: %s\n' "$1" >&2; exit 1; }
@@ -1160,7 +1170,8 @@ apply_setup() {
     # GUI's scale, 2026-11-30: the scale is the display's density, and the
     # lit ink's dim, 2026-12-02: the lit ink is the plate's full ink,
     # RETIRED_KEYS), the retired lamp words out of the lit_lamps line's list
-    # (tips, 2026-11-30, RETIRED_LAMPS), the rest kept.
+    # (tips, 2026-11-30, RETIRED_LAMPS), a retired palette word made system
+    # (tablet and frozen, 2026-12-05, RETIRED_PALETTES), the rest kept.
     # READ CHECKED, because it is rewritten from what is read: the whole file and
     # then a `warptempo_sync-end` mark (so a truncated reading cannot pass for the
     # file), or `warptempo_sync-absent`; a failed or unmarked reading stops setup
@@ -1177,29 +1188,31 @@ apply_setup() {
     if [[ -s "$old_cfg" ]]; then
         # The added lines reach awk through its environment, which takes the
         # bytes as they are (a -v value is escape-processed), one per line.
-        WARPTEMPO_SYNC_ADDED="$ADDED_LINES" awk -v repo="$PROJECTS_REPO_LINE" -v retired="${RETIRED_KEYS[*]}" -v lamps="${RETIRED_LAMPS[*]}" '
+        WARPTEMPO_SYNC_ADDED="$ADDED_LINES" awk -v repo="$PROJECTS_REPO_LINE" -v retired="${RETIRED_KEYS[*]}" -v lamps="${RETIRED_LAMPS[*]}" -v palettes="${RETIRED_PALETTES[*]}" '
             BEGIN             { n = split(retired, r, " "); for (i = 1; i <= n; i++) gone[r[i] "="] = 1
                                 nl = split(lamps, l, " "); for (i = 1; i <= nl; i++) gone_lamp[l[i]] = 1
+                                np = split(palettes, p, " "); for (i = 1; i <= np; i++) gone_palette[p[i]] = 1
                                 nt = split(ENVIRON["WARPTEMPO_SYNC_ADDED"], t, "\n"); for (i = 1; i <= nt; i++) tkey[i] = substr(t[i], 1, index(t[i], "=")) }
                               { for (i = 1; i <= nt; i++) if (substr($0, 1, length(tkey[i])) == tkey[i]) had_t[i] = 1 }
             /^projects_repo=/ { print repo; had = 1; next }
             /^lit_lamps=/     { nw = split(substr($0, length("lit_lamps=") + 1), w, ","); kept = ""
                                 for (i = 1; i <= nw; i++) if (!(w[i] in gone_lamp)) kept = kept (kept == "" ? "" : ",") w[i]
                                 print "lit_lamps=" kept; next }
+            /^palette=/       { if (substr($0, length("palette=") + 1) in gone_palette) print "palette=system"; else print; next }
             (substr($0, 1, index($0, "=")) in gone) { next }
                               { print }
             END               { if (had == 0) print repo
                                 for (i = 1; i <= nt; i++) if (!(i in had_t)) print t[i] }' "$old_cfg" > "$new_cfg"
         if cmp -s "$old_cfg" "$new_cfg"; then
-            head_step "leave the tablet's settings file: it already names the projects repository and every key setup adds from the defaults file ($ADDED_KEYS_SHOWN), has no line of a retired key and no retired lamp word in its lit_lamps line"
+            head_step "leave the tablet's settings file: it already names the projects repository and every key setup adds from the defaults file ($ADDED_KEYS_SHOWN), has no line of a retired key, no retired lamp word in its lit_lamps line and no retired palette word"
         else
-            head_step "rewrite the tablet's settings file: $PROJECTS_REPO_LINE, each of $ADDED_SHOWN where its key has no line, no line of a retired key (${RETIRED_KEYS[*]}) and no retired lamp word (${RETIRED_LAMPS[*]}) in its lit_lamps line, every other word kept"
+            head_step "rewrite the tablet's settings file: $PROJECTS_REPO_LINE, each of $ADDED_SHOWN where its key has no line, no line of a retired key (${RETIRED_KEYS[*]}) and no retired lamp word (${RETIRED_LAMPS[*]}) in its lit_lamps line, every other word kept, and a retired palette word (${RETIRED_PALETTES[*]}) made palette=system"
             put_as_app "$new_cfg" "$APPCFG/config" 666 || die "the settings file did not arrive intact"
         fi
         sed 's/^/    /' "$new_cfg"
     else
         # Only the plan reaches this: the real pass started the app above until it wrote one.
-        head_step "rewrite the settings file the app's first start writes, where it must: $PROJECTS_REPO_LINE, each of $ADDED_SHOWN where its key has no line, no line of a retired key and no retired lamp word in its lit_lamps line"
+        head_step "rewrite the settings file the app's first start writes, where it must: $PROJECTS_REPO_LINE, each of $ADDED_SHOWN where its key has no line, no line of a retired key, no retired lamp word in its lit_lamps line and no retired palette word"
     fi
     printf '\n'
 

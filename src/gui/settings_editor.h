@@ -245,7 +245,7 @@ static_assert(settings_page_piece_keys_pinned());
 // architect 2026-10-28). Every other editable page row opens the line
 // editor; a disabled piece row takes no tap (kSettingsPagePieceKeys). Each
 // is a device key with a short domain the list can show whole: the grow's
-// 9 quarters, the palette's 3 words, the beat's 2. A LIST IS FLAT, its rows the values alone, no title row
+// 9 quarters, the palette's 2 words, the beat's 2. A LIST IS FLAT, its rows the values alone, no title row
 // (architect 2026-11-22: "the user is expected to have expert
 // knowledge"). THE LIST IS THE KEY'S ONE DOOR: its
 // row never opens the line editor (settings_page_commit), so its value
@@ -301,7 +301,7 @@ consteval bool settings_key_names_cover() {
 static_assert(settings_key_names_cover());
 
 // THE VALUES' NAMES — ONE TABLE (architect 2026-12-04: names Title Case,
-// "Tablet", "Frozen", "Material"; the beat's values as the frames a second
+// "System", "Material" (2026-12-05); the beat's values as the frames a second
 // he reads, "30" and "45", where the key holds the refreshes a frame the
 // gate counts): a value whose spelling in the config is not what the user
 // reads is SHOWN by its name, as the settings page's row shows a key
@@ -317,8 +317,7 @@ struct SettingsValueName {
     const char* name;
 };
 inline constexpr SettingsValueName kSettingsValueNames[] = {
-    {"palette", "tablet", "Tablet"},
-    {"palette", "frozen", "Frozen"},
+    {"palette", "system", "System"},
     {"palette", "material", "Material"},
     {"frame_beat", "3", "30"},
     {"frame_beat", "2", "45"},
@@ -419,7 +418,7 @@ struct GuiSettingsEditor {
     // the list's order, each value in the key's own spelling, which the
     // row shows, unitless, and its tap commits — the list's rows, one per
     // value (GuiInputHandler::build_value_list_rows): `waveform_grow` 0 up
-    // to 2 in quarters (2026-10-31), `palette` its three words in
+    // to 2 in quarters (2026-10-31), `palette` its two words in
     // kPaletteWords' order and `frame_beat` its two in kFrameBeatWords'
     // (2026-12-04). Every value is the key's writer spelling
     // (format_waveform_grow, format_palette, format_frame_beat), so the seat compares

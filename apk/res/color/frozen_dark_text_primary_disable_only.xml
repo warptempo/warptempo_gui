@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The frozen palette's dark text color of its kind: the library's m3_dynamic_dark_primary_text_disable_only
-     (Material Components 1.14.0, color-v31) item for item, on the frozen
-     roles (values/frozen_palette.xml). values/themes.xml's head says which
-     theme item wears it. -->
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_enabled="false" android:alpha="@dimen/material_emphasis_medium" android:color="@color/frozen_dark_on_background" />
-    <item android:color="@color/frozen_dark_on_background" />
-</selector>
