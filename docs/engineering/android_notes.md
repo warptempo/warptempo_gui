@@ -2013,7 +2013,9 @@ Both share the package and the key, so installing one replaces the other.
   made at the first adoption; one surface per window, created with
   `EGL_GL_COLORSPACE_DISPLAY_P3_PASSTHROUGH_EXT` — on `EGL_BAD_ATTRIBUTE` /
   `EGL_BAD_MATCH` retried plain, the window sRGB, one line (the data-space
-  refusal's twin). Every other setup failure is fatal. The EGL vendor and
+  refusal's twin). A KEPT SURFACE IS RE-MADE AT AN ADOPTION THAT MOVED THE
+  SIZE (2026-12-05, as `GLSurfaceView` does at a size change; §18.5, the
+  wake's resize). Every other setup failure is fatal. The EGL vendor and
   version, the GL renderer and version and the P3 verdict are logged once.
   RETIRED 2026-11-29 (send FFF): the surface is created with no colorspace
   attribute, EGL's default, and no P3 verdict is logged (platform_android.cpp's
@@ -2092,7 +2094,7 @@ record of what the port replaced.
 ### 17.1 The shape
 
 - **The activity.** `MainActivity` is an `AppCompatActivity` under `Theme.Warptempo` (Material 3 Expressive,
-  day / night, the tablet's own palette through Material's dynamic color, applied by `MainActivity.onCreate` before the decor is made; the theme's own scheme from one seed stands beneath it, `apk/res/values/themes.xml`'s head, worn only where the platform has no dynamic color; a change of the tablet's palette while the app is open ends it). Its layout, `apk/res/layout/main.xml`, is a top
+  day / night, the tablet's own palette through Material's dynamic color, applied by `MainActivity.onCreate` before the decor is made; Google's baseline scheme stands beneath it, `apk/res/values/themes.xml`'s head, worn only where the platform has no dynamic color, never on this tablet, or when the device config's `palette` is `material`; a change of the tablet's palette while the app is open ends it). Its layout, `apk/res/layout/main.xml`, is a top
   row of keys, the canvas's host, a bottom row of keys; the system's status and navigation bars are shown and the
   window is laid inside them (targetSdk 34 earns its first reason again: §1's note on Android 15's edge-to-edge enforcement). The library is
   Material Components for Android 1.14.0 over AppCompat, the Views library, in Java.
@@ -2183,7 +2185,7 @@ no tablet. Before the port's arc the spike (the activity, the bridge, the
 The first glass of the whole port is the architect's: the launch and the canvas's first frame, the keys, each
 surface, the hover, the editor's row above the system's keyboard (since 2026-12-03 every editor is a dialog, and the row is gone), the fling at the walls.
 
-## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04)
+## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04 / 05)
 
 The pan hitched under the architect's pen, and for a day the planner read the cause off the wrong instrument and
 asserted three mechanisms that the next capture refuted (per-event work on the loop thread; the system bars'
@@ -2462,3 +2464,17 @@ being naturally very low fps."
   of the app's.) THE BAND'S BYTES on a capture, the ground #141218 under #CAC4D0 at 8 %: the lane (35, 32, 39),
   the exact mix rounded once; the waveform (34, 33, 39), a blend unit stepping its premultiplied source and its
   alpha as bytes; one byte step apart in two channels, left as it is.
+- **THE WAKE'S RESIZE AND THE BLACK BAND (2026-12-05; his report of session 214: after closing and reopening the cover,
+  the ruler moved down and the waveform compressed, "an empty black lane between the top icon strip and the ruler").**
+  By adb, at every wake (the power key or the cover) the taskbar leaves the window for a moment: the canvas's
+  surface grows from 2304x1124 to 2304x1220 and 15 to 30 ms later shrinks back (the log's `window WxH` lines). In
+  about one wake in five to twelve the frame painted after the shrink landed in a buffer the driver had dequeued at
+  the old size: GL's origin is the bottom left, so the frame filled only the buffer's foot rows, and the compositor
+  scaled the whole buffer into the view, a pure black band 88 px under the top row (96 x 1124/1220) over the picture
+  squeezed by 0.921 (1124/1220), standing until the next frame, which an idle canvas never asks. `dumpsys
+  SurfaceFlinger` showed the canvas's BLAST layer holding a 1220-tall buffer in 2304x1124 bounds. THE FIX
+  (`GuiPlatform::adopt_window`'s THE FRAME AFTER A MOVE, the proof in its comment): a kept EGL surface is
+  destroyed and made again at an adoption that moved the size, as the platform's `GLSurfaceView` does (AOSP
+  android-15.0.0_r1, `GLThread.guardedRun`), so the new surface's first dequeue is at the size as it stands.
+  Verified: 30 power cycles by adb with the app in front, 12 of them resizing the surface, no band (before the fix
+  3 bad of about 20 resizing wakes). His cover on the glass is owed.

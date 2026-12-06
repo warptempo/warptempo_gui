@@ -47,8 +47,8 @@ HOW TO READ THEM NOW.
 - THE SEED. Section 1 of the foundations and `ledger/roles/` describe a palette computed from a seed color of the
   app's own. The port wears the tablet's own palette, whole, through the library's dynamic color by default (a
   seed's scheme stood on the glass for one evening of 2026-12-02 and left); the palette is one device setting of
-  three (`palette`: the tablet's, the tablet's as read and frozen into the APK, which also stands beneath dynamic
-  color, and the library's baseline; `apk/res/values/themes.xml`'s head). No seed's scheme is in the theme:
+  two (`palette`: `system`, the tablet's, the default, and `material`, the library's baseline; the tablet's as read
+  once frozen into the APK left on 2026-12-05; `apk/res/values/themes.xml`'s head). No seed's scheme is in the theme:
   `tools/scheme/SchemeColors.java` is kept unrun for a later arbitrary seed, and `ledger/roles/` stays the dark
   reference its table was checked against, a reference for the seed's roles and no description of what the
   tablet wears (`docs/engineering/tablet_palette.md` is that).

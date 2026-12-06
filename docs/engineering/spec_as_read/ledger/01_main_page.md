@@ -185,7 +185,7 @@ docked toolbar's 64 dp by reference (library: m3_comp_toolbar_docked_container_h
   (16 sp / 24 sp / 400 / 0.5 sp), on-surface, start-aligned, vertically centered, single line (empty with no piece);
   then flush right the shown keys cell against cell; 4 dp.
 - A hidden key or group takes no room (CLAUDE.md "IN THE HISTORY VIEW").
-- The rows never change height; the canvas between them never changes size.
+- The rows never change height; the page never relays the canvas between them (the system moves its size for a moment at a wake, and the frame after a move is painted whole at the new size, 2026-12-05).
 
 ---
 
