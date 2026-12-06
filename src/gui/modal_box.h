@@ -63,8 +63,8 @@ inline int score_row_overhang_px() {
 
 // THE BOX: the lane's first row, the surface's first, through the row above the score
 // viewer's row (score_row_overhang_px), on the well's columns, so nothing of
-// the page stands under the row. Its size follows the surface's alone, so it
-// never changes while the viewer stands. A zero rect on a degenerate stack.
+// the page stands under the row. Its size follows the surface's alone, never
+// what the viewer shows. A zero rect on a degenerate stack.
 inline GuiRect modal_box_rect(const AppState& a) {
     const WellColumns well = well_columns(a);
     const GuiRect lane = top_strip_area(a);

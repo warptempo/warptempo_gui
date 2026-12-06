@@ -1152,7 +1152,9 @@ void GuiPlatform::adopt_window(bool fire_resize) {
     // (ensure_gl_surface). THE WINDOW IS AN ORDINARY sRGB LAYER (architect
     // 2026-11-29; this file's head): the buffers hold the authored sRGB
     // bytes, which the panel receives as it receives any app's. A
-    // re-adoption of the same window keeps its surface.
+    // re-adoption of the same window keeps its surface unless the size
+    // moved (THE FRAME AFTER A MOVE, below).
+    const bool surface_kept = (egl_surface_ && egl_window_ == window_);
     ensure_gl_surface();
 
     // PIN THE PANEL TO 90 Hz (architect 2026-11-16; kPanelRefreshHz, the
@@ -1219,13 +1221,43 @@ void GuiPlatform::adopt_window(bool fire_resize) {
 
     // THE GEOMETRY EDGE, which is not the same thing as an adoption: the glue
     // posts INIT_WINDOW, WINDOW_RESIZED and CONFIG_CHANGED for a landscape-ONLY
-    // activity — either landscape is admitted, never portrait — whose surface
-    // never changes size, the 180° flip included, so most adoptions move
-    // nothing. Only a real move owes the resize callback (which force-ends
-    // every pointer gesture and rebuilds the layout) and
-    // the one startup line.
+    // activity — either landscape is admitted, never portrait — whose layout
+    // never relays the canvas and whose 180° flip keeps the size, so most
+    // adoptions move nothing. THE SYSTEM MOVES IT AT A WAKE (measured on the
+    // tablet, 2026-12-05): as the screen wakes, from the power key or the
+    // cover, the taskbar is absent from the window for a moment, the
+    // surface grows by its height (2304x1124 to 2304x1220) and 15 to 30 ms
+    // later shrinks back. Only a real move owes the resize callback (which
+    // force-ends every pointer gesture and rebuilds the layout), the
+    // surface's re-making below and the line.
     const bool moved = (surf_w != width_ || surf_h != height_ ||
                         !has_initial_configure_);
+
+    // THE FRAME AFTER A MOVE IS PAINTED, WHOLE, INTO A BUFFER OF THE ADOPTED
+    // SIZE (architect 2026-12-05): A KEPT SURFACE IS RE-MADE AT A MOVE, as
+    // the platform's own GL view does (GLSurfaceView.GLThread.guardedRun,
+    // AOSP android-15.0.0_r1: at mSizeChanged, "Destroy and recreate the EGL
+    // surface"). The size read above and an unsized dequeue read the same
+    // number, the buffer queue's default size, which the view's resize sets
+    // (ANativeWindow_getWidth is BufferQueueProducer::query's
+    // NATIVE_WINDOW_WIDTH, mCore->mDefaultWidth; Surface::dequeueBuffer asks
+    // width 0, and BufferQueueProducer::dequeueBuffer takes the default and
+    // reallocates a slot whose buffer differs), so every buffer dequeued
+    // after the move has its size. The one that may not is the buffer the
+    // driver dequeued BEFORE it: the frame painted at the new size fills
+    // only its foot rows (GL's origin is the bottom left), and the
+    // compositor scales the whole buffer into the view — at a wake's shrink
+    // a black band under the top row over a picture squeezed by 1124/1220,
+    // standing until the next frame, which an idle canvas never asks.
+    // eglDestroySurface lets that buffer go: libEGL disconnects the window
+    // (egl_surface_t::disconnect, native_window_api_disconnect;
+    // Surface::disconnect frees every buffer), and the new surface's first
+    // dequeue is at the size as it stands. A surface made by this adoption
+    // (a new window) has dequeued nothing.
+    if (moved && surface_kept) {
+        destroy_gl_surface();
+        ensure_gl_surface();
+    }
 
     width_    = surf_w;
     height_   = surf_h;
@@ -1330,8 +1362,9 @@ void GuiPlatform::ensure_gl_context() {
 }
 
 // THE WINDOW'S SURFACE, made at an adoption of a window this object has no
-// surface for (the first, and each after a loss) and bound current with the
-// process's context. THE SURFACE ASKS NO COLORSPACE (architect 2026-11-29;
+// surface for (the first, and each after a loss), re-made at an adoption that
+// moved the size (adopt_window's THE FRAME AFTER A MOVE), and bound current
+// with the process's context. THE SURFACE ASKS NO COLORSPACE (architect 2026-11-29;
 // the file head): it is EGL's default window surface, an ordinary app's,
 // and the bytes written go out as they are, never encoded. A failure of the
 // surface or of the make current is fatal (gl_fatal). The programs are
@@ -1417,13 +1450,14 @@ void GuiPlatform::ensure_gl_surface() {
     }
 }
 
-// THE WINDOW'S LOSS (APP_CMD_TERM_WINDOW) and a new window's adoption: the
+// THE WINDOW'S LOSS (APP_CMD_TERM_WINDOW), a new window's adoption and an
+// adoption that moved the size (adopt_window's THE FRAME AFTER A MOVE): the
 // surface goes, the context and everything in it — the programs, the textures
 // (GuiGlCanvas's, gl_canvas.h) — stay. The context is released from the surface
 // first, because EGL destroys a CURRENT surface only once it stops being
 // current, and the glue releases the window when the command returns: the
-// surface must let go of it now. The next adoption makes the context current on
-// its new surface.
+// surface must let go of it now. The next adoption, or at a move the same one,
+// makes the context current on its new surface.
 void GuiPlatform::destroy_gl_surface() {
     if (!egl_surface_) return;
     EGLDisplay dpy = egl_display_;
@@ -2252,12 +2286,14 @@ void GuiPlatform::on_app_cmd(int32_t cmd) {
         case APP_CMD_WINDOW_RESIZED:
         case APP_CMD_CONFIG_CHANGED:
             // The activity is landscape-ONLY — either landscape, never
-            // portrait — and resizeableActivity="false", so the SURFACE cannot
-            // move here: a 180° flip keeps its size and moves nothing but its
-            // transform, which the compositor owns. Both adopt anyway, because
-            // the surface is the window (width_'s rule) and a re-read is how a
-            // move would be seen; ensure_backbuffer and the resize hook are
-            // cheap no-ops when nothing moved. APP_CMD_CONTENT_RECT_CHANGED is
+            // portrait — and resizeableActivity="false": a 180° flip keeps the
+            // surface's size and moves nothing but its transform, which the
+            // compositor owns. THE SYSTEM MOVES THE SIZE FOR A MOMENT AT A
+            // WAKE (adopt_window's THE GEOMETRY EDGE), and this arm is where
+            // that move arrives (the glue's THE SAME SURFACE, CHANGED). Both
+            // adopt, because the surface is the window (width_'s rule) and a
+            // re-read is how a move is seen; ensure_backbuffer and the resize
+            // hook are cheap no-ops when nothing moved. APP_CMD_CONTENT_RECT_CHANGED is
             // NOT among them: nothing on this side reads the content rect
             // (the bridge never posts it; the surface is CanvasView's whole
             // view), so the command falls to the switch's silence like every

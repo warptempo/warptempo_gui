@@ -8,13 +8,17 @@
      comment is the rows' statement (which key stands where, the dot, the
      history view's seats, the score viewer's row).
 
-     THE SURFACE'S SIZE NEVER CHANGES WHILE THE APP RUNS: the two rows are
-     fixed heights, 40 dp each, the keys' own (the 40 dp key is ruled,
-     architect 2026-11-29), so the canvas is never relaid whatever the rows
-     show or hide inside themselves (a resize would show one frame of the old
-     buffer scaled; snackbars float over the page in the content frame, the
-     score viewer's row over the page's foot, the editors are dialogs of
-     their own, and the soft keyboard is the manifest's adjustNothing). THE
+     THE PAGE NEVER RELAYS THE CANVAS: the two rows are fixed heights, 40 dp
+     each, the keys' own (the 40 dp key is ruled, architect 2026-11-29), so
+     nothing the rows show or hide inside themselves moves the surface
+     (snackbars float over the page in the content frame, the score
+     viewer's row over the page's foot, the editors are dialogs of their
+     own, and the soft keyboard is the manifest's adjustNothing). THE
+     SYSTEM MOVES IT FOR A MOMENT AT A WAKE (architect 2026-12-05): the
+     taskbar is absent from the window as the screen wakes and the canvas
+     grows by its height, then shrinks back. The canvas wears its view's
+     size, and the frame after a move is painted whole at it
+     (src/gui/platform_android.cpp's GuiPlatform::adopt_window). THE
      ROOT IS A FRAME around the page (main_page, the two rows and the
      canvas, top to bottom) so that the score viewer's row can stand over
      the page's foot.

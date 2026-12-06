@@ -27,8 +27,8 @@ import android.widget.Scroller;
  * a resize and returns at once); surfaceDestroyed waits until the loop has let
  * the window go (nativeSurfaceDestroyed), the SurfaceHolder contract. Neither
  * is called under any lock. surfaceCreated does nothing: a surfaceChanged
- * always follows it. The layout keeps this view's size constant, so a resize
- * is the system's alone (res/layout/main.xml's head).
+ * always follows it. The layout never relays this view, so a resize is the
+ * system's alone, a moment at each wake (res/layout/main.xml's head).
  *
  * <p>THE POINTER: touches (onTouchEvent), the hovering pen (onHoverEvent) and
  * the generic events, the stylus button's press and release among them

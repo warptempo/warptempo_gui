@@ -503,7 +503,8 @@ private:
     // CONTEXT AND PROGRAMS ARE THE PROCESS'S, made at the first adoption and
     // kept until shutdown; THE SURFACE IS THE WINDOW'S (egl_window_ names
     // the window it was made on): made at an adoption of a new window,
-    // destroyed at the window's loss. EVERYTHING GLES AND NEITHER EGL NOR
+    // re-made at an adoption that moved the size (adopt_window's THE FRAME
+    // AFTER A MOVE), destroyed at the window's loss. EVERYTHING GLES AND NEITHER EGL NOR
     // WINDOW — the programs, the texture that follows the backbuffer's size,
     // the canvas list's objects, the upload walk and the frame's draw — is
     // gl_canvas_'s (GuiGlCanvas, gl_canvas.h), the one owner
