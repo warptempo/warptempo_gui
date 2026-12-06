@@ -42,9 +42,10 @@ final class CanvasScheme {
     // THE ROLES, IN GuiSchemeRole'S ORDER (src/gui/gui_theme.h, the order's
     // one owner): the native takes each color by its index there.
     private static final int[] ROLES = {
-        // THE PAGE'S GROUND, THE LANE'S AND THE WAVEFORM'S (architect
-        // 2026-12-04, the whole page on one ground): the role the window
-        // wears under the rows, res/values/themes.xml's
+        // THE CANVAS'S GROUND, THE LANE'S AND THE WAVEFORM'S (architect
+        // 2026-12-04, the canvas on one ground; 2026-12-06, the rows of
+        // keys and the bars in the bands round it): the role the window
+        // wears behind the canvas, res/values/themes.xml's
         // Base.Theme.Warptempo.Window.
         com.google.android.material.R.attr.colorSurface,
         com.google.android.material.R.attr.colorOnSurface,
@@ -84,11 +85,12 @@ final class CanvasScheme {
         // _light_primary, at API 34 and up @android:color/system_primary_dark
         // / _light, the tablet's own accent) at android:alpha
         // material_emphasis_medium, 0.6. Under Google's own scheme (and where
-        // the platform has no dynamic color) the library's baseline lists,
-        // the same alpha on another role in light, m3_highlighted_text on
-        // ?attr/colorOnPrimaryContainer, and on the baseline primary in
-        // dark, m3_dark_highlighted_text on m3_sys_color_dark_primary
-        // (Material Components 1.14.0, res/color, read). The reader below takes the list's default color
+        // the platform has no dynamic color) the same alpha on another role
+        // in light, the library's baseline list m3_highlighted_text on
+        // ?attr/colorOnPrimaryContainer (Material Components 1.14.0,
+        // res/color, read), and in dark the theme's own list on its primary
+        // role, the one accent (res/color/highlighted_text_on_primary.xml;
+        // res/values-night/themes.xml's Theme.Warptempo owns why). The reader below takes the list's default color
         // (Resources.getColor gives ColorStateList.getDefaultColor), whose
         // alpha the list's inflation already multiplied in
         // (ColorStateList.modulateColor: round(255 · 0.6) = 153). Its alpha

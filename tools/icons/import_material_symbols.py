@@ -33,8 +33,8 @@ takes:
     face, or the semibold one where the glyph has no filled face (Material 3's
     Icon buttons guidelines: "The icon should become filled to represent
     selection. If a filled version of the icon doesn't exist, use semibold
-    weight instead."; architect 2026-11-29: a lit key is "the filled glyph in
-    the accent, no container"; architect 2026-12-02: "just follow the spec").
+    weight instead."; architect 2026-12-02: "just follow the spec"); the
+    container and the glyph's color are the button's style's.
 
 A GLYPH HAS NO FILLED FACE OF ITS OWN where its fetched FILL 1 drawing draws
 what its outlined one draws: the android:pathData of every <path> element,
@@ -105,8 +105,8 @@ HEAD = """<!-- Material Symbols, Rounded{kind}: {glyph}, copied unchanged from
 TOGGLE = """<?xml version="1.0" encoding="utf-8"?>
 <!-- A lit key's drawing: the outlined {glyph} at rest and the FILLED one
      while the key is checked, the key lit, as Material 3 marks a selected
-     toggle icon button (architect 2026-11-29: a lit key is "the filled glyph
-     in the accent, no container"). Both drawings are Material Symbols' own,
+     toggle icon button (its container and the glyph's color are the
+     button's style's). Both drawings are Material Symbols' own,
      ic_{glyph}.xml and ic_{glyph}_filled.xml beside this file; written by
      tools/icons/import_material_symbols.py. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">

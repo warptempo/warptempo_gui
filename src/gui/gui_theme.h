@@ -8,16 +8,18 @@
 // THE CANVAS'S TONES ARE THE THEME'S COLOR ROLES (architect 2026-11-29 /
 // 2026-12-02 / 2026-12-04: the roles are the palette the device config's
 // `palette` names, by default the tablet's own through Material dynamic
-// color (`system`), else Google's own scheme (`material`), light and dark by
-// the system;
+// color (`system`), else Google's own scheme (`material`; in dark mode with
+// the one accent, architect 2026-12-06), light and dark by the system;
 // apk/res/values/themes.xml's head says who wins where, MainActivity.onCreate
-// applies the palette). THE WHOLE PAGE STANDS ON ONE GROUND, SURFACE
+// applies the palette). THE CANVAS STANDS ON ONE GROUND, SURFACE
 // (architect 2026-12-04: "i prefer we just follow material spec
 // agggressively for colors, and note all deviations so that i might
 // overturn them"; his pick of the full-page mocks, the page "that is most
-// maerial spec"): `colorSurface` is the chrome's ground
+// maerial spec"): `colorSurface` is the window's ground behind the canvas
 // (apk/res/values/themes.xml's window items), the lane's and the waveform's
-// (canvas_tones_from_scheme's lines own the reasons). The canvas column (the lane, its ruler and its flags, the waveform, the score
+// (canvas_tones_from_scheme's lines own the reasons); the rows of keys
+// above and below it stand in the chrome's two bands, surface container
+// (architect 2026-12-06; the same file's window items own them). The canvas column (the lane, its ruler and its flags, the waveform, the score
 // viewer's page) paints in the roles of the activity's theme, read
 // once by Java at the start, after the palette is laid over the theme
 // (apk/java/com/warptempo/gui/CanvasScheme.java)
@@ -270,8 +272,8 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // lower-emphasis content.
         .ruler_text = s[R::OnSurfaceVariant],
         // THE LANE'S GROUND, both its strips, the ruler's and the flags':
-        // colorSurface, THE ICON ROWS' TONE AND THE WAVEFORM'S, the page's
-        // ground (the window the rows show, Base.Theme.Warptempo.Window,
+        // colorSurface, THE WAVEFORM'S TONE, the canvas's ground (the
+        // window's background behind the canvas, Base.Theme.Warptempo.Window,
         // apk/res/values/themes.xml; architect 2026-12-04, his pick of the
         // page "that is most maerial spec": the spec's Color roles, read,
         // "Surface: Default color for backgrounds"). THE LANE AND THE
@@ -286,7 +288,7 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // the waveform's alike (modal_box.h's box): colorSurface, the
         // canvas's ground.
         .score_pane_face = s[R::Surface],
-        // THE WAVEFORM'S GROUND: colorSurface, the page's ground — the
+        // THE WAVEFORM'S GROUND: colorSurface, the canvas's ground — the
         // waveform is the page's body, not a container laid on it
         // (architect 2026-12-04, the page "that is most maerial spec"; no
         // line and no tone divides it from the lane, `lane_face` above).
@@ -447,11 +449,12 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // artificats, so it makes sense to downplay it"):
         // colorOnSurfaceVariant at the hover's state-layer opacity
         // (`hover_line_percent` below, 8) over whatever stands under it, a
-        // tint and no opaque tone — the standard icon button's hovered
-        // layer, the keys' (Material Components 1.14.0, read: the keys'
-        // parent Widget.Material3Expressive.Button.IconButton.Standard, its
-        // theme overlay's colorOnContainerUnchecked
-        // m3_comp_icon_button_standard_unselected_icon_color,
+        // tint and no opaque tone — an unlit key's hovered layer, the
+        // toolbar's standard hovered state layer (the Toolbars specs'
+        // tokens, read: on-surface-variant at 0.08; Material Components
+        // 1.14.0, read: the key's style's overlay,
+        // apk/res/values/styles.xml's ThemeOverlay.Warptempo.Key, sets
+        // colorOnContainerUnchecked to m3_comp_toolbar_standard_icon_color,
         // ?attr/colorOnSurfaceVariant, which m3_button_ripple_color_selector
         // takes for the hovered state at m3_ripple_hovered_alpha,
         // m3_sys_state_hover_state_layer_opacity 0.08 in res/values;

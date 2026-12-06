@@ -405,8 +405,8 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     }
 
     cairo_save(cr);
-    // THE GROUND STEP — THE LANE (architect 2026-12-03, one lane in the icon
-    // rows' tone; render.h's canvas-column paragraph): `lane_face` FLAT over
+    // THE GROUND STEP — THE LANE (architect 2026-12-03, one lane on the
+    // canvas's ground; render.h's canvas-column paragraph): `lane_face` FLAT over
     // the lane's whole rows, both strips — the ruler's and the flags', which
     // the flag blit's cues stand on — across the surface's whole width
     // (top_strip_area; 2026-11-19, edge to edge), so the body tone `face`

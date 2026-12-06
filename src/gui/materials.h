@@ -37,11 +37,11 @@
 // 2026-11-19; ONE LANE, architect 2026-12-03; ONE GROUND, 2026-12-04): FLAT
 // REGIONS ACROSS THE SURFACE'S WHOLE WIDTH, no ring, no frame and NO LINE
 // (render.h's well_columns; "No border lines, that's good"). Top to bottom —
-// THE LANE, one tone, `lane_face` (colorSurface, THE ICON ROWS' TONE, the
-// page's ground): THE RULER'S STRIP, with the `ruler_text` digits and the
+// THE LANE, one tone, `lane_face` (colorSurface, the canvas's ground):
+// THE RULER'S STRIP, with the `ruler_text` digits and the
 // `ruler_dot` dots, over THE FLAGS' STRIP, the markers' flags on its foot; then THE
-// CANVAS (the palette's `waveform_canvas`, colorSurface, the page's ground
-// too), no line on it
+// CANVAS (the palette's `waveform_canvas`, colorSurface, the canvas's
+// ground too), no line on it
 // (render.h's NO HORIZONTAL LINE ON THE WAVEFORM). THE LANE AND THE CANVAS
 // SHARE THE PAGE'S SURFACE: no line and no tone divides them, the lane's
 // 48 U its place alone (render.h's canvas-column paragraph); every role at

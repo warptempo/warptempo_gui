@@ -49,10 +49,13 @@ import java.nio.charset.StandardCharsets;
  *
  * <p>THE SYSTEM'S BARS ARE SHOWN (architect 2026-11-29): the window is laid
  * inside the status bar and the taskbar (targetSdk 34; deps/toolchain/00_env.sh
- * owns the number and says why it stays), the bars wearing the page's ground,
- * colorSurface, by the theme's own items (res/values/themes.xml). Nothing here hides, sizes
+ * owns the number and says why it stays), each bar wearing the band of the
+ * row of keys beside it, colorSurfaceContainer (architect 2026-12-06), by the
+ * theme's own items (res/values/themes.xml's Base.Theme.Warptempo.Window,
+ * which says which window's bars wear which role). Nothing here hides, sizes
  * or colors a bar and nothing here names a color: the manifest's theme is
- * Google's own default scheme; onCreate lays the tablet's own over it, by
+ * Google's own default scheme (in dark mode with the one accent, the theme's
+ * head); onCreate lays the tablet's own over it, by
  * Material dynamic color, where the config's palette is the default,
  * `system`; the theme's bar items then read those roles (the theme's head says who wins where). THE DECOR FITS THE SYSTEM WINDOWS, the platform's
  * default (setDecorFitsSystemWindows is never called): the window's own
@@ -356,7 +359,8 @@ public class MainActivity extends AppCompatActivity {
         //   33 it is always available, so always on the tablet), and there
         //   Google's baseline beneath stands.
         // - MATERIAL: Google's own default scheme, the manifest's
-        //   Theme.Warptempo as it stands; nothing is applied.
+        //   Theme.Warptempo as it stands (in dark mode with the one accent,
+        //   res/values-night/themes.xml); nothing is applied.
         // - A READ THAT REFUSES (-1: a config the launch refuses): the
         //   manifest's theme as it stands; the native launch's own refusal
         //   follows (gui_main's one line and no window), no second road.

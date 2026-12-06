@@ -361,10 +361,11 @@ uint64_t palette_generation();
 // LANE: THE LANE AND THE CANVAS SHARE THE PAGE'S SURFACE, NO LINE AND NO
 // TONE DIVIDING THEM (architect 2026-12-03: "No border lines, that's good";
 // architect 2026-12-04, his pick of the page "that is most maerial spec",
-// the whole of it on one ground): the ruler's digits and dots and the flags
+// the canvas on one ground): the ruler's digits and dots and the flags
 // stand on the page above the waveform's bars, the lane's 48 U its place
-// alone; the lane wears THE ICON ROWS' TONE, the palette's `lane_face`
-// (colorSurface, the page's ground, Theme.Warptempo's window), and the
+// alone; the lane wears the palette's `lane_face` (colorSurface, the
+// canvas's ground, Theme.Warptempo's window background; the rows of keys
+// round the canvas stand in the chrome's bands, architect 2026-12-06), and the
 // canvas its own member of the same role, `waveform_canvas`
 // (gui_theme.h's canvas_tones_from_scheme, materials.h's THE WELL), EDGE TO EDGE (architect 2026-11-19: no side margin): THE LANE AND
 // THE CANVAS STAND ON THE SURFACE'S COLUMNS, 0 .. 2303 on the tablet's 2304

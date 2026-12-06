@@ -91,8 +91,13 @@ import com.google.android.material.listitem.ListItemCardView;
  *     members, the text buttons of the dialogs and the trim presets' and the
  *     BPM form's words):
  *     the button's own ripple list (MaterialButton.getRippleColor, the
- *     styles' m3_button_ripple_color_selector), the layer composited over
- *     the button's stock container list as its tint ({@link #button}).
+ *     styles' m3_button_ripple_color_selector; a key's under its style's
+ *     overlay, the toolbar's content roles, values/styles.xml's
+ *     Widget.Warptempo.Key: on-surface-variant, and on-secondary-container
+ *     while lit), the layer composited over the button's stock container
+ *     list as its tint ({@link #button}): a key's hover is 8 % of its
+ *     glyph's role over the band's container, or over the secondary
+ *     container while lit, in the shape that container has in that state.
  * <li>A LIST ITEM CARD (the settings page's, the trim presets', the BPM
  *     form's and the render player's rows): the card's own ripple list
  *     (MaterialCardView.getRippleColor, the list item style's
@@ -102,9 +107,10 @@ import com.google.android.material.listitem.ListItemCardView;
  *     project picker, a value list), a list item in Material's terms: the
  *     list item's list, m3_list_item_ripple_color_selector
  *     (colorOnSurface), drawn as the row's background ({@link #rows}).
- * <li>A TOOLBAR'S BACK ARROW, an icon button in Material's terms: the standard icon button's list, the one
- *     the keys wear, m3_button_ripple_color_selector under the standard icon
- *     button's theme overlay
+ * <li>A TOOLBAR'S BACK ARROW, a page's top app bar's navigation icon, an
+ *     icon button in Material's terms and no toolbar's key: the standard
+ *     icon button's list, m3_button_ripple_color_selector under the standard
+ *     icon button's theme overlay
  *     (ThemeOverlay.Material3Expressive.Button.IconButton.Standard: its
  *     colorOnContainer m3_comp_icon_button_standard_icon_color,
  *     colorOnSurfaceVariant), a circle of the stock ground's own ripple
@@ -264,7 +270,8 @@ final class HoverLayer {
      * (MaterialColors.layer), set at every state change and every step of
      * the fade, so the layer takes the container's own MaterialShapeDrawable,
      * its Expressive shape and press morph; one formula for the transparent
-     * containers (keys, text buttons) and the filled ones (the pairs). The
+     * containers (text buttons) and the filled ones (the keys, the
+     * toolbar's container list; the pairs). The
      * stock list is the tint the button stands with when seated, read once.
      * The real state reaches the core through a foreground that draws nothing
      * (MaterialButton and its helper set no foreground; View hands a
@@ -562,9 +569,9 @@ final class HoverLayer {
         stock.setCallback(grounded);
     }
 
-    // The standard icon button's ripple list as the keys' resolves it: the
-    // library's m3_button_ripple_color_selector under the standard icon
-    // button's theme overlay, over the view's own themed context.
+    // The standard icon button's ripple list: the library's
+    // m3_button_ripple_color_selector under the standard icon button's theme
+    // overlay, over the view's own themed context.
     private static ColorStateList iconButtonList(View view) {
         return AppCompatResources.getColorStateList(
                 new ContextThemeWrapper(view.getContext(),

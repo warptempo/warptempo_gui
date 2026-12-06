@@ -10,16 +10,66 @@
      tall as its keys. -->
 <resources>
 
-    <!-- THE KEY: Material 3 Expressive's standard icon button in a 40 dp cell.
+    <!-- THE KEY: Material 3's docked toolbar icon button in a 40 dp cell
+         (architect 2026-12-06: every row that holds keys is a toolbar, its
+         lit key in the toolbar's selected container).
 
-         THE PARENT is the style ?attr/materialIconButtonStyle resolves to under
-         Theme.Material3Expressive.* (Base.Theme.Material3Expressive.Dark and
-         .Light both set it; Material Components 1.14.0), so the key is the
-         stock icon button: its container shape, the Expressive press morph
-         from a circle to a rounded square (shapeAppearance
-         m3expressive_button_shape_state_list, run on the theme's fast
-         spatial spring, the Standard scheme's: values/hover.xml), its
-         ripple, its icon tint.
+         THE PARENT is the library's own toolbar icon button,
+         Widget.Material3.DockedToolbar.IconButton (Material Components
+         1.14.0, read), itself the Expressive icon button
+         (Widget.Material3Expressive.Button.IconButton): its container shape,
+         the Expressive state list m3expressive_button_shape_state_list, round
+         at rest, the size overlay's containerShapePressed while pressed
+         (?attr/shapeAppearanceCornerSmall, 8 dp) and containerShapeChecked
+         while lit (?attr/shapeAppearanceCornerMedium, 12 dp), morphing on the
+         theme's fast spatial spring, the Standard scheme's
+         (values/hover.xml); and its container color,
+         m3_standard_toolbar_icon_button_container_color_selector, the
+         toolbar's own container (surface container, the band's role, so a
+         key at rest shows none) and, lit (checkable and checked), the
+         toolbar's selected button container (secondary container), the
+         band's role again while greyed. The style's text color, the toolbar
+         list's twin, stands as the parent has it: a key carries no text.
+
+         TWO OF THE PARENT'S FOUR COLOR ITEMS ARE RESTATED WITH THE LIBRARY'S
+         OWN GENERAL LISTS, so that every state wears the Toolbars specs'
+         tokens (read: the standard icon color on-surface-variant, the
+         selected icon color on-secondary-container, hovered, focused and
+         pressed alike, the selected state layers on-secondary-container;
+         the hovered state layer 0.08, the pressed 0.1; the disabled icon
+         on-surface at 0.38), the spec over the library (level 1 over level
+         2), for two defects of the toolbar's lists in 1.14.0 (res/color,
+         read):
+         - THE ORDER OF THE ITEMS: in
+           m3_standard_toolbar_icon_button_icon_color_selector and
+           m3_standard_toolbar_icon_button_ripple_color_selector (and the
+           text twin, m3_standard_toolbar_button_text_color_selector) each
+           unselected hovered, focused and pressed item stands before its
+           selected twin and matches a checked state too, and a color list
+           gives the first item that matches
+           (ColorStateList.getColorForState), so the selected items are
+           never reached: a lit key under the pen would wear the unselected
+           glyph and state layer, on-surface-variant.
+         - THE RAW ALPHAS: the toolbar's ripple list writes the spec's
+           opacities as its alphas (hovered 0.08, pressed and focused 0.1),
+           where the library's general Material 3 lists write
+           m3_ripple_hovered_alpha, m3_sys_state_hover_state_layer_opacity,
+           0.4 at API 28 and up (res/values-v28), because the framework's
+           RippleDrawable draws a hover at 0.2 of the list's alpha
+           (enterPatternedBackgroundAnimation, AOSP android-15.0.0_r1;
+           HoverLayer.HOVER_OPACITY ports it) and MaterialButton hands its
+           list to the RippleDrawable unchanged
+           (RippleUtils.sanitizeRippleDrawableColor): 0.08 there draws 1.6 %,
+           0.4 draws 8 %.
+         So iconTint is m3_button_foreground_color_selector and rippleColor
+         m3_button_ripple_color_selector, each with its checked items before
+         its unchecked ones and the general alphas (the foreground's disabled
+         item colorOnSurface at material_emphasis_disabled, 0.38), read
+         through the colorOnContainer attributes that
+         ThemeOverlay.Warptempo.Key below sets to the toolbar's own tokens.
+         The way back: delete the two items, the materialThemeOverlay item
+         and that overlay, once the library's toolbar lists stand in the
+         spec's order with the general alphas.
 
          WHAT MAKES THE CELL 40 dp: the size overlay the parent names
          (SizeOverlay.Material3Expressive.Button.IconButton.Small) gives
@@ -28,7 +78,7 @@
          margin: 8 + 24 + 8 = 40 each way. The relative paddings apply only
          because the manifest sets supportsRtl (its comment says why).
 
-         EACH OVERRIDE:
+         EACH GEOMETRY OVERRIDE:
          - minWidth / minHeight 0: the parent's are 48 dp
            (m3expressive_btn_min_width / _height), which would grow the cell
            past the layout's 40 dp.
@@ -40,7 +90,7 @@
            with textStart and the button's center gravity it offsets the icon
            by half the width left over (MaterialButton.getIconLeft), so the
            icon stands centered in any width the padding is symmetric in. -->
-    <style name="Widget.Warptempo.Key" parent="Widget.Material3Expressive.Button.IconButton.Standard">
+    <style name="Widget.Warptempo.Key" parent="Widget.Material3.DockedToolbar.IconButton">
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">0dp</item>
         <item name="android:insetLeft">0dp</item>
@@ -48,6 +98,31 @@
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="iconGravity">textStart</item>
+        <item name="iconTint">@color/m3_button_foreground_color_selector</item>
+        <item name="rippleColor">@color/m3_button_ripple_color_selector</item>
+        <item name="materialThemeOverlay">@style/ThemeOverlay.Warptempo.Key</item>
+    </style>
+
+    <!-- THE KEY'S CONTENT ROLES, the Toolbars specs' standard tokens by the
+         library's own macros (Widget.Warptempo.Key says why): the glyph and
+         its state layers on-surface-variant on a key that cannot stand lit
+         and on an unlit one, on-secondary-container on a lit one. It takes
+         the place of the parent's overlay,
+         ThemeOverlay.Material3Expressive.Button.Filled, whose six items are
+         the general lists' attributes; the three colorContainer attributes
+         are not set, for no list the key wears reads them (its container is
+         the toolbar's list, which reads its macros; iconTint,
+         secondaryIconTint and rippleColor read the three colorOnContainer
+         attributes and colorOnSurface; MaterialButton and its helper read
+         none, Material Components 1.14.0, read). MaterialButton's
+         constructor wraps its context in it (MaterialThemeOverlay.wrap, a
+         ContextThemeWrapper over the row's context), and the helper
+         inflates the button's lists off that context, so the attributes
+         resolve here. -->
+    <style name="ThemeOverlay.Warptempo.Key" parent="">
+        <item name="colorOnContainer">@macro/m3_comp_toolbar_standard_icon_color</item>
+        <item name="colorOnContainerChecked">@macro/m3_comp_toolbar_standard_selected_icon_color</item>
+        <item name="colorOnContainerUnchecked">@macro/m3_comp_toolbar_standard_icon_color</item>
     </style>
 
     <!-- A VIEW PAIR'S GLYPH MEMBER (Source / Target, Warp / Phase Reset): the

@@ -3,7 +3,8 @@
      components; "I like layout 2"): ONE TOP ROW OF KEYS, CanvasView (the
      SurfaceView on which the painted canvas stands and takes its touches),
      and ONE BOTTOM ROW, under the system's own bars. No
-     toolbar, no state line, no title bar, no name of the piece.
+     Toolbar view (each row a toolbar in Material's terms, laid by hand: THE
+     TWO BANDS, below), no state line, no title bar, no name of the piece.
      MainPageSurface binds every key and owns the rows' behavior; its class
      comment is the rows' statement (which key stands where, the dot, the
      history view's seats, the score viewer's row).
@@ -23,8 +24,9 @@
      canvas, top to bottom) so that the score viewer's row can stand over
      the page's foot.
 
-     THE KEYS wear Widget.Warptempo.Key (values/styles.xml: the 40 dp small
-     icon button with the touch padding off; its hover HoverLayer's); a key
+     THE KEYS wear Widget.Warptempo.Key (values/styles.xml: the docked
+     toolbar's 40 dp icon button with the touch padding off, a lit key in the
+     toolbar's selected container; its hover HoverLayer's); a key
      that can stand lit is checkable, its checked state set from the model
      alone (toggleCheckedStateOnClick false), and wears its glyph's toggle
      selector (drawable/ic_<glyph>_toggle.xml: the outlined glyph unchecked,
@@ -111,6 +113,15 @@
      THE CANVAS takes the room between the rows (weight 1), so its size is
      the layout's alone.
 
+     THE TWO BANDS (architect 2026-12-06): each row that holds keys is a
+     toolbar and wears the docked toolbar's standard container itself,
+     colorSurfaceContainer, the top row, the bottom row and the score
+     viewer's row alike, the system's bar beside each row wearing the same
+     role (values/themes.xml's Base.Theme.Warptempo.Window owns the rule and
+     its reasons); the canvas between them stands on the window's surface.
+     The rows keep their 40 dp, paddings and seats: only the ground is the
+     toolbar's.
+
      THE BOTTOM ROW (bottom_row), 40 dp, holds the main page's row
      (bottom_main). It is the snackbar's anchor while the activity's window
      is in front and the score viewer's row does not stand
@@ -127,9 +138,9 @@
      player's foot row wears the same, player_surface.xml), so the slider
      stands whole at its own 48 dp (mtrl_slider_widget_height, the room its
      44 dp handle asks) and the keys at their 40 dp, all centered. It covers
-     the 40 dp bottom row and the canvas's last 24 dp above it, OPAQUE on the
-     rows' ground (the window's background, colorSurface, values/themes.xml)
-     and taking the pen there, its
+     the 40 dp bottom row and the canvas's last 24 dp above it, OPAQUE IN THE
+     BOTTOM ROW'S BAND, colorSurfaceContainer (THE TWO BANDS, above), and
+     taking the pen there, its
      touches and its hover (MainPageSurface.attachScoreRow); the canvas's
      surface keeps its size and THE SCORE PAGE'S BOX IS DRAWN SHORTER BY THAT
      OVERHANG on the native side (src/gui/modal_box.h's modal_box_rect, whose
@@ -161,6 +172,7 @@
         android:id="@+id/top_row"
         android:layout_width="match_parent"
         android:layout_height="40dp"
+        android:background="?attr/colorSurfaceContainer"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="4dp"
@@ -472,7 +484,8 @@
     <FrameLayout
         android:id="@+id/bottom_row"
         android:layout_width="match_parent"
-        android:layout_height="40dp">
+        android:layout_height="40dp"
+        android:background="?attr/colorSurfaceContainer">
 
         <LinearLayout
             android:id="@+id/bottom_main"
@@ -677,7 +690,7 @@
         android:layout_width="match_parent"
         android:layout_height="@dimen/m3_comp_toolbar_docked_container_height"
         android:layout_gravity="bottom"
-        android:background="?android:attr/windowBackground"
+        android:background="?attr/colorSurfaceContainer"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="4dp"

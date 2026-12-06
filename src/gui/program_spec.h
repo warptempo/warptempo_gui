@@ -26,11 +26,11 @@
 // lanes' numbers 2026-11-19), the Material chrome's rows of keys above and
 // below it: THE WELL, flat regions RUNNING THE SURFACE'S WHOLE WIDTH, EDGE
 // TO EDGE, with NO LINE (architect 2026-12-03) — from the surface's first
-// row ONE LANE, 48 U, in the icon rows' tone: THE RULER'S STRIP (20 U, the
+// row ONE LANE, 48 U, on the canvas's ground: THE RULER'S STRIP (20 U, the
 // numbers and the slider's stop dots), THE FLAGS' STRIP (28 U, the markers'
 // flags its rows whole); then THE CANVAS — the waveform area,
 // its two channels' bands meeting with no line between them, on the
-// lane's own tone, the page's one ground — to the surface's foot.
+// lane's own tone, the canvas's one ground — to the surface's foot.
 //
 // THE MARKER'S FLAG AND THE PLAYHEAD'S BAR ARE DRAWN IN SKIN LENGTHS
 // (render.h's A MARKER IS A FLAG and THE PLAYHEAD IS THE SLIDER'S HANDLE

@@ -11,15 +11,21 @@
      wraps its context in a ContextThemeWrapper that copies the activity's
      theme (the device config's palette already laid, MainActivity.onCreate;
      values/themes.xml's head) and applies this style on top, so every color
-     role stays the activity's and only the window's three items below change:
+     role stays the activity's and only the window's four items below change:
      - windowIsFloating false: the dialog's window is the screen's whole
        content area (PhoneWindow sizes a floating window to its content and
-       any other to the parent), the system's bars standing as the
+       any other to the parent), the system's bars standing where the
        activity's do;
      - windowBackground colorSurface: Material 3's full-screen dialog
        container color (the token md.comp.full-screen-dialog.container.color,
        md.sys.color.surface);
-     - backgroundDimEnabled false: nothing shows under the page to dim.
+     - backgroundDimEnabled false: nothing shows under the page to dim;
+     - statusBarColor colorSurface: the status bar beside the page's top app
+       bar at rest, the app bar's own container; the navigation bar stays the
+       activity's, colorSurfaceContainer, the band of the page's foot row
+       (values/themes.xml's Base.Theme.Warptempo.Window says which window's
+       bars wear which role, and how a dialog's window reads them off this
+       overlay over the activity's theme).
 
      THE TRIM PRESETS' PAGE AND THE BPM FORM'S PAGE WEAR THIS OVERLAY TOO
      (PresetsBpmSurface; architect 2026-11-30: "make preset full page", and
@@ -36,5 +42,6 @@
         <item name="android:windowIsFloating">false</item>
         <item name="android:windowBackground">?attr/colorSurface</item>
         <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:statusBarColor">?attr/colorSurface</item>
     </style>
 </resources>

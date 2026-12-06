@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A lit key's drawing: the outlined settings at rest and the FILLED one
      while the key is checked, the key lit, as Material 3 marks a selected
-     toggle icon button (architect 2026-11-29: a lit key is "the filled glyph
-     in the accent, no container"). Both drawings are Material Symbols' own,
+     toggle icon button (its container and the glyph's color are the
+     button's style's). Both drawings are Material Symbols' own,
      ic_settings.xml and ic_settings_filled.xml beside this file; written by
      tools/icons/import_material_symbols.py. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">

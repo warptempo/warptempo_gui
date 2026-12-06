@@ -17,10 +17,9 @@
 #     them, for a key that can stand LIT, a toggle icon button: the lamps,
 #     the radio pairs' members, the overlays' openers and the player's Repeat
 #     One, redesign_button_selected in app_state.h and
-#     AppState::RenderPlayer::repeat_one
-#     (architect 2026-11-29: a lit key is "the filled glyph in the accent, no
-#     container"); WHERE THE GLYPH HAS NO FILLED FACE OF ITS OWN, its FILL 1
-#     drawing its outlined one, the semibold face (weight 600) stands in the
+#     AppState::RenderPlayer::repeat_one (the container and the glyph's color
+#     the button's style's, apk/res/values/styles.xml); WHERE THE GLYPH HAS
+#     NO FILLED FACE OF ITS OWN, its FILL 1 drawing its outlined one, the semibold face (weight 600) stands in the
 #     filled one's place (the same guidelines: "If a filled version of the
 #     icon doesn't exist, use semibold weight instead."; architect
 #     2026-12-02: "just follow the spec"): the importer decides it by

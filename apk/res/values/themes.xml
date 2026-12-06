@@ -16,13 +16,16 @@
      TWIN'S:
      - Base.Theme.Warptempo.Window: the items every palette wears alike, the
        window background, the bars and their icons' lightness (below).
-     - Theme.Warptempo, the manifest's: GOOGLE'S OWN DEFAULT SCHEME, no role
-       block of ours (architect 2026-12-04: "we should just use the default
-       from Google"): the parent's roles and text colors as the library sets
-       them, Base.V14.Theme.Material3.Light's m3_sys_color_light_* roles and
+     - Theme.Warptempo, the manifest's: GOOGLE'S OWN DEFAULT SCHEME (architect
+       2026-12-04: "we should just use the default from Google"): the
+       parent's roles and text colors as the library sets them,
+       Base.V14.Theme.Material3.Light's m3_sys_color_light_* roles and
        m3_default_* text colors, the four on-container roles
        Base.Theme.Material3Expressive.Light's tone-30 palette colors (Material
-       Components 1.14.0, res/values, read).
+       Components 1.14.0, res/values, read). The light twin carries no role
+       of ours; THE DARK TWIN CARRIES THE ONE ACCENT, three items over the
+       dark baseline (values-night/themes.xml's Theme.Warptempo owns them and
+       says why the twins differ).
      WHO WINS WHERE, BY THE WORD:
      - `system`, THE DEFAULT: THE TABLET'S OWN PALETTE, WHOLE, through
        Material dynamic color over Theme.Warptempo (architect 2026-12-02: "I
@@ -45,7 +48,10 @@
        baseline's item of the same name: every role the baseline sets and
        every one of its 13 text colors is replaced (read item for item
        against the resolved Theme.Warptempo, both modes, 1.14.0 over
-       AppCompat 1.7.0), and none of the baseline's roles stays on screen.
+       AppCompat 1.7.0), and none of the baseline's roles stays on screen;
+       so are the dark twin's three items of the one accent (colorPrimary,
+       colorOnPrimary and android:textColorHighlight are each the overlay's
+       own items), so under `system` that accent is nowhere.
        WHERE DYNAMIC COLOR IS NOT AVAILABLE (DynamicColors
        .isDynamicColorAvailable false: below API 31, which the manifest's
        floor of 30 admits, or 31 and 32 on a maker the library does not
@@ -53,12 +59,22 @@
        baseline beneath stands, the fallback.
      - `material`: Theme.Warptempo as the manifest sets it; onCreate applies
        nothing, so the library's baseline stands, every role and text color,
-       and none of ours is anywhere.
+       in light mode whole; in dark mode the baseline with THE ONE ACCENT,
+       the primary role and its two companions the dark twin's
+       (values-night/themes.xml's Theme.Warptempo).
      - THE STARTING WINDOW, before onCreate runs, wears the manifest's
        Theme.Warptempo under either word: the baseline's ground, so under
-       `material` the launch's picture does not change at onCreate; under
+       `material` the launch's ground does not change at onCreate; under
        `system` the ground changes once, at onCreate, from the baseline's to
-       the tablet's (architect 2026-12-04: "fine also").
+       the tablet's (architect 2026-12-04: "fine also"). ITS BARS ARE ITS
+       GROUND: the platform's splash screen is one view laid over the whole
+       display, the system's bars over it, filled with the theme's
+       windowSplashScreenBackground or else its window background, the bars'
+       icons light or dark by that color, and it reads no bar color of the
+       theme (SplashscreenContentDrawer.getWindowAttrs and
+       createLayoutParameters, SplashscreenWindowCreator's attach listener,
+       AOSP android-15.0.0_r1, read); so the bars take the bands' role when
+       the activity's own window shows.
      - EVERY OTHER ITEM IS Base.Theme.Warptempo.Window's UNDER EVERY WORD: the
        window background, the bars and their icons' lightness, and
        Base.Theme.Warptempo's list item card style (values/hover.xml), none of
@@ -78,18 +94,22 @@
        colorSwitchThumbNormal, scrimBackground (mtrl_scrim_color),
        AppCompat's textColorAlertDialogListItem, textColorSearchUrl,
        tooltipForegroundColor and android:panelBackground.
-     - So on screen: the window, the system's bars and the two key rows'
-       ground are colorSurface (the window's items below; the rows paint no
-       background, so they show the window), and so are the canvas's lane
-       and its waveform, the whole page one ground; the timestamp
-       colorOnSurface (textColorPrimary); a key's icon
-       colorOnSurfaceVariant, colorPrimary when lit, and its hover layer and
-       press ripple those same roles at Material's state-layer opacities (the
-       hover HoverLayer's; the press the stock ripple). The dialogs and the
-       full-screen pages copy the activity's theme, the palette
-       already on it, and add overlays that set no color role, so they wear
-       the same palette; the canvas reads the same roles off the activity
-       (CanvasScheme.java).
+     - So on screen: the window is colorSurface, and so are the canvas's
+       lane and its waveform; THE TWO BANDS, each row that holds keys with
+       the system's bar beside it, are colorSurfaceContainer, the docked
+       toolbar's standard container (the window's items below say which
+       window's bars wear which role, and why); the timestamp colorOnSurface
+       (textColorPrimary); a key, the docked toolbar's icon button
+       (values/styles.xml's Widget.Warptempo.Key), its icon
+       colorOnSurfaceVariant on the band's container, a lit key's
+       colorOnSecondaryContainer on colorSecondaryContainer, a greyed key's
+       colorOnSurface at Material's disabled opacity on the band's
+       container, and its hover layer and press ripple its icon's role at
+       Material's state-layer opacities (the hover HoverLayer's; the press
+       the stock ripple). The dialogs and the full-screen pages copy the
+       activity's theme, the palette already on it, and add overlays that
+       set no color role, so they wear the same palette; the canvas reads
+       the same roles off the activity (CanvasScheme.java).
      The parent's other attributes (shapes, type) stay stock, the list item
      card's style and the six spring attributes aside (values/hover.xml). -->
 <resources>
@@ -97,43 +117,74 @@
          and their icons, read through ?attr against whichever palette
          stands. -->
     <style name="Base.Theme.Warptempo.Window" parent="Base.Theme.Warptempo">
-        <!-- THE PAGE IS ON SURFACE, THE SYSTEM'S BARS WITH IT: colorSurface
-             (architect 2026-12-04: "i prefer we just follow material spec
-             agggressively for colors, and note all deviations so that i
-             might overturn them"; his pick of the full-page mocks, the page
-             "that is most maerial spec", the whole of it on one ground). The spec's Color roles, read:
-             "Surface: Default color for backgrounds"; "Use surface roles for
-             more neutral backgrounds, and container colors for components
-             like cards, sheets, and dialogs". The top row is an app bar at
-             rest (a leading key, the title, the actions), and the app bar's
-             container is surface (the App bars specs' tokens, read: "App bar
-             container color" #FEF7FF, the baseline's light surface; "on
-             scroll" #F3EDF7, surface container, a scroll the row never
-             makes). THE BOTTOM ROW ON THE SAME SURFACE IS HIS PICK: the docked
-             toolbar's own standard container is surface container (the
-             Toolbars specs' tokens, read: "Toolbar standard container color"
-             #F3EDF7), and both rows wear the window's one ground instead.
-             The canvas's lane and its waveform wear the same role, no line
-             and no tone dividing them (src/gui/gui_theme.h's
-             canvas_tones_from_scheme). Light mode and dark take the same
-             role, so the two modes stay one rule. The ?attr is read when the
-             window's decor is made (setContentView), after
-             MainActivity.onCreate has laid the palette, so it resolves to
-             the winning role (the head). EACH ITEM REPLACES A STOCK DEFAULT
-             OF ANOTHER ROLE, SO ALL THREE STAY: the window background the
-             parent's ?android:attr/colorBackground (Base.V14.Theme.Material3
-             .Light / .Dark, Material Components 1.14.0, read), the same
-             value as surface on Google's baseline (m3_sys_color_light_*
-             neutral98, dark neutral6) but another under the tablet's palette
-             (its background 010102 dark, F1F1F3 light, against its surface
-             17171A and FCFCFF, docs/engineering/tablet_palette.md); the bars the
-             framework's default (Theme.Material / Theme.Material.Light,
-             AOSP android-15.0.0_r1, read: the status bar ?attr/colorPrimaryDark,
+        <!-- THE CANVAS ON SURFACE, THE TWO BANDS ON SURFACE CONTAINER
+             (architect 2026-12-06, the two bands: "Otherwise they look like
+             the sort of part of the canvas"; "Number 1, yes, they look
+             right"; under his rule of 2026-12-04, "i prefer we just follow
+             material spec agggressively for colors, and note all deviations
+             so that i might overturn them").
+             EVERY ROW THAT HOLDS KEYS IS A TOOLBAR, its container the docked
+             toolbar's standard container, surface container (the Toolbars
+             specs' tokens, read: "Toolbar standard container color" #F3EDF7,
+             the baseline's light surface container; Material Components
+             1.14.0's Base.Widget.Material3.DockedToolbar, read:
+             backgroundTint ?attr/colorSurfaceContainer), and THE SYSTEM'S BAR
+             BESIDE SUCH A ROW WEARS IT WITH IT, the row and the bar one band
+             (the same style runs its container under the navigation bar,
+             fitsSystemWindows true). The rows wear it themselves
+             (layout/main.xml's head; the pages' foot rows); the window
+             background, behind the canvas and under every row, stays
+             surface, "Surface: Default color for backgrounds" (the spec's
+             Color roles, read), the role the canvas's lane and waveform wear
+             too (src/gui/gui_theme.h's canvas_tones_from_scheme). THE TOP ROW
+             IS SUCH A ROW: "Only place docked toolbars at the bottom of the
+             window", but "On web and other large screens, docked toolbars
+             can be rounded and placed in different parts of the page"
+             (Toolbars, Guidelines, read).
+             WHICH WINDOW'S BARS WEAR WHICH ROLE, the one statement:
+             - THE MAIN PAGE, the activity's window (these items): both bars
+               surface container, the top row's band and the bottom row's.
+             - THE RENDER PLAYER'S, THE TRIM PRESETS' AND THE BPM FORM'S
+               PAGES (values/player_surface.xml's overlay): the status bar
+               surface, beside the page's top app bar at rest (the App bars
+               specs' tokens, read: "App bar container color" #FEF7FF, the
+               baseline's light surface); the navigation bar surface
+               container, these items' own, beside the page's foot row of
+               keys, a band.
+             - THE SETTINGS PAGE (values/picker_settings.xml's overlay): both
+               bars surface, a top app bar and no foot row.
+             - The alert dialogs and the one-field editors float and draw no
+               bar.
+             HOW A PAGE'S WINDOW TAKES ITS BARS: Dialog wraps its context in
+             a ContextThemeWrapper whose theme is a copy of the activity's,
+             the page's overlay applied over it (Dialog's constructor;
+             ContextThemeWrapper.initializeTheme, Theme.setTo, then
+             onApplyThemeResource's applyStyle with force), and makes its
+             PhoneWindow on that context; PhoneWindow.generateLayout reads
+             statusBarColor and navigationBarColor off that theme
+             (Window.getWindowStyle), floating or not, and a window that does
+             not float draws them (windowDrawsSystemBarBackgrounds) (AOSP
+             android-15.0.0_r1, read). So a page's overlay names only the bar
+             that differs from these items.
+             Light mode and dark take the same roles, so the two modes stay
+             one rule. The ?attr is read when the window's decor is made
+             (setContentView, a page's show), after MainActivity.onCreate has
+             laid the palette, so it resolves to the winning role (the head).
+             EACH ITEM REPLACES A STOCK DEFAULT OF ANOTHER ROLE, SO ALL THREE
+             STAY: the window background the parent's
+             ?android:attr/colorBackground (Base.V14.Theme.Material3.Light /
+             .Dark, Material Components 1.14.0, read), the same value as
+             surface on Google's baseline (m3_sys_color_light_* neutral98,
+             dark neutral6) but another under the tablet's palette (its
+             background 010102 dark, F1F1F3 light, against its surface 17171A
+             and FCFCFF, docs/engineering/tablet_palette.md); the bars the
+             framework's default (Theme.Material / Theme.Material.Light, AOSP
+             android-15.0.0_r1, read: the status bar ?attr/colorPrimaryDark,
              which the parent sets to colorPrimary; the navigation bar
              @color/navigation_bar_default, black). -->
         <item name="android:windowBackground">?attr/colorSurface</item>
-        <item name="android:statusBarColor">?attr/colorSurface</item>
-        <item name="android:navigationBarColor">?attr/colorSurface</item>
+        <item name="android:statusBarColor">?attr/colorSurfaceContainer</item>
+        <item name="android:navigationBarColor">?attr/colorSurfaceContainer</item>
         <!-- Dark icons on the light bars (light mode). -->
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
@@ -150,6 +201,7 @@
 
     <!-- GOOGLE'S OWN DEFAULT SCHEME (the head): the manifest's theme,
          `material`'s whole and `system`'s beneath its overlay, the library's
-         roles and text colors as its parent sets them. -->
+         roles and text colors as its parent sets them; no item of ours in
+         light mode (the dark twin's carries the one accent). -->
     <style name="Theme.Warptempo" parent="Base.Theme.Warptempo.Window" />
 </resources>

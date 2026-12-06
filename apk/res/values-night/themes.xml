@@ -10,24 +10,86 @@
      system_*_dark, and the fixed ones both modes share), the library's dark
      baseline beneath wherever the platform has no dynamic color; under
      `material` the manifest's Theme.Warptempo alone, the library's dark
-     baseline. Every style's root is the light twin's, Base.Theme.Warptempo
+     baseline with THE ONE ACCENT (this file's Theme.Warptempo, the twins'
+     one difference of items; under `system` the overlay replaces all three
+     of its items). Every style's root is the light twin's, Base.Theme.Warptempo
      (values/hover.xml), whose own parent's DayNight name resolves here to the
      dark Material 3 Expressive theme. -->
 <resources>
     <!-- THE ITEMS EVERY PALETTE WEARS ALIKE (values/themes.xml's head). -->
     <style name="Base.Theme.Warptempo.Window" parent="Base.Theme.Warptempo">
-        <!-- THE PAGE IS ON SURFACE, THE SYSTEM'S BARS WITH IT: colorSurface
-             (values/themes.xml's twin items say why). -->
+        <!-- THE CANVAS ON SURFACE, THE TWO BANDS ON SURFACE CONTAINER
+             (values/themes.xml's twin items say why and which window's bars
+             wear which role). -->
         <item name="android:windowBackground">?attr/colorSurface</item>
-        <item name="android:statusBarColor">?attr/colorSurface</item>
-        <item name="android:navigationBarColor">?attr/colorSurface</item>
+        <item name="android:statusBarColor">?attr/colorSurfaceContainer</item>
+        <item name="android:navigationBarColor">?attr/colorSurfaceContainer</item>
         <!-- Light icons on the dark bars (dark mode). -->
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:enforceStatusBarContrast">false</item>
     </style>
 
-    <!-- GOOGLE'S OWN DEFAULT SCHEME, DARK (values/themes.xml's head): the
-         manifest's theme. -->
-    <style name="Theme.Warptempo" parent="Base.Theme.Warptempo.Window" />
+    <!-- GOOGLE'S OWN DEFAULT SCHEME, DARK, WITH THE ONE ACCENT
+         (values/themes.xml's head): the manifest's theme.
+
+         THE ONE ACCENT, UNDER `material` IN DARK MODE (architect 2026-12-06:
+         "the darker purple" used throughout as One UI uses its deep accent;
+         "everywhere else, like the text editor, etc., would get the main
+         accent color"; confirmed on two full-page mocks; and of this build,
+         "barring the accent color switch, everything will be exactly as
+         suggested in the material spec for the material theme"). A KNOWING
+         DEPARTURE OF COLOR: the dark baseline's primary is tone 80
+         (Base.V14.Theme.Material3.Dark's colorPrimary,
+         m3_sys_color_dark_primary, Material Components 1.14.0, read); here
+         THE PRIMARY ROLE IS THE BASELINE'S TONE 40, the dark scheme's own
+         inverse primary (colorPrimaryInverse, m3_sys_color_dark_inverse_primary,
+         the same tone the light scheme's primary is), and THE ROLE ON IT IS
+         THE DARK SCHEME'S ON-PRIMARY-CONTAINER (colorOnPrimaryContainer,
+         m3_sys_color_dark_on_primary_container, tone 90); the other
+         candidate was white, the light scheme's on-primary beside the same
+         tone 40 (m3_sys_color_light_on_primary), the way to it this item
+         naming that resource instead. Each item names the scheme's own
+         role, read through the theme: a theme item whose value is another
+         theme attribute resolves to that attribute's value in the same
+         theme (AssetManager2's Theme::GetAttribute follows a
+         TYPE_ATTRIBUTE value, AOSP android-15.0.0_r1, read), so every
+         reader, a view's style, a color list's ?attr/colorPrimary and
+         CanvasScheme's MaterialColors.getColor alike, gets the role's
+         color, and a dialog's copy of this theme keeps the reference.
+         EVERY PRIMARY USE FOLLOWS, on the chrome and on the canvas, so
+         long as it reads the role: every item of the resolved dark theme
+         that reaches the baseline's primary or on-primary does so through
+         ?attr/colorPrimary or ?attr/colorOnPrimary (android:colorPrimary,
+         colorPrimaryDark and android:colorPrimaryDark, colorPrimaryVariant,
+         actionModeSplitBackground, android:textColorLink,
+         elevationOverlayColor), the one exception the text highlight,
+         below (read item for item, Material Components 1.14.0 over
+         AppCompat 1.7.0; colorPrimaryFixedDim wears the same tone 80 but
+         is its own fixed role, both modes alike, and stays).
+         PRIMARY CONTAINER AND ITS ON-ROLE STAY THE BASELINE'S: a selected
+         disabled marker's flag alone wears them
+         (src/gui/gui_theme.h's canvas_tones_from_scheme).
+         THE LIGHT TWIN CARRIES NONE OF THIS, A DELIBERATE ASYMMETRY: its
+         primary is already the baseline's tone 40 and its on-primary its
+         own, so light mode under `material` is the baseline whole.
+         UNDER `system` NONE OF THE THREE STANDS: colorPrimary,
+         colorOnPrimary and android:textColorHighlight are each an item of
+         ThemeOverlay.Material3.DynamicColors.Dark (values-v31, read), which
+         MainActivity.onCreate lays with force (values/themes.xml's head).
+         The way back: delete the three items. -->
+    <style name="Theme.Warptempo" parent="Base.Theme.Warptempo.Window">
+        <item name="colorPrimary">?attr/colorPrimaryInverse</item>
+        <item name="colorOnPrimary">?attr/colorOnPrimaryContainer</item>
+        <!-- THE TEXT HIGHLIGHT FOLLOWS THE ACCENT: the dark baseline names
+             the baseline's primary directly here, not through the role
+             (android:textColorHighlight, m3_dark_highlighted_text, a
+             one-item list over m3_sys_color_dark_primary at
+             material_emphasis_medium, 0.6; Material Components 1.14.0, read),
+             so this item gives the same list over the role,
+             color/highlighted_text_on_primary.xml. It is the one-field
+             editor's selection and the phase reset's lead-in band
+             (CanvasScheme.java reads it). -->
+        <item name="android:textColorHighlight">@color/highlighted_text_on_primary</item>
+    </style>
 </resources>

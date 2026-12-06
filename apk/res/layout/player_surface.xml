@@ -21,9 +21,13 @@
      OF BOTH SCRUBS' ROWS (main.xml's bottom_score, the score viewer's, wears
      it too): the stock Slider stands whole in it at its own 48 dp
      (mtrl_slider_widget_height, the room its 44 dp handle asks), the keys at
-     their 40 dp, all centered. The scrub takes the room the keys leave; the
-     time beside it in the body text. A timed notice stands above it
-     (UiHub.inFront's foot). -->
+     their 40 dp, all centered. THE FOOT ROW IS A BAND, a toolbar holding
+     keys (architect 2026-12-06): it wears the docked toolbar's standard
+     container, colorSurfaceContainer, the navigation bar beside it with it
+     (values/themes.xml's Base.Theme.Warptempo.Window owns the rule and says
+     which bar of this window wears which role). The scrub takes the room
+     the keys leave; the time beside it in the body text. A timed notice
+     stands above it (UiHub.inFront's foot). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -58,6 +62,7 @@
         android:id="@+id/player_foot"
         android:layout_width="match_parent"
         android:layout_height="@dimen/m3_comp_toolbar_docked_container_height"
+        android:background="?attr/colorSurfaceContainer"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
