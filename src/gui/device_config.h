@@ -68,9 +68,7 @@
 //                            good contrast."): one of two words
 //                            (parse_palette below) — `system`, the tablet's
 //                            own palette through Material dynamic color;
-//                            `material`, Google's own default scheme (in
-//                            dark mode with the one accent, architect
-//                            2026-12-06), its
+//                            `material`, Google's own default scheme, its
 //                            word not "default" ("Default implies it's the
 //                            tablet's default when it's not")
 //                            (apk/res/values/themes.xml's head owns the

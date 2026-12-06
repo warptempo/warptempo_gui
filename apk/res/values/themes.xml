@@ -7,7 +7,7 @@
      Material's Standard one (values/hover.xml).
 
      THE PALETTE IS ONE DEVICE SETTING OF TWO, `material` THE DEFAULT
-     (architect 2026-12-06, of the one accent below: "we can go ahead and make material the default because the reason that
+     (architect 2026-12-06: "we can go ahead and make material the default because the reason that
      I switched to system was the accent. The lack of contrast, and now
      there's good contrast."; `material`
      keeps its word, "Default implies it's the tablet's default when it's
@@ -18,16 +18,17 @@
      TWIN'S:
      - Base.Theme.Warptempo.Window: the items every palette wears alike, the
        window background, the bars and their icons' lightness (below).
-     - Theme.Warptempo, the manifest's: GOOGLE'S OWN DEFAULT SCHEME (architect
-       2026-12-04: "we should just use the default from Google"): the
+     - Theme.Warptempo, the manifest's: GOOGLE'S OWN DEFAULT SCHEME, no role
+       block of ours in either twin (architect 2026-12-04: "we should just
+       use the default from Google"; architect 2026-12-06, of the dark
+       baseline beside a darker primary of ours: "the canvas selection has a deeper,
+       richer color, which is, I think, what's intended by the spec"): the
        parent's roles and text colors as the library sets them,
        Base.V14.Theme.Material3.Light's m3_sys_color_light_* roles and
-       m3_default_* text colors, the four on-container roles
+       m3_default_* text colors (dark: .Dark's m3_sys_color_dark_* and
+       m3_dark_*), the four on-container roles
        Base.Theme.Material3Expressive.Light's tone-30 palette colors (Material
-       Components 1.14.0, res/values, read). The light twin carries no role
-       of ours; THE DARK TWIN CARRIES THE ONE ACCENT, three items over the
-       dark baseline (values-night/themes.xml's Theme.Warptempo owns them and
-       says why the twins differ).
+       Components 1.14.0, res/values, read).
      WHO WINS WHERE, BY THE WORD:
      - `system`: THE TABLET'S OWN PALETTE, WHOLE, through
        Material dynamic color over Theme.Warptempo (architect 2026-12-02: "I
@@ -50,22 +51,16 @@
        baseline's item of the same name: every role the baseline sets and
        every one of its 13 text colors is replaced (read item for item
        against the resolved Theme.Warptempo, both modes, 1.14.0 over
-       AppCompat 1.7.0), and none of the baseline's roles stays on screen;
-       so are the dark twin's three items of the one accent (colorPrimary,
-       colorOnPrimary and android:textColorHighlight are each the overlay's
-       own items), so under `system` that accent is nowhere.
+       AppCompat 1.7.0), and none of the baseline's roles stays on screen.
        WHERE DYNAMIC COLOR IS NOT AVAILABLE (DynamicColors
        .isDynamicColorAvailable false: below API 31, which the manifest's
        floor of 30 admits, or 31 and 32 on a maker the library does not
        list; never on the tablet), the call does nothing and the manifest's
        Theme.Warptempo beneath stands, the fallback, as under `material`:
-       Google's baseline, in dark mode with THE ONE ACCENT (the dark twin's
-       three items, which no overlay then replaces).
+       Google's baseline.
      - `material`, THE DEFAULT: Theme.Warptempo as the manifest sets it;
        onCreate applies nothing, so the library's baseline stands, every
-       role and text color, in light mode whole; in dark mode the baseline with THE ONE ACCENT,
-       the primary role and its two companions the dark twin's
-       (values-night/themes.xml's Theme.Warptempo).
+       role and text color, in both modes, and none of ours is anywhere.
      - THE STARTING WINDOW, before onCreate runs, wears the manifest's
        Theme.Warptempo under either word: the baseline's ground, so under
        `material` the launch's ground does not change at onCreate; under
@@ -205,7 +200,6 @@
 
     <!-- GOOGLE'S OWN DEFAULT SCHEME (the head): the manifest's theme,
          `material`'s whole and `system`'s beneath its overlay, the library's
-         roles and text colors as its parent sets them; no item of ours in
-         light mode (the dark twin's carries the one accent). -->
+         roles and text colors as its parent sets them; no item of ours. -->
     <style name="Theme.Warptempo" parent="Base.Theme.Warptempo.Window" />
 </resources>

@@ -7,8 +7,8 @@
 
 // THE CANVAS'S TONES ARE THE THEME'S COLOR ROLES (architect 2026-11-29 /
 // 2026-12-02 / 2026-12-04: the roles are the palette the device config's
-// `palette` names, by default Google's own scheme (`material`; in dark mode
-// with the one accent; architect 2026-12-06, `material` the default), else
+// `palette` names, by default Google's own scheme (`material`; architect
+// 2026-12-06, `material` the default), else
 // the tablet's own through Material dynamic color (`system`), light and
 // dark by the system;
 // apk/res/values/themes.xml's head says who wins where, MainActivity.onCreate

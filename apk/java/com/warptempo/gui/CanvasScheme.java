@@ -85,12 +85,12 @@ final class CanvasScheme {
         // _light_primary, at API 34 and up @android:color/system_primary_dark
         // / _light, the tablet's own accent) at android:alpha
         // material_emphasis_medium, 0.6. Under Google's own scheme (and where
-        // the platform has no dynamic color) the same alpha on another role
-        // in light, the library's baseline list m3_highlighted_text on
-        // ?attr/colorOnPrimaryContainer (Material Components 1.14.0,
-        // res/color, read), and in dark the theme's own list on its primary
-        // role, the one accent (res/color/highlighted_text_on_primary.xml;
-        // res/values-night/themes.xml's Theme.Warptempo owns why). The reader below takes the list's default color
+        // the platform has no dynamic color) the library's baseline lists at
+        // the same alpha: in light m3_highlighted_text on another role,
+        // ?attr/colorOnPrimaryContainer, and in dark
+        // m3_dark_highlighted_text on the dark baseline's primary,
+        // m3_sys_color_dark_primary, named directly, not through the role
+        // (Material Components 1.14.0, res/color, read). The reader below takes the list's default color
         // (Resources.getColor gives ColorStateList.getDefaultColor), whose
         // alpha the list's inflation already multiplied in
         // (ColorStateList.modulateColor: round(255 · 0.6) = 153). Its alpha

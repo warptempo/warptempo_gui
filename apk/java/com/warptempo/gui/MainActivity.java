@@ -54,8 +54,7 @@ import java.nio.charset.StandardCharsets;
  * theme's own items (res/values/themes.xml's Base.Theme.Warptempo.Window,
  * which says which window's bars wear which role). Nothing here hides, sizes
  * or colors a bar and nothing here names a color: the manifest's theme is
- * Google's own default scheme (in dark mode with the one accent, the theme's
- * head), the config's default palette, `material`; onCreate lays the
+ * Google's own default scheme, the config's default palette, `material`; onCreate lays the
  * tablet's own over it, by Material dynamic color, where the config's
  * palette is `system`; the theme's bar items then read those roles (the theme's head says who wins where). THE DECOR FITS THE SYSTEM WINDOWS, the platform's
  * default (setDecorFitsSystemWindows is never called): the window's own
@@ -343,7 +342,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         // THE PALETTE IS ONE DEVICE SETTING OF TWO, MATERIAL THE DEFAULT
-        // (architect 2026-12-06, of the one accent: "we can go ahead and make material the default because the
+        // (architect 2026-12-06: "we can go ahead and make material the default because the
         // reason that I switched to system was the accent. The lack of
         // contrast, and now there's good contrast."; the device
         // config's `palette`,
@@ -360,10 +359,9 @@ public class MainActivity extends AppCompatActivity {
         //   and at 31 and 32 on a maker the library does not list; from API
         //   33 it is always available, so always on the tablet), and there
         //   the manifest's Theme.Warptempo beneath stands, as under
-        //   MATERIAL: Google's baseline, in dark mode with the one accent.
+        //   MATERIAL: Google's baseline.
         // - MATERIAL, THE DEFAULT: Google's own default scheme, the manifest's
-        //   Theme.Warptempo as it stands (in dark mode with the one accent,
-        //   res/values-night/themes.xml); nothing is applied.
+        //   Theme.Warptempo as it stands, both modes; nothing is applied.
         // - A READ THAT REFUSES (-1: a config the launch refuses): the
         //   manifest's theme as it stands; the native launch's own refusal
         //   follows (gui_main's one line and no window), no second road.

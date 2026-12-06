@@ -104,13 +104,18 @@ Closed 2026-12-04 at Round 14's go:
 
 - A motion at a marker drag's threshold (a pop or a wobble of the flag as the drag crosses the slop; the stem never: "There could be like a little floppiness to the flag ... I would imagine there's some present in material for that"): MATERIAL DESCRIBES NONE ("Dragged states should be low emphasis, to avoid distracting users from their task", states_applying-states.txt; the dragged state a 16 % layer and the press's own shape, which the flag has), and he closed it on that reading ("I agree on the no pop because of material on a drag over marker"). THE ONE WAY IT COULD REOPEN, not in hand: the value of the lists' dragged shape token; if it is a shape of its own, a dragged flag may take it, his to rule.
 
+Closed 2026-12-06 with Round 22:
+
+- A darker accent of our own under `material` (the primary at the baseline's tone 40), or one accent for every "on" (a pair's selected member, a lit key's container in the primary): the three languages are the spec's and stand.
+- A round container for a lit key (the spec's rounded square stands), or the two rows of keys on different grounds (they share one).
+
 Closed 2026-12-06 with Round 20:
 
 - The icons in Material Symbols Outlined, or Sharp (the set's style is Rounded).
 
 Closed 2026-12-05 with Round 19:
 
-- A frozen palette of the APK, or the word `tablet` (the palette is `system`, the default, or `material`).
+- A frozen palette of the APK, or the word `tablet` (the palette is `material` or `system`; which is the default is his word's, `material` since 2026-12-06).
 - Darker waveform colors against the selected flags' accent, or another accent for the selected flag (his word: keep the colors where they are).
 
 ## Authored data model
@@ -1255,6 +1260,13 @@ THE CANVAS WAS REDRAWN FROM MATERIAL'S PARTS on 2026-12-03, every line his pick 
 - **The icons' style, Outlined or Rounded** — ROUNDED, architect 2026-12-06, session 215, on a 1920x1080 sheet of every glyph in both styles: "Number one, yes" (his reason: "most everything else uses rounded style. Certainly, like the radio buttons, for example, the ruler the flags, everything's rounded."), Restrict and Jump to Defining Marker's own drawings redrawn on Rounded's parts ("1 yes"). Built in Round 20. Owner: `tools/icons/import_material_symbols.py`'s head (`STYLE`).
 - **Phase Reset's drawing changed (the round arrow, a stopwatch)** — kept `timer`, architect 2026-12-06, session 216 ("let's leave that. That's what ArcDark used, and it was good"). Owner: `tools/icons/material_symbols.txt`.
 - **A head for the playhead, reopened for mocks (the pill, its tapers, a Material Symbols triangle from Outlined or Rounded at any size or placement, the triangle with a gap of the ground outside or inside it, the ruler's dots darker or cleared about it as the slider clears its stops about its thumb, an upside-down trapezoid on a stem ending under the ruler)** — CLOSED AGAIN, architect 2026-12-06, session 216, after the triangle's sizes, placements, outlines and trapezoids on full-page mocks: "None of this is working"; "if we take the playhead from Ableton or Reaper or anything else, it's going to be gigantic. So it's just not workable. Putting anything up there, especially the triangle, which is basically what you'd expect. So better to just clip it". THE BAR'S TOP IS FLAT AND REACHES THE LANE'S TOP (flat_2: "it feels like it's filling up the whole area that it can, and it sort of implies that there may be more going on up above"); ruled, not built (`ruled_not_built.md`, section 0). Owner: render.h's THE PLAYHEAD IS THE SLIDER'S HANDLE.
+
+## Round 22 (2026-12-06)
+
+- **A darker accent of our own under `material` in dark mode (the theme's primary made the baseline's tone 40, 6750A4, under the dark on-primary-container, so the selected flag, its stem, the lead-in band and the editor wore one deep purple)** — built in Round 22 on his go and REVERTED the same day, architect 2026-12-06 ("the canvas selection has a deeper, richer color, which is, I think, what's intended by the spec. So actually, by putting them all at bright accent, we're not really following the spec."; "Yes, let's revert."): `material` is Google's baseline whole, light and dark. Owner: `Theme.Warptempo` (`apk/res/values-night/themes.xml`), `apk/res/values/themes.xml`'s head.
+- **One accent for every "on" (a pair's selected member in the primary, a lit key's container in the primary; three full-page mocks)** — not taken, architect 2026-12-06 ("the radios have their own language first selection, the lit lamps their own, and then the waveform its own. That's how the default is."): a pair's selected member is the tonal toggle's secondary, a lit key the toolbar's selected container, a selected flag the filled toggle's primary; a lit key and a pair's unselected member wearing one pair of roles is stock. Owner: `Widget.Warptempo.Key`, `Widget.Warptempo.Pair` (`apk/res/values/styles.xml`); `resolve_flag_face`.
+- **A round container for a lit key (as the session's mock drew it)** — the spec's rounded square, 12 dp, kept, architect 2026-12-06 ("it is a little bit odd to have square, rounded, and then the half ellipse, the latter two on the radio. If that's the spec, I guess we can keep it."). Owner: `Widget.Warptempo.Key`'s comment (the library's shape state list).
+- **The top row of keys on the app bar's surface while the bottom row wears the toolbar's container (the written spec's two grounds)** — not taken, architect 2026-12-06 ("the top icon row and the bottom icon row should absolutely share the same background, whatever that is"): both rows are one band role; WHICH ROLE under `system` is open (`ruled_not_built.md`). Owner: `Base.Theme.Warptempo.Window`, `apk/res/layout/main.xml`.
 
 ## Reopened or moot by the port to Material 3, 2026-11-29 / 30
 
