@@ -5192,7 +5192,7 @@ struct AppState {
     // vocabulary, in the plan's order:
     // CANCEL, which closes the form and the mode with it (close_bpm_form) —
     // the Cancel word kModalCancelLabel's rule, the form asking for a
-    // choice — and then RENDER, a text button, which renders the sweep and
+    // choice — and then RENDER, which renders the sweep and
     // closes the form (GuiInputHandler::bpm_form_render). The form is a
     // full-screen page as the trim presets list is (architect 2026-12-01;
     // PresetsBpmSurface.java): CANCEL IS ITS TOP BAR'S BACK ARROW, the

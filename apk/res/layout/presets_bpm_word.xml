@@ -1,21 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A WORD BUTTON OF THE TRIM PRESETS' OR THE BPM FORM'S PAGE'S FOOT ROW
-     (PresetsBpmSurface): THE THEME'S TEXT BUTTON, ?attr/borderlessButtonStyle (Material 3
-     Expressive's text button, Widget.Material3Expressive.Button.TextButton,
-     as Base.Theme.Material3Expressive sets it; its hover HoverLayer's;
-     Material Components 1.14.0, docs/components/Button.md),
-     its word the model's, with the key's standing departure and nothing
-     else: THE TOUCH PADDING OFF (architect 2026-11-29: "we can remove
-     anything that's designed for touch padding"): the stock button is a
-     40 dp container inside a 48 dp minimum, 4 dp insets above and below;
-     here the insets and the minimum height are 0 and the box is the
-     container's own 40 dp, the key row's height (values/styles.xml's
-     Widget.Warptempo.Key says the same of the key). -->
+<!-- A WORD BUTTON OF THE TRIM PRESETS' PAGE'S FOOT ROW (PresetsBpmSurface):
+     THE FOOT ROW'S WORD KEY (values/styles.xml's Widget.Warptempo.FootWord:
+     the docked toolbar's text button, its touch padding off, 40 dp tall;
+     its hover HoverLayer's), its word the model's. The page's main act wears
+     layout/presets_bpm_main.xml instead. -->
 <com.google.android.material.button.MaterialButton
     xmlns:android="http://schemas.android.com/apk/res/android"
-    style="?attr/borderlessButtonStyle"
+    style="@style/Widget.Warptempo.FootWord"
     android:layout_width="wrap_content"
-    android:layout_height="40dp"
-    android:insetTop="0dp"
-    android:insetBottom="0dp"
-    android:minHeight="0dp" />
+    android:layout_height="40dp" />

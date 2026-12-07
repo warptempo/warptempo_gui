@@ -14,7 +14,9 @@
 
      THE CARD IS CHECKABLE AND ITS CHECKED STATE IS THE LIT ROW: the stock
      selected container (the token's colorSecondaryContainer) and the stock
-     selected icon and label colors, set from the model alone (MaterialCardView
+     selected icon and label colors (the icon's under the pen the spec's,
+     values/page_shell.xml's Widget.Warptempo.ListItem.LeadingIcon), set
+     from the model alone (MaterialCardView
      never toggles itself on a click). The children duplicate the card's
      state, so the icon's and the label's color lists see it checked, pressed,
      hovered or disabled (List.md: the state passes to state-aware children
@@ -44,7 +46,7 @@
 
             <ImageView
                 android:id="@+id/player_row_icon"
-                style="@style/Widget.Material3.ImageView.ListItem.LeadingIcon"
+                style="@style/Widget.Warptempo.ListItem.LeadingIcon"
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:duplicateParentState="true" />

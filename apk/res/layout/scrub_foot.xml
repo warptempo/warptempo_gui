@@ -10,8 +10,29 @@
      track and the label off the keys. The slider stands whole at its own
      48 dp (mtrl_slider_widget_height, the room its 44 dp handle asks), the
      keys at their 40 dp (each key's layout is its surface's), all centered.
-     THE LABEL in Body Large, one line. -->
-<merge xmlns:android="http://schemas.android.com/apk/res/android">
+     THE LABEL in Body Large, one line.
+
+     THE SLIDER'S GAP BETWEEN HANDLE AND TRACK IS THE SPEC'S 6 dp, EDGE TO
+     TRACK (architect 2026-12-07, "I haven't seen it, but I agree"): the
+     spec's token "Slider active handle leading space" 6 dp, and its
+     trailing space 6 dp (Sliders, Specs, tokens, read), the figure's
+     bracket running from the handle's edge to the track (Sliders, Specs,
+     "Padding and size measurements for common sliders", read). The
+     library writes the token as thumbTrackGapSize
+     (m3_comp_slider_active_handle_leading_space, 6 dp) and measures it
+     from the handle's CENTER: BaseSlider.drawInactiveTracks and
+     drawActiveTracks cut the track at the value's x plus or minus
+     calculateThumbTrackGapSize (Material Components 1.14.0, read), so the
+     stock gap edge to track is 6 less half the 4 dp handle
+     (thumbWidth, m3_comp_slider_active_handle_width), 4 dp. So
+     thumbTrackGapSize here is 6 + 4 / 2 = 8 dp, on both sides of the
+     handle. THE PRESSED HANDLE KEEPS IT: pressed, the handle narrows to
+     half its width (THUMB_WIDTH_PRESSED_RATIO, the spec's "Slider pressed
+     handle width 2dp") and calculateThumbTrackGapSize takes half the
+     narrowing off the gap, so the edge stays 8 - 1 - 1 = 6 dp from the
+     track. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <LinearLayout
         android:id="@+id/scrub_foot_lead"
@@ -26,7 +47,8 @@
         android:layout_weight="1"
         android:layout_marginStart="8dp"
         android:valueFrom="0"
-        android:valueTo="1" />
+        android:valueTo="1"
+        app:thumbTrackGapSize="8dp" />
 
     <TextView
         android:id="@+id/scrub_foot_label"

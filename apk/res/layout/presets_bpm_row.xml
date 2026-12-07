@@ -28,7 +28,9 @@
      leading drawing is 20 dp, the size List.md's M3 Expressive example (its
      swipe-to-reveal ViewHolder) and the catalog's cat_list_item_viewholder.xml
      give Widget.Material3.ImageView.ListItem.LeadingIcon, as the render
-     player's row (layout/player_surface_row.xml); the 12 dp from the drawing
+     player's row (layout/player_surface_row.xml), its style here the
+     library's with the spec's tint for a lit row under the pen
+     (values/page_shell.xml's Widget.Warptempo.ListItem.LeadingIcon); the 12 dp from the drawing
      to the words is the same examples'. A preset's row is one line, its
      name (the BPM form's two-line row is layout/presets_bpm_form_row.xml). -->
 <com.google.android.material.listitem.ListItemLayout
@@ -55,7 +57,7 @@
 
             <ImageView
                 android:id="@+id/presets_bpm_row_icon"
-                style="@style/Widget.Material3.ImageView.ListItem.LeadingIcon"
+                style="@style/Widget.Warptempo.ListItem.LeadingIcon"
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:duplicateParentState="true" />

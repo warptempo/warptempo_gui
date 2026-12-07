@@ -3,7 +3,9 @@
      components): THE MAIN PAGE'S KEY, Widget.Warptempo.Key, which every key
      of the main page's two rows wears; THE FOOT ROW'S KEY,
      Widget.Warptempo.FootKey, which every glyph key of a page's foot row
-     wears; and the view pairs' two member styles; each control's hover is
+     wears; THE FOOT ROW'S WORD KEY and ITS MAIN ACT,
+     Widget.Warptempo.FootWord and Widget.Warptempo.FootMain (architect
+     2026-12-07); and the view pairs' two member styles; each control's hover is
      seated in code over its stock lists (HoverLayer.java's head). THE
      COMPACTION RULE IS EVERY OVERRIDE'S REASON (architect 2026-11-29: "I don't
      use touch. So I use the pen always. So we can remove anything that's
@@ -199,6 +201,131 @@
         <item name="colorOnContainer">@macro/m3_comp_toolbar_standard_icon_color</item>
         <item name="colorOnContainerChecked">@macro/m3_comp_toolbar_standard_selected_icon_color</item>
         <item name="colorOnContainerUnchecked">@macro/m3_comp_toolbar_standard_icon_color</item>
+    </style>
+
+    <!-- THE FOOT ROW'S WORD KEY: Material 3's docked toolbar text button in a
+         40 dp cell, every word of a page's foot row but its main act (the
+         trim presets' Save, Save As, Rename and Delete; layout/presets_bpm_word.xml;
+         architect 2026-12-07), the foot key's sibling: a foot row is a
+         toolbar (Widget.Warptempo.FootKey says why), so its words are the
+         toolbar's, the Toolbars specs' standard tokens (read: "Toolbar
+         standard label color" on-surface-variant, "Toolbar standard
+         disabled label color" on-surface at 0.38, "Toolbar standard button
+         container color" the toolbar's own container; the hovered state
+         layer on-surface-variant at 0.08, the pressed at 0.1).
+
+         THE PARENT is the library's own toolbar text button,
+         Widget.Material3.DockedToolbar.TextButton (Material Components
+         1.14.0, res/values, read: the theme's Expressive text button,
+         Widget.Material3Expressive.Button.TextButton, with the toolbar's
+         four lists), which is what the library's own docked toolbar makes
+         of a borderless button (ThemeOverlay.Material3.DockedToolbar's
+         borderlessButtonStyle). Its shape, size overlay, type role, paddings
+         and minimum width are the text button's, as before: the Expressive
+         shape state list (round at rest, 8 dp pressed), the small size
+         (16 dp at each side, Label Large), AppCompat's 88 dp minimum width.
+         WHAT THE PARENT GIVES THE WORD:
+         - ITS CONTAINER, m3_standard_toolbar_icon_button_container_color_selector
+           (res/color, read), the toolbar's button container,
+           m3_comp_toolbar_standard_button_container_color, surface
+           container, the band's own role, AT REST AND GREYED: a word shows
+           no container on the band in either (the theme's text button wears
+           on-surface at 0.12 greyed, m3_button_background_color_selector, a
+           grey pill on the band);
+         - ITS TEXT COLOR, m3_standard_toolbar_button_text_color_selector
+           (res/color, read): greyed on-surface at 0.38
+           (m3_comp_toolbar_standard_disabled_label_text_opacity), every
+           unselected state on-surface-variant. The list carries the order
+           fault Widget.Warptempo.FootKey records (each unselected hovered,
+           focused and pressed item before its selected twin), and it does
+           not bite here: a word is never checkable (PresetsBpmSurface makes
+           none so), so no selected item is ever asked for.
+         THE RIPPLE IS RESTATED, for the raw-alpha fault the foot key's
+         comment records, which does bite a word: the parent's
+         m3_standard_toolbar_icon_button_ripple_color_selector writes the
+         hover's 0.08 as its alpha, and the hover layer draws a list's
+         hovered alpha at a fifth (HoverLayer.HOVER_OPACITY, AOSP's
+         RippleDrawable), so the toolbar's own list would hover a word at
+         1.6 %. rippleColor is the library's general
+         m3_button_ripple_color_selector (its uncheckable items: hovered
+         m3_ripple_hovered_alpha 0.4, so 8 %; pressed m3_ripple_pressed_alpha
+         0.1; res/values-v28, read), read through colorOnContainer, which
+         ThemeOverlay.Warptempo.FootWord below sets to the toolbar's label
+         role. The way back: delete the rippleColor and materialThemeOverlay
+         items and that overlay, once the library's toolbar ripple list
+         writes the general alphas.
+
+         EACH GEOMETRY OVERRIDE, the compaction rule of this file's head:
+         - minHeight 0: the parent's is AppCompat's 48 dp, which would grow
+           the cell past the layout's 40 dp;
+         - insetTop / insetBottom 0: the parent's are the size overlay's
+           containerInsetTop / Bottom, 4 dp, a touch margin round the 40 dp
+           container; the word's box is the container's own 40 dp. -->
+    <style name="Widget.Warptempo.FootWord" parent="Widget.Material3.DockedToolbar.TextButton">
+        <item name="android:minHeight">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="rippleColor">@color/m3_button_ripple_color_selector</item>
+        <item name="materialThemeOverlay">@style/ThemeOverlay.Warptempo.FootWord</item>
+    </style>
+
+    <!-- THE FOOT WORD'S STATE LAYERS' ROLE (Widget.Warptempo.FootWord says
+         why): the parent's overlay, ThemeOverlay.Material3Expressive.Button.TextButton,
+         with its colorOnContainer (the text button's primary,
+         m3_comp_button_text_icon_color) set to the toolbar's label role,
+         m3_comp_toolbar_standard_label_text_color, on-surface-variant, the
+         role the toolbar's hovered and pressed state layer macros name too
+         (m3_comp_toolbar_standard_hovered_state_layer_color, _pressed_, read).
+         Of the lists the word wears only the ripple reads it (its
+         uncheckable items); the text and the container lists read the
+         toolbar's macros themselves, and the icon lists draw nothing on a
+         word. MaterialButton wraps its context in it as it does the foot
+         key's (ThemeOverlay.Warptempo.FootKey says how). -->
+    <style name="ThemeOverlay.Warptempo.FootWord" parent="ThemeOverlay.Material3Expressive.Button.TextButton">
+        <item name="colorOnContainer">@macro/m3_comp_toolbar_standard_label_text_color</item>
+    </style>
+
+    <!-- THE FOOT ROW'S MAIN ACT: Material 3's FILLED BUTTON in a 40 dp cell,
+         ONE A FOOT, the page's Render on the trim presets' page and on the
+         BPM form's (layout/presets_bpm_main.xml; PresetsBpmSurface tells it
+         from the other words by the model's name; architect 2026-12-07, on
+         three mocks: "1, 2, and 3 agree"). The spec, read: "Use
+         visually-prominent filled buttons for the most important actions",
+         "The text button style should be used for the lowest priority
+         actions" (Buttons, Guidelines); "Visually emphasizing a single
+         action more than others is an effective way to create hierarchy ...
+         Avoid emphasizing more than one action at a time" (Toolbars,
+         Guidelines); a toolbar's controls include the "Filled button
+         (Primary, On primary)" (Toolbars, Specs, Color).
+
+         THE PARENT IS THE LIBRARY'S FILLED BUTTON AT ITS DEFAULTS,
+         Widget.Material3Expressive.Button (Material Components 1.14.0,
+         res/values, read): its overlay ThemeOverlay.Material3Expressive.Button.Filled,
+         the container m3_comp_button_filled_container_color (primary) under
+         the label m3_comp_button_filled_icon_color (on-primary); its label
+         list m3_button_foreground_color_selector (greyed on-surface at 0.38,
+         material_emphasis_disabled), its ripple m3_button_ripple_color_selector
+         (on-primary, the general alphas); its small size, the same as the
+         words' (16 dp at each side, Label Large, AppCompat's 88 dp minimum
+         width); the Expressive shape state list; its state list animator,
+         m3_btn_state_list_anim (1 dp of translationZ under the hover).
+         ONE COLOR ITEM IS RESTATED, the container's disabled alpha: the
+         library's m3_button_background_color_selector writes 0.12, the spec
+         0.1 (Buttons, Specs, tokens, Button - Color - Filled, read: "Button
+         filled disabled container color" #1D1B20, on-surface, "Button filled
+         disabled container opacity 0.1"); backgroundTint is
+         ../color/button_container_color_selector.xml, that list item for
+         item with the spec's opacity (that file says why). The way back: the
+         backgroundTint item deleted.
+
+         THE GEOMETRY OVERRIDES ARE THE WORD'S, for its reasons
+         (Widget.Warptempo.FootWord above): minHeight 0, the two vertical
+         insets 0, so the pill is the 40 dp cell itself. -->
+    <style name="Widget.Warptempo.FootMain" parent="Widget.Material3Expressive.Button">
+        <item name="android:minHeight">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="backgroundTint">@color/button_container_color_selector</item>
     </style>
 
     <!-- A VIEW PAIR'S GLYPH MEMBER (Source / Target, Warp / Phase Reset): the

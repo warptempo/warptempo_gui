@@ -43,8 +43,11 @@ import java.util.Map;
  * THE MODEL'S OTHER BUTTONS IN THE MODEL'S ORDER, flush right, each an
  * OverlayAct, greyed as the model greys it: the presets' highlight walk pair
  * as keys (their drawings this class's table, GLYPHS; their hover names the
- * model's words), every other button a Material text button wearing its
- * word (the words the live plan gives, overlay_buttons.h). THE LEAVE ACT IS
+ * model's words), THE PAGE'S MAIN ACT, Render on either page (MAIN_ACT), the
+ * foot's one filled button, and every other button the docked toolbar's
+ * text button, each wearing its word (the words the live plan gives,
+ * overlay_buttons.h; values/styles.xml's Widget.Warptempo.FootMain and
+ * Widget.Warptempo.FootWord; architect 2026-12-07). THE LEAVE ACT IS
  * THE ARROW AND NO FOOT BUTTON, as the settings page's Leave is its arrow
  * alone.
  *
@@ -96,6 +99,14 @@ final class PresetsBpmSurface implements UiSurface {
      * back arrow, and no foot button (the class comment).
      */
     private static final String FORM_LEAVE = "Cancel";
+
+    /**
+     * Either page's main act, its Render (TrimPresetsButtonAct,
+     * BpmFormButtonAct): THE FOOT'S ONE FILLED BUTTON (the class comment),
+     * told from the other words by its name, as the glyph keys are by
+     * theirs (GLYPHS).
+     */
+    private static final String MAIN_ACT = "Render";
 
     /** The glyph buttons' drawings, by the overlay button's name: each a
      *  default icon button's filled face (MainPageSurface's THE DRAWINGS). */
@@ -221,9 +232,11 @@ final class PresetsBpmSurface implements UiSurface {
                 final LayoutInflater inflater = LayoutInflater.from(buttonRow.getContext());
                 for (UiModels.Button b : foot) {
                     final Integer glyph = GLYPHS.get(b.name);
-                    final MaterialButton view = (MaterialButton) inflater.inflate(
-                            glyph != null ? R.layout.presets_bpm_key : R.layout.presets_bpm_word,
-                            buttonRow, false);
+                    final int layout = glyph != null ? R.layout.presets_bpm_key
+                            : b.name.equals(MAIN_ACT) ? R.layout.presets_bpm_main
+                            : R.layout.presets_bpm_word;
+                    final MaterialButton view =
+                            (MaterialButton) inflater.inflate(layout, buttonRow, false);
                     if (glyph != null) view.setIconResource(glyph);
                     final String name = b.name;
                     view.setOnClickListener(v -> act(name, false));

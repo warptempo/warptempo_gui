@@ -112,4 +112,31 @@
     <style name="Widget.Warptempo.PageBar.Navigation" parent="Widget.Material3.Toolbar.Button.Navigation">
         <item name="android:minWidth">48dp</item>
     </style>
+
+    <!-- THE BACK ARROW'S STATE LAYERS IN ITS OWN ROLE (architect 2026-12-07,
+         "I haven't seen it, but I agree"): the arrow wears on-surface, the
+         spec's "App bar leading icon" (layout/page_shell.xml's
+         navigationIconTint), and a state layer is its content's role
+         (States, state layers, read), so the arrow's hover layer, fed the
+         standard icon button's ripple list (HoverLayer.toolbar), reads that
+         list under the standard icon button's overlay with colorOnContainer
+         the library's app bar leading icon macro,
+         m3_comp_app_bar_leading_icon_color (colorOnSurface; Material
+         Components 1.14.0, read), in place of the overlay's
+         m3_comp_icon_button_standard_icon_color (on-surface-variant). The
+         arrow is never checkable, so the list's uncheckable items alone,
+         which read colorOnContainer, are ever asked for. -->
+    <style name="ThemeOverlay.Warptempo.PageBar.Navigation" parent="ThemeOverlay.Material3Expressive.Button.IconButton.Standard">
+        <item name="colorOnContainer">@macro/m3_comp_app_bar_leading_icon_color</item>
+    </style>
+
+    <!-- A PAGE'S LIST ROW'S LEADING ICON (layout/player_surface_row.xml,
+         layout/presets_bpm_row.xml): the library's
+         Widget.Material3.ImageView.ListItem.LeadingIcon with its one tint
+         item on ../color/list_item_leading_icon_color_selector.xml, the
+         library's list with the spec's on-surface for a lit row under the
+         pen (that file says why). -->
+    <style name="Widget.Warptempo.ListItem.LeadingIcon" parent="Widget.Material3.ImageView.ListItem.LeadingIcon">
+        <item name="tint">@color/list_item_leading_icon_color_selector</item>
+    </style>
 </resources>

@@ -96,22 +96,27 @@ import com.google.android.material.listitem.ListItemCardView;
  * it in the control's own shape ({@link #seat}, the one walk):
  * <ul>
  * <li>A MATERIALBUTTON (every key of every row and page, the three pairs'
- *     members, the text buttons of the dialogs and the trim presets' and the
- *     BPM form's words):
+ *     members, the text buttons of the dialogs, and the trim presets' and
+ *     the BPM form's words and main act):
  *     the button's own ripple list (MaterialButton.getRippleColor, the
  *     styles' m3_button_ripple_color_selector; a main page's key's under
  *     the standard icon button's overlay, values/styles.xml's
  *     Widget.Warptempo.Key: on-surface-variant, and primary while lit; a
  *     foot row's key's under its style's overlay, the toolbar's content
  *     roles, Widget.Warptempo.FootKey: on-surface-variant, and
- *     on-secondary-container while lit), the layer composited over the
+ *     on-secondary-container while lit; a foot row's word's the toolbar's
+ *     label role, Widget.Warptempo.FootWord: on-surface-variant; a foot
+ *     row's main act's the filled button's label, Widget.Warptempo.FootMain:
+ *     on-primary), the layer composited over the
  *     button's container list as its tint ({@link #button}; a main page's
  *     key's is transparent in every state, the standard icon button's; a
- *     foot key's the band's role at rest and the toolbar's selected
- *     container lit, Widget.Warptempo.FootKey's backgroundTint): an enabled
+ *     foot key's and a foot word's the band's role at rest and greyed, a
+ *     foot key's the toolbar's selected container lit, their styles'
+ *     backgroundTint; a foot row's main act's primary): an enabled
  *     main page's key's hover is 8 % of its glyph's role over the page's
- *     surface, lit or not; a foot key's over the band's container, or over
- *     the secondary container while lit; each in the shape the button has
+ *     surface, lit or not; a foot key's and a foot word's over the band's
+ *     container, a foot key's over the secondary container while lit; the
+ *     main act's 8 % of on-primary over primary; each in the shape the button has
  *     in that state (the roles an enabled key wears; a key that greys under
  *     the hovering pen restarts its hover on its disabled faces, as above).
  * <li>A LIST ITEM CARD (the settings page's, the trim presets', the BPM
@@ -128,9 +133,11 @@ import com.google.android.material.listitem.ListItemCardView;
  *     icon button in Material's terms and no toolbar's key: the standard
  *     icon button's list, m3_button_ripple_color_selector under the standard
  *     icon button's theme overlay
- *     (ThemeOverlay.Material3Expressive.Button.IconButton.Standard: its
- *     colorOnContainer m3_comp_icon_button_standard_icon_color,
- *     colorOnSurfaceVariant), a circle of the stock ground's own ripple
+ *     (ThemeOverlay.Material3Expressive.Button.IconButton.Standard) with its
+ *     colorOnContainer the arrow's own role, the app bar's leading icon,
+ *     on-surface (values/page_shell.xml's
+ *     ThemeOverlay.Warptempo.PageBar.Navigation; architect 2026-12-07), a
+ *     circle of the stock ground's own ripple
  *     radius under it ({@link #toolbar}). The library's
  *     own Material 3 ground for such a role, m3_selectable_item_background
  *     and its borderless twin, wears m3_control_ripple_color_selector, whose
@@ -290,10 +297,11 @@ final class HoverLayer {
      * (MaterialColors.layer), set at every state change and every step of
      * the fade, so the layer takes the container's own MaterialShapeDrawable,
      * its Expressive shape and press morph; one formula for the transparent
-     * containers (text buttons, the main page's keys, values/styles.xml's
-     * Widget.Warptempo.Key) and the filled ones (the foot rows' keys, their
-     * container list on the band's role, Widget.Warptempo.FootKey; the
-     * pairs). The
+     * containers (the dialogs' text buttons, the main page's keys,
+     * values/styles.xml's Widget.Warptempo.Key) and the filled ones (the
+     * foot rows' keys and words, their container lists on the band's role,
+     * Widget.Warptempo.FootKey and Widget.Warptempo.FootWord; a foot row's
+     * main act, Widget.Warptempo.FootMain; the pairs). The
      * style's list is the tint the button stands with when seated, read once.
      * The real state reaches the core through a foreground that draws nothing
      * (MaterialButton and its helper set no foreground; View hands a
@@ -551,8 +559,8 @@ final class HoverLayer {
      * toolbarNavigationButtonStyle, whose ground is the theme's
      * toolbarNavigationButtonBackground, m3_default_control_background: a
      * ripple of 20 dp radius): the layer, fed the standard icon button's
-     * list (the class head), as a circle of that ripple's radius under the
-     * stock ground. The arrow is
+     * list in the arrow's own role (the class head), as a circle of that
+     * ripple's radius under the stock ground. The arrow is
      * the toolbar's child that wears the navigation icon
      * (Toolbar.getNavigationIcon is that button's drawable).
      */
@@ -591,14 +599,16 @@ final class HoverLayer {
         stock.setCallback(grounded);
     }
 
-    // The standard icon button's ripple list: the library's
-    // m3_button_ripple_color_selector under the standard icon button's theme
-    // overlay, over the view's own themed context.
+    // The standard icon button's ripple list in the back arrow's role: the
+    // library's m3_button_ripple_color_selector under the standard icon
+    // button's theme overlay with its colorOnContainer the app bar's leading
+    // icon role, on-surface, the arrow's own tint (values/page_shell.xml's
+    // ThemeOverlay.Warptempo.PageBar.Navigation), over the view's own themed
+    // context.
     private static ColorStateList iconButtonList(View view) {
         return AppCompatResources.getColorStateList(
                 new ContextThemeWrapper(view.getContext(),
-                        com.google.android.material.R.style
-                                .ThemeOverlay_Material3Expressive_Button_IconButton_Standard),
+                        R.style.ThemeOverlay_Warptempo_PageBar_Navigation),
                 com.google.android.material.R.color.m3_button_ripple_color_selector);
     }
 

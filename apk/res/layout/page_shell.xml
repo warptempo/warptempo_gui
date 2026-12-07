@@ -7,7 +7,16 @@
        m3_comp_app_bar_small_title_font, Title Large; Material Components
        1.14.0, read), its one control THE BACK ARROW, the page's way out (an
        icon button's filled face, as every page's arrow wears:
-       tools/icons/material_symbols.txt's head), then THE PAGE'S TITLE, set
+       tools/icons/material_symbols.txt's head) IN ON-SURFACE, the spec's
+       "App bar leading icon" (App bars, Specs, tokens, read; architect
+       2026-12-07, "I haven't seen it, but I agree"): the MaterialToolbar's
+       own navigationIconTint, valued the library's token macro
+       m3_comp_app_bar_leading_icon_color (colorOnSurface), as the library's
+       Widget.Material3.Toolbar.OnSurface sets it; with none set the toolbar
+       leaves the icon its own tint, colorControlNormal, AppCompat's
+       textColorSecondary, on-surface-variant (MaterialToolbar's
+       maybeTintNavigationIcon; Material Components 1.14.0, read); its
+       hover follows it (HoverLayer.toolbar). Then THE PAGE'S TITLE, set
        by PageShell. THE BAR'S GEOMETRY IS THE SPEC'S FIGURE (App bars, Specs,
        "Small app bar padding and size measurements", read): 4 dp at the
        bar's ends (paddingStart / paddingEnd here, in place of AppCompat's 8
@@ -82,7 +91,8 @@
                 android:layout_height="wrap_content"
                 android:paddingStart="4dp"
                 android:paddingEnd="4dp"
-                app:navigationIcon="@drawable/ic_arrow_back_filled" />
+                app:navigationIcon="@drawable/ic_arrow_back_filled"
+                app:navigationIconTint="@macro/m3_comp_app_bar_leading_icon_color" />
         </com.google.android.material.appbar.AppBarLayout>
 
         <androidx.recyclerview.widget.RecyclerView

@@ -10,10 +10,12 @@
      alpha: the library writes 0.12 (material_emphasis_disabled_background),
      the spec 0.1 (Buttons, Specs, tokens, Button - Color - Text, read:
      "Button text disabled container color" #1D1B20, on-surface, "Button text
-     disabled container opacity 0.1"), the app's
+     disabled container opacity 0.1"; Button - Color - Filled the same,
+     "Button filled disabled container opacity 0.1"), the app's
      @dimen/disabled_container_opacity (values/canvas.xml). Worn by
-     values/dialogs.xml's Widget.Warptempo.DialogButton. The way back: that
-     style's backgroundTint item deleted. -->
+     values/dialogs.xml's Widget.Warptempo.DialogButton and values/styles.xml's
+     Widget.Warptempo.FootMain (a filled button: its overlay's colorContainer
+     primary). The way back: each style's backgroundTint item deleted. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_enabled="false"
         android:alpha="@dimen/disabled_container_opacity" android:color="?attr/colorOnSurface" />

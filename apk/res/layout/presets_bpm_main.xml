@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE MAIN ACT OF THE TRIM PRESETS' OR THE BPM FORM'S PAGE'S FOOT ROW, its
+     Render (PresetsBpmSurface): THE FOOT ROW'S FILLED BUTTON
+     (values/styles.xml's Widget.Warptempo.FootMain: the library's filled
+     button, its touch padding off, 40 dp tall; its hover HoverLayer's), its
+     word the model's. -->
+<com.google.android.material.button.MaterialButton
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.Warptempo.FootMain"
+    android:layout_width="wrap_content"
+    android:layout_height="40dp" />

@@ -180,8 +180,10 @@ import java.util.List;
  *   get their room; architect 2026-12-07: the foot keeps its ground, "it
  *   needs a bar there"), wearing the bands' role, the app's bandColor, the
  *   navigation bar beside it with it (values/themes.xml's
- *   Base.Theme.Warptempo.Window owns the rule), its glyph keys the docked
- *   toolbar's (values/styles.xml's Widget.Warptempo.FootKey), with THE ROWS' OWN ENDS,
+ *   Base.Theme.Warptempo.Window owns the rule), its glyph keys and its words
+ *   the docked toolbar's (values/styles.xml's Widget.Warptempo.FootKey and
+ *   Widget.Warptempo.FootWord), its one main act where it has one the
+ *   filled button (Widget.Warptempo.FootMain), with THE ROWS' OWN ENDS,
  *   4 dp at each (layout/main.xml's head owns the rule for every row of
  *   keys); its content the page's layout, inflated into it
  *   (layout/scrub_foot.xml, layout/presets_bpm_foot.xml).

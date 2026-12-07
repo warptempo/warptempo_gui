@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A LIST ROW'S LEADING ICON WITH THE SPEC'S SELECTED STATES (architect
+     2026-12-07, "I haven't seen it, but I agree"): Material Components
+     1.14.0's m3_list_item_leading_icon_color_selector (res/color, read), the
+     tint of the library's Widget.Material3.ImageView.ListItem.LeadingIcon,
+     ITEM FOR ITEM, its ten items in its order, but for the three selected
+     states under the pen: the library writes ?attr/colorOnSecondaryContainer
+     for a checked row hovered, focused or pressed, against its own macros,
+     which the spec's tokens give (Lists, Specs, tokens, List - Common, read:
+     "List list item selected hover leading icon color", "... selected focus
+     leading icon color", "... selected pressed leading icon color", each
+     #1D1B20, on-surface); here each item names its macro,
+     m3_comp_list_list_item_selected_hover_leading_icon_color,
+     _selected_focus_ and _selected_pressed_ (colorOnSurface). A lit row at
+     rest keeps the selected icon color, on-secondary-container, the spec's
+     and the library's alike. Worn by values/page_shell.xml's
+     Widget.Warptempo.ListItem.LeadingIcon. The way back: that style
+     deleted and the rows back on the library's. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:state_checked="true"
+        android:alpha="@dimen/m3_comp_list_list_item_selected_disabled_leading_icon_opacity"
+        android:color="?attr/colorOnSecondaryContainer" />
+    <item android:state_hovered="true" android:state_checked="true"
+        android:color="@macro/m3_comp_list_list_item_selected_hover_leading_icon_color" />
+    <item android:state_focused="true" android:state_checked="true"
+        android:color="@macro/m3_comp_list_list_item_selected_focus_leading_icon_color" />
+    <item android:state_pressed="true" android:state_checked="true"
+        android:color="@macro/m3_comp_list_list_item_selected_pressed_leading_icon_color" />
+    <item android:state_pressed="true"
+        android:color="@macro/m3_comp_list_list_item_pressed_leading_icon_icon_color" />
+    <item android:state_focused="true"
+        android:color="@macro/m3_comp_list_list_item_focus_leading_icon_icon_color" />
+    <item android:state_enabled="false"
+        android:alpha="@dimen/m3_comp_list_list_item_disabled_leading_icon_opacity"
+        android:color="@macro/m3_comp_list_list_item_disabled_leading_icon_color" />
+    <item android:state_checked="true"
+        android:color="@macro/m3_comp_list_list_item_selected_leading_icon_color" />
+    <item android:state_hovered="true"
+        android:color="@macro/m3_comp_list_list_item_hover_leading_icon_icon_color" />
+    <item android:color="@macro/m3_comp_list_list_item_leading_icon_color" />
+</selector>
