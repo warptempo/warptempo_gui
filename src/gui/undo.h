@@ -248,12 +248,11 @@ struct Undo {
     // decided against `head`, read by the load ahead of its first write).
     // The view's three axes are not written: the load switches none, so a
     // redo of its entry would write each back as it stands. WHERE THAT
-    // SELECTION IS EMPTY, THE COINCIDENCE AUTO-SELECT RUNS after the tail
-    // (auto_select_marker_at_playhead; architect 2026-12-06), moving no
-    // camera — A DELIBERATE ASYMMETRY: an undo or a redo of the entry
-    // (restore_history_entry) takes no such fallback, the redo's side open
-    // with the architect; the order's reasons at the definition. ONE CALLER,
-    // GuiInputHandler::apply_recipe_in_place.
+    // SELECTION IS EMPTY, THE COINCIDENCE AUTO-SELECT RUNS in the tail's
+    // empty arm (auto_select_marker_at_playhead; architect 2026-12-06),
+    // moving no camera, as it runs for an undo's or a redo's step
+    // (architect 2026-12-07): the act and a redo of its entry are one. ONE
+    // CALLER, GuiInputHandler::apply_recipe_in_place.
     void land_load_in_place(const RestoreHead& head);
 
     // Whether the current eligible gesture press of `kind` coalesces into the
@@ -403,9 +402,10 @@ struct Undo {
     // (playhead_instant) and its map-change re-land (reland_playhead_on),
     // the post-restore selection over the entry's store
     // (apply_post_restore_selection), and the visual tail — the land on the
-    // restored focus and the camera, decided against `from`
+    // restored focus and the camera, decided against `from`, and where the
+    // restore selects nothing the coincidence auto-select with no camera
     // (restore_visual_tail; `decides` false for a walk's step before its
-    // last, which lands and moves no camera).
+    // last, which lands, moves no camera and asks no auto-select).
     int64_t playhead_instant() const;
     void reland_playhead_on(int64_t instant);
     void apply_post_restore_selection(

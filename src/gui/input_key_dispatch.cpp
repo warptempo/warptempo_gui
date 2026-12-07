@@ -5036,8 +5036,8 @@ void GuiInputHandler::apply_recipe_in_place(
     // they cannot fit; where the restore selects nothing (the load changed
     // nothing in the column shown, or only removed rows there) no camera and
     // the coincidence auto-select, the marker standing on the playhead
-    // selected as a view switch's entry selects it (Undo::land_load_in_place,
-    // which records the asymmetry with a redo). The parked band is not
+    // selected as a view switch's entry selects it, as a redo of the entry
+    // selects it (Undo::restore_visual_tail's empty arm). The parked band is not
     // touched: the tab switch's restore clamps it on the way in
     // (active_views.cpp), the inventory at clamp_playhead_to_live_domain's
     // declaration.

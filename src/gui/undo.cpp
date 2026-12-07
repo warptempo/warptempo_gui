@@ -5,8 +5,8 @@
                                   // — the S/T tag's restore chokepoint,
                                   // land_and_frame_active_markers — the
                                   // restore visual tail's group arm,
-                                  // auto_select_marker_at_playhead — a Load
-                                  // in Place's empty-selection arm
+                                  // auto_select_marker_at_playhead — the
+                                  // restore visual tail's empty arm
 #include "target_render.h"
 #include "warp_frame_map_view.h"  // source_frame_to_active_domain and
                                   // active_domain_to_source_frame for the
@@ -507,12 +507,17 @@ namespace {
 // (restore_history_entry runs it before the stores are restored) ends in
 // COINCIDENCE AUTO-SELECT, so what a fall-through preserves is a MACHINE GUESS
 // — the destination tab's stored cursor happening to stand on a marker — and
-// the visual tail then treats that guess as though the undo had touched it: a
-// spurious land, recenter, and an ARMED MARKER LANE after an undo that changed
-// no marker in this column. Emptying instead makes the standing rule ("the
-// restore's touched set wins over the tab-entry auto-select in every reachable
-// case") true with no exception, and it is not a SELECT — the same shape the
-// 'S' arm uses. REACHABILITY, the reachable sequence: `push_undo_both` (notably
+// the visual tail would then treat that guess as though the undo had touched
+// it: a spurious land and recenter after an undo that changed no marker in
+// this column. Emptying instead makes the standing rule ("the restore's
+// touched set wins over the tab-entry auto-select in every reachable case")
+// true with no exception, and it is not a SELECT — the same shape the 'S' arm
+// uses. The empty set then reaches the visual tail's empty arm, which re-asks
+// the coincidence auto-select of the restore's final state with no land and
+// no camera (restore_visual_tail, NO MARKER; architect 2026-12-07): a marker
+// standing exactly on the final playhead comes back selected, as a view
+// switch's entry selects it, and nothing lands or frames it.
+// REACHABILITY, the reachable sequence: `push_undo_both` (notably
 // the render-entry LOAD-IN-PLACE, which records the current marker mode and the
 // dispatch tab while the entry may change only engine settings and/or the OTHER
 // column) leaves the active column's vector byte-identical, so undoing it from
@@ -983,6 +988,13 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // protocol is owed. It does not
     // violate the 'S' gate's no-SELECT half: emptying a selection is not selecting.
     // The non-'S' entries need nothing here — they re-select the touched set.
+    // AND IT TAKES NO COINCIDENCE AUTO-SELECT, where an empty marker restore
+    // does (restore_visual_tail, NO MARKER; architect 2026-12-07), and
+    // deliberately: the commit this entry's redo re-makes selects nothing,
+    // so a fallback here would make the act and a redo of its entry differ,
+    // the split that ruling closes for the marker entries; and the clear's
+    // own reason — no marker keeps the identity a focus named across the
+    // rebuilt map — is the commit's as much as the restore's.
     //
     // IT STANDS BESIDE THE POST-RESTORE RULES, NOT AFTER THE AUDIO-VIEW SWITCH,
     // so that EVERY entry kind reaches that switch with a SETTLED selection.
@@ -1242,7 +1254,32 @@ void Undo::apply_post_restore_selection(
 //   * NO MARKER (a removal, or an entry that touched nothing in this
 //     column) moves NO CAMERA: the only cursor write such a restore makes
 //     is the map-change re-land's translation (reland_playhead_on),
-//     which scrolls nothing.
+//     which scrolls nothing. AND THE COINCIDENCE AUTO-SELECT RUNS
+//     (auto_select_marker_at_playhead, input_pointer.cpp; architect
+//     2026-12-06 for a Load in Place, 2026-12-07 for an undo's and a redo's
+//     step: "give Undo and Redo the same fallback wherever their own rule
+//     selects nothing"), as a view switch's entry runs it (architect
+//     2026-12-06: "We do marker selection on view switch by coincidence
+//     with the playhead because we don't store the state"): the marker
+//     standing exactly on the playhead is selected, so a marker the
+//     playhead stood on is selected again where it still stands there, and
+//     an undo of a drop made exactly on another marker selects that one.
+//     ITS ORDER: after the re-land, the column's write, the post-restore
+//     selection and the audio view's switch, so the scan reads the cursor
+//     and the column as the restore leaves them, a switch's own entry
+//     auto-select on the way replaced by the restore's selection and then
+//     re-asked here of the final state — it runs only on an empty
+//     selection, so it never contends with the restore's own; IN THIS ARM,
+//     so its single selection never reaches the singleton arm — the land and
+//     the landing owner's centring, or the held column — and NO CAMERA
+//     MOVES and the hold bit stands, as at a view switch's entry (its
+//     reseat is a provable no-op for the playhead); and ahead of the moves'
+//     line seat below, which reads the selection it leaves. Nothing
+//     between it and the restore's selection reads the selection. Only
+//     where the tail decides: a walk's step before its last selects what
+//     the next step replaces, so the walk asks it once, at its last step,
+//     of the selection the walk ends on (walk_history: the selection is the
+//     last step's).
 //
 // THE HOLD POSTURE (AppState::camera_hold) GOVERNS THE RESTORE'S CAMERA
 // (architect 2026-09-25):
@@ -1295,18 +1332,20 @@ void Undo::apply_post_restore_selection(
 // sync render covers the final geometry. It branches on the POST-sanitize
 // live size, so a defensive edge takes the matching arm (a group entry
 // sanitized down to one member lands as a singleton; a removal cleared to
-// empty is the size == 0 no-op).
+// empty is the size == 0 arm, the coincidence auto-select's).
 //
 // A SETTINGS-ONLY ('S') restore lands nothing and moves no camera: it
-// selects nothing (the restore's 'S' clear), touches no marker, and the whole
+// selects nothing (the restore's 'S' clear, whose reason keeps the
+// coincidence auto-select off it too), touches no marker, and the whole
 // land/camera block is gated off it. (Trim is outside the undo
 // stacks by ruling.)
 //
-// ITS TWO CALLERS: restore_history_entry (an undo's or a redo's step, a
-// walk's every step, `decides` false before the walk's last) and
-// land_load_in_place (a Load in Place, landing as a redo of its own entry;
-// architect 2026-12-06). `from` is the picture the camera is decided
-// against (RestoreHead; a walk's last step reads the walk's head).
+// ITS TWO CALLERS, ONE BODY FOR BOTH: restore_history_entry (an undo's or a
+// redo's step, a walk's every step, `decides` false before the walk's last)
+// and land_load_in_place (a Load in Place, landing as a redo of its own
+// entry; architect 2026-12-06), so the act and a redo of its entry are one
+// in selection, playhead and camera. `from` is the picture the camera is
+// decided against (RestoreHead; a walk's last step reads the walk's head).
 void Undo::restore_visual_tail(char op_mode, const RestoreHead& from,
                                bool decides) {
     if (op_mode != 'S') {
@@ -1444,9 +1483,13 @@ void Undo::restore_visual_tail(char op_mode, const RestoreHead& from,
             else
                 land_playhead_on_marker(app, viewport.audio, viewport,
                                         *app.selected_markers.begin());
+        } else if (decides) {
+            // NONE SELECTED: THE COINCIDENCE AUTO-SELECT (the rule above, NO
+            // MARKER): the marker standing exactly on the playhead, no land
+            // and no camera, the camera standing where it stands.
+            auto_select_marker_at_playhead(app, viewport.audio, selection,
+                                           viewport);
         }
-        // sel_size == 0: nothing — the removal branch cleared, and the camera
-        // stays where it stands.
     }
     // THE MOVES' LINE (render.h's FlagWidthMotions, A MOVE): seated on the
     // land just made, so where the playhead rests on a moving flag the line
@@ -1472,27 +1515,13 @@ void Undo::restore_visual_tail(char op_mode, const RestoreHead& from,
 // column its added rows, one of the same count its rewritten or moved rows,
 // a shrunk one nothing), and the visual
 // tail against the picture the load read there. Nothing crosses the tab or
-// the audio view, so the tail never takes the crossed arm.
-//
-// WHERE THE RESTORE'S SELECTION LEAVES NOTHING SELECTED — the load changed
-// nothing in the column shown, or only removed rows there — THE COINCIDENCE
-// AUTO-SELECT RUNS (auto_select_marker_at_playhead, input_pointer.cpp), as a
-// view switch's entry runs it (architect 2026-12-06: "We do marker selection
-// on view switch by coincidence with the playhead because we don't store the
-// state"): the load cleared the selection, so a marker the playhead stood on
-// before the load is selected again where it still stands there. ITS ORDER:
-// after the re-land, so the scan reads the cursor as it stands under the
-// loaded map; after the visual tail, whose empty-selection arm moves nothing,
-// so the auto-select's single selection never reaches the tail's singleton
-// arm — the land and the landing owner's centring, or the held column — and
-// NO CAMERA MOVES and the hold bit stands, as at a view switch's entry (the
-// auto-select's reseat is a provable no-op for the playhead); and ahead of
-// the moves' line seat (seat_flag_moves_line), seated again after the final
-// selection's publish as the tail seats it after the restore's selection.
-// A DELIBERATE ASYMMETRY (architect 2026-12-06 for the load; a redo's side
-// is open with the architect): an undo or a redo of this entry
-// (restore_history_entry) takes no such fallback, so the load and a redo of
-// its entry differ in this one arm.
+// the audio view, so the tail never takes the crossed arm. Where the
+// restore's selection leaves nothing selected — the load changed nothing in
+// the column shown, or only removed rows there — the tail's empty arm runs
+// the coincidence auto-select, no camera moving, as it does for an undo's or
+// a redo's step (restore_visual_tail, NO MARKER): the load cleared the
+// selection, so a marker the playhead stood on before the load is selected
+// again where it still stands there.
 void Undo::land_load_in_place(const RestoreHead& head) {
     assert(!app.history.undo_stack.empty());
     const UndoEntry& entry = app.history.undo_stack.back();
@@ -1500,11 +1529,6 @@ void Undo::land_load_in_place(const RestoreHead& head) {
     apply_post_restore_selection(entry, entry.snapshot,
                                  entry.phase_reset_snapshot);
     restore_visual_tail(entry.op_mode, head, /*decides=*/true);
-    if (app.selected_markers.empty()) {
-        auto_select_marker_at_playhead(app, viewport.audio, selection,
-                                       viewport);
-        seat_flag_moves_line(app);
-    }
 }
 
 // SILENT, BOTH OF THEM, AND DELIBERATELY (2026-08-30): the Ctrl+Z / Ctrl+

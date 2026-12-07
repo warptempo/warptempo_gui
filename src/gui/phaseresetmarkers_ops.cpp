@@ -334,7 +334,10 @@ void GuiPhaseResetMarkersOps::delete_selected_phase_reset() {
     // store, which is this entry's snapshot, so an undo re-selects the rows it
     // put back rather than the last row of each coincident group the diff
     // matcher's by-frame arm would name. The live side names nothing — the rows
-    // are gone, and a redone delete rests an empty selection as the act does.
+    // are gone, and a redone delete selects none of its own, as the act does;
+    // where a marker still stands exactly on the playhead, the restore's empty
+    // arm selects it by coincidence (Undo::restore_visual_tail, the warp
+    // delete's twin).
     undo.push_undo_phase_reset(std::move(pre_state),
                                /*touched_snapshot=*/std::move(live_idx),
                                /*touched_live=*/{});

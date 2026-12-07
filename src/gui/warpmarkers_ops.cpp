@@ -437,7 +437,11 @@ void GuiWarpMarkersOps::delete_selected_body(bool with_references) {
     // matcher's grown arm consumes by time_frame alone front-to-back, so it
     // would name the group's last row — a surviving twin, silently, both
     // painting at one column. The LIVE side names nothing: the rows are gone,
-    // and a redone delete rests an empty selection exactly as the act does.
+    // and a redone delete selects none of its own, exactly as the act does;
+    // where a marker still stands exactly on the playhead (a twin of a
+    // coincident group deleted down by one), the restore's empty arm selects it by
+    // coincidence, as a view switch's entry would (Undo::restore_visual_tail,
+    // NO MARKER; architect 2026-12-07).
     undo.push_undo_warp(std::move(pre_state),
                         /*touched_snapshot=*/std::move(live_idx),
                         /*touched_live=*/{});
