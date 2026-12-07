@@ -67,7 +67,7 @@ import java.util.List;
  * has since changed, so a surface needs no guard of its own against a stale
  * tap. A ROSTER KEY is bound by UiKeys.bind(hub, button, "Save", icons),
  * which owns its whole behavior (the face, the tap, the hold, the
- * tooltip); a surface that shows roster keys calls it once a key and writes
+ * tooltip and the accessibility label); a surface that shows roster keys calls it once a key and writes
  * no listener of its own on that button.
  *
  * <p>WHERE A SURFACE PUTS ITS VIEWS:

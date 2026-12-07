@@ -28,7 +28,8 @@ import java.util.Set;
  *   EVERYTHING ELSE LEADING before the slider (TRANSPORT; the player's row
  *   and the score's, architect 2026-11-10); each greyed and lit as the model
  *   says, wearing the page's drawing for it (a button with none is one
- *   logcat line), named by its word with its hold's line under it, acting by
+ *   logcat line), named by its word with its hold's line under it and
+ *   labeled by its word (UiKeys.name, the one owner of both), acting by
  *   OverlayAct. HELD ON THE SYSTEM'S LONG CLICK WHERE THE MODEL GIVES A HOLD
  *   LINE; a key with none has no long-click listener and is not
  *   long-clickable, its long press left to the platform. THE
@@ -46,7 +47,19 @@ import java.util.Set;
  *   commands under the session of its Begin; its position follows the model
  *   while no drag holds it; its stock floating value label, shown while the
  *   knob is held, the place the drop goes to (Scrub.positionWords: the time,
- *   or the page's number).
+ *   or the page's number). ITS ACCESSIBILITY LABEL NAMES WHAT IT SCRUBS
+ *   (architect 2026-12-07, "5 agree"; Sliders, Accessibility, read: "The
+ *   accessibility label for a slider is typically the same as the slider's
+ *   adjacent text label"): the label beside it is a value and no name, and
+ *   the model carries none, so the words are the row's own string
+ *   resources (values/scrub_foot_strings.xml), the time scrub's or the page
+ *   scrub's by the SCRUB model's kind, not by the page (the score viewer
+ *   shows a time scrub with its soundtrack, a page scrub without). They
+ *   are the slider's content description, the road the library's slider
+ *   reads: BaseSlider's AccessibilityHelper.onPopulateNodeForVirtualView
+ *   puts the slider's content description before the value's type and the
+ *   formatter's words on the knob's node (Material Components 1.14.0,
+ *   read).
  * <li>THE LABEL beside it: the time scrub's clock (Scrub.label), the page
  *   scrub's page cell (Scrub.pages), as the model spells them.
  * </ul>
@@ -75,6 +88,9 @@ final class ScrubFoot {
     private final LinearLayout keysTrail;
     private final Slider slider;
     private final TextView label;
+    // The slider's two labels (the class comment's THE SCRUB).
+    private final CharSequence timeName;
+    private final CharSequence pagesName;
 
     // The newest OVERLAY and SCRUB models the row shows.
     private UiModels.Overlay overlay;
@@ -113,6 +129,8 @@ final class ScrubFoot {
         keysTrail = shell.find(R.id.scrub_foot_trail);
         label = shell.find(R.id.scrub_foot_label);
         slider = shell.find(R.id.scrub_foot_slider);
+        timeName = slider.getResources().getText(R.string.scrub_foot_time);
+        pagesName = slider.getResources().getText(R.string.scrub_foot_pages);
         slider.setLabelFormatter(value -> this.scrub == null
                 ? "" : this.scrub.positionWords(Math.round(value)));
         slider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
@@ -182,7 +200,7 @@ final class ScrubFoot {
                 Log.w(TAG, pageName + " key '" + b.name + "' (" + b.word
                         + ") has no drawing in the page's table");
             }
-            key.setTooltipText(b.hold.isEmpty() ? b.word : b.word + "\n" + b.hold);
+            UiKeys.name(key, b.word, b.hold);
             if (b.hold.isEmpty()) {
                 key.setOnLongClickListener(null);
                 key.setLongClickable(false);
@@ -253,6 +271,7 @@ final class ScrubFoot {
         final boolean pages = shown && scrub.kind == UiModels.Scrub.KIND_PAGES;
         final boolean live = shown && scrub.live && scrub.length > 0;
         if (slider.isEnabled() != live) slider.setEnabled(live);
+        if (shown) slider.setContentDescription(pages ? pagesName : timeName);
         final String words = !shown ? "" : pages ? scrub.pages : scrub.label;
         if (!words.contentEquals(label.getText())) label.setText(words);
         if (dragging || atDrop) return;

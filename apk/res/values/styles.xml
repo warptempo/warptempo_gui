@@ -334,7 +334,24 @@
          its checked container is the selected member's), with the key's own
          geometry: the 40 dp cell, the same seven items and the same reason
          as Widget.Warptempo.Key. The group (layout/main.xml) sets the
-         connected shape and the 2 dp between the two. -->
+         connected shape and the 2 dp between the two.
+
+         ONE COLOR ITEM IS RESTATED, THE GREYED MEMBER'S CONTAINER (architect
+         2026-12-07, "6, I haven't seen it, but I agree"): the parent wears
+         the library's m3_button_background_color_selector through
+         Widget.Material3.Button's backgroundTint (Material Components
+         1.14.0, res/values and res/color, read: no style between them sets
+         another), whose disabled item is on-surface at 0.12
+         (material_emphasis_disabled_background); the spec's is 0.1 (Icon
+         buttons, Specs, tokens, read: "Icon button tonal disabled container
+         color" #1D1B20, on-surface, "Icon button tonal disabled container
+         opacity 0.1"). backgroundTint is
+         ../color/button_container_color_selector.xml, that list item for
+         item with the spec's opacity (that file says why); its checked and
+         unchecked items read the tonal overlay's container attributes, so
+         every enabled face stands as the library's. It shows while the whole
+         roster is greyed (a question, an editor, the progress page). The way
+         back: the backgroundTint item deleted. -->
     <style name="Widget.Warptempo.Pair" parent="Widget.Material3Expressive.Button.IconButton.Tonal">
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">0dp</item>
@@ -343,6 +360,7 @@
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="iconGravity">textStart</item>
+        <item name="backgroundTint">@color/button_container_color_selector</item>
     </style>
 
     <!-- THE TAB PAIR'S LETTER MEMBER, A and B (architect 2026-11-29: "A AND B
@@ -350,11 +368,18 @@
          (Widget.Material3Expressive.Button.TonalButton, its small size: the
          label in the small button's label face between 16 dp of padding, 10 dp
          above and below, so 40 dp tall with the insets at 0), the touch
-         minimums removed as on the key. -->
+         minimums removed as on the key. ITS GREYED CONTAINER IS THE SPEC'S,
+         as the glyph member's (Widget.Warptempo.Pair says how and why; the
+         tonal button's tokens, Buttons, Specs, tokens, read: "Button tonal
+         disabled container color" #1D1B20, "Button tonal disabled
+         container opacity 0.1"); the parent's list is the same library list
+         through Widget.Material3.Button. The way back: the backgroundTint
+         item deleted. -->
     <style name="Widget.Warptempo.Pair.Letter" parent="Widget.Material3Expressive.Button.TonalButton">
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">0dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
+        <item name="backgroundTint">@color/button_container_color_selector</item>
     </style>
 </resources>

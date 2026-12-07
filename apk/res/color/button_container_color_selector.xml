@@ -15,7 +15,10 @@
      @dimen/disabled_container_opacity (values/canvas.xml). Worn by
      values/dialogs.xml's Widget.Warptempo.DialogButton and values/styles.xml's
      Widget.Warptempo.FootMain (a filled button: its overlay's colorContainer
-     primary). The way back: each style's backgroundTint item deleted. -->
+     primary), Widget.Warptempo.Pair and Widget.Warptempo.Pair.Letter (the
+     view pairs' tonal members: their overlay's container attributes; the
+     Icon buttons' and Buttons' tonal tokens, "disabled container opacity
+     0.1", read). The way back: each style's backgroundTint item deleted. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_enabled="false"
         android:alpha="@dimen/disabled_container_opacity" android:color="?attr/colorOnSurface" />

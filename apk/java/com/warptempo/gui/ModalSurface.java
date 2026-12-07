@@ -132,9 +132,18 @@ final class ModalSurface implements UiSurface {
 
     // The bar on the model's fraction (of the indicator's stock range) and
     // the count beneath it; an update animates the bar, the stock way.
+    // THE BAR'S ACCESSIBILITY LABEL IS THE DIALOG'S MESSAGE, the batch's
+    // sentence that names the process (architect 2026-12-07, "5 agree";
+    // Progress indicators, Accessibility, read: "write an accessibility
+    // label that describes the purpose of the progress indicator. The label
+    // should include the process ... and the affected content"), set here
+    // from the same model text as the message beside it, at the show and at
+    // every update, so the two never disagree; the amount is the platform's
+    // own, ProgressBar's range and state description.
     private void fill(UiModels.Modal modal, boolean animated) {
         bar.setProgressCompat(
                 (int) Math.round(modal.done * bar.getMax()), animated);
+        bar.setContentDescription(modal.text);
         count.setText(modal.count);
     }
 

@@ -3,7 +3,8 @@
      highlight's walk pair, each THE FOOT ROW'S KEY (values/styles.xml's
      Widget.Warptempo.FootKey: the docked toolbar's 40 dp icon button, its
      touch padding off; its hover HoverLayer's). Its drawing, its
-     hover name and its face are set from the model. -->
+     hover name, its accessibility label and its face are set from the
+     model. -->
 <com.google.android.material.button.MaterialButton
     xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/Widget.Warptempo.FootKey"

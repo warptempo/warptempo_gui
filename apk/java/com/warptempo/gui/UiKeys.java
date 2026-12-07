@@ -1,6 +1,7 @@
 package com.warptempo.gui;
 
 import android.util.Log;
+import android.view.View;
 import com.google.android.material.button.MaterialButton;
 import java.util.HashMap;
 import java.util.Map;
@@ -34,7 +35,8 @@ import java.util.Map;
  *   bound with no table has none to follow.
  * <li>THE TOOLTIP is the system's (a hovering pen, a long press), its words
  *   the KEYS section's (Key.tooltip, Key.tooltipHold): the key's name as it stands now and, on a second
- *   line, what its hold does.
+ *   line, what its hold does; and THE ACCESSIBILITY LABEL, its content
+ *   description, is the first line, both set by {@link #name} in one call.
  * </ul>
  *
  * <p>THE ACTS, each a UiCommands.keyTap carrying the glyph the key wears:
@@ -94,6 +96,38 @@ final class UiKeys {
         new Binding(hub, button, name, icons);
     }
 
+    /**
+     * A KEY'S TWO NAMES, ITS HOVER NAME AND ITS ACCESSIBILITY LABEL, SET IN
+     * ONE CALL so the two never disagree (architect 2026-12-07, "5 agree"):
+     * the hover name is the system's tooltip, `act` and, on a second line,
+     * `hold` where the key has a hold that differs; the label is the key's
+     * content description, `act` alone. Material's spec, read: "The
+     * accessibility label for icon buttons describes the action the button
+     * is executing" (Icon buttons, Accessibility); "Label each button
+     * according to the button and icon button accessibility guidance"
+     * (Button groups, Accessibility); "All actions inside the toolbar should
+     * follow their respective accessibility guidelines" (Toolbars,
+     * Accessibility). So the label is the act's name and not the hold's line,
+     * which tells a second act. The words are the model's own, the ones the
+     * hover name already carries (a roster key's Key.tooltip and
+     * Key.tooltipHold, the KEYS section's; a page's key's Button.word and
+     * Button.hold, the OVERLAY section's), so the contract carries nothing
+     * for the label, and a key whose name changes with its next act (Play
+     * and Stop, Save's faces) changes its label with its hover name; a
+     * history view's stand-in is a key of its own, named by its own words. Every key of the chrome that wears no visible
+     * word is named here: a roster key (Binding below; the tab pair's two
+     * letters among them, their label the act's name and not the letter) and
+     * a page's foot key (ScrubFoot, PresetsBpmSurface). A key that wears its
+     * word has that word as its label already (PresetsBpmSurface's face).
+     * View.setContentDescription returns at once for words it already holds
+     * (AOSP android-15.0.0_r1, read), so a model that changes nothing of a
+     * key costs the label nothing.
+     */
+    static void name(View key, String act, String hold) {
+        key.setContentDescription(act);
+        key.setTooltipText(hold.isEmpty() ? act : act + "\n" + hold);
+    }
+
     private static final class Binding {
         private final UiHub hub;
         private final MaterialButton button;
@@ -135,9 +169,7 @@ final class UiKeys {
             button.setEnabled(face.live());
             if (button.isCheckable()) button.setChecked(face.lit);
             if (icons != null) setIcon(face.icon);
-            button.setTooltipText(face.tooltipHold.isEmpty()
-                    ? face.tooltip
-                    : face.tooltip + "\n" + face.tooltipHold);
+            name(button, face.tooltip, face.tooltipHold);
             if (before == null || before.admitsHold != face.admitsHold) {
                 bindHold(face);
             }

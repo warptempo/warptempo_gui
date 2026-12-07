@@ -56,8 +56,8 @@ import com.google.android.material.textfield.TextInputLayout;
  * the field's, so the caret and the selection stay the field's own. THE
  * REFUSAL'S SENTENCE (architect 2026-12-01: "we follow the spec unless
  * there's a reason to discuss it") stands ON THE FIELD'S OWN ERROR LINE,
- * Material's TextInputLayout.setError at the library's defaults
- * (seatRefusal); the native side publishes the line (Editor.refusal,
+ * Material's TextInputLayout.setError at the library's defaults but the
+ * line's announcement (seatRefusal); the native side publishes the line (Editor.refusal,
  * Editor.refusals). The field closes when the section goes inactive or a new
  * editor's session replaces it, never by this class's own decision: the
  * commands are sent and the next model closes it (UiHub's listener rules),
@@ -225,8 +225,8 @@ final class EditorSurface implements UiSurface {
     // THE REFUSAL ON THE FIELD'S ERROR LINE (Editor.refusal; the road
     // is the native editor door's, input_ui_commands.cpp): a moved count with
     // a sentence shows it, so the same refusal twice shows twice; an empty
-    // line clears it. TextInputLayout.setError at the library's defaults
-    // (Material Components 1.14.0, TextInputLayout / IndicatorViewController
+    // line clears it. TextInputLayout.setError at the library's defaults,
+    // but the announcement below (Material Components 1.14.0, TextInputLayout / IndicatorViewController
     // / EndCompoundLayout): errorEnabled is false until the first sentence,
     // which enables it and adds the error line under the box, so the dialog
     // grows by that line once and keeps its room while it stands (hideError
@@ -234,9 +234,11 @@ final class EditorSurface implements UiSurface {
     // label and the line wear colorError; the error icon (mtrl_ic_error)
     // stands at the field's end while the line shows and goes as the line
     // clears (EndCompoundLayout.updateErrorIconVisibility), which every edit
-    // does; the line is a polite
-    // accessibility live region (errorAccessibilityLiveRegion) with no
-    // content description of its own, so the sentence itself is read.
+    // does; the line is an accessibility live region with no content
+    // description of its own, so the sentence itself is read, and it is an
+    // ASSERTIVE one where the library's default is polite (the layout's
+    // errorAccessibilityLiveRegion, layout/editor_surface_dialog.xml says
+    // why).
     private void seatRefusal(UiModels.Editor model) {
         if (model.refusal.isEmpty()) {
             if (fieldLayout.getError() != null) fieldLayout.setError(null);

@@ -17,10 +17,23 @@
      dialog carries no title above it (the label is the field's, inside its
      layout); the button bar below brings its own. No end icon: nothing
      completes (architect 2026-12-03). ITS FOCUSED OUTLINE IS THE SPEC'S
-     3 dp (architect 2026-12-07) where the library gives 2 dp, the field's
-     one item away from the library's defaults: boxStrokeWidthFocused,
-     @dimen/text_field_focus_outline_width (values/dialogs.xml says the
-     spec's token and what else the width moves). -->
+     3 dp (architect 2026-12-07) where the library gives 2 dp, one of the
+     field's two items away from the library's defaults:
+     boxStrokeWidthFocused, @dimen/text_field_focus_outline_width
+     (values/dialogs.xml says the spec's token and what else the width
+     moves). THE OTHER: A REFUSAL'S ERROR LINE IS ANNOUNCED AT ONCE
+     (architect 2026-12-07, "5 agree"): the spec gives a text field's error
+     the alert role (Text fields, Accessibility, read: "When there is an
+     error, "alert" is applied to the role and the error message to the
+     text label"; "Text field error messages should be given an "alert"
+     role in accessibility labels"); the library makes the error line a
+     polite live region by default and ships errorAccessibilityLiveRegion to
+     change it (TextInputLayout's constructor reads it, polite where unset;
+     IndicatorViewController.setErrorAccessibilityLiveRegion sets it on the
+     error view; Material Components 1.14.0, read), so it is 2, the
+     platform's View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE, the nearest the
+     library's own road reaches to the alert role: the line's words
+     interrupt what is being read. The way back: the item deleted. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -33,7 +46,8 @@
         android:id="@+id/editor_surface_dialog_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:boxStrokeWidthFocused="@dimen/text_field_focus_outline_width">
+        app:boxStrokeWidthFocused="@dimen/text_field_focus_outline_width"
+        app:errorAccessibilityLiveRegion="2">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/editor_surface_dialog_field"

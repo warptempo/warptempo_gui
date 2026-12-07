@@ -42,10 +42,11 @@ import java.util.Map;
  * field's editor); and in the page's foot row (layout/presets_bpm_foot.xml)
  * THE MODEL'S OTHER BUTTONS IN THE MODEL'S ORDER, flush right, each an
  * OverlayAct, greyed as the model greys it: the presets' highlight walk pair
- * as keys (their drawings this class's table, GLYPHS; their hover names the
- * model's words), THE PAGE'S MAIN ACT, Render on either page (MAIN_ACT), the
- * foot's one filled button, and every other button the docked toolbar's
- * text button, each wearing its word (the words the live plan gives,
+ * as keys (their drawings this class's table, GLYPHS; their hover names and
+ * their accessibility labels the model's words, UiKeys.name), THE PAGE'S
+ * MAIN ACT, Render on either page (MAIN_ACT), the foot's one filled button,
+ * and every other button the docked toolbar's text button, each wearing its
+ * word (the words the live plan gives,
  * overlay_buttons.h; values/styles.xml's Widget.Warptempo.FootMain and
  * Widget.Warptempo.FootWord; architect 2026-12-07). THE LEAVE ACT IS
  * THE ARROW AND NO FOOT BUTTON, as the settings page's Leave is its arrow
@@ -253,16 +254,19 @@ final class PresetsBpmSurface implements UiSurface {
 
         /**
          * A button's face from its model: enabled, the word (a word button
-         * wears it, a key names itself by it on hover), the hold.
+         * wears it, a key names itself by it on hover and is labeled by it,
+         * UiKeys.name), the hold. A WORD BUTTON'S LABEL IS ITS WORD AS IT
+         * WEARS IT, its text, the same words a key's label takes from its
+         * hover name's first line, so it gets no content description; its
+         * tooltip stands only where its hold gives it a second line.
          */
         private void face(Button view, UiModels.Button b, boolean glyph) {
             view.setEnabled(b.enabled);
-            final String named = b.hold.isEmpty() ? b.word : b.word + "\n" + b.hold;
             if (glyph) {
-                view.setTooltipText(named);
+                UiKeys.name(view, b.word, b.hold);
             } else {
                 view.setText(b.word);
-                view.setTooltipText(b.hold.isEmpty() ? null : named);
+                view.setTooltipText(b.hold.isEmpty() ? null : b.word + "\n" + b.hold);
             }
             if (!b.hold.isEmpty()) {
                 final String name = b.name;

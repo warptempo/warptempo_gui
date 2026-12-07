@@ -89,7 +89,21 @@
      (TextView.setWidth) from the face itself: the widest words it can show,
      MM:SS.mmm or nothing (timestamp_text, ui_snapshot.cpp; format_timestamp
      caps at 59:59.999), measured with the view's own paint, plus the room
-     the indicator's distance takes (the next paragraph).
+     the indicator's distance takes (the next paragraph). ITS DIGITS ARE
+     ASKED TO BE TABULAR (architect 2026-12-07, "6, I haven't seen it, but I
+     agree"; Typography, Applying type, read: "Use tabular figures (also
+     known as monospaced numbers) rather than proportional digits in tables
+     or places where values may change often, such as clocks."; "Use
+     tabular numbers to prevent layout shifting when values change, such as
+     in a clock UI"): the OpenType feature tnum, by the platform's own
+     attribute, android:fontFeatureSettings, which the TextView's
+     constructor puts on its paint (TextView's applyTextAppearance,
+     setFontFeatureSettings; AOSP android-15.0.0_r1, read), so the cell's
+     measure, made after the inflation, is made with it. A face with no
+     tabular figures of its own ignores the feature; the cell's measure
+     holds either way. The scrub's label beside the slider on the render
+     player's and the score's pages carries the same attribute
+     (layout/scrub_foot.xml).
 
      THE UPDATE'S INDICATOR STANDS BESIDE THE TIMESTAMP (architect
      2026-12-05: "besides the timestamp at the bottom left";
@@ -499,11 +513,13 @@
             android:paddingStart="16dp"
             android:paddingEnd="4dp">
 
-            <!-- THE TIMESTAMP, its width static (the head's THE TIMESTAMP). -->
+            <!-- THE TIMESTAMP, its width static, its digits tabular (the
+                 head's THE TIMESTAMP). -->
             <TextView
                 android:id="@+id/timestamp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:textAppearance="?attr/textAppearanceBodyLarge" />
 

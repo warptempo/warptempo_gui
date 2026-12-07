@@ -51,7 +51,8 @@ import java.util.Set;
  * <p>NO DROP-DOWN ON THE PAGE (architect 2026-12-05: "play mode is gone.
  * Correct"; of a lit Play Mode key, "there's no on-screen feedback" which of
  * its two it meant): EVERY ROSTER KEY ON A ROW IS ITS OWN KEY, BOUND BY NAME
- * (UiKeys.bind, which owns its face, tap, hold and tooltip), through KEYS
+ * (UiKeys.bind, which owns its face, tap, hold, tooltip and accessibility
+ * label), through KEYS
  * below, and every roster key stands on a row in some view: Follow and
  * Restrict are two lamps (the native radio between them puts either out at
  * the other's lighting), BPM Iterations, Grid Iterations and Flatten three
@@ -339,8 +340,15 @@ final class MainPageSurface implements UiSurface {
     // and setLetterSpacing; Paint.measureText's advances are minikin's, the
     // letter spacing in them; AOSP android-15.0.0_r1, read), the row's
     // getPaddingStart, and LoadingIndicator.getContainerWidth and
-    // getIndicatorSize (1.14.0, read). The ten digits are each measured,
-    // since the face's digits need not be tabular. THE WIDTH IS STATIC:
+    // getIndicatorSize (1.14.0, read). THE PAINT CARRIES THE TABULAR
+    // FIGURES the layout asks for (android:fontFeatureSettings tnum,
+    // res/layout/main.xml's head, THE TIMESTAMP), put on it by the TextView's
+    // constructor at the inflation, before this measure, and Paint.measureText
+    // shapes with the paint's font features (hwui's MinikinUtils,
+    // prepareMinikinPaint, copies them into the paint minikin shapes with;
+    // AOSP android-15.0.0_r1, read); the ten digits are still each
+    // measured, since a face with no tabular figures ignores the feature
+    // and its digits need not then share one advance. THE WIDTH IS STATIC:
     // TextView.setWidth sets the minimum and the maximum width to one number
     // in px, the static branch of TextView.checkForRelayout (res/layout/
     // main.xml's head, THE TIMESTAMP), so a set text stays a new text layout

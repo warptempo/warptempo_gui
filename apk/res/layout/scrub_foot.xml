@@ -10,7 +10,11 @@
      track and the label off the keys. The slider stands whole at its own
      48 dp (mtrl_slider_widget_height, the room its 44 dp handle asks), the
      keys at their 40 dp (each key's layout is its surface's), all centered.
-     THE LABEL in Body Large, one line.
+     THE LABEL in Body Large, one line, its digits asked to be tabular
+     (android:fontFeatureSettings tnum; architect 2026-12-07): its words, a
+     time or a page cell, change as often as the main page's timestamp,
+     whose head (layout/main.xml's THE TIMESTAMP) holds the spec's sentence
+     and the platform's road.
 
      THE SLIDER'S GAP BETWEEN HANDLE AND TRACK IS THE SPEC'S 6 dp, EDGE TO
      TRACK (architect 2026-12-07, "I haven't seen it, but I agree"): the
@@ -55,6 +59,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
+        android:fontFeatureSettings="tnum"
         android:maxLines="1"
         android:textAppearance="?attr/textAppearanceBodyLarge" />
 

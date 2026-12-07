@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE SCRUB'S ACCESSIBILITY LABELS (ScrubFoot, whose class comment's THE
+     SCRUB says why these are the row's own words): what the slider scrubs,
+     by the SCRUB model's kind, Title Case. -->
+<resources>
+    <string name="scrub_foot_time">Position</string>
+    <string name="scrub_foot_pages">Page</string>
+</resources>

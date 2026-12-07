@@ -65,14 +65,33 @@ import com.google.android.material.listitem.ListItemCardView;
  * <li>not hovered: the opacity runs from where it is to 0
  *     (exitPatternedBackgroundAnimation);
  * </ul>
- * THE HOVER ASKS NOTHING OF THE ENABLED STATE, as stock's does not
- * (RippleDrawable.onStateChange hands setBackgroundActive the hovered,
- * focused, pressed and window-focused states, the enabled one to
- * setRippleActive alone, the press's wave), so a control greyed under the
- * hovering pen keeps its hover until the pen leaves (View.onHoverEvent keeps
- * a hovered view's state, disabled or not, until its HOVER_EXIT); the
- * greying is a change of state, so the run starts again from 0 (the first
- * arm above, {@link Core#onState}), on the disabled state's colors.
+ * A DISABLED CONTROL TAKES NO HOVER (architect 2026-12-07, "6, I haven't
+ * seen it, but I agree"; Material's States, Applying states, read: "Disabled
+ * components can't be focused, dragged, or pressed, and they don't change
+ * state when tapped or hovered over."; "A disabled button doesn't inherit
+ * hover or other state layers"): {@link Core#onState} takes a state that
+ * holds state_hovered without state_enabled as the same state not hovered,
+ * so a control greyed under the hovering pen runs the hover's own exit
+ * above, from where it stands to 0 over 80 ms, in the color its list gives
+ * the greyed state not hovered (on a button's list, which names no enabled
+ * state, the same drop as any of that control's exits; on a list item's
+ * list its disabled item, on-surface at 0.1, a fifth of it 2 %); while it
+ * stays greyed under the pen its layer stays at 0; and enabled again under
+ * the pen, the platform's hovered state still standing, it runs the hover's
+ * enter from 0. A control that is disabled when the pen
+ * arrives never takes the hovered state at all (View.isHoverable is false
+ * while disabled), so nothing here is asked. THIS DEPARTS FROM THE
+ * PLATFORM'S RIPPLE, the layer's model elsewhere, which asks nothing of the
+ * enabled state (RippleDrawable.onStateChange hands setBackgroundActive the
+ * hovered, focused, pressed and window-focused states, the enabled one to
+ * setRippleActive alone, the press's wave) while the view keeps its hovered
+ * state, disabled or not, until its HOVER_EXIT (View.onHoverEvent, whose
+ * `isHoverable() || isHovered()` lets a hovered view go on taking its hover
+ * events; AOSP android-15.0.0_r1, read): a stock ripple keeps the hover of
+ * a control greyed under the pen until the pen leaves. The layer is the
+ * app's own, so the spec decides it. The enabled state read is the one the
+ * control draws with, its drawable state (a list item card's, which
+ * duplicates its ListItemLayout's, that layout's).
  * THE PEN MEETS THE EXIT AT EVERY PRESS: the platform sends a hovered view
  * its HOVER_EXIT before the tip's DOWN (View.onHoverEvent's
  * ACTION_HOVER_EXIT arm, setHovered(false); on this tablet a millisecond
@@ -118,7 +137,7 @@ import com.google.android.material.listitem.ListItemCardView;
  *     container, a foot key's over the secondary container while lit; the
  *     main act's 8 % of on-primary over primary; each in the shape the button has
  *     in that state (the roles an enabled key wears; a key that greys under
- *     the hovering pen restarts its hover on its disabled faces, as above).
+ *     the hovering pen runs the hover's exit, as above).
  * <li>A LIST ITEM CARD (the settings page's, the trim presets', the BPM
  *     form's, the render player's and the projects page's rows): the card's
  *     own ripple list
@@ -243,15 +262,25 @@ final class HoverLayer {
             this.changed = changed;
         }
 
-        /** The control's real drawable state, at every change of it. */
+        /**
+         * The control's real drawable state, at every change of it; a
+         * disabled control's is taken as not hovered (the class head's A
+         * DISABLED CONTROL TAKES NO HOVER).
+         */
         void onState(int[] now) {
-            state = now;
             boolean hovered = false;
             boolean pressed = false;
+            boolean enabled = false;
             for (int s : now) {
                 if (s == android.R.attr.state_hovered) hovered = true;
                 else if (s == android.R.attr.state_pressed) pressed = true;
+                else if (s == android.R.attr.state_enabled) enabled = true;
             }
+            if (hovered && !enabled) {
+                hovered = false;
+                now = withoutHover(now);
+            }
+            state = now;
             if (!hovered) {
                 run(opacity, 0f);
             } else if (!pressed) {
@@ -469,19 +498,20 @@ final class HoverLayer {
             core.onState(state);
             return rippleChanged || maskChanged;
         }
+    }
 
-        private static int[] withoutHover(int[] state) {
-            int kept = 0;
-            for (int s : state) {
-                if (s != android.R.attr.state_hovered) ++kept;
-            }
-            final int[] out = new int[kept];
-            int n = 0;
-            for (int s : state) {
-                if (s != android.R.attr.state_hovered) out[n++] = s;
-            }
-            return out;
+    /** `state` with state_hovered taken out. */
+    private static int[] withoutHover(int[] state) {
+        int kept = 0;
+        for (int s : state) {
+            if (s != android.R.attr.state_hovered) ++kept;
         }
+        final int[] out = new int[kept];
+        int n = 0;
+        for (int s : state) {
+            if (s != android.R.attr.state_hovered) out[n++] = s;
+        }
+        return out;
     }
 
     // -- A ListView's rows ---------------------------------------------------

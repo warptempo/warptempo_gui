@@ -35,8 +35,8 @@
      they differ. The chrome reads disabled_container_opacity too, where a
      button's container list writes the library's 0.12 against the spec's
      0.1: ../color/button_container_color_selector.xml (a dialog's text
-     button, values/dialogs.xml; a page's foot's filled button,
-     values/styles.xml).
+     button, values/dialogs.xml; a page's foot's filled button and the view
+     pairs' members, values/styles.xml).
 
      The library's state dimens are not read: values-v21 and values-v28 set
      the hover's, the press's and the drag's again for RippleDrawable, which
