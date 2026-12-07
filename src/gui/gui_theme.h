@@ -97,8 +97,8 @@ inline constexpr std::size_t kGuiSchemeRoleCount =
 // FlagWidthMotions), and THE DEFAULT, `motionSpringDefaultSpatial` (architect
 // 2026-12-03, "use material specs for the animation overshoot", answered by
 // the theme's spring: the waveform's growth at MAGNIFY's edge, a key's
-// camera move, the trim's scrim's edges, the two slides and a moved flag,
-// each an animation that partially covers the screen;
+// camera move, the trim's scrim's edges, the two slides, a moved flag and
+// the map's blend, each an animation that partially covers the screen;
 // AppState::magnify_spring owns why) — and THE TEXT HIGHLIGHT'S
 // OPACITY (architect 2026-12-03, the phase reset's lead-in band: "i like
 // tonal band"; "prioritize material truthfulness"): the alpha the theme's
@@ -144,12 +144,13 @@ struct GuiCanvasScheme {
 // program bug, its one tripwire there.
 void set_canvas_scheme(const GuiCanvasScheme& scheme);
 // The scheme as sent, read on the loop thread (the write's happens-before
-// above): THE DEFAULT SPATIAL PAIR'S FIVE READERS are the magnification's
+// above): THE DEFAULT SPATIAL PAIR'S SIX READERS are the magnification's
 // step (GuiInputHandler::step_magnify_spring), the camera's flight's
 // (GuiInputHandler::step_camera_flight), the slide's
 // (GuiInputHandler::step_canvas_slide), the trim's scrim's
-// (GuiInputHandler::step_trim_scrim) and a moved flag's
-// (GuiInputHandler::step_flag_widths, its moves); THE FAST PAIR'S TWO are a
+// (GuiInputHandler::step_trim_scrim), a moved flag's
+// (GuiInputHandler::step_flag_widths, its moves) and the map's blend's
+// (GuiInputHandler::step_map_blend); THE FAST PAIR'S TWO are a
 // flag's corners' (GuiInputHandler::step_flag_corners) and its enter's,
 // exit's, resize's and the lane's switch's (GuiInputHandler::step_flag_widths);
 // THE FADE-THROUGH'S THRESHOLD AND THE SLOW EFFECTS PAIR have one reader,

@@ -1118,7 +1118,11 @@ inline int ruler_dot_clear_px() {
 // the value labels' (labelsInAnimator, labelsOutAnimator), and
 // setValuesInternal ends in postInvalidate. WHERE ITS LINE IS A MOVING
 // FLAG'S STEM it moves with its flag, flag, stem and line one thing
-// (FlagWidthMotions' A MOVE, below; playhead_rides_move, app_state.h).
+// (FlagWidthMotions' A MOVE, below; playhead_rides_move, app_state.h); AND
+// UNDER THE MAP'S BLEND it rides the picture, standing on its instant's
+// place as shown — on its flag's, where it rests on one — and never off
+// the music it marks (canvas_scroll.h's THE MAP'S BLEND;
+// playhead_rides_map_blend, app_state.h): the cursor itself moved at once.
 inline int waveform_line_px();   // the canvas's lines' width, below
 // THE BAR'S PAINTED REACH IN THE LANE, ceil(t / 2) + 1 EACH SIDE of its
 // column, t its width (waveform_line_px): the bar stands on the real interval
@@ -2208,8 +2212,9 @@ struct FlagCornerMorphs {
 //     DELETE OF IT collapsing its exit from the box as painted at its shown
 //     place (FlagWidthMotions::Exit's `shown`) —, EVERY STORE WRITE THAT
 //     ASKS NOTHING (the stores' generations, land_enters_and_exits: a label's
-//     write, a drag's commit) and A FLIGHT OF ITS OWN ACT'S CAMERA, the held
-//     column's excepted (THE LARGER MOTION, below); an act that asks on
+//     write, a drag's commit), A FLIGHT OF ITS OWN ACT'S CAMERA, the held
+//     column's excepted (THE LARGER MOTION, below), and A MAP CHANGE OF ITS
+//     OWN ACT THAT NO BLEND SHOWS (below); an act that asks on
 //     another frame (a drop elsewhere) leaves its key naming its marker, and
 //     it runs on, as it runs through a later act's flight; AN UNDO OR A REDO
 //     OF IT, OR A NUDGE OF IT AGAIN, goes on from where it stands with its
@@ -2227,10 +2232,17 @@ struct FlagCornerMorphs {
 //     MOVING FLAG IS LAID WHERE ITS SHOWN BOX OR ITS COMMITTED PLACE HAS A
 //     PIXEL ON THE LANE (render_flag_boxes_impl's second admission). AN
 //     EXIT OR A LANE CAPTURE OF A MOVING FLAG collapses at its shown place (a
-//     held one's on the camera as it stood, `shown_place`). A MAP CHANGE IS A
-//     RE-RENDER, NOT A MOVE: a restore that changes the map the lane is
-//     painted through asks none (FlagMoveBasis::moves,
-//     Undo::restore_history_entry's test).
+//     held one's on the camera as it stood, `shown_place`). A MOVE UNDER A
+//     MAP CHANGE (architect 2026-12-07; canvas_scroll.h's THE MAP'S BLEND):
+//     a restore that changes the map the lane is painted through asks its
+//     Moves from the places painted on the map as painted to the committed
+//     places on the live map (FlagMoveBasis::to_map; a walk's re-aimed at
+//     its last step), and they run in unison with the map's blend, which
+//     lays every other flag — A MOVE is the blend's one-mark case, and the
+//     pass lays a moving flag at its Move's place alone, so none moves
+//     twice; where the blend does not run (the act's camera moved, a slide,
+//     a lane's switch) they land at the act's end with the map, a re-render
+//     (GuiInputHandler::settle_map_blend).
 //     THE COST: a moving frame re-lays and repaints the flags' strip once on
 //     the CPU (a pan's frame of the lane: every flag the iterator admits laid
 //     and painted, the moved flag's boxes declared by the narrow road), and
@@ -3634,7 +3646,9 @@ struct WaveformBandColumns {
 // as there.
 // THE THREAD RULE: THE GUI THREAD'S ALONE. The synchronous route
 // (force_synchronous_waveform_rebuild) hands render_waveform_to_plate_columns
-// the cache's store; the worker's route hands it none (the worker's call,
+// the cache's store (save on a moving frame of the map's blend, whose shown
+// map is no rest picture and keeps nothing: canvas_scroll.h's THE MAP'S
+// BLEND); the worker's route hands it none (the worker's call,
 // waveform_worker.cpp) and runs the function's store-less road to the
 // letter, so nothing is shared with the worker — not even under
 // wait_until_idle's timeout arm, where a worker still running holds a job

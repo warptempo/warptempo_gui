@@ -461,7 +461,15 @@ GuiPaintHandler::compute_waveform_render_inputs() const {
     const bool is_target = (app.active_audio_view == 'T');
     std::vector<WarpFrameMapSegment> target_warp_frame_map;
     uint64_t target_warp_frame_map_hash = 0;
-    if (is_target) {
+    // THE MAP'S BLEND'S ONE READER FOR THE PICTURE (canvas_scroll.h's THE
+    // MAP'S BLEND): while it lives the plate is drawn through the shown map,
+    // under its own word, and everything laid through the plate's map or the
+    // displayed map it promotes follows.
+    const bool blended = is_target && app.map_blend.live;
+    if (blended) {
+        target_warp_frame_map      = app.map_blend.shown;
+        target_warp_frame_map_hash = app.map_blend.shown_hash;
+    } else if (is_target) {
         const TargetWarpFrameMapCache& c =
             target_view_warp_frame_map_cached(app, sr,
                 static_cast<long>(audio.total_frames()));
@@ -495,6 +503,7 @@ GuiPaintHandler::compute_waveform_render_inputs() const {
     in.is_target     = is_target;
     in.warp_frame_map_hash  = target_warp_frame_map_hash;
     in.warp_frame_map       = std::move(target_warp_frame_map);
+    in.blended       = blended;
     in.audio         = audio_source;
     in.valid         = true;
     return in;
@@ -923,7 +932,9 @@ bool GuiPaintHandler::live_plate_published() const {
 //      toward, a zoom inside a level's change of range at both edges, in
 //      the fade band the same of the main row and the fine row; the
 //      whole row only where nothing is kept — the first render under a key
-//      (an S/T switch, a map edit in target view; at a lamp's edge, the
+//      (an S/T switch, a map edit in target view, and every moving frame of
+//      the map's blend, which passes no store, canvas_scroll.h's THE MAP'S
+//      BLEND; at a lamp's edge, the
 //      first render of the other picture's store where its rows are
 //      stale), a new rung
 //      at a level switch, a jump to a disjoint range (a page turn keeps its
@@ -1042,7 +1053,10 @@ void GuiPaintHandler::force_synchronous_waveform_rebuild() {
     // WaveformKeptBars and WaveformKeptPictures, render.h): this route is
     // the GUI thread's, the one that reads and writes the stores, keyed by
     // the render inputs' own view and map identities, the gain word choosing
-    // the store (or both, mixed, in the magnification's flight).
+    // the store (or both, mixed, in the magnification's flight) — SAVE A
+    // MOVING FRAME OF THE MAP'S BLEND (canvas_scroll.h's THE MAP'S BLEND),
+    // whose shown map is no rest picture: it passes no store, the worker's
+    // own store-less road, and the stores keep their rest rows.
     render_waveform_to_plate_columns(
         wf_cache.columns,
         in.area_w, in.area_h,
@@ -1050,7 +1064,8 @@ void GuiPaintHandler::force_synchronous_waveform_rebuild() {
         in.vp_start, in.lattice_origin, in.painter_spp,
         in.working_column, in.gain_hash,
         in.warp_frame_map.empty() ? nullptr : &in.warp_frame_map,
-        &wf_cache.kept_bars, in.is_target, in.warp_frame_map_hash);
+        in.blended ? nullptr : &wf_cache.kept_bars, in.is_target,
+        in.warp_frame_map_hash);
     // The live slot rewritten in place is a new plate: a revision of its own
     // (the completion swap's rule).
     wf_cache.columns.revision = next_plate_revision();

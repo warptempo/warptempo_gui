@@ -222,9 +222,11 @@ struct Viewport {
     //    split being POSITIONAL vs NOT) with the kick/re-land/trigger tail
     //    contracted once at the head of warpmarkers_ops.cpp.
     //    Each kicks so
-    //    displayed == live at the command boundary, leaving no
-    //    divergence window for the displayed-basis gestures (the phase drags)
-    //    to ride out. Warp PLACEMENT edits are what still never call this — the
+    //    the plate takes the live map at the command boundary — or, where its
+    //    terms hold, the map's blend toward it (canvas_scroll.h's THE MAP'S
+    //    BLEND), which a contact on the canvas lands before the press aims
+    //    anything — leaving no divergence window for the displayed-basis
+    //    gestures (the phase drags) to ride out. Warp PLACEMENT edits are what still never call this — the
     //    drop, the marker drag and the position nudge — because THEY are what
     //    the home-view binding gates (architect 2026-07-22: W+target authors
     //    values, never position), so they author in warp's SOURCE home only,
@@ -335,7 +337,10 @@ struct Viewport {
     // settled (the landing, the camera shown) or its own frame just passed —
     // so no re-validation runs between the flight's memory and its fields.
     // Its callers are the flight's bodies (canvas_scroll.cpp): the landing
-    // seated for an act, a flight begun or going on, each frame, the rest.
+    // seated for an act, a flight begun or going on, each frame, the rest;
+    // AND THE MAP'S BLEND'S (canvas_scroll.h's THE MAP'S BLEND), whose start,
+    // moving frames and landing change the plate's map and move no camera,
+    // so they owe the same frame and no reclamp.
     // The generic viewport jumps' class of the caller inventory above.
     void owe_camera_frame() {
         invalidate_waveform_area();

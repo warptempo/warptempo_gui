@@ -215,8 +215,7 @@ TrimScrimColumns trim_scrim_columns(const AppState& app,
 void ask_flag_moves(AppState& app, std::vector<FlagMoveRow> rows,
                     const FlagMoveBasis& basis,
                     const std::vector<FlagWidthMotions::Move>& running) {
-    if (!basis.moves || !gui_animators_enabled() || !(basis.change > 0.0))
-        return;
+    if (!gui_animators_enabled() || !(basis.change > 0.0)) return;
     FlagWidthMotions& m = app.flag_widths;
     std::stable_sort(rows.begin(), rows.end(),
                      [](const FlagMoveRow& a, const FlagMoveRow& b) {
@@ -234,8 +233,9 @@ void ask_flag_moves(AppState& app, std::vector<FlagMoveRow> rows,
                 break;
             }
         const bool goes_on = was != nullptr && !was->held;
-        const double to =
-            frame_to_paint_sample(static_cast<double>(r.to.frame), basis.map);
+        const double to = frame_to_paint_sample(
+            static_cast<double>(r.to.frame),
+            basis.to_map != nullptr ? basis.to_map : basis.map);
         const double from =
             goes_on ? was->spring.value
                     : frame_to_paint_sample(static_cast<double>(r.from_frame),
@@ -306,8 +306,12 @@ TrimFlagPlaces trim_flag_places(const AppState& app, const GuiAudio& audio) {
     out.valid = true;
     out.begin = x0 + place(displayed_trim_ms(app.trim.begin_frame, map_arg) +
                            moved(shown.begin, app.trim.begin_frame));
-    out.end   = x0 + place(static_cast<double>(trim_flag_landing_frame(
-                               app, audio, GuiTrimFlag::End)) +
+    // END'S LANDING FRAME IS A LIVE FRAME: on its shown place while the
+    // map's blend lives (shown_sample_of_live_frame; canvas_scroll.h's THE
+    // MAP'S BLEND), the frame itself at rest.
+    out.end   = x0 + place(shown_sample_of_live_frame(
+                               app, static_cast<double>(trim_flag_landing_frame(
+                                        app, audio, GuiTrimFlag::End))) +
                            moved(shown.end, app.trim.end_frame));
     return out;
 }
@@ -327,8 +331,9 @@ bool trim_flag_playhead_rests(const AppState& app, const GuiAudio& audio,
             : shown.begin == static_cast<double>(app.trim.begin_frame);
     return at_rest && playhead_rides_move(app) == nullptr &&
            playhead_rests_on_flag(
-               app,
-               static_cast<double>(trim_flag_landing_frame(app, audio, f)));
+               app, shown_sample_of_live_frame(
+                        app, static_cast<double>(
+                                 trim_flag_landing_frame(app, audio, f))));
 }
 
 GuiTrimFlag trim_flag_under_playhead(const AppState& app,

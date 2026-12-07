@@ -847,6 +847,13 @@ double playhead_exact_x(const AppState& a, int64_t vp_start, double spp,
                                         static_cast<double>(vp_start), spp,
                                         origin);
     }
+    // THE LINE RIDING THE MAP'S BLEND (the declaration; canvas_scroll.h's
+    // THE MAP'S BLEND): the place the blend shows, on this basis.
+    if (playhead_rides_map_blend(a)) {
+        if (spp <= 0.0) return -1.0;
+        return displayed_x_at(playhead_shown_sample(a),
+                              static_cast<double>(vp_start), spp, origin);
+    }
     return cursor_frame_exact_x(a.playhead_cursor_sample, vp_start, spp,
                                 origin);
 }
@@ -1776,6 +1783,11 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // while it runs, the damage that invites each frame. One compare at
         // rest.
         input_handler.tick_magnify_spring();
+        // THE MAP'S BLEND the same way (architect 2026-12-07;
+        // GuiInputHandler::tick_map_blend, canvas_scroll.h's THE MAP'S
+        // BLEND): while it lives, the damage that invites each frame. One
+        // bool at rest.
+        input_handler.tick_map_blend();
         // THE TRIM'S SCRIM'S SPRINGS the same way (architect 2026-12-03;
         // GuiInputHandler::tick_trim_scrim, AppState::trim_scrim): while
         // either runs, the damage that invites each frame. Two bools at rest.
@@ -2489,6 +2501,15 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // owed rebuild's flush in the hook below, which pays it together
         // with whatever camera the fling, the scanner and FOLLOW leave.
         input_handler.step_magnify_spring(gui.painting_vsync_frame_ns());
+        // THE MAP'S BLEND AT THIS FRAME'S OWN TIME (architect 2026-12-07;
+        // GuiInputHandler::step_map_blend, canvas_scroll.h's THE MAP'S
+        // BLEND): its comparator's landings, the share stepped to the same
+        // vsync's time and the shown map recomputed, and the plate's rebuild
+        // owed on a frame that moved it — beside Magnify's step, ahead of
+        // every return below and of the owed rebuild's flush, which pays it
+        // with whatever else the frame moves, and ahead of the flags' steps
+        // below, whose Moves it runs in unison with.
+        input_handler.step_map_blend(gui.painting_vsync_frame_ns());
         // THE TRIM'S SCRIM AT THIS FRAME'S OWN TIME (architect 2026-12-03;
         // GuiInputHandler::step_trim_scrim, AppState::trim_scrim): the one
         // comparator — the store's pair against the springs' ends — and

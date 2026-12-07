@@ -1110,8 +1110,9 @@ struct GuiInputHandler {
     //   * note_fling_offer — the platform's hook: the lift's offer stored;
     //   * catch_canvas_scroll — every first contact's down (asked through
     //     the pan-zone query's hook, main.cpp): a live fling and a key's
-    //     camera in flight stopped, a slide and a fade landed
-    //     (canvas_scroll.h's THE SLIDE and THE FADE), and on the rows that
+    //     camera in flight stopped, a slide, a fade and the map's blend
+    //     landed (canvas_scroll.h's THE SLIDE, THE FADE and THE MAP'S BLEND),
+    //     and on the rows that
     //     scroll with the song a showing stretch
     //     caught and the contact marked; an offer no navigation took
     //     discarded;
@@ -1181,8 +1182,10 @@ struct GuiInputHandler {
     //   * begin_camera_act / end_camera_act — around ONE ACT, main.cpp's
     //     hooks for the chrome's commands, the car's buttons and the close:
     //     the entry seats the landing for the act's decisions, lowers the
-    //     act's two marks and names the act for the flags' records
-    //     (FlagWidthMotions' `act`); the end flies the act's camera,
+    //     act's two marks, names the act for the flags' records
+    //     (FlagWidthMotions' `act`) and seats the map's blend
+    //     (seat_map_blend, below); the end settles the map's blend
+    //     (settle_map_blend), then flies the act's camera,
     //     retargets, goes on or lands, by the rule's WHICH MOVES, and where
     //     it flies lands the act's flag motions (THE LADDER);
     //   * land_camera_for_reading / restore_camera_after_reading — around
@@ -1200,6 +1203,35 @@ struct GuiInputHandler {
     void         restore_camera_after_reading(const GuiCameraAct& act);
     void         tick_camera_flight();
     void         step_camera_flight(int64_t frame_ns);
+    // THE MAP'S BLEND (architect 2026-12-07; the rule, and the one
+    // enumeration of what starts it and what lands it, at canvas_scroll.h's
+    // THE MAP'S BLEND, the bodies in canvas_scroll.cpp; its landing the free
+    // land_map_blend there):
+    //   * seat_map_blend — begin_camera_act's: a running blend landed for the
+    //     act's decisions, the map as painted and its velocity kept;
+    //   * settle_map_blend — end_camera_act's, with the act's entry, its name
+    //     and whether its camera moved: the start where the act's camera
+    //     stood, else the act's Moves landed where it changed the map;
+    //   * start_map_blend — the start's one body (settle_map_blend's and
+    //     lift_value_drag's): from the map as painted to the live map where
+    //     the rule's terms hold; whether it started;
+    //   * tick_map_blend — the tick's, ahead of its early returns: while it
+    //     lives the damage that invites the next frame;
+    //   * step_map_blend — the pre-paint hook's, at the frame's own time
+    //     `frame_ns` (0: now): the comparator's landings, the share stepped,
+    //     the shown map and the plate's rebuild owed, or its rest landed.
+    void seat_map_blend();
+    void settle_map_blend(const GuiCameraAct& a, uint64_t act, bool moved);
+    bool start_map_blend();
+    void tick_map_blend();
+    void step_map_blend(int64_t frame_ns);
+    // THE VALUE DRAG'S LIFT (on_button_release's and the lost button's arms;
+    // value_drag.cpp's ValueDragOps::commit, the gesture's one end owner):
+    // the commit, then where its camera stood the map's blend asked
+    // (start_map_blend; canvas_scroll.h's THE MAP'S BLEND: the re-warp at the
+    // lift is the program's, architect 2026-12-07). The force-end
+    // (finalize_active_drags: a resize, the close) commits alone, at once.
+    void lift_value_drag();
     // THE SLIDE (architect 2026-12-03; the rule at canvas_scroll.h's THE
     // SLIDE, the bodies in canvas_scroll.cpp):
     //   * slide_tab_switch — every road whose switch of tab slides (the

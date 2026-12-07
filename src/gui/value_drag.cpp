@@ -234,7 +234,10 @@ void ValueDragOps::apply_motion(double mouse_y) {
     // a pass's freeze, a top-row key that asks the store — are the KEYS
     // section's, published at the tick. And NO MAP IS RE-LAID: in target view the
     // flags keep sitting on the DISPLAYED basis until the commit's own tail
-    // re-warps the plate — the marker drag's precedent exactly, where the
+    // re-warps the plate (the release's, which moves from the frozen map to
+    // the live one on the map's blend where its terms hold:
+    // GuiInputHandler::lift_value_drag, canvas_scroll.h's THE MAP'S BLEND)
+    // — the marker drag's precedent exactly, where the
     // proposal paints on the frozen basis and the map re-lands at the
     // release; the trim's scrim and the ruler sit on that same frozen basis
     // (the item basis and its displayed map, promoted only by a frame the

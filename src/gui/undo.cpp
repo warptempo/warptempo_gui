@@ -604,8 +604,8 @@ bool Undo::history_entry_actionable(const std::vector<UndoEntry>& stack) const {
 // THE MAP THE LANE IS PAINTED THROUGH (render.h's FlagWidthMotions, A MOVE):
 // in target view the warp column's store and the engine block build the time
 // map every place is painted through (target_view_warp_frame_map_cached, its
-// hash the map's identity); 0 off target view. Read by the restore before and
-// after its writes, and by the walk at its head and at its last step.
+// hash the map's identity); 0 off target view. Read by the walk at its head
+// and at its last step (restore_history_entry's re-aim of the walk's Moves).
 static uint64_t restore_map_hash(const AppState& app, const GuiAudio& audio) {
     if (app.active_audio_view != 'T') return 0;
     return target_view_warp_frame_map_cached(
@@ -843,15 +843,6 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     const std::shared_ptr<FlagLaneInk> lane_outgoing =
         lane_switch ? capture_flag_lane(app) : nullptr;
 
-    // THE MAP THE LANE IS PAINTED THROUGH, BEFORE THE STEP (render.h's
-    // FlagWidthMotions, A MOVE): in target view the warp column's store and
-    // the engine block build the time map every place is painted through
-    // (target_view_warp_frame_map_cached, its hash the map's identity); read
-    // here, ahead of the settings' and the stores' writes, and again after
-    // them at the flags' ask below (restore_map_hash). A walk's is its head's.
-    const uint64_t map_before =
-        walk == nullptr ? restore_map_hash(app, viewport.audio) : 0;
-
     // Restore engine settings before the marker swap. Marker entries get their
     // settings field populated from app at push time (carry-everywhere), so the
     // restore is a no-op for marker-only ops. Settings-only entries get the
@@ -878,7 +869,9 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // is captured from. The hints are the entry's store's (op_mode), the
     // column shown under the gate. The Moves' basis: the displayed map the
     // flags are painted through and the item basis read at this body's head,
-    // the pixels the user saw (head.painted). Where the step's
+    // the pixels the user saw (head.painted), and the live map their
+    // committed places are painted through (A MOVE UNDER A MAP CHANGE,
+    // below). Where the step's
     // camera flies, the act's end lands every motion asked here, the flight
     // the one motion shown (canvas_scroll.h's THE LADDER; the held column's
     // Move, the singleton arm's below, excepted). A STEP THAT SWITCHES
@@ -894,9 +887,16 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // ends), and nothing here a step; at its last step, after the last
     // stores' writes, the motions take the stores' generations the walk
     // left, its enters are asked again of the pass the selection's writes
-    // below rebuild, and where the walk changed the map the lane is painted
-    // through its Moves go (a re-render, the single step's own answer,
-    // basis.moves).
+    // below rebuild, and WHERE THE WALK CHANGED THE MAP the lane is painted
+    // through, its Moves — asked at the head through the map as painted for
+    // both their places — are RE-AIMED at their committed places on the map
+    // the walk lands on (frame_to_paint_sample on the live map, the end the
+    // single step's to_map gives), so they run in unison with the map's
+    // blend as the single step's do, or land with it at the act's end where
+    // the blend does not run (canvas_scroll.h's THE MAP'S BLEND,
+    // GuiInputHandler::settle_map_blend). The re-aim moves the spring's end
+    // alone (the pending one where a running Move went on): nothing has
+    // stepped since the head asked.
     if (walk != nullptr) {
         if (walk->last && walk->flags_asked) {
             FlagWidthMotions& m = app.flag_widths;
@@ -908,10 +908,18 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
                            walk->exits.end());
             m.asked.insert(m.asked.end(), walk->asks.begin(),
                            walk->asks.end());
-            if (restore_map_hash(app, viewport.audio) != walk->map0)
-                std::erase_if(m.moves, [&](const FlagWidthMotions::Move& mv) {
-                    return mv.act == m.act;
-                });
+            if (restore_map_hash(app, viewport.audio) != walk->map0) {
+                const std::vector<WarpFrameMapSegment>& live =
+                    live_warp_frame_map(app, viewport.audio);
+                for (FlagWidthMotions::Move& mv : m.moves) {
+                    if (mv.act != m.act) continue;
+                    const double to = frame_to_paint_sample(
+                        static_cast<double>(mv.key.frame),
+                        live.empty() ? nullptr : &live);
+                    if (mv.spring.pending) mv.spring.pending_position = to;
+                    else                   mv.spring.final_position   = to;
+                }
+            }
         }
     } else if (entry.op_mode != 'S' && app.active_tab_view == tab_before_restore &&
         entry.landing_column == app.active_markers_view &&
@@ -924,15 +932,23 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
         const std::vector<WarpFrameMapSegment>& dmap =
             displayed_or_live_target_map(app, viewport.audio);
         FlagMoveBasis basis;
-        // A MAP CHANGE IS A RE-RENDER, NOT A MOVE: where the step changes the
-        // map the lane is painted through (target view, the map's identity
-        // before and after the stores' and the settings' writes differing —
-        // the whole of it, a warp row's place or tempo or the scale), every
-        // flag's place is the re-rendered plate's at once, the moved rows'
-        // with them; the enters' and the exits' places are the pass's own,
-        // laid through the map it paints.
-        basis.moves    = map_before == restore_map_hash(app, viewport.audio);
+        // A MOVE UNDER A MAP CHANGE (canvas_scroll.h's THE MAP'S BLEND): where
+        // the step changes the map the lane is painted through (target view:
+        // a warp row's place or tempo, the scale), a moved row runs from its
+        // place on the map as painted (`map`) to its committed place on the
+        // live map (`to_map`), in unison with the map's blend, which lays
+        // every other flag, the enters' and the exits' records among them;
+        // where the blend does not run the act's end lands the Moves with it
+        // (GuiInputHandler::settle_map_blend). Unchanged, the two maps paint
+        // alike.
+        const std::vector<WarpFrameMapSegment>* live_map = nullptr;
+        if (app.active_audio_view == 'T') {
+            const std::vector<WarpFrameMapSegment>& live =
+                live_warp_frame_map(app, viewport.audio);
+            if (!live.empty()) live_map = &live;
+        }
         basis.map      = dmap.empty() ? nullptr : &dmap;
+        basis.to_map   = live_map;
         basis.change   = head.painted.spp / 4.0;
         basis.vp_start = head.painted.vp_start;
         basis.spp      = head.painted.spp;
@@ -1695,8 +1711,7 @@ void Undo::walk_history(bool redo) {
             own_hints ? last_entry.touched_snapshot : kNoHint;
         const std::vector<WarpFrameMapSegment>& dmap =
             displayed_or_live_target_map(app, viewport.audio);
-        FlagMoveBasis basis;
-        basis.moves    = true;   // the last step takes them back where the map moved
+        FlagMoveBasis basis;   // the last step re-aims them where the map moved
         basis.map      = dmap.empty() ? nullptr : &dmap;
         basis.change   = painted0.spp / 4.0;
         basis.vp_start = painted0.vp_start;

@@ -83,6 +83,43 @@ struct TargetWarpFrameMapCache {
 const TargetWarpFrameMapCache& target_view_warp_frame_map_cached(
     const AppState& app, int sample_rate, long total_frames);
 
+// A MAP'S IDENTITY: FNV-1a over every breakpoint's two doubles' bits, 0 for
+// the empty map — the cache's `hash` above (its one computation, this) and
+// the shown map's while the map's blend runs (AppState::map_blend), so a map
+// and its copy carry one word and two maps that differ by a bit carry two.
+uint64_t warp_frame_map_hash(const std::vector<WarpFrameMapSegment>& map);
+
+// THE SHOWN MAP WHILE A RE-WARP MOVES — THE ONE FUNCTION (canvas_scroll.h's
+// THE MAP'S BLEND, architect 2026-12-07): every source instant stands at
+// (1 − s) of its place under `from` (the map as painted when the motion
+// began) and s of its place under `to` (the live map), in target frames.
+// THE BREAKPOINTS ARE THE UNION OF BOTH MAPS' SOURCE BREAKPOINTS, each
+// blended from the two maps' own images of it (map_source_to_target), so
+// between two of them both maps are linear and so is the blend: the result
+// IS the blend at every source frame, not an approximation of it, past the
+// last breakpoint too (both maps run on at slope 1 there, and so does their
+// blend from its blended last point) and before the first (both hold their
+// first image there). s = 0 is `from`'s picture and s = 1 `to`'s, each with
+// the other's breakpoints standing collinear on it.
+// MONOTONE, BY A HOLD ON THE SHARE (the brief's term, proved here): on each
+// union segment the blend's slope is (1 − s)·a0 + s·a1, a0 and a1 the two
+// maps' slopes there (both positive: every authored tempo product lies in
+// [1/8, 8], build_warp_frame_map's guard). Inside [0, 1] it is a mean of two
+// positive slopes, so the map climbs wherever both ends climb. The spring's
+// overshoot carries s past 1 (or, a carried velocity, under 0), where a
+// segment whose slope falls (a1 < a0) reaches zero at s = 1 + a1 / (a0 − a1)
+// (and one whose slope rises, at s = −a0 / (a1 − a0)); so s IS HELD to the
+// nearest such limit over every segment, never past it, and the map is
+// non-decreasing on every frame — strictly increasing wherever s stays
+// inside the limits, which it does by a wide margin in every authored case
+// (the slopes' ratio is at most 64, a limit 1/63 past 1, against the theme's
+// default spatial spring's crest of a fraction of a percent: CanvasScheme.send's
+// arithmetic). Empty where either map is (a cold or a failed map has no
+// picture to blend: the caller lands at once).
+std::vector<WarpFrameMapSegment> blend_warp_frame_maps(
+    const std::vector<WarpFrameMapSegment>& from,
+    const std::vector<WarpFrameMapSegment>& to, double s);
+
 // Memoized RED-FLAG SET for the warp column: the marker-store indices whose
 // cues paint STRUCK (the plain cue with its label struck through, in every
 // look — resting, inactive, selected — resolve_flag_face's table, render.cpp;

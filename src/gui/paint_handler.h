@@ -1077,8 +1077,12 @@ private:
         bool     is_target     = false;
         uint64_t warp_frame_map_hash  = 0;
         // The translation map: the target-view map in target view, empty in
-        // source view.
+        // source view — WHILE THE MAP'S BLEND LIVES, the shown map and its
+        // word in place of the live map's (canvas_scroll.h's THE MAP'S BLEND,
+        // its one reader for the picture), `blended` raised: a moving frame's
+        // plate keeps nothing (the synchronous rebuild passes no store).
         std::vector<WarpFrameMapSegment> warp_frame_map;
+        bool     blended       = false;
         // The audio the plate reads from: always the project's one source
         // audio, fixed for this painter's whole lifetime. Set by
         // compute_waveform_render_inputs; routed into WaveformJob.audio and

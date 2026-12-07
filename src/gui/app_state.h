@@ -4794,6 +4794,14 @@ struct AppState {
     // bodies start and end it (GuiInputHandler's, canvas_scroll.cpp).
     GuiCanvasFade canvas_fade;
 
+    // THE MAP'S BLEND — A RE-WARP OF THE PICTURE IN TARGET VIEW MOVES
+    // (architect 2026-12-07; the rule, the state's members and its lifetime
+    // at canvas_scroll.h's THE MAP'S BLEND, the one enumeration of what
+    // starts it and what lands it there): the map as painted, the live map,
+    // the share's spring and the map shown. Presentation alone: nothing of
+    // the deciding half reads it, every act's entry landing it. Its own
+    // bodies start and end it (GuiInputHandler's, canvas_scroll.cpp).
+    GuiMapBlend map_blend;
 
     // THE MARKER PAINTER'S STASH — hit geometry PUBLISHED BY THE PAINTER (the
     // displayed-basis doctrine: a clickable rect is exactly the painted one
@@ -10516,9 +10524,12 @@ int     scanner_pixel_x(const AppState& a, int64_t vp_start, double spp,
 // scanner_exact_x is meaningful only while playhead_scanner_active, as
 // scanner_pixel_x. WHILE THE LINE RIDES A MOVING FLAG (playhead_rides_move,
 // render.h's FlagWidthMotions, A MOVE) playhead_exact_x is THAT FLAG'S SHOWN
-// PLACE on the same basis — the line never parts from its flag — and the
-// column above stays the cursor's, every test and decision with it (the
-// line's own cull alone takes the shown place's column, paint_playheads).
+// PLACE on the same basis — the line never parts from its flag — AND WHILE
+// IT RIDES THE MAP'S BLEND (playhead_rides_map_blend; canvas_scroll.h's THE
+// MAP'S BLEND) THE PLACE THE BLEND SHOWS (playhead_shown_sample); in both
+// the column above stays the cursor's, every test and decision with it (the
+// line's own cull and the bar's box alone take the shown place's column,
+// paint_playheads, paint_ruler_row).
 double  playhead_exact_x(const AppState& a, int64_t vp_start, double spp,
                          int64_t origin);
 double  scanner_exact_x(const AppState& a, int64_t vp_start, double spp,
@@ -11409,8 +11420,9 @@ bool playhead_coincides_with_focus(const AppState& a, const GuiAudio& audio);
 // item) whose flag is painted at the displayed frame `painted_sample`
 // (frame_to_paint_sample, render.h, the flag painters' own expression)
 // rests under the playhead iff the flag AS PAINTED and the playhead's line
-// AS PAINTED stand on one place: its painted frame IS the resting cursor's,
-// the frame the line is painted at (render_playhead). It asks no selection
+// AS PAINTED stand on one place: its painted frame IS the frame the line is
+// painted at (render_playhead; playhead_shown_sample below: the resting
+// cursor's, save while the map's blend carries the line). It asks no selection
 // and no disabled bit. WHAT IT TURNS, AT TWO SEATS: under ANY such flag the
 // playhead's bar is not painted in the lane and publishes no grab
 // (paint_ruler_row, off FlagCache::fp_playhead_flags); under a SELECTED one
@@ -11419,15 +11431,55 @@ bool playhead_coincides_with_focus(const AppState& a, const GuiAudio& audio);
 // publishes, MarkerStem). Where the two places differ — the cursor clamped
 // to the live domain one frame short of a mark at a mapped piece's last
 // target frame — the flag is a flag alone, no stem, and the bar stands.
-// A TRIM FLAG IS PUT TO IT BY ITS LANDING FRAME, its edge at rest
+// A TRIM FLAG IS PUT TO IT BY ITS LANDING FRAME'S SHOWN PLACE
+// (shown_sample_of_live_frame below), its edge at rest
 // (trim_flag_playhead_rests, AppState::trim_flag_selected's THE STEM;
 // architect 2026-12-03): a selected one the playhead rests on makes the line
 // its stem and stands the bar's part in the flags' strip in its fill; on
 // either, its own stem (the trim's flags carry one always, architect
 // 2026-12-04) is not drawn where the line stands. TURNING THE RULE is this
 // body's one line.
+inline double playhead_shown_sample(const AppState& a);
 inline bool playhead_rests_on_flag(const AppState& a, double painted_sample) {
-    return painted_sample == static_cast<double>(a.playhead_cursor_sample);
+    return painted_sample == playhead_shown_sample(a);
+}
+// A LIVE FRAME'S SHOWN PLACE (canvas_scroll.h's THE MAP'S BLEND, the one arm
+// of the places on screen that are a live frame's — the playhead, the
+// trim's End flag): while the map's blend lives, the frame's source instant
+// through the live map (`to`) carried to its place on the shown map, in
+// displayed frames, unrounded; the frame itself otherwise, and so at the
+// landing exactly.
+inline double shown_sample_of_live_frame(const AppState& a,
+                                         double live_frame) {
+    const GuiMapBlend& b = a.map_blend;
+    if (!b.live) return live_frame;
+    return map_source_to_target(map_target_to_source(live_frame, b.to),
+                                b.shown);
+}
+// THE LINE RIDING THE MAP'S BLEND: the blend lives and the cursor stands
+// where the blend's start found it (playhead_rides_move's compare; a cursor
+// write while it lives is an act's or a contact's, each of which lands it
+// first).
+inline bool playhead_rides_map_blend(const AppState& a) {
+    return a.map_blend.live &&
+           a.playhead_cursor_sample == a.map_blend.cursor;
+}
+// THE PLAYHEAD'S PLACE AS PAINTED, in displayed frames: the resting
+// cursor's frame; while it rides the map's blend, the place the blend shows
+// — ON ITS FLAG'S PAINTED PLACE where the start found it resting on one
+// (frame_to_paint_sample on the shown map: the flag pass's own expression
+// through the very map the plate was drawn through, so the two are one
+// double, and the predicate above keeps the flag's stem and keeps the bar
+// out of the lane over it on every frame), else the cursor's own shown place
+// (shown_sample_of_live_frame). Every decision reads the cursor; this is the
+// picture alone (playhead_exact_x and the predicate above).
+inline double playhead_shown_sample(const AppState& a) {
+    const double cursor = static_cast<double>(a.playhead_cursor_sample);
+    if (!playhead_rides_map_blend(a)) return cursor;
+    if (a.map_blend.line)
+        return frame_to_paint_sample(
+            static_cast<double>(a.map_blend.line_frame), &a.map_blend.shown);
+    return shown_sample_of_live_frame(a, cursor);
 }
 // THE PLAYHEAD'S LINE RIDING A MOVING FLAG (render.h's FlagWidthMotions, A
 // MOVE; architect 2026-12-04): the Move whose act left the playhead resting
@@ -16707,8 +16759,12 @@ inline void ask_flag_exits(AppState& app, const MarkerVec& before,
 // position_nudge.cpp) and the restore's (ask_flag_restore below). `rows` the
 // moved markers, each its frame before (`from_frame`; `from_rank` its rank
 // on it, the nudge's twins' own read before their write) and its key after
-// (`to`); `basis` the displayed map both places are painted
-// through (the flag pass's, displayed_or_live_target_map), the at-rest test
+// (`to`); `basis` the displayed map the place before is painted through
+// (the flag pass's, displayed_or_live_target_map) and the map the committed
+// place is painted through where the act changed it (`to_map`: the live
+// map, an undo's or a redo's re-warp, whose Moves run in unison with the
+// map's blend, canvas_scroll.h's THE MAP'S BLEND; null, the same map), the
+// at-rest test
 // (a quarter of a device px in displayed frames at the zoom standing) and
 // the painted basis the flag's painted x is read on; `running` the Moves as
 // they stood before the act's landings. Each row ONE RECORD FROM THE ONE
@@ -16730,10 +16786,8 @@ struct FlagMoveRow {
     CueKey  to{};
 };
 struct FlagMoveBasis {
-    // `moves` false: the act changed the map the lane is painted through, a
-    // re-render and no Move (the restore's test, Undo::restore_history_entry).
-    bool    moves = true;
-    const std::vector<WarpFrameMapSegment>* map = nullptr;
+    const std::vector<WarpFrameMapSegment>* map    = nullptr;
+    const std::vector<WarpFrameMapSegment>* to_map = nullptr;
     double  change   = 0.0;
     double  vp_start = 0.0;
     double  spp      = 0.0;
@@ -16867,8 +16921,11 @@ inline void hold_flag_move(AppState& app, const CueKey& key) {
 //     The removals through ask_flag_exits' own road, the additions' keys
 //     asked of the next pass after every landing (two added rows on one
 //     frame both enter), the Moves through ask_flag_moves, the stores'
-//     generations recorded; where `basis` says the map changed, no Move (a
-//     re-render: the moved rows land with the plate). Asked after both
+//     generations recorded; where the step changed the map, each Move runs
+//     from its place on the map as painted to its place on the live one
+//     (`basis`'s to_map), in unison with the map's blend, and lands with it
+//     where the blend does not run (canvas_scroll.h's THE MAP'S BLEND,
+//     GuiInputHandler::settle_map_blend). Asked after both
 //     stores' writes (a change to the
 //     other column's store moves nothing on screen) and ahead of the
 //     restore's selection write, whose rebuild replaces the pass an exit is
@@ -17452,7 +17509,9 @@ TrimShownPair trim_shown_pair(const AppState& app);
 // its own place: `begin` the begin bound's frame's place (displayed_trim_ms'
 // image; the scrim's left inner edge), `end` the place of END'S LANDING
 // FRAME (trim_flag_landing_frame: the trim's last frame, the frame Go to End
-// and End's tap land the playhead on), so End's corner, its stem and the
+// and End's tap land the playhead on; a live frame, so on its shown place
+// while the map's blend lives, shown_sample_of_live_frame, the playhead's
+// own arm), so End's corner, its stem and the
 // playhead's line stand flush on it — each AT REST, and while its edge
 // slides moved by what the shown bound stands from the stored one in the
 // displayed domain (shown_trim_ms, the scrim's reading), so the flag rides

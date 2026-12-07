@@ -34,7 +34,8 @@
 // THE TWO NUMBERS ARE THE THEME'S, never restated here: the damping ratio and
 // the stiffness the activity's theme gives a spring —
 // motionSpringDefaultSpatial for the waveform's grow, a key's camera move,
-// the trim's scrim, the two slides and a moved flag, motionSpringFastSpatial
+// the trim's scrim, the two slides, a moved flag and the map's blend,
+// motionSpringFastSpatial
 // for a flag's corners, its enter, exit and resize and the lane's switch,
 // motionSpringSlowEffects for the canvas's fade
 // (gui_theme.h's canvas_scheme() names every reader) — read
@@ -104,10 +105,12 @@ struct GuiSpring {
     // A FRESH START WITH A VELOCITY: DynamicAnimation.cancel, then
     // setStartVelocity(`start_velocity`, units a second) and start() from
     // `start_value` toward `final` — the first frame records the time and
-    // moves nothing, as every start's does. Its four callers are the
+    // moves nothing, as every start's does. Its five callers are the
     // camera's flight (GuiCameraFlight, canvas_scroll.h), whose retarget
     // re-bases the share on a new path and carries the motion's velocity onto
-    // it, the slide (GuiCanvasSlide, canvas_scroll.h), whose turn runs the
+    // it, the map's blend (GuiMapBlend, canvas_scroll.h), whose start from
+    // the map as shown re-bases the share on the new travel the same way,
+    // the slide (GuiCanvasSlide, canvas_scroll.h), whose turn runs the
     // share back from where it stands with its velocity negated, a flag's
     // resize (FlagWidthMotions, render.cpp), which carries the edge's
     // velocity onto the new width's share, and the fade (GuiCanvasFade,

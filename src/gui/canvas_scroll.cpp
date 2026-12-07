@@ -241,8 +241,9 @@ void GuiInputHandler::note_fling_offer(const GuiFlingOffer& offer) {
 // ACTION_DOWN: `stopGlowAnimations(e) || mScrollState == SCROLL_STATE_SETTLING`
 // makes the touch a drag and no click): each edge whose stretch shows at
 // its wall takes a pull of 0, which holds it where it stands, and where the
-// contact stopped a fling, a key's camera in flight or a slide (canvas_scroll.h's
-// THE SLIDE) OR ANY EDGE'S STRETCH SHOWS the press it delivers is swallowed
+// contact stopped a fling, a key's camera in flight, a slide (canvas_scroll.h's
+// THE SLIDE), a fade or the map's blend (THE MAP'S BLEND) OR ANY EDGE'S
+// STRETCH SHOWS the press it delivers is swallowed
 // (swallow_caught_press). THE SWALLOW TESTS WHAT IS SHOWN
 // (canvas_scroll.h's INPUT DURING A STRETCH): an edge whose wall the camera
 // has left since the last frame (a key's camera move over a stretch going
@@ -277,7 +278,13 @@ void GuiInputHandler::catch_canvas_scroll(const GuiPointerPlace& at) {
     land_canvas_slide(viewport);
     const bool fading = app.canvas_fade.live;
     land_canvas_fade(viewport);
-    if (!cs.live() && !flying && !sliding && !fading) return;
+    // THE MAP'S BLEND THE SAME WAY (canvas_scroll.h's THE MAP'S BLEND, WHAT
+    // LANDS IT AT ONCE): landed at the down, so no press aims through a
+    // moving picture and nothing authors against a mid-blend map; on the
+    // scrolling rows the contact is its catch.
+    const bool blending = app.map_blend.live;
+    land_map_blend(viewport);
+    if (!cs.live() && !flying && !sliding && !fading && !blending) return;
     const bool on_lanes = rect_contains(canvas_scroll_rect(app), at.x, at.y);
     const bool shows =
         cs.at_start.distance != 0.0 || cs.at_end.distance != 0.0;
@@ -287,8 +294,8 @@ void GuiInputHandler::catch_canvas_scroll(const GuiPointerPlace& at) {
     if (on_lanes && cs.at_end.distance != 0.0 &&
         end_edge_at_wall(cs, app, audio))
         (void)cs.at_end.pull_by(0.0);
-    cs.caught =
-        on_lanes && (flying || sliding || fading || cs.fling.live || shows);
+    cs.caught = on_lanes && (flying || sliding || fading || blending ||
+                             cs.fling.live || shows);
     end_canvas_fling(cs, playback);
 }
 
@@ -995,6 +1002,10 @@ GuiCameraAct GuiInputHandler::begin_camera_act() {
     GuiCameraAct a = seat_camera_landing(/*owe=*/true);
     a.picture = camera_picture(app, audio);
     f.in_act  = true;
+    // THE MAP'S BLEND SEATED FOR THE ACT (canvas_scroll.h's THE MAP'S BLEND,
+    // WHAT LANDS IT AT ONCE): landed, so the act decides on the live map,
+    // the map as shown and its velocity kept for the act's end.
+    seat_map_blend();
     // THE ACT'S NAME FOR THE FLAGS' RECORDS (THE LADDER, canvas_scroll.h):
     // every record and ask made until the act's end carries it.
     FlagWidthMotions& m = app.flag_widths;
@@ -1018,6 +1029,10 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
     app.flag_widths.act = 0;
     const GuiCameraPose after = camera_pose(app);
     const bool moved = after != a.before;
+    // THE MAP'S BLEND AT THE ACT'S END (canvas_scroll.h's THE MAP'S BLEND,
+    // WHERE IT STARTS; THE LADDER's rung): before the camera's own answer,
+    // which reads none of it.
+    settle_map_blend(a, act, moved);
     if (!a.flying && !moved) return;
     if (a.flying) restore_displayed_mirror(app, a);
     const bool can_fly =
@@ -1578,4 +1593,200 @@ void GuiInputHandler::step_canvas_fade(int64_t frame_ns) {
     shown.lane_word    = argb32_opaque_word(palette().lane_face);
     shown.ground_word  = argb32_opaque_word(palette().waveform_canvas);
     shown.lane_end_row = waveform_area(app).y;
+}
+
+// =========================================================================
+// THE MAP'S BLEND, THE BODIES (the rule, its one enumeration of what starts
+// it and what lands it, at canvas_scroll.h's THE MAP'S BLEND; the shown map's
+// one function blend_warp_frame_maps, warp_frame_map_view.h). Every body here
+// runs on the loop thread.
+
+// THE ONE LANDING (the declaration, canvas_scroll.h): the spring at rest on
+// its end, the shown map dropped (the plate's input is the live map again),
+// the live map written into the displayed one where the blend's picture
+// stands warm (the map the next frame paints, the brain's from this instant:
+// inside an act the displayed map reads live), and the frame owed.
+void land_map_blend(Viewport& viewport) {
+    AppState&       app   = viewport.app;
+    const GuiAudio& audio = viewport.audio;
+    GuiMapBlend&    b     = app.map_blend;
+    if (!b.live) return;
+    b.live = false;
+    b.spring.land(1.0);
+    b.shown.clear();
+    b.shown_hash = 0;
+    if (app.active_audio_view == 'T' && app.active_tab_view == b.tab_view &&
+        app.history_mode.active == b.history && !app.loading &&
+        audio.total_frames() > 0 &&
+        !app.displayed_target_warp_frame_map.empty())
+        app.displayed_target_warp_frame_map =
+            target_view_warp_frame_map_cached(
+                app, audio.sample_rate(),
+                static_cast<long>(audio.total_frames()))
+                .warp_frame_map;
+    viewport.owe_camera_frame();
+}
+
+// THE ACT'S ENTRY (the rule's WHAT LANDS IT AT ONCE): a running blend landed
+// for the act's decisions, the map as painted and the share's velocity kept
+// for the act's end (settle_map_blend), which starts it again from there.
+void GuiInputHandler::seat_map_blend() {
+    GuiMapBlend& b = app.map_blend;
+    b.seated          = b.live;
+    b.seated_velocity = 0.0;
+    b.seated_painted.clear();
+    if (!b.live) return;
+    b.seated_velocity = b.spring.velocity;
+    b.seated_painted  = app.displayed_target_warp_frame_map;
+    land_map_blend(viewport);
+}
+
+// THE ACT'S END (the rule's WHERE IT STARTS and ONE ANIMATION AN ACT): the
+// start asked where the act's own terms hold — no flight stood at its entry
+// (a.flying), it moved no camera, no slide stands, it switched no lane and
+// its picture is the one it began on but for the map —; where it changed
+// the map and no blend starts, its Moves land (a re-render: each flag at its
+// committed place, the plate's). The seat is spent either way.
+void GuiInputHandler::settle_map_blend(const GuiCameraAct& a, uint64_t act,
+                                       bool moved) {
+    GuiMapBlend& b = app.map_blend;
+    const GuiCameraPicture now = camera_picture(app, audio);
+    const FlagWidthMotions::Lane& lane = app.flag_widths.lane;
+    const bool stood = !a.flying && !moved && !app.canvas_slide.live &&
+                       !(lane.live && lane.act == act) &&
+                       now.tab_view == a.picture.tab_view &&
+                       now.audio_view == a.picture.audio_view &&
+                       now.history == a.picture.history;
+    const bool started = stood && start_map_blend();
+    b.seated          = false;
+    b.seated_velocity = 0.0;
+    b.seated_painted.clear();
+    if (started || act == 0 || now.map_hash == a.picture.map_hash) return;
+    std::erase_if(app.flag_widths.moves, [&](const FlagWidthMotions::Move& mv) {
+        return mv.act == act;
+    });
+}
+
+// THE START'S ONE BODY (the rule's WHERE IT STARTS): from the map as painted
+// — the seat's, where the act's entry landed a running blend, else the
+// displayed map — to the live map, where every term the rule names holds;
+// false, and nothing written, otherwise. Its two callers are settle_map_blend
+// and lift_value_drag.
+bool GuiInputHandler::start_map_blend() {
+    GuiMapBlend& b = app.map_blend;
+    if (app.active_audio_view != 'T' || app.playhead_scanner_active ||
+        displayed_basis_frozen(app) ||
+        canvas_scroll_veiled(app, audio, keyboard_modal_editor_active()) ||
+        !gui_animators_enabled())
+        return false;
+    const std::vector<WarpFrameMapSegment>& painted =
+        b.seated ? b.seated_painted : app.displayed_target_warp_frame_map;
+    const TargetWarpFrameMapCache& live = target_view_warp_frame_map_cached(
+        app, audio.sample_rate(), static_cast<long>(audio.total_frames()));
+    if (painted.empty() || live.warp_frame_map.empty() ||
+        warp_frame_map_hash(painted) == live.hash)
+        return false;
+    const double q = painter_samples_per_pixel(app, audio, waveform_area(app));
+    if (!(q > 0.0)) return false;
+    // THE SHOWN MAP AT s = 0 (the painted picture on the union's breakpoints)
+    // and THE TRAVEL: the largest distance any source instant goes, at the
+    // union's breakpoints (the two maps' difference is linear between them,
+    // and constant past both ends), in px at the zoom standing.
+    std::vector<WarpFrameMapSegment> at_start =
+        blend_warp_frame_maps(painted, live.warp_frame_map, 0.0);
+    double travel = 0.0;
+    for (const WarpFrameMapSegment& p : at_start)
+        travel = std::max(
+            travel, std::fabs(map_source_to_target(p.src_frame,
+                                                   live.warp_frame_map) -
+                              p.tgt_frame));
+    const double travel_px = travel / q;
+    if (!(travel_px > 0.0)) return false;
+    // THE VELOCITY CARRIED (the rule's A RE-WARP WHILE ONE MOVES): the
+    // seated share's velocity on the old pair's travel d_old, re-based on the
+    // new travel d_new by least squares over the new union's breakpoints,
+    // v · Σ d_old d_new / Σ d_new²; 0 from rest.
+    double velocity = 0.0;
+    if (b.seated && b.seated_velocity != 0.0 && !b.from.empty() &&
+        !b.to.empty()) {
+        double num = 0.0;
+        double den = 0.0;
+        for (const WarpFrameMapSegment& p : at_start) {
+            const double d_old = map_source_to_target(p.src_frame, b.to) -
+                                 map_source_to_target(p.src_frame, b.from);
+            const double d_new =
+                map_source_to_target(p.src_frame, live.warp_frame_map) -
+                p.tgt_frame;
+            num += d_old * d_new;
+            den += d_new * d_new;
+        }
+        if (den > 0.0) velocity = b.seated_velocity * num / den;
+    }
+    // THE LINE, judged on the live map with no blend standing (the one
+    // predicate, playhead_rests_on_flag, through playhead_flags): the first
+    // flag in the lane's order the playhead rests on, its authored frame.
+    std::vector<int> under;
+    playhead_flags(app, &live.warp_frame_map, under);
+    b.line       = !under.empty();
+    b.line_frame = 0;
+    if (b.line) {
+        const int i = under.front();
+        b.line_frame =
+            app.history_mode.active
+                ? app.history_mode.flags[static_cast<std::size_t>(i)].time_frame
+                : active_marker_time_frame(app, i);
+    }
+    b.cursor   = app.playhead_cursor_sample;
+    b.from     = painted;
+    b.to       = live.warp_frame_map;
+    b.to_hash  = live.hash;
+    b.tab_view = app.active_tab_view;
+    b.history  = app.history_mode.active;
+    b.spring.start_from(1.0, 0.0, velocity, 0.25 / travel_px);
+    b.live       = true;
+    b.shown      = std::move(at_start);
+    b.shown_hash = warp_frame_map_hash(b.shown);
+    viewport.owe_camera_frame();
+    return true;
+}
+
+// WHILE IT LIVES, THE DAMAGE THAT INVITES EACH FRAME (the rule's THE STEP AND
+// ITS FRAMES): the waveform's area from the surface's first row, the lane's
+// flags and the playhead's bar with it. Nothing at rest.
+void GuiInputHandler::tick_map_blend() {
+    if (app.map_blend.live) viewport.invalidate_waveform_area();
+}
+
+// ONE FRAME (the rule's WHAT LANDS IT AT ONCE, the comparator, and THE STEP
+// AND ITS FRAMES): landed where its picture no longer stands, a play runs, a
+// page veils the lanes, there is no audio or a load, the system's animations
+// are off or the live map is not the one it runs to; else the share stepped at the
+// frame's own time on the default spatial pair, the shown map recomputed
+// and the plate's rebuild owed on a frame that moved it; landed at its rest.
+void GuiInputHandler::step_map_blend(int64_t frame_ns) {
+    GuiMapBlend& b = app.map_blend;
+    if (!b.live) return;
+    if (app.active_audio_view != 'T' || app.active_tab_view != b.tab_view ||
+        app.history_mode.active != b.history || app.playhead_scanner_active ||
+        !gui_animators_enabled() ||
+        canvas_scroll_veiled(app, audio, keyboard_modal_editor_active()) ||
+        target_view_warp_frame_map_cached(
+            app, audio.sample_rate(), static_cast<long>(audio.total_frames()))
+                .hash != b.to_hash) {
+        land_map_blend(viewport);
+        return;
+    }
+    const GuiCanvasScheme& theme = canvas_scheme();
+    const bool stepped = b.spring.do_frame(
+        camera_now_ns(frame_ns),
+        GuiSpringParams{theme.default_spatial_damping,
+                        theme.default_spatial_stiffness});
+    if (!b.spring.running) {
+        land_map_blend(viewport);
+        return;
+    }
+    if (!stepped) return;
+    b.shown      = blend_warp_frame_maps(b.from, b.to, b.spring.value);
+    b.shown_hash = warp_frame_map_hash(b.shown);
+    viewport.owe_camera_frame();
 }

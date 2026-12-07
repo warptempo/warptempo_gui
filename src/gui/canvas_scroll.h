@@ -218,9 +218,11 @@
 
 #include "scroll_physics.h"
 #include "spring_physics.h"   // GuiSpring (GuiCameraFlight)
+#include "warp_frame_map.h"   // WarpFrameMapSegment (GuiMapBlend)
 
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 struct AppState;
 struct Viewport;
@@ -474,8 +476,11 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //     history view's bit, the live domain's total and, in target view, the
 //     time map's hash — what the camera travels over is what it left: a
 //     switch of any of them, the history view's entry and exit, a piece's
-//     load and a map edit that changes the domain land at once; a switch of
-//     the Warp / Phase Reset column is no change of it, THE LADDER below);
+//     load and a map edit that changes the domain move the camera at once;
+//     a switch of the Warp / Phase Reset column is no change of it, THE
+//     LADDER below). THE MAP'S OWN CHANGE, WHERE THE ACT'S CAMERA STOOD, IS
+//     ITS OWN MOTION (THE MAP'S BLEND, below): the camera stands and the
+//     picture goes from the map as painted to the live one;
 //   * NO PAGE OF THE CHROME STANDS OVER THE LANES (canvas_scroll_veiled);
 //   * AND THE SYSTEM'S ANIMATIONS ARE ON (gui_animators_enabled, the rule of
 //     every spring of the canvas).
@@ -496,10 +501,17 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //   3. THE LANE'S SWITCH (render.h's FlagWidthMotions, THE COLUMN'S SWITCH:
 //      the Warp / Phase Reset column's, the history view's edges and its
 //      walk);
-//   4. ONE FLAG'S OWN ENTER, EXIT, RESIZE OR MOVE (the same rule's records:
+//   4. THE MAP'S BLEND (THE MAP'S BLEND, below: a re-warp of the picture
+//      in target view; architect 2026-12-07, the rung placed by the
+//      planner), IN UNISON WITH
+//   5. ONE FLAG'S OWN ENTER, EXIT, RESIZE OR MOVE (the same rule's records:
 //      ask_flag_enter, ask_flag_exits, ask_flag_restore, ask_flag_moves, and
 //      the pass's resize).
-// AN ACT SHOWS THE HIGHEST RUNG IT HAS AND EVERYTHING BELOW IT LANDS AT ONCE.
+// AN ACT SHOWS THE HIGHEST RUNG IT HAS AND EVERYTHING BELOW IT LANDS AT ONCE,
+// SAVE THE LAST TWO, WHICH ARE ONE ANIMATION: the blend and the act's own
+// flag motions start on the same frame, a Move on the blend's own spring (the
+// theme's default spatial pair), an enter, an exit or a resize on the fast
+// spatial pair a flag's size always takes.
 // THE ACT ITSELF IS AT ONCE EITHER WAY: every decision reads the stored
 // state, so the ladder is presentation alone. How each rung holds:
 //   * THE SLIDE OVER THE FLIGHT AND THE FLAGS: a switch of tab or audio view
@@ -526,6 +538,16 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //   * THE LANE OVER ONE FLAG: the switch lands every flag record before the
 //     lane starts, and a marker the switching act makes or puts back is one
 //     of the incoming flags (ask_flag_lane).
+//   * THE SLIDE, THE FLIGHT AND THE LANE OVER THE MAP'S BLEND: an act whose
+//     camera moves (a map change is another picture for the camera, so it
+//     moves at once and never flies), with a slide standing or whose lane
+//     switches lands its map at once, and the Moves it asked with it (THE
+//     MAP'S BLEND, WHERE IT STARTS).
+//   * THE MAP'S BLEND WITH ONE FLAG'S: in unison, above; a Move asked on a
+//     map change runs from its place under the map as painted to its place
+//     under the live map, the blend's own arithmetic on its two frames, and
+//     the pass lays a moving flag at its Move's place alone, so no flag
+//     moves twice (THE MAP'S BLEND, ONE ANIMATION AN ACT).
 //   * ONLY THE ACT'S OWN: a flag motion an earlier act asked runs on through
 //     a later act's flight (4 below), and an act that moves no camera while
 //     an earlier act's flight stands leaves that flight running and its own
@@ -1245,3 +1267,198 @@ struct GuiCanvasFade {
 // THE FADE LANDED AT ONCE (the rule's WHAT LANDS IT): the canvas column
 // damaged, so the next frame is the plain frame. Nothing where none lives.
 void land_canvas_fade(Viewport& viewport);
+
+// =========================================================================
+// THE MAP'S BLEND — A RE-WARP OF THE PICTURE IN TARGET VIEW MOVES (architect
+// 2026-12-07: "I noticed that the marker edit in target view that rewarps
+// the picture is redrawn at once. Can we give that a little animation? ...
+// give it a little bounce and make it obey the rules. Essentially, as a
+// horizontal version of the magnification toggle"; and, the collisions put
+// to him, "using the magnified lid animation, I think is enough of a
+// ruling"). THE RULE'S ONE STATEMENT; its state GuiMapBlend below
+// (AppState::map_blend), its bodies GuiInputHandler's in canvas_scroll.cpp.
+//
+// THE CANVAS IS OURS AND BORROWS: Material moves a position on its spatial
+// spring (the Motion "How it works" page, read: "Spatial spring tokens are
+// used for animations that move something on screen, for example the x and y
+// position"), and a source instant's place on the target timeline is a
+// position Material has no component for. THE SPRING IS MAGNIFY'S EDGE'S,
+// the theme's default spatial pair (motionSpringDefaultSpatial,
+// canvas_scheme()'s default_spatial_damping and _stiffness; why the default,
+// by the spec's own speed table, at AppState::magnify_spring: the waveform
+// partially covers the screen): no new spring and no new number.
+//
+// THE PICTURE. Where the time map changes in target view, the picture goes
+// from THE MAP AS PAINTED (`from`, the displayed map,
+// AppState::displayed_target_warp_frame_map) to THE LIVE MAP (`to`) on one
+// share s, 0 to 1, overshooting as the spring does and settling: the shown
+// map is blend_warp_frame_maps(from, to, s) (warp_frame_map_view.h, THE ONE
+// FUNCTION: each source instant at (1 − s) of its old place and s of its new,
+// in target frames, the breakpoints the union of both maps', non-decreasing
+// on every frame by its hold on the share, proved there). THE CAMERA STANDS
+// (WHERE IT STARTS, below): a tempo step changes the map after its marker
+// alone, so what lies left of it stands and what lies right of it stretches
+// or gathers into its new place. THE ACT IS AT ONCE: the stores, the live
+// map, the domain's total, the cursor, the selection, the walls, the render's
+// trigger and every decision read the live map from the act's instant; the
+// shown map is presentation alone.
+//   ITS ONE READER FOR THE PICTURE is the plate's input
+// (GuiPaintHandler::compute_waveform_render_inputs: the shown map and its
+// word, warp_frame_map_hash, in place of the live map's), and EVERYTHING LAID
+// THROUGH THE PLATE'S MAP OR THE DISPLAYED MAP IT PROMOTES FOLLOWS with no
+// code of its own (read 2026-12-07): the flags (the flag pass lays through
+// the plate's map; an exit's record at its frame's place on it), the trim's
+// scrim and its Begin flag (trim_scrim_columns, trim_flag_places, through the
+// displayed map), the phase-reset lead-in's band (phase_reset_overlay_band,
+// the displayed map), the flags' hit boxes (the pass's stash) and the item
+// hit tests (displayed_or_live_target_map). TWO PLACES ON SCREEN ARE A LIVE
+// FRAME'S AND TAKE THE ONE ARM (shown_sample_of_live_frame, app_state.h: a
+// live frame's source instant through the live map, then its place on the
+// shown map): THE PLAYHEAD — its line and its bar (playhead_exact_x,
+// playhead_shown_sample) — and THE TRIM'S END FLAG, which stands on the
+// trim's last live frame (trim_flag_places). WHERE THE ACT LEFT THE PLAYHEAD
+// RESTING ON A FLAG (`line`, judged at the start on the live map,
+// playhead_flags), its line stands on that flag's painted place on every
+// frame — the flag painters' own expression through the very map the plate
+// was drawn through (frame_to_paint_sample on `shown`) — so flag, stem and
+// line are one thing and the bar stays out of the lane over it (the one
+// predicate, playhead_rests_on_flag, judged as painted); at the landing the
+// place is the cursor's exactly. The ruler and the hover line read the
+// target time and no map: they stand, truthful. THE SCANNER RUNS UNDER NO
+// BLEND: its place is the bound buffer's live frame, so a play standing
+// starts none and a play's start lands one (an act's entry; the step's
+// comparator for a play the tick starts, the A/B audition's legs); every
+// marker edit stops play first in any case.
+//
+// ONE ANIMATION AN ACT (THE LADDER's rung, above). IN UNISON with the act's
+// own flag motions, which start on the same frame: an enter, an exit (its
+// record at its frame's place on the shown map), a resize, and A MOVE ASKED
+// ON A MAP CHANGE — an undo's, a redo's or their held walk's moved marker
+// (ask_flag_restore; FlagMoveBasis::to_map) — which runs from its place
+// under the map as painted to its committed place under the live map on the
+// blend's own spring, so its place is the blend's arithmetic on its two
+// frames and the pass, which lays a moving flag at its Move's place alone,
+// never moves it twice (render.h's A MOVE is the blend's one-mark case).
+// UNDER THE CAMERA, THE SLIDE AND THE LANE: an act whose camera moves (at
+// once: a map change is another picture for the camera, THE PICTURE IS THE
+// SAME), with a slide standing or whose lane switches (its lane's motion
+// asked: the Warp / Phase Reset column, the history view's edges) lands its
+// map at once, a re-render, and the Moves it asked with it, each flag at its
+// committed place (settle_map_blend); a switch of tab or audio view is
+// another picture and lands it too.
+//
+// WHERE IT STARTS (start_map_blend, the start's one body). Its two seats: THE
+// END OF AN ACT (end_camera_act's settle_map_blend), where the act's own
+// terms hold — no flight stood at its entry, it moved no camera, no slide
+// stands, it switched no lane and its picture is the one it began on but for
+// the map — and THE VALUE DRAG'S LIFT (GuiInputHandler::lift_value_drag; his
+// word 2026-12-07: frozen under the hand as it stands, the re-warp at the
+// lift is the program's and moves), where its camera stood. AND WHERE ALL OF
+// THESE HOLD: target view with audio and no load; the live map's word
+// differs from the map as painted (a change the plate has not yet shown);
+// both maps warm (a cold displayed map has nothing to leave: at once); no
+// play standing (the scanner, above); no
+// page of the chrome over the lanes (canvas_scroll_veiled); the system
+// animates (gui_animators_enabled); and some instant travels on screen's
+// scale. Else the live map is painted at once, as every road painted it. THE
+// ACTS THAT REACH IT, each through one of the two seats with nothing special
+// to it (read 2026-12-07): the tempo step, Up and Down, singleton or group
+// (warp_tempo_write_tail), the value drag's lift (the same tail), the flag
+// editor's commit, Disable, Toggle Inherit, Delete, undo and redo, the car's
+// two, and the held walk (its Moves, asked at its head through the map as
+// painted, re-aimed at its last step at the map it lands on,
+// Undo::walk_history; the walk shows its last map's blend). Engine scale's
+// commit stands under the Settings page, Load in Place under its page or a
+// switch of picture: at once.
+//   A RE-WARP WHILE ONE MOVES (Magnify's toggle mid-flight the precedent: never
+// restarted from rest) starts again FROM THE MAP AS SHOWN, the motion's
+// velocity carried — the old share's velocity on its travel, re-based on the
+// new travel by least squares over every breakpoint of the two (one source
+// instant is the camera's re-base exactly, its velocity over the travel's
+// ratio). An act that changes no map while one moves starts it again from
+// the map as shown to the same map, its velocity so re-based, which for a
+// linear spring is the same motion: it goes on.
+//
+// WHAT LANDS IT AT ONCE — land_map_blend, the one landing; ITS CALLERS, THE
+// ONE ENUMERATION:
+//   * EVERY ACT'S ENTRY (begin_camera_act's seat_map_blend): inside an act
+//     the displayed map reads live, so no act decides on or authors against
+//     a mid-blend map (the nudge's millisecond, the Moves' basis, the trim's
+//     framing), the map as shown and the velocity kept for the act's end to
+//     start again from (above);
+//   * A CONTACT ON THE CANVAS (catch_canvas_scroll): landed at the down and,
+//     on the rows that scroll with the song, the contact swallowed as a
+//     fling's catch is — no press aims through a moving picture, ON SCREEN
+//     IS AS PAINTED;
+//   * THE STEP'S COMPARATOR (step_map_blend), every frame: a switch of tab,
+//     of audio view or of the history view; a play standing; a live map
+//     that is not the one it runs to (a load, a store write outside an act);
+//     a page over the lanes, no audio or a load; the system's animations
+//     going off; and its own rest.
+// The landing writes the live map into the displayed one (the map the next
+// frame paints, the brain's from that instant) and owes the frame.
+//
+// THE STEP AND ITS FRAMES (Magnify's pattern, AppState::magnify_spring):
+// stepped at each painting frame's own time in the pre-paint hook beside
+// Magnify's (step_map_blend), its first frame recording the time and moving
+// nothing; each frame that moves it recomputes the shown map and owes the
+// plate's synchronous rebuild (Viewport::owe_camera_frame: the lanes damaged,
+// no reclamp, the blend moving no camera), whose flush re-lays the flags and
+// stages the shown map as the displayed one; while it lives the tick declares
+// the waveform's area (tick_map_blend), which invites each frame. NOTHING OF
+// A MOVING FRAME IS KEPT: the plate's kept bars are keyed by the map's word
+// (WaveformKeptBars, render.h), so a moving frame's rebuild passes no store
+// (the store-less road, the worker's own) and the stores keep their rest
+// rows. NO FREEZE STANDS UNDER IT: every member of displayed_basis_frozen
+// begins at a contact's down, whose catch lands the blend first, and none
+// starts while one stands (start_map_blend's term: nothing publishes a plate
+// under the freeze). ITS AT-REST
+// TEST is SpringForce's, its least visible change the canvas's quarter of a
+// device px (the scrim's, Magnify's and the camera's quarter) of the largest
+// travel of any source instant, in px at the zoom standing at the start (no
+// zoom moves under it: a key's lands it at the act's entry, a pinch's
+// contact at the catch). AT REST NOTHING: no frame asked, no damage, no
+// branch that rebuilds. ITS COST, a moving frame: one full target-view
+// producer pass, the row and in the fade band its fine row (the planner's
+// measure, 2026-12-07: a zoom key's flight, which re-reads every bar through
+// the map a frame, ran the loop thread 17.1 to 18.4 ms a lit frame against
+// Magnify's own toggle's 17.5 ms); the flags' strip re-laid; the GPU's road
+// unchanged. Whether bars re-cut on a moving map shimmer is his glass's to
+// say.
+
+// THE BLEND (AppState::map_blend), the loop thread's alone.
+struct GuiMapBlend {
+    bool      live = false;
+    // THE SHARE s, 0 at `from`, 1 at `to`, on the default spatial pair.
+    GuiSpring spring;
+    std::vector<WarpFrameMapSegment> from;   // the map as painted at the start
+    std::vector<WarpFrameMapSegment> to;     // the live map it runs to
+    uint64_t  to_hash = 0;
+    // THE SHOWN MAP at the share the last step left (blend_warp_frame_maps)
+    // and its word (warp_frame_map_hash): the plate's input while it lives,
+    // and the playhead's arm's map.
+    std::vector<WarpFrameMapSegment> shown;
+    uint64_t  shown_hash = 0;
+    // THE PICTURE IT RUNS IN (the comparator's terms): the tab and the
+    // history view's bit, in target view.
+    char      tab_view = 'A';
+    bool      history  = false;
+    // THE LINE: where the start found the playhead resting on a flag (on the
+    // live map), that flag's authored frame; the cursor at the start, the
+    // arm's while the cursor stands there.
+    bool      line       = false;
+    int64_t   line_frame = 0;
+    int64_t   cursor     = 0;
+    // THE ACT'S SEAT (seat_map_blend, read and cleared by the act's end):
+    // whether the entry landed a running blend, the map as painted then and
+    // the share's velocity it had.
+    bool      seated          = false;
+    double    seated_velocity = 0.0;
+    std::vector<WarpFrameMapSegment> seated_painted;
+};
+
+// THE BLEND LANDED AT ONCE (the rule's WHAT LANDS IT AT ONCE, the one
+// enumeration of its callers): the live map written into the displayed one
+// where the blend's picture stands, and the frame owed. Nothing where none
+// lives.
+void land_map_blend(Viewport& viewport);

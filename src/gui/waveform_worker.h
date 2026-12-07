@@ -233,7 +233,8 @@ private:
 // render inputs' view bit and warp-map hash; the word chooses the store, or
 // both in flight. NULL IS THE ROAD ABOVE, every bar of the row asked of the producer:
 // the worker's call (waveform_worker.cpp), so no store is ever reachable
-// from the worker thread. A STORE — the synchronous route's, the cache's
+// from the worker thread, and the synchronous route's on a moving frame of
+// the map's blend (canvas_scroll.h's THE MAP'S BLEND). A STORE — the synchronous route's, the cache's
 // one, force_synchronous_waveform_rebuild on the GUI thread — has the
 // producer asked only for the bars its kept rows lack, and `dest` comes out
 // equal, field for field, to the store-less road's for every sequence of

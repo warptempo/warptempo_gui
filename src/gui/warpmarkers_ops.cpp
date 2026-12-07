@@ -41,8 +41,10 @@
 // term its three siblings do not need, canonical_changed, because a commit
 // that changed nothing serialized owes neither the kick nor the re-land (the
 // argument is at that site):
-//   1. viewport.kick_waveform_sync() — the synchronous re-warp, so displayed
-//      == live at the command boundary, leaving no divergence window for the
+//   1. viewport.kick_waveform_sync() — the synchronous re-warp, so the plate
+//      takes the live map at the command boundary, or the map's blend toward
+//      it (canvas_scroll.h's THE MAP'S BLEND), which a contact on the canvas
+//      lands before the press aims anything — no divergence window for the
 //      displayed-basis gestures (the phase drags) to ride out. These
 //      four JOIN the target-view re-warp inventory, whose one owner is
 //      Viewport::kick_waveform_sync's declaration (viewport.h).

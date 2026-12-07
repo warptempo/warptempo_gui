@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstdint>
 #include <iterator>
+#include <limits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -64,14 +65,7 @@ const TargetWarpFrameMapCache& target_view_warp_frame_map_cached(
     c.warp_frame_map = build_target_view_warp_frame_map(
         app.warpmarkers.markers(), scale, sample_rate, total_frames,
         &c.build_error);
-    uint64_t h = 0xcbf29ce484222325ULL;
-    for (const auto& s : c.warp_frame_map) {
-        h ^= std::bit_cast<uint64_t>(s.src_frame);
-        h *= 0x100000001b3ULL;
-        h ^= std::bit_cast<uint64_t>(s.tgt_frame);
-        h *= 0x100000001b3ULL;
-    }
-    c.hash         = c.warp_frame_map.empty() ? 0 : h;
+    c.hash         = warp_frame_map_hash(c.warp_frame_map);
     c.tgt_total_frames = target_total_frames_for_map(
         static_cast<int64_t>(total_frames), c.warp_frame_map);
     c.markers_gen  = gen;
@@ -80,6 +74,69 @@ const TargetWarpFrameMapCache& target_view_warp_frame_map_cached(
     c.total_frames = total_frames;
     c.valid        = true;
     return c;
+}
+
+uint64_t warp_frame_map_hash(const std::vector<WarpFrameMapSegment>& map) {
+    // The rule is at the declaration.
+    if (map.empty()) return 0;
+    uint64_t h = 0xcbf29ce484222325ULL;
+    for (const auto& s : map) {
+        h ^= std::bit_cast<uint64_t>(s.src_frame);
+        h *= 0x100000001b3ULL;
+        h ^= std::bit_cast<uint64_t>(s.tgt_frame);
+        h *= 0x100000001b3ULL;
+    }
+    return h;
+}
+
+std::vector<WarpFrameMapSegment> blend_warp_frame_maps(
+    const std::vector<WarpFrameMapSegment>& from,
+    const std::vector<WarpFrameMapSegment>& to, double s) {
+    // The rule and the monotonicity's proof are at the declaration.
+    std::vector<WarpFrameMapSegment> out;
+    if (from.empty() || to.empty()) return out;
+    // THE UNION OF THE SOURCE BREAKPOINTS, ascending, each once (both lists
+    // strictly ascending in src_frame).
+    std::vector<double> xs;
+    xs.reserve(from.size() + to.size());
+    std::size_t i = 0;
+    std::size_t j = 0;
+    while (i < from.size() || j < to.size()) {
+        if (j == to.size() ||
+            (i < from.size() && from[i].src_frame < to[j].src_frame)) {
+            xs.push_back(from[i++].src_frame);
+        } else if (i == from.size() || to[j].src_frame < from[i].src_frame) {
+            xs.push_back(to[j++].src_frame);
+        } else {
+            xs.push_back(from[i].src_frame);
+            ++i;
+            ++j;
+        }
+    }
+    // EACH MAP'S IMAGE OF EVERY UNION BREAKPOINT.
+    std::vector<double> y0(xs.size());
+    std::vector<double> y1(xs.size());
+    for (std::size_t k = 0; k < xs.size(); ++k) {
+        y0[k] = map_source_to_target(xs[k], from);
+        y1[k] = map_source_to_target(xs[k], to);
+    }
+    // THE HOLD: s kept inside the nearest limit at which a segment's blended
+    // slope reaches zero (the declaration's proof); lo <= 0 and hi >= 1, the
+    // two maps' slopes being non-negative.
+    double lo = -std::numeric_limits<double>::infinity();
+    double hi = std::numeric_limits<double>::infinity();
+    for (std::size_t k = 0; k + 1 < xs.size(); ++k) {
+        const double dx = xs[k + 1] - xs[k];
+        const double a0 = (y0[k + 1] - y0[k]) / dx;
+        const double a1 = (y1[k + 1] - y1[k]) / dx;
+        if (a1 < a0)      hi = std::min(hi, 1.0 + a1 / (a0 - a1));
+        else if (a1 > a0) lo = std::max(lo, -a0 / (a1 - a0));
+    }
+    const double h = std::min(std::max(s, lo), hi);
+    out.reserve(xs.size());
+    for (std::size_t k = 0; k < xs.size(); ++k)
+        out.push_back(WarpFrameMapSegment{xs[k], (1.0 - h) * y0[k] + h * y1[k]});
+    return out;
 }
 
 const WarpRedFlagCache& warp_red_flag_set_cached(

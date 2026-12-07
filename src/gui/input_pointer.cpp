@@ -4052,13 +4052,24 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
     if (app.value_drag.active) {
         // THE VALUE DRAG'S OWN END, beside the marker drag's below and on the
         // same rule: the release commits what the motion wrote — the tempo
-        // arm's one undo entry, or nothing at all on a bound.
-        value_drag.commit();
+        // arm's one undo entry, or nothing at all on a bound — and its
+        // re-warp moves (lift_value_drag).
+        lift_value_drag();
         return;
     }
     if (!app.drag.active) return;
     // The marker reposition drag's own end.
     marker_drag.commit_drag();
+}
+
+// THE VALUE DRAG'S LIFT (the declaration, input_handler.h): the commit, then
+// the map's blend asked where the camera stood across it (the commit's tail,
+// warp_tempo_write_tail, re-lands the focus and may page the camera to keep
+// it in view: a moved camera is another picture, painted at once).
+void GuiInputHandler::lift_value_drag() {
+    const GuiCameraPose before = camera_pose(app);
+    value_drag.commit();
+    if (camera_pose(app) == before) (void)start_map_blend();
 }
 
 // END every in-flight pointer gesture THROUGH ITS OWN RELEASE BODY. The one
@@ -5542,7 +5553,7 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
     // the marker drag nothing.
     if (app.value_drag.active) {
         if (!mods.primary_button_held) {
-            value_drag.commit();
+            lift_value_drag();
             return;
         }
         value_drag.apply_motion(at.ry);

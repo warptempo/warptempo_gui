@@ -704,13 +704,19 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
         // The playhead's column (playhead_pixel_x on the plate basis and its
         // lattice origin: the cull's, the grab's and the damage box's) and
         // its exact place (playhead_exact_x on the same), where the bar is
-        // painted.
-        const int col = playhead_pixel_x(
-            app, static_cast<int64_t>(basis.vp_start), basis.spp,
-            basis.lattice_origin);
+        // painted — WHILE THE LINE RIDES THE MAP'S BLEND the column its shown
+        // place stands within half a px of (playhead_rides_map_blend, the
+        // line's own cull's rule, paint_playheads; canvas_scroll.h's THE MAP'S
+        // BLEND: no grab is taken from it, a contact landing the blend as the
+        // catch, and the tick damages the lanes while it moves).
         const double x = playhead_exact_x(
             app, static_cast<int64_t>(basis.vp_start), basis.spp,
             basis.lattice_origin);
+        const int col =
+            playhead_rides_map_blend(app)
+                ? static_cast<int>(std::nearbyint(x))
+                : playhead_pixel_x(app, static_cast<int64_t>(basis.vp_start),
+                                   basis.spp, basis.lattice_origin);
         const bool bar_stands = flag_cache.fp_playhead_flags.empty();
         const GuiRect bar_box =
             bar_stands ? lane_handle_box(col) : GuiRect{0, 0, 0, 0};
@@ -2158,11 +2164,14 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     // FlagWidthMotions, A MOVE) the place is the flag's shown place and the
     // cull's column the one that place stands within half a px of; the
     // tick's waveform-area damage covers its every place while it runs
-    // (GuiInputHandler::tick_flag_move).
+    // (GuiInputHandler::tick_flag_move). WHILE IT RIDES THE MAP'S BLEND
+    // (playhead_rides_map_blend; canvas_scroll.h's THE MAP'S BLEND) the
+    // same, at the place the blend shows (GuiInputHandler::tick_map_blend's
+    // damage).
     const double x = playhead_exact_x(app, wf_cache.fp_vp_start, basis.spp,
                                       basis.lattice_origin);
     const int px_x =
-        playhead_rides_move(app) != nullptr
+        playhead_rides_move(app) != nullptr || playhead_rides_map_blend(app)
             ? static_cast<int>(std::nearbyint(x))
             : playhead_pixel_x(app, wf_cache.fp_vp_start, basis.spp,
                                basis.lattice_origin);
