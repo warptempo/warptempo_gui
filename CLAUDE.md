@@ -65,7 +65,6 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE TOP ROW: THE PLAIN KEYS AS ONE RUN from the left, Open to Release then History, THE ZOOM'S TWO KEYS after Render; the pairs flush right. THE PIECE'S NAME IS ON NO ROW (`MainPageSurface`'s class comment).
 - THE BOTTOM ROW: THE TIMESTAMP (`write_timestamp`, a static cell; it presses nothing) and THE UPDATE'S INDICATOR at the left; flush right, one run: Copy, Paste, the skips, the marker verbs, the walk keys, Center, Left, Right, Play (`MainPageSurface`'s class comment). No key floats over the canvas.
 - IN THE HISTORY VIEW NO KEY MOVES OR LEAVES: a refused key greys in its seat, the stand-ins per seat (`kIconRowHistoryStandIns`, `roster_key_seated`).
-- THE MUST-HAVE KEYS ARE NEVER BEHIND A MENU: Open, Save, Undo, Redo, History, the three pairs.
 
 ### The contract
 
@@ -177,7 +176,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE WALLS STRETCH, the whole canvas as one picture: A PAN'S WALL STRETCHES AT THE WALL; A ZOOM'S LIMIT GIVES ABOUT THE STEM (canvas_scroll.h's THE WALLS; `gui_give_scale`, `give_pivot`; `present_frame`'s THE STRETCH PASS).
 - A KEY'S CAMERA MOVE FLIES TO ITS LANDING ON THE THEME'S DEFAULT SPATIAL SPRING: THE BRAIN DECIDES ON THE LANDING; the overshoot at a song wall is that wall's stretch, at a zoom limit its give; a contact stops it; WHERE AN ACT'S MOTIONS CONFLICT THE LARGER SHOWS (canvas_scroll.h's THE CAMERA IN FLIGHT, THE LADDER; `AppState::camera_flight`, `camera_flight_deciding_basis`).
 - A MAP CHANGE IN TARGET VIEW MOVES on that spring, kept bars placed stretched as the zoom's (canvas_scroll.h's THE MAP'S BLEND).
-- THE TWO SWITCHES BETWEEN WHOLE PICTURES SLIDE THE CANVAS COLUMN, by any road: A left of B, Source above Target; THE ACT IS AT ONCE AND THE SLIDE IS PRESENTATION ALONE (canvas_scroll.h's THE SLIDE; `AppState::canvas_slide`).
+- THE TWO SWITCHES BETWEEN WHOLE PICTURES SLIDE THE CANVAS COLUMN, by any road: A left of B, Source above Target; THE ACT IS AT ONCE AND THE SLIDE IS PRESENTATION ALONE (canvas_scroll.h's THE SLIDE; `AppState::canvas_slide`). A VIEW SWITCH NEVER MOVES THE PLAYHEAD (`switch_active_audio_view_to`).
 - THE FADE: an open's picture fades in on the empty page, on the slow effects spring; NOT A LOAD IN PLACE (canvas_scroll.h's THE FADE).
 
 ### The tones, the icons, text
