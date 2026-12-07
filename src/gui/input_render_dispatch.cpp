@@ -270,6 +270,12 @@ bool GuiInputHandler::allocate_trim_preset_cell(const std::string& name,
 void GuiInputHandler::finalize_render_run() {
     app.queue_running          = false;
     app.queue_cancel_requested = false;
+    // THE RUN'S LAST WORD ON `tmp/` IS ON DISK (a batch's failed cells and
+    // its emptied folder already removed; a single run touches `tmp/`
+    // nothing after this call): the Play Renders key's remembered answer is
+    // refreshed here, every run's one terminal (architect 2026-12-07; the
+    // enumeration at AppState::RenderPlayer::renders_to_play).
+    render_player.refresh_renders_to_play();
     // Worker is now idle — pump the deferred work. maybe_dispatch_pending
     // offers the beat to a parked archival command first (an explicit user
     // command outranks the derived preview), then to a pending target

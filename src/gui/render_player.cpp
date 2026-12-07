@@ -68,6 +68,12 @@ bool GuiRenderPlayer::has_playable_render() const {
     return !renders_dir.enumerate_render_entries().empty();
 }
 
+// THE REMEMBERED ANSWER'S ONE WRITER (the rule and every refresh are at
+// AppState::RenderPlayer::renders_to_play): the opener's own test, once.
+void GuiRenderPlayer::refresh_renders_to_play() {
+    app.render_player.renders_to_play = has_playable_render();
+}
+
 std::vector<Row> GuiRenderPlayer::listing_wavs() const {
     std::vector<Row> wavs;
     for (const Row& r : app.folder_overlay.rows) {
@@ -1435,7 +1441,12 @@ bool GuiRenderPlayer::open() {
         status(kRenderPlayerWhileRenderingCard);
         return false;
     }
-    if (!has_playable_render()) {
+    // THE TEST REFRESHES THE KEY'S REMEMBERED ANSWER (architect 2026-12-07;
+    // AppState::RenderPlayer::renders_to_play): the key greys where this
+    // refuses, so the refusal below is met only where a render was removed
+    // from outside the app while it ran, and the key greys from this press on.
+    refresh_renders_to_play();
+    if (!rp.renders_to_play) {
         // THE SENTENCE NAMES THE ONE FOLDER THE PLAYER LOOKS AT (2026-09-01).
         status("Nothing to play: no renders under tmp/");
         return false;
@@ -1453,8 +1464,9 @@ bool GuiRenderPlayer::open() {
     // and nothing written into it yet) falls back to the root listing
     // whole, exactly as an empty tmp/ does — never the next-highest
     // playable folder, because the newest folder answering empty is the
-    // honest answer to "what did I just render". has_playable_render()
-    // above has already confirmed tmp/ holds SOMETHING playable; this asks
+    // honest answer to "what did I just render". The refresh above
+    // (has_playable_render) has already confirmed tmp/ holds SOMETHING
+    // playable; this asks
     // only whether it is the newest folder that does.
     Folder                open_folder = Folder::Root;
     std::filesystem::path open_batch_dir;
@@ -1617,6 +1629,11 @@ void GuiRenderPlayer::close() {
     // which IS the band's standing predicate answering false.
     app.folder_overlay = AppState::FolderOverlay{};
     viewport.invalidate_all();
+    // THE KEY'S REMEMBERED ANSWER, REFRESHED (architect 2026-12-07): the
+    // close answers everything the standing player did to `tmp/` (the
+    // enumeration at AppState::RenderPlayer::renders_to_play), so a player
+    // whose deletes or load in place left nothing closes onto a grey key.
+    refresh_renders_to_play();
     // THE CLOSE PUSHES NOTHING (architect 2026-09-17): with the car
     // transport standing behind this player, a push of the session INACTIVE
     // would hand the head unit back a dead session while the app went on

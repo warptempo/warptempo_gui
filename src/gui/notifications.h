@@ -116,7 +116,11 @@
 //     the `h` view runs no march and its holds raise nothing);
 //     the render player's (GuiRenderPlayer::
 //     status and its load act's `refuse`, render_player.cpp /
-//     input_key_dispatch.cpp: "Nothing to play: no renders under tmp/",
+//     input_key_dispatch.cpp: "Nothing to play: no renders under tmp/" —
+//     which stays though its key greys where it would answer (architect
+//     2026-12-07): the grey reads a remembered bit
+//     (AppState::RenderPlayer::renders_to_play), and a render removed from
+//     outside the app while it runs is seen by the opener's own walk alone —
 //     "Render player is unavailable while rendering", "A folder carries no
 //     recipe to load in place", "Cannot load in place while a render is
 //     running", the decode's rate / channel, empty and no-device sentences

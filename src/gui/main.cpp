@@ -1926,6 +1926,12 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // the GUI thread one queue push — everything else happens on the
             // worker while the user is still looking at the first frame.
             input_handler.kick_history_prefetch();
+            // THE PLAY RENDERS KEY'S REMEMBERED ANSWER, the project's open
+            // being one of its refreshes (architect 2026-12-07; the
+            // enumeration at AppState::RenderPlayer::renders_to_play): the
+            // source path is final here, and every road into a project
+            // passes this one load.
+            render_player.refresh_renders_to_play();
             // THE GITHUB CHECK AT PROJECT OPEN (architect 2026-09-27): a fetch
             // and a compare on the checkpoint worker, so the first `h` of the
             // session already knows how this device stands against GitHub.

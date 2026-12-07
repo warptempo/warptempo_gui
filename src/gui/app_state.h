@@ -7437,6 +7437,48 @@ struct AppState {
         // typed.
         std::vector<std::filesystem::path> pending_delete;
         std::optional<RenderEntry>         pending_delete_render;
+        // THE PLAY RENDERS KEY'S REMEMBERED ANSWER (architect 2026-12-07):
+        // whether the opener would list at least one render — the opener's
+        // own test, GuiRenderPlayer::has_playable_render, as its last refresh
+        // found it, so the key's face and the open read one body. ONE
+        // READER, the key's arm of redesign_button_enabled
+        // (RedesignButton::IconListen), which greys where it is false; the
+        // tick never walks `tmp/`. ONE WRITER, GuiRenderPlayer::
+        // refresh_renders_to_play: the listing's walk once an event (a
+        // directory read of `tmp/` and of each batch folder in it; no file is
+        // opened). It outlives the player's open and close, neither of which
+        // resets this struct whole. ITS REFRESHES, THE ONE ENUMERATION: a
+        // render is written or removed under `tmp/` on these roads alone, and
+        // each is answered —
+        //   * THE PROJECT'S OPEN. Every road in (the launch, the picker's
+        //     open, Revert, the pull's reload) builds a fresh object set
+        //     around one load, gui_main's startup tick's
+        //     GuiFileLoader::load_file, and the refresh follows its success.
+        //     Before it, and on a set with no piece, the `false` below
+        //     stands, under the no-piece grey (no_audio_to_dispatch_on).
+        //   * THE END OF EVERY ARCHIVAL RUN, GuiInputHandler::
+        //     finalize_render_run, the one terminal of a single render (the
+        //     deliverable, Render's hold's miscellaneous cell, a trim
+        //     preset's cell) and of a batch (complete, short or cancelled),
+        //     reached after a failed cell's removal and an emptied folder's;
+        //     a run killed for a parked command reaches it too. While a run
+        //     stands the key greys on the run (load_in_place_render_blocked),
+        //     so a cell written mid-run needs no refresh of its own. The
+        //     target view's preview writes nothing under `tmp/`.
+        //   * THE PLAYER'S CLOSE (GuiRenderPlayer::close), which answers
+        //     everything the standing player does to `tmp/`: a render's
+        //     delete, a folder's, the hold's delete of every row, and the
+        //     load in place's wipe, whose success closes the player after it
+        //     (confirm_load_in_place). While the player stands the key is its
+        //     lit opener, answered by the overlays' arm ahead of this bit
+        //     (overlay_admits_button), so nothing reads the bit between those
+        //     acts and the close.
+        //   * THE OPENER (GuiRenderPlayer::open), which refreshes ahead of
+        //     its own refusal. What no road above sees is a change made from
+        //     outside the app while it runs, no GUI use: a render removed
+        //     there meets the refusal's card and the bit is corrected at that
+        //     press, and one added there lights the key at the next refresh.
+        bool                               renders_to_play = false;
     };
     RenderPlayer render_player;
 
@@ -12909,7 +12951,10 @@ inline bool playback_launch_playable(const AppState& a,
 // lit through a refusal is exactly what a per-tick face CANNOT know, and each
 // such case is named at its arm: the value-shaped tail that needs the act's
 // own resolution run (an empty payload under the value copy), and the
-// refusals that live on disk (Play renders, the history opener). A refusal
+// refusals that live on disk (the history opener). PLAY RENDERS' DISK
+// REFUSAL IS GREYED (architect 2026-12-07) because its folder changes at a
+// few known events, so its answer is one bit remembered and refreshed there
+// (AppState::RenderPlayer::renders_to_play), never walked per tick. A refusal
 // class that cannot be computed on every tick that builds the KEYS section
 // (a per-tick resolver plus a frame-map build, an uncached directory tree
 // walk, worker state the tick cannot reach, O(n) scans) stays the key's
@@ -13699,13 +13744,15 @@ inline bool redesign_button_enabled(const AppState& a,
         // rendered wav and authors
         // nothing, so the lock admits the chord and this face follows the key
         // rather than greying under it — the read-only-legal set's own rule.
-        // The opener's own refusals are the class this roster does not mirror
-        // even under the 2026-08-30 truthful-buttons ruling, being unknowable
-        // per tick: a
-        // project with no batch cell answers "Nothing to play: no renders
-        // under tmp/" on a card, and asking that per tick is a
-        // directory walk the
-        // KEYS writer has no business doing (the `h` button's own reasoning). THE
+        // NOTHING TO PLAY GREYS IT (architect 2026-12-07, the truthful-buttons
+        // rule; the key has no hold, so its face is the plain open's): where
+        // the opener would refuse with "Nothing to play: no renders under
+        // tmp/", read off the remembered bit
+        // (AppState::RenderPlayer::renders_to_play, whose declaration holds
+        // its meaning and every refresh), never a walk of `tmp/` per tick.
+        // Under the standing player the overlays' arm above answers first, so
+        // the lit opener stays live as the way out whatever the player's own
+        // deletes have left. THE
         // `h` VIEW ADMITS IT (architect 2026-10-25: "admit both" — bare
         // `l` on the view's allowlist beside Ctrl+O, the player opening over
         // the view as the picker does), so the derived partition above leaves
@@ -13717,12 +13764,16 @@ inline bool redesign_button_enabled(const AppState& a,
         // refusal this face mirrors; the key admits no twin, so the face reads
         // the plain act alone. The
         // KEYS section, built on every tick, carries the run's start and
-        // end onto the key. A batch's run opens the progress page, under
+        // end onto the key, and each refresh of the bit with them. A batch's
+        // run opens the progress page, under
         // which the first arm has already greyed the whole roster
         // (roster_greyed_whole, architect 2026-11-20), so this arm is reached
         // only where no progress page stands (a single render's run).
+        // THE TWO TERMS IN THE OPENER'S ORDER: the run's refusal, then the
+        // listing's.
         case RedesignButton::IconListen:
-            return !load_in_place_render_blocked(a);
+            return !load_in_place_render_blocked(a) &&
+                   a.render_player.renders_to_play;
         // THE READ-ONLY TOGGLE (2026-08-14): bare `o` is always meaningful on
         // a loaded piece — it locks a writable tab and unlocks a locked one —
         // so the lock itself gives nothing to grey for. Its lamp, not its

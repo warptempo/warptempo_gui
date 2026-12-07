@@ -2239,8 +2239,9 @@ private:
     void cancel_batch_progress();
 
     // Finalize the current single-render-or-batch run on the GUI thread:
-    // clear queue_running and the cancel request, then pump the deferred
-    // work. The summary log is the caller's concern.
+    // clear queue_running and the cancel request, refresh the Play Renders
+    // key's remembered answer (AppState::RenderPlayer::renders_to_play), then
+    // pump the deferred work. The summary log is the caller's concern.
     void finalize_render_run();
 
     // Re-establish a cold/stale target buffer after a successful archival

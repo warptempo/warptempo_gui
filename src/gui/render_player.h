@@ -211,6 +211,9 @@
 // `tmp/` holds no cell and (2026-09-15) with
 // kRenderPlayerWhileRenderingCard while a render run stands (the close's
 // re-express would kill the run — app_state.h's load_in_place_render_blocked);
+// the Play Renders key greys on both (architect 2026-12-07; the first off the
+// remembered AppState::RenderPlayer::renders_to_play, which the open and the
+// close refresh);
 // its callers refuse the modal
 // states (a prompt, an
 // editor, loading, no source) before it is asked; the history view admits
@@ -315,6 +318,11 @@ struct GuiRenderPlayer {
     // leaves the ordinary window standing before the unsaved-work
     // question is asked, and a Cancel answers over no player.
     void close();
+    // THE PLAY RENDERS KEY'S REMEMBERED ANSWER, REFRESHED: the opener's own
+    // test (has_playable_render) written into
+    // AppState::RenderPlayer::renders_to_play, whose declaration holds the
+    // rule and the one enumeration of its callers. One walk of `tmp/` a call.
+    void refresh_renders_to_play();
 
     // -- The listing --------------------------------------------------------
 
@@ -913,7 +921,8 @@ private:
     void on_natural_end();
     // The wav rows of the live listing, in listing order.
     std::vector<AppState::FolderOverlayRow> listing_wavs() const;
-    // Whether any playable wav exists — the opener's refusal.
+    // Whether any playable wav exists — the opener's refusal, asked through
+    // refresh_renders_to_play alone, so the key and the open read one body.
     bool has_playable_render() const;
     // THE CAR'S ORIGIN — THE ROW ITS TWO STEPS START FROM at rest
     // (car_previous / car_next; architect 2026-11-27: "I think the implicit
