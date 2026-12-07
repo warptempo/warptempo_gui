@@ -4770,8 +4770,7 @@ struct AppState {
     GuiCanvasSlide canvas_slide;
 
     // THE FADE — AT AN OPEN THE FINISHED PICTURE FADES IN OVER THE EMPTY
-    // PAGE, AND AT A LOAD IN PLACE THE LOADED ONE IN PLACE (architect
-    // 2026-12-06; the rule, the state's members and its
+    // PAGE (architect 2026-12-06; the rule, the state's members and its
     // lifetime at canvas_scroll.h's THE FADE): whether it lives and its
     // share on the theme's slow effects spring. Presentation alone: nothing
     // of the deciding half reads it but the canvas's hover gate. Its own

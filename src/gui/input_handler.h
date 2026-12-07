@@ -1202,11 +1202,9 @@ struct GuiInputHandler {
     void         step_canvas_slide(int64_t frame_ns);
     // THE FADE (architect 2026-12-06; the rule at canvas_scroll.h's THE
     // FADE, the bodies in canvas_scroll.cpp):
-    //   * start_canvas_fade — THE ONE START, ITS TWO ASKERS: an open's,
-    //     asked once a set where main.cpp's THE OPEN'S RELEASE asks the
-    //     release, and a Load in Place's, at apply_recipe_in_place's head:
-    //     the incoming half alone, its share from the threshold at rest, at
-    //     once where the rule says so;
+    //   * start_canvas_fade — an open's, asked once a set where main.cpp's
+    //     THE OPEN'S RELEASE asks the release: the incoming half alone, its
+    //     share from the threshold at rest, at once where the rule says so;
     //   * tick_canvas_fade — the tick's, beside the slide's: the landings
     //     the tick sees, the start's commit after its first frame was
     //     painted, and while it lives the canvas column's damage that
@@ -3149,12 +3147,41 @@ private:
     // checkpoint commit alone (an editor's Enter-commits-the-line keeps its
     // ordinary sense).
     //
-    // ITS PICTURE FADES IN IN PLACE, AN OPEN'S FADE (architect 2026-12-06:
-    // "Load in place, yes, it should follow the pattern for the others"):
-    // the body asks the fade's one start at its head, beside the landings of
-    // the flags' records, the camera's flight and a slide; which motion
-    // carries each of the three callers, and why the render player's starts
-    // none, is the rule's (canvas_scroll.h's THE FADE, WHICH ROADS FADE).
+    // IT MOVES AS A RESTORE, NOT AS AN OPEN (architect 2026-12-06: "load in
+    // place should be like a mass undo event. In other words, no fade, just
+    // the normal undo redo type of action, because that's effectively what it
+    // is. A load in place is a restore of a given state, so it's like an
+    // undo."): NO FADE (canvas_scroll.h's THE FADE is the opens' alone). AN
+    // UNDO'S OR A REDO'S MOTIONS START FROM THE LIVE LANE AS THE GLASS SHOWS
+    // IT — the step's rows paired (ask_flag_restore, app_state.h), each flag
+    // entering, exiting, resizing or moving from where it was last painted —
+    // AND NO ROAD REACHES THIS BODY WITH THE LIVE LANE ON THE GLASS, so the
+    // body asks none: it seats the corners and lands every flag record, and
+    // the loaded flags stand in their state on the first frame that shows the
+    // lane. ONE ANIMATION AN ACT, CALLER BY CALLER:
+    //   * THE RENDER PLAYER'S (load_render_entry_in_place) runs under its
+    //     page, over the lanes (canvas_scroll_veiled), and the page's leaving
+    //     right after the act (confirm_load_in_place's player arm,
+    //     GuiRenderPlayer::close; PageShell's THE MOTION, the main page
+    //     coming back by the Backward half) is that act's one motion: the
+    //     main page it brings back shows the loaded lane at rest. The veil
+    //     lifts inside the act (the close), so a flag motion asked here would
+    //     run under the page's leaving at the next frame rather than land:
+    //     the landings are what keep it one motion.
+    //   * THE HISTORY VIEW'S TWO (load_history_commit_in_place,
+    //     load_history_local_entry_in_place) find the view's diff lane on the
+    //     glass, not the live one, and close the view at once ahead of the
+    //     body (close_history_mode's `lane_moves` false, architect
+    //     2026-12-04: "For now, leave that instant"): the loaded live lane
+    //     stands at once in the view's place, the question's dialog leaving
+    //     by its own stock exit.
+    // THE CAMERA AND THE SELECTION ARE THIS ACT'S OWN, NOT A REDO'S: the
+    // camera stays where the user left it, an at-once clamp at most (the
+    // rule above; canvas_scroll.h's THE CAMERA IN FLIGHT names this act's
+    // at-once write), and the selection is the coincidence auto-select's,
+    // where a redo of this act's entry selects the rows it changed and lands
+    // the playhead and the camera on them (Undo::restore_history_entry's
+    // visual tail).
     //
     // ITS PRECONDITIONS, both the caller's: every input is read, validated and
     // past its last refusal (nothing here can fail, and nothing may mutate

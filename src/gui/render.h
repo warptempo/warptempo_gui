@@ -1862,8 +1862,10 @@ struct FlagCornerMorphs {
 //     A MARKER A KEY'S NUDGE MOVES SLIDES (A MOVE, below). Flatten and the
 //     iterations as acts rewrite labels (A RESIZE, below); a drag moves under
 //     the hand, at once. Every other road that makes or removes markers is
-//     at once: a load, Load in Place, a pull (their flags carried in by
-//     the picture's fade where one runs, canvas_scroll.h's THE FADE); the
+//     at once: a load, Load in Place, a pull (a load's flags, a pull's
+//     reload's among them, carried in by the open's fade, canvas_scroll.h's
+//     THE FADE; a Load in Place's standing at once where its road shows the
+//     lane, GuiInputHandler::apply_recipe_in_place's declaration); the
 //     history view's Revert writes its markers at once, and the view's exit
 //     it ends with brings them onto the live lane on the lane's motion.
 //     Each of these motions lands at once where its own act's camera flies

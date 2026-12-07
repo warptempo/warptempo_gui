@@ -4917,7 +4917,10 @@ void GuiInputHandler::apply_recipe_in_place(
     // flags come onto the lane in their state, every corner landing at once
     // this frame, whatever layout a rebuild on the way here made (the
     // history view's close republishes the outgoing lane), and every flag
-    // entering, exiting or resizing with them (FlagWidthMotions).
+    // entering, exiting or resizing with them (FlagWidthMotions). THE
+    // RESTORE'S PAIRING IS NOT ASKED: no road reaches this body with the
+    // live lane on the glass, so its motions would start from a picture
+    // never shown (the declaration's IT MOVES AS A RESTORE).
     app.flag_corners.seat_all();
     app.flag_widths.land_all();
     // A LOAD LANDS THE CAMERA AT ONCE (canvas_scroll.h's THE CAMERA IN
@@ -4926,14 +4929,9 @@ void GuiInputHandler::apply_recipe_in_place(
     app.camera_flight.at_once_write = true;
     // AND A SLIDE IN FLIGHT IS LANDED AT ONCE (canvas_scroll.h's THE SLIDE,
     // WHAT LANDS IT): the loaded state changes the picture by another road.
+    // NO FADE STARTS: a Load in Place is a restore, not an open (the
+    // declaration's IT MOVES AS A RESTORE).
     land_canvas_slide(viewport);
-    // THE LOADED PICTURE FADES IN IN PLACE, AN OPEN'S FADE (canvas_scroll.h's
-    // THE FADE, WHICH ROADS FADE and ITS FIRST FRAME), by the one start,
-    // after the slide's landing: a fading frame and a sliding frame are never
-    // one frame. Under the render player's page, still standing here, it
-    // starts nothing (canvas_scroll_veiled), the page's leaving being that
-    // act's one motion.
-    start_canvas_fade();
     std::vector<GuiWarpMarker>       warp_pre = app.warpmarkers.markers();
     std::vector<GuiPhaseResetMarker> phase_reset_pre =
         app.phaseresetmarkers.markers();

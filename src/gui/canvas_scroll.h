@@ -922,11 +922,12 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // never a diagonal); the undo's and the redo's restore is the one road that
 // can. AT ONCE, each for its reason: THE MARCHES' ROUND TRIP
 // (handle_tab_switch_keys' march arm: it ends on the tab it started from, so
-// no picture is switched); A PIECE'S OPEN, THE PULL'S RELOAD AND A LOAD IN
-// PLACE, WHICH TAKE THE FADE INSTEAD (THE FADE below, WHICH ROADS FADE: the
-// open's one road, platform.h's THE OPEN'S PRESENTATION HOLD, and a Load in
-// Place's, GuiInputHandler::apply_recipe_in_place, which switches no tab and
-// no audio view); and, where the slide
+// no picture is switched); A PIECE'S OPEN AND THE PULL'S RELOAD, WHICH TAKE
+// THE FADE INSTEAD (THE FADE below: the open's one road, platform.h's THE
+// OPEN'S PRESENTATION HOLD); LOAD IN PLACE, which switches no tab and no
+// audio view and moves as a restore of the same piece
+// (GuiInputHandler::apply_recipe_in_place's declaration, input_handler.h;
+// architect 2026-12-06); and, where the slide
 // is asked, under the system's "Remove animations" (gui_animators_enabled),
 // under a page of the chrome over the lanes (canvas_scroll_veiled), with no
 // audio, and where the switch left its
@@ -1030,12 +1031,10 @@ void land_canvas_slide(Viewport& viewport);
 // =========================================================================
 // THE FADE — MATERIAL'S FADE-THROUGH'S INCOMING HALF ON THE CANVAS, ON THE
 // THEME'S SLOW EFFECTS SPRING: AT EVERY OPEN THE FINISHED PICTURE FADES IN
-// OVER THE EMPTY PAGE, AND AT A LOAD IN PLACE THE LOADED ONE IN PLACE
-// (architect 2026-12-06, the transitions' design, agreed: "I agree with your
-// design for the transitions."; of the opens, "I had said we could leave
-// them instant, but that was mostly because I couldn't think of what to
-// do"; of Load in Place, "Load in place, yes, it should follow the pattern
-// for the others. Take that as a blanket assessment."). THE RULE'S ONE
+// OVER THE EMPTY PAGE (architect 2026-12-06, the transitions' design,
+// agreed: "I agree with your design for the transitions."; of the opens, "I
+// had said we could leave them instant, but that was mostly because I
+// couldn't think of what to do"). THE RULE'S ONE
 // STATEMENT; its state GuiCanvasFade below (AppState::canvas_fade), its
 // bodies GuiInputHandler's in canvas_scroll.cpp beside the slide's, its
 // picture GuiGlCanvas::present_frame's THE FADE PASS. THE SLIDE's sibling,
@@ -1071,8 +1070,8 @@ void land_canvas_slide(Viewport& viewport);
 // the content within a navigation rail" (the same page, Speed, read: "Most
 // motion should use the default speed, while smaller elements may use fast
 // and larger elements may use slow"), and a fade of the whole canvas column
-// at an open or a Load in Place refreshes the screen's content whole, with
-// his word that it need not be fast. THE TWO SPEEDS
+// at an open refreshes the screen's content whole, with his word that it
+// need not be fast. THE TWO SPEEDS
 // DIFFER BY THE TABLE'S TWO COLUMNS, A RECORDED ASYMMETRY: the slides read
 // the spatial column, whose default example is "Animations that partially
 // cover the screen" (AppState::magnify_spring's reading), and the fade the
@@ -1095,41 +1094,22 @@ void land_canvas_slide(Viewport& viewport);
 //
 // WHICH ROADS FADE, AND HOW MUCH OF IT: EVERY OPEN, THE ONE ROAD IN
 // (platform.h's THE OPEN'S PRESENTATION HOLD: the cold launch, the picker's
-// choice, Revert and the pull's reload through Revert's road), AND EVERY
-// LOAD IN PLACE (GuiInputHandler::apply_recipe_in_place, the family's one
-// body), THE INCOMING HALF ALONE, BY ONE START
-// (GuiInputHandler::start_canvas_fade) AND ONE STATE. AT AN OPEN THE
-// OUTGOING PICTURE IS THE EMPTY PAGE ALREADY — the hold's one frame
-// (main.cpp's THE HOLD'S ONE FRAME), at once as ever — so AN OPEN'S FADE
-// ENTERS AT THE THRESHOLD: its share starts at rest at the threshold and
-// runs to 1, the incoming alpha (s − threshold) / (1 − threshold) — the
-// spring's own response from rest, over the incoming half's span, scaled to
-// it. NO FADE-OUT OF THE OLD PROJECT: the load blocks the loop thread, which
-// paints, so a fade-out first would delay the load (THE ACT IS NEVER
-// DELAYED). A LOAD IN PLACE'S FADE ENTERS AT THE THRESHOLD THE SAME WAY:
-// the act is at once, so its outgoing picture goes at once, the column the
-// plain ground on its first frame, and the loaded picture, the live one,
-// fades in over it; an outgoing half would show, after the act, a state the
-// act has replaced. ITS FLAGS COME IN WITH THE PICTURE and run no motion of
-// their own (the body's landings; render.h's FlagWidthMotions, NOTHING
-// ENTERS AFTER A SWITCH OF PICTURE). ONE ANIMATION AN ACT, CALLER BY
-// CALLER: the history view's two loads (load_history_commit_in_place,
-// load_history_local_entry_in_place) reach the body with nothing over the
-// lanes — their question closed ahead of the act (GuiPrompt::
-// activate_response's load arm), the view closed at once ahead of the body
-// (close_history_mode's `lane_moves` false) — and the fade is their one
-// motion, the question's dialog leaving by its own stock exit as it does
-// ahead of a reopen; the render player's (load_render_entry_in_place)
-// reaches it with its page standing over the lanes (canvas_scroll_veiled),
-// so no fade starts, and the page's leaving right after the act
-// (confirm_load_in_place's player arm, GuiRenderPlayer::close; PageShell's
-// THE MOTION, the canvas fading in on its own view's alpha) is that act's
-// one motion. A RECORDED ASYMMETRY: an undo or a redo of a Load in Place
-// restores on the undo's own road with the undo's own motions
-// (Undo::restore_history_entry) and fades nothing. THE RECT is the canvas
-// column (canvas_scroll_rect).
+// choice, Revert and the pull's reload through Revert's road), THE INCOMING
+// HALF ALONE. THE OUTGOING PICTURE IS THE EMPTY PAGE ALREADY — the hold's
+// one frame (main.cpp's THE HOLD'S ONE FRAME), at once as ever — so AN
+// OPEN'S FADE ENTERS AT THE THRESHOLD: its share starts at rest at the
+// threshold and runs to 1, the incoming alpha (s − threshold) /
+// (1 − threshold) — the spring's own response from rest, over the incoming
+// half's span, scaled to it. NO FADE-OUT OF THE OLD PROJECT: the load
+// blocks the loop thread, which paints, so a fade-out first would delay the
+// load (THE ACT IS NEVER DELAYED). A LOAD IN PLACE FADES NOTHING: it is a
+// restore of a state of the same piece, not an open (architect 2026-12-06:
+// "load in place should be like a mass undo event. In other words, no
+// fade, just the normal undo redo type of action"; what moves at each of
+// its roads is GuiInputHandler::apply_recipe_in_place's declaration,
+// input_handler.h). THE RECT is the canvas column (canvas_scroll_rect).
 //
-// ITS FIRST FRAME. AT AN OPEN IT IS THE RELEASE'S FRAME: started once a set
+// ITS FIRST FRAME IS THE RELEASE'S FRAME: started once a set
 // where main.cpp's THE OPEN'S RELEASE asks release_presentation (asked every
 // tick while owed, so the start is gated once a set there), and the
 // release's frame is the one frame the hold lets through, its pre-paint
@@ -1139,17 +1119,7 @@ void land_canvas_slide(Viewport& viewport);
 // column it is the empty page again, so the hold ends on a picture the glass
 // already shows. A FAILED POST OF THAT FRAME (the damage kept, the retry at
 // the next vsync) LEAVES THE TIME RECORDED: the spring steps on from it, and
-// the retry shows the fade where its share stands. AT A LOAD IN PLACE IT IS
-// THE FIRST FRAME PAINTED AFTER THE ACT: no hold stands, the start runs
-// inside the act's tick (apply_recipe_in_place), and the next frame's
-// pre-paint step records the time, moves nothing and shows alpha 0, the
-// column the plain ground; whatever the glass showed before is the replaced
-// state's picture, gone at once on that frame. The start's commit below
-// serves it unchanged, owed at the start and paid at the first tick after
-// that frame was painted: that frame is no project's first draw, so drawn
-// inside two refreshes of its vsync it commits nothing, and drawn later (the
-// loaded lane's rebuild, a live target made for the first time) it moves the
-// recorded time as at an open.
+// the retry shows the fade where its share stands.
 // THE START IS COMMITTED AFTER THAT FRAME'S DRAW, AS THE PLATFORM'S OWN
 // ANIMATOR COMMITS ITS START (architect 2026-12-06: the fade need not be
 // fast and should read as the slides do; the platform's rule taken as AOSP
@@ -1199,19 +1169,17 @@ void land_canvas_slide(Viewport& viewport);
 // 0.75 times that, the incoming alpha within 0.375 of a step of 1, and its
 // velocity threshold 62.5 times the value's); the landed frame is the plain
 // frame, drawn into the window's own buffer. AT THE DEFAULT BEAT (33.3 ms),
-// computed on the pair CanvasScheme.send states: the incoming alpha 0,
-// 0.24, 0.56, 0.77, 0.89, 0.95, 0.98, 0.99, 1.00, 1.00 over the start's
-// first frame (an open's release's, a Load in Place's first after the act)
-// and the nine after it, landing on the tenth, 333 ms in. The test is
+// computed on the pair CanvasScheme.send states: an open's incoming alpha
+// 0, 0.24, 0.56, 0.77, 0.89, 0.95, 0.98, 0.99, 1.00, 1.00 over the release's
+// frame and the nine after it, landing on the tenth, 333 ms in. The test is
 // read at each frame's time, so the beat sets the frame it lands on. These
 // beats are a first frame drawn inside its beat, where the commit (ITS
 // FIRST FRAME) changes nothing.
 //
 // THE ACT IS AT ONCE; THE FADE IS PRESENTATION ALONE. Nothing of the deciding
 // half reads it but the canvas's hover gate; the keys are live from the
-// release's post as at every open, and throughout a Load in Place's fade;
-// THE INCOMING PICTURE IS THE LIVE PICTURE, drawn every frame as every frame
-// is, so whatever it does while it fades
+// release's post as at every open; THE INCOMING PICTURE IS THE LIVE PICTURE,
+// drawn every frame as every frame is, so whatever it does while it fades
 // in (a key's camera in flight, the scanner, a flag's motion, Magnify) shows
 // inside it. A CHANGE OF THE PICTURE BY ANOTHER ROAD DOES NOT LAND IT: the
 // slide lands on one because its spatial model names the picture its live
@@ -1227,8 +1195,7 @@ void land_canvas_slide(Viewport& viewport);
 // a key of a row is the chrome's and its touch never reaches the canvas: it
 // acts at once, and the fade goes on;
 // the system's animations going off (gui_animators_enabled: under "Remove
-// animations" no fade starts, and the release's frame, or the first frame
-// after a Load in Place, is the plain frame);
+// animations" no fade starts and the release's frame is the plain frame);
 // A SLIDE'S START (start_canvas_slide lands it first, and the slide starts its
 // own from the last frame drawn again, as the other pair's slide does: a
 // fading frame and a sliding frame are never one frame); THE FIRST FRAME THAT
