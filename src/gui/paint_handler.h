@@ -100,7 +100,9 @@ struct WaveformCache {
     // completion-swap and synchronous-publish sites copy exactly these):
     // vp_start, the LATTICE ORIGIN (fp_lattice_origin below, 2026-10-31),
     // vp_end, area_w, area_h, the plate's two
-    // INKS, the GAIN field, target, and the warp_frame_map hash. Every one is
+    // INKS, the GAIN field, target, and the warp_frame_map hash (under the
+    // map's blend the word of both its maps, compute_waveform_render_inputs).
+    // Every one is
     // an input the plate's PIXELS depend on (the inks through their
     // publication), and each is keyed BY FIELD rather than through whatever else happens
     // to move with it. THE AREA'S TWO DIMENSIONS ARE THE PLATE'S WHOLE
@@ -116,7 +118,9 @@ struct WaveformCache {
     // weight and there the fine row's own range and transform) is a pure
     // function of those fields, the painter's step and the working column
     // (render.h's waveform_bar_geometry and
-    // waveform_fade_band), so it is no field: the producer derives it and
+    // waveform_fade_band) — under the map's blend, its pieces and rungs, of
+    // those and the two maps the map's word names (render.h's THE PLATE'S
+    // BARS UNDER THE MAP'S BLEND) — so it is no field: the producer derives it and
     // it rides the slot with the columns it describes
     // (GuiPlateColumns::first_bar and its neighbors), swapped and published
     // with them. THE PLATE IS STILL RENDERED AT EVERY VIEWPORT CHANGE, a
@@ -217,6 +221,10 @@ struct WaveformCache {
     bool      supersede_target      = false;
     uint64_t  supersede_warp_frame_map_hash = 0;
     std::vector<WarpFrameMapSegment> supersede_warp_frame_map;
+    // The map the bars are cut through under the map's blend, the job's
+    // (WaveformJob::cut_map): empty otherwise; its identity rides the
+    // fingerprint's map word (compute_waveform_render_inputs).
+    std::vector<WarpFrameMapSegment> supersede_cut_map;
     // The superseding job always reads the project's one source audio
     // (WaveformJob.audio), which is fixed for this cache's whole lifetime, so
     // the slot carries no audio pointer or keepalive — the deferred redispatch
@@ -251,6 +259,7 @@ struct WaveformCache {
         // rather than one per field.)
         supersede = false;
         supersede_warp_frame_map.clear();
+        supersede_cut_map.clear();
         fp_warp_frame_map.clear();
         pending_fp_warp_frame_map.clear();
         kept_bars.clear();
@@ -1077,12 +1086,18 @@ private:
         bool     is_target     = false;
         uint64_t warp_frame_map_hash  = 0;
         // The translation map: the target-view map in target view, empty in
-        // source view — WHILE THE MAP'S BLEND LIVES, the shown map and its
-        // word in place of the live map's (canvas_scroll.h's THE MAP'S BLEND,
-        // its one reader for the picture), `blended` raised: a moving frame's
-        // plate keeps nothing (the synchronous rebuild passes no store).
+        // source view — WHILE THE MAP'S BLEND LIVES, the shown map in place
+        // of the live map, the map the plate is placed through and the flags
+        // laid through (canvas_scroll.h's THE MAP'S BLEND, its one reader for
+        // the picture), and the word above names both maps the picture reads
+        // (compute_waveform_render_inputs).
         std::vector<WarpFrameMapSegment> warp_frame_map;
-        bool     blended       = false;
+        // THE MAP THE BARS ARE CUT THROUGH WHILE THE MAP'S BLEND LIVES
+        // (architect 2026-12-07): the live map it runs to and its word, the
+        // kept bars' key (the rest picture's own, so its rows are kept
+        // through the blend and warm at its landing); empty and 0 otherwise.
+        std::vector<WarpFrameMapSegment> cut_map;
+        uint64_t cut_map_hash  = 0;
         // The audio the plate reads from: always the project's one source
         // audio, fixed for this painter's whole lifetime. Set by
         // compute_waveform_render_inputs; routed into WaveformJob.audio and

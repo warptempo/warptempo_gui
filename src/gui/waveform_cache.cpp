@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <cstring>
 #include <set>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -46,12 +47,14 @@ uint64_t next_plate_revision() {
 // -- kept_row (architect 2026-11-15) ----------------------------------------
 //
 // THE ROW'S UPDATE (the store's rule at WaveformKeptBars, render.h): the
-// kept entries of the global bars [k, k + n) of rung b, channel `channel`,
+// kept entries of the global bars [k, k + n) of rung b's run `run`, channel
+// `channel`,
 // the band's rows y, h and the clamp plate_h, under the store's key (the
 // caller's to have checked), or null where the producer refuses them.
 //   1. The row with that key; else that channel's least recently used row
-//      whose rung is not `keep_b` — the other rung the same render asks
-//      for, 0 for none — emptied and given the key.
+//      keyed as none of `asked` — every rung and run the same render asks of
+//      the channel, this one among them — or, where every row holds one of
+//      them, a new row; emptied and given the key.
 //   2. The row empty, or its range and [k, k + n) sharing no bar: ONE
 //      producer call over [k, k + n).
 //   3. Else the entries outside [k, k + n) dropped, the missing bars left of
@@ -65,30 +68,37 @@ uint64_t next_plate_revision() {
 // nothing here past the producer's own scratch for the bars that enter.
 const std::vector<WaveformColumnRows>* kept_row(
     WaveformKeptBars& kept, const GuiAudio& audio, int channel, double b,
-    long long k, int n, int y, int h, int plate_h, double keep_b,
-    const WaveformGainCurve* gain,
+    int run, long long k, int n, int y, int h, int plate_h,
+    std::span<const WaveformKeptRung> asked, const WaveformGainCurve* gain,
     const std::vector<WarpFrameMapSegment>* warp_frame_map) {
     if (n <= 0) return nullptr;
-    const auto keyed_as = [&](const WaveformKeptRow& r, double rung) {
-        return r.keyed && r.b == rung && r.y == y && r.h == h &&
-               r.plate_h == plate_h;
+    const auto keyed_as = [&](const WaveformKeptRow& r,
+                              const WaveformKeptRung& rung) {
+        return r.keyed && r.b == rung.b && r.run == rung.run && r.y == y &&
+               r.h == h && r.plate_h == plate_h;
     };
+    const WaveformKeptRung own{b, run};
     WaveformKeptRow* row = nullptr;
     for (WaveformKeptRow& r : kept.rows[channel])
-        if (keyed_as(r, b)) {
+        if (keyed_as(r, own)) {
             row = &r;
             break;
         }
     if (!row) {
         for (WaveformKeptRow& r : kept.rows[channel]) {
-            if (keyed_as(r, keep_b)) continue;
+            if (std::any_of(asked.begin(), asked.end(),
+                            [&](const WaveformKeptRung& a) {
+                                return keyed_as(r, a);
+                            }))
+                continue;
             if (!row || (!r.keyed && row->keyed) ||
                 (r.keyed == row->keyed && r.used < row->used))
                 row = &r;
         }
-        assert(row);
+        if (!row) row = &kept.rows[channel].emplace_back();
         row->keyed   = true;
         row->b       = b;
+        row->run     = run;
         row->y       = y;
         row->h       = h;
         row->plate_h = plate_h;
@@ -146,6 +156,214 @@ const std::vector<WaveformColumnRows>* kept_row(
     assert(cols.size() == static_cast<std::size_t>(n));
     return &cols;
 }
+
+// THE STORE'S KEY (WaveformKeptBars' rule, render.h): a store keyed other
+// than {is_target, the map's word} drops every row and takes the key.
+void key_kept_bars(WaveformKeptBars& kept, bool is_target, uint64_t hash) {
+    if (!kept.keyed || kept.is_target != is_target ||
+        kept.warp_frame_map_hash != hash) {
+        kept.clear();
+        kept.keyed               = true;
+        kept.is_target           = is_target;
+        kept.warp_frame_map_hash = hash;
+    }
+}
+
+// -- render_blended_plate (architect 2026-12-07) ----------------------------
+//
+// THE PLATE UNDER THE MAP'S BLEND (render.h's THE PLATE'S BARS UNDER THE
+// MAP'S BLEND owns every number and its reason; the slot's members at
+// GuiPlateColumns): THE PIECES — the shown map's breakpoints at their places
+// on the live map's target and on screen, the columns each piece's span
+// holds, its line, its local step and there the zoom's own rung, fade band
+// and weight, and the bars each of its rows' rungs must hold — then THE
+// ROWS, one a run of consecutive pieces on a rung a band, each the union
+// of its pieces' ranges, asked of
+// the kept store under the live map's key exactly as the rest road asks its
+// rows (the picture's store, or in the magnification's flight both,
+// mixed), or with no store of the producer whole. The bands are stored
+// only where every row came back whole and some piece stands.
+void render_blended_plate(GuiPlateColumns& dest, int area_w, int area_h,
+                          const WaveformChannelBand& b0,
+                          const WaveformChannelBand& b1, const GuiAudio& audio,
+                          int64_t vp_start, int64_t lattice_origin, double q,
+                          int64_t column, double share,
+                          const WaveformGainCurve* curve,
+                          const std::vector<WarpFrameMapSegment>& live,
+                          const std::vector<WarpFrameMapSegment>& shown,
+                          WaveformKeptPictures* kept_or_null,
+                          bool kept_is_target, uint64_t kept_hash) {
+    if (!(q > 0.0) || live.empty() || shown.empty()) return;
+    const double o  = static_cast<double>(lattice_origin);
+    const double k0 = std::nearbyint((static_cast<double>(vp_start) - o) / q);
+    const double reach =
+        (static_cast<double>(kWaveformBarHaloSubcells) - 0.5) /
+        static_cast<double>(kWaveformSubcells);
+    // THE KNOTS: breakpoint k's place on the live map's target, t[k], and on
+    // screen, x[k], device px from the plate's left edge.
+    const std::size_t kn = shown.size();
+    std::vector<double> t(kn);
+    std::vector<double> x(kn);
+    for (std::size_t k = 0; k < kn; ++k) {
+        t[k] = map_source_to_target(shown[k].src_frame, live);
+        x[k] = (shown[k].tgt_frame - o) / q - k0;
+    }
+    // A PIECE'S RATIO, the shown map's slope over the live map's on its
+    // span; the last piece's 1 (both maps run on at slope 1).
+    const auto ratio = [&](std::size_t k) {
+        return k + 1 < kn ? (shown[k + 1].tgt_frame - shown[k].tgt_frame) /
+                                (t[k + 1] - t[k])
+                          : 1.0;
+    };
+    // THE FIRST STANDING PIECE, run on to the plate's left edge.
+    std::size_t first = 0;
+    while (first + 1 < kn && !(ratio(first) > 0.0)) ++first;
+    const auto column_at = [&](double edge) {
+        return static_cast<int>(std::clamp(
+            std::ceil(edge - 0.5), 0.0, static_cast<double>(area_w)));
+    };
+    // A RUNG'S ROW: the union of the ranges a run of its pieces asks —
+    // consecutive standing pieces on one rung share a row, a piece after
+    // another rung's starts the rung's next run. `last` the standing piece
+    // that last asked each row.
+    std::vector<std::size_t> last;
+    const auto rung_of = [&](double b, long long lo, long long hi) {
+        const std::size_t piece = dest.pieces.size();
+        int runs = 0;
+        for (std::size_t i = 0; i < dest.rungs.size(); ++i) {
+            GuiPlateColumns::Rung& r = dest.rungs[i];
+            if (r.b != b) continue;
+            ++runs;
+            if (last[i] + 1 != piece) continue;
+            const long long r_hi = r.k_first + r.n - 1;
+            r.k_first = std::min(r.k_first, lo);
+            r.n = static_cast<int>(std::max(r_hi, hi) - r.k_first + 1);
+            last[i] = piece;
+            return static_cast<int>(i);
+        }
+        dest.rungs.push_back(GuiPlateColumns::Rung{
+            b, runs, lo, static_cast<int>(hi - lo + 1)});
+        last.push_back(piece);
+        return static_cast<int>(dest.rungs.size()) - 1;
+    };
+    for (std::size_t k = first; k < kn; ++k) {
+        const int lo = k == first ? 0 : column_at(x[k]);
+        const int hi = k + 1 == kn ? area_w : column_at(x[k + 1]);
+        if (hi <= lo) continue;
+        // A piece holding a column has a ratio over 0: past the first, a
+        // ratio of 0 is two knots on one place, a span that holds none.
+        const double r = ratio(k);
+        assert(r > 0.0);
+        const double m  = r / q;
+        const double qe = q / r;
+        const double b  = waveform_bar_frames(qe, column);
+        if (!(b > 0.0)) continue;
+        const WaveformFadeBand fade = waveform_fade_band(qe, column);
+        // THE RANGE RULE (waveform_bar_geometry's) under the piece's line
+        // over its columns and the reach: the lower bracket of the leftmost
+        // subcolumn centre through the upper bracket of the rightmost.
+        const auto range = [&](double rb, long long& f, long long& l) {
+            const auto centre_index = [&](double px) {
+                return (t[k] + (px - x[k]) / m) / rb - 0.5;
+            };
+            double fd = std::floor(
+                centre_index(static_cast<double>(lo) - reach));
+            const double ld = std::floor(centre_index(
+                                  static_cast<double>(hi) + reach)) + 1.0;
+            if (fd < 0.0) fd = 0.0;
+            if (ld < fd) return false;
+            f = static_cast<long long>(fd);
+            l = static_cast<long long>(ld);
+            return true;
+        };
+        long long mf = 0, ml = 0, ff = 0, fl = 0;
+        if (!range(b, mf, ml)) continue;
+        if (fade.in_band && !range(b * 0.5, ff, fl)) continue;
+        GuiPlateColumns::Piece p;
+        p.x_lo   = lo;
+        p.x_hi   = hi;
+        p.x_at   = x[k];
+        p.t_at   = t[k];
+        p.m      = m;
+        p.main   = rung_of(b, mf, ml);
+        p.fine   = fade.in_band ? rung_of(b * 0.5, ff, fl) : -1;
+        p.weight = fade.wf;
+        dest.pieces.push_back(p);
+    }
+    if (dest.pieces.empty()) return;
+    // THE ROWS. The magnification's share as the rest road reads it.
+    const bool mixed = share != 0.0 && share != 1.0;
+    const WaveformGainCurve* const gain = mixed ? nullptr : curve;
+    const WaveformChannelBand bands[2] = {b0, b1};
+    std::vector<WaveformKeptRung> asked;
+    asked.reserve(dest.rungs.size());
+    for (const GuiPlateColumns::Rung& r : dest.rungs)
+        asked.push_back(WaveformKeptRung{r.b, r.run});
+    WaveformBandColumns lit_row;
+    for (int c = 0; c < 2; ++c) {
+        GuiPlateColumns::Band& band = dest.band[c];
+        band.rung_rows.resize(dest.rungs.size());
+        bool whole = true;
+        for (std::size_t i = 0; i < dest.rungs.size() && whole; ++i) {
+            const GuiPlateColumns::Rung& r = dest.rungs[i];
+            WaveformBandColumns& out = band.rung_rows[i];
+            const GuiRect area{0, bands[c].y, r.n, bands[c].h};
+            if (kept_or_null) {
+                const auto store_row =
+                    [&](const std::vector<WaveformColumnRows>& row) {
+                        out.y_lo   = area.y;
+                        out.y_hi   = area.y + area.h;
+                        out.col_lo = 0;
+                        out.col_hi = static_cast<int>(row.size());
+                        out.whole  = true;
+                        out.cols.assign(row.begin(), row.end());
+                    };
+                const auto row_of = [&](WaveformKeptBars& kept,
+                                        const WaveformGainCurve* g) {
+                    key_kept_bars(kept, kept_is_target, kept_hash);
+                    return kept_row(kept, audio, c, r.b, r.run, r.k_first,
+                                    r.n, area.y, area.h, area_h, asked, g,
+                                    &live);
+                };
+                if (!mixed) {
+                    const std::vector<WaveformColumnRows>* row = row_of(
+                        share == 0.0 ? kept_or_null->raw : kept_or_null->lit,
+                        gain);
+                    whole = row != nullptr;
+                    if (whole) store_row(*row);
+                    continue;
+                }
+                const std::vector<WaveformColumnRows>* raw =
+                    row_of(kept_or_null->raw, nullptr);
+                const std::vector<WaveformColumnRows>* lit =
+                    raw ? row_of(kept_or_null->lit, curve) : nullptr;
+                whole = lit != nullptr;
+                if (!whole) continue;
+                store_row(*raw);
+                mix_magnified_rows(out.cols, *lit, share, area.y, area.h,
+                                   out.cols);
+                continue;
+            }
+            WaveformBarGeometry g;
+            g.b       = r.b;
+            g.k_first = r.k_first;
+            g.n       = r.n;
+            const WaveformBasis on = waveform_bar_basis(g);
+            whole = render_waveform_columns(area, /*col0=*/0, audio, c, on,
+                                            gain, r.n, area_h, &live, out) &&
+                    out.whole;
+            if (!whole || !mixed) continue;
+            whole = render_waveform_columns(area, /*col0=*/0, audio, c, on,
+                                            curve, r.n, area_h, &live,
+                                            lit_row) &&
+                    lit_row.whole;
+            if (whole)
+                mix_magnified_rows(out.cols, lit_row.cols, share, area.y,
+                                   area.h, out.cols);
+        }
+        band.stored = whole;
+    }
+}
 } // namespace
 
 // -- render_waveform_to_plate_columns (2026-10-13) -------------------------
@@ -184,7 +402,10 @@ const std::vector<WaveformColumnRows>* kept_row(
 // GuiCanvasSink::plate skips them) — for every sequence of calls and any
 // store state, every kept entry being the producer's own for its bar under
 // the store's key and its row's. The store-less road, the worker's, is the
-// code after the store's branch.
+// code after the store's branch. UNDER THE MAP'S BLEND (architect
+// 2026-12-07) the plate is render_blended_plate's, above: the same claim
+// over its pieces, its rungs and every stored band's rung rows, each row
+// asked of the store as the rest road asks its rows.
 void render_waveform_to_plate_columns(
     GuiPlateColumns& dest,
     int area_w,
@@ -196,6 +417,7 @@ void render_waveform_to_plate_columns(
     int64_t working_column,
     uint64_t gain_word,
     const std::vector<WarpFrameMapSegment>* warp_frame_map_or_null,
+    const std::vector<WarpFrameMapSegment>* blend_shown_or_null,
     WaveformKeptPictures* kept_or_null,
     bool     kept_is_target,
     uint64_t kept_warp_frame_map_hash) {
@@ -211,8 +433,12 @@ void render_waveform_to_plate_columns(
     dest.fine_first_bar = 0;
     dest.fine_x0        = 0.0;
     dest.fine_pitch     = 0.0;
-    dest.band[0].stored = false;
-    dest.band[1].stored = false;
+    dest.rungs.clear();
+    dest.pieces.clear();
+    for (GuiPlateColumns::Band& band : dest.band) {
+        band.stored = false;
+        band.rung_rows.clear();
+    }
     if (area_w <= 0 || area_h <= 0) return;
     // THE CHANNELS FILL THE PLATE, WHICH IS THE CANVAS (architect 2026-10-09,
     // "remove": no vertical inset — the playhead's bar and the markers'
@@ -236,6 +462,46 @@ void render_waveform_to_plate_columns(
     const WaveformChannelBand b0 = waveform_channel_band(area_h, 0);
     const WaveformChannelBand b1 = waveform_channel_band(area_h, 1);
     if (b0.h <= 0) return;
+    // THE GAIN rides in as one word from the job snapshot beside the
+    // geometry (the plate fingerprint's gain field, waveform_gain_word,
+    // waveform_gain.h), for the same reason the area's dimensions do: the
+    // worker must read no live GUI state. The word names THE SHARE s of the
+    // magnification the picture is drawn at (AppState::magnify_spring owns
+    // the rule): 0, the raw picture, each column the raw bar; 1, the lit
+    // picture, each column the levelled, expanded outer and the compressed,
+    // expanded inner over it, a solid fill in the core (the rule at
+    // render_waveform_columns' declaration); any other s, the spring in
+    // flight, THE TWO PICTURES' SAME ROWS MIXED, the inner grown from the
+    // channel's zero (mix_magnified_rows, render.h, the in-flight picture's
+    // one seat). The curve it names is the
+    // audio object's own, immutable once ready (GuiAudio::gain_curve; a
+    // nonzero word exists only after the lamp was lit, which requires the
+    // curve to be ready). Both channels take the one curve. It scales the
+    // PICTURE only. (The inks ride the plate's publication,
+    // waveform_plate_inks: no input of the producer.)
+    const double share = waveform_gain_word_share(gain_word);
+    const bool   mixed = share != 0.0 && share != 1.0;
+    // THE CORE (GuiPlateColumns::core): the lit row's inner is present on
+    // every column, and the mix keeps it at every share over 0 alone.
+    dest.core = share > 0.0;
+    // The lit picture's curve, read only where the word is nonzero; `gain`
+    // the curve of the one picture a rest render draws.
+    const WaveformGainCurve* const curve =
+        share != 0.0 ? &audio.gain_curve() : nullptr;
+    const WaveformGainCurve* const gain = mixed ? nullptr : curve;
+    // UNDER THE MAP'S BLEND (architect 2026-12-07; render.h's THE PLATE'S
+    // BARS UNDER THE MAP'S BLEND owns the rule): the bars cut through the
+    // live map, `warp_frame_map_or_null`, and placed through the shown map,
+    // piece by piece (render_blended_plate above).
+    if (blend_shown_or_null) {
+        assert(warp_frame_map_or_null);
+        render_blended_plate(dest, area_w, area_h, b0, b1, audio, vp_start,
+                             lattice_origin, painter_spp, working_column,
+                             share, curve, *warp_frame_map_or_null,
+                             *blend_shown_or_null, kept_or_null,
+                             kept_is_target, kept_warp_frame_map_hash);
+        return;
+    }
     // THE BARS (render.h's THE PLATE'S BARS, the one owner): the rung's
     // width for the displayed step q, then the stored range and the draw
     // transform for the displayed viewport — published with the columns —
@@ -269,33 +535,6 @@ void render_waveform_to_plate_columns(
         dest.fine_x0        = fine.x0;
         dest.fine_pitch     = fine.p;
     }
-    // THE GAIN rides in as one word from the job snapshot beside the
-    // geometry (the plate fingerprint's gain field, waveform_gain_word,
-    // waveform_gain.h), for the same reason the area's dimensions do: the
-    // worker must read no live GUI state. The word names THE SHARE s of the
-    // magnification the picture is drawn at (AppState::magnify_spring owns
-    // the rule): 0, the raw picture, each column the raw bar; 1, the lit
-    // picture, each column the levelled, expanded outer and the compressed,
-    // expanded inner over it, a solid fill in the core (the rule at
-    // render_waveform_columns' declaration); any other s, the spring in
-    // flight, THE TWO PICTURES' SAME ROWS MIXED, the inner grown from the
-    // channel's zero (mix_magnified_rows, render.h, the in-flight picture's
-    // one seat). The curve it names is the
-    // audio object's own, immutable once ready (GuiAudio::gain_curve; a
-    // nonzero word exists only after the lamp was lit, which requires the
-    // curve to be ready). Both channels take the one curve. It scales the
-    // PICTURE only. (The inks ride the plate's publication,
-    // waveform_plate_inks: no input of the producer.)
-    const double share = waveform_gain_word_share(gain_word);
-    const bool   mixed = share != 0.0 && share != 1.0;
-    // THE CORE (GuiPlateColumns::core): the lit row's inner is present on
-    // every column, and the mix keeps it at every share over 0 alone.
-    dest.core = share > 0.0;
-    // The lit picture's curve, read only where the word is nonzero; `gain`
-    // the curve of the one picture a rest render draws.
-    const WaveformGainCurve* const curve =
-        share != 0.0 ? &audio.gain_curve() : nullptr;
-    const WaveformGainCurve* const gain = mixed ? nullptr : curve;
     // Each band's area is its row of bars by its own device rows: x and w
     // count BARS (0 .. bars.n, the clamp `plate_w` the same count; the fine
     // row's 0 .. fine.n likewise), y and h the plate's rows.
@@ -314,19 +553,13 @@ void render_waveform_to_plate_columns(
     // row's). A key that differs from a store's drops every row of it
     // first. IN THE FADE BAND the main row and the fine row are two kept
     // rows, the fine row asked only where the main row came back, each the
-    // other's rung to keep (kept_row's keep_b). IN FLIGHT both stores are
+    // other's rung to keep (kept_row's `asked`). IN FLIGHT both stores are
     // asked for the same rows and each band's rows are their mix, the stores
     // keeping their rest rows and nothing of the mix. The worker's route
     // passes no store and runs the road below to the letter.
     if (kept_or_null) {
         const auto key = [&](WaveformKeptBars& kept) {
-            if (!kept.keyed || kept.is_target != kept_is_target ||
-                kept.warp_frame_map_hash != kept_warp_frame_map_hash) {
-                kept.clear();
-                kept.keyed               = true;
-                kept.is_target           = kept_is_target;
-                kept.warp_frame_map_hash = kept_warp_frame_map_hash;
-            }
+            key_kept_bars(kept, kept_is_target, kept_warp_frame_map_hash);
         };
         WaveformKeptBars& raw_store = kept_or_null->raw;
         WaveformKeptBars& lit_store = kept_or_null->lit;
@@ -351,17 +584,21 @@ void render_waveform_to_plate_columns(
                 return main != nullptr && (!in_band || fine != nullptr);
             }
         };
+        // The rungs this render asks of a channel (kept_row's `asked`): the
+        // main rung's, and in the fade band the fine rung's, each the one
+        // run a rest render asks of a rung.
+        const WaveformKeptRung asked_rungs[2] = {{bars.b, 0}, {fine.b, 0}};
+        const std::span<const WaveformKeptRung> asked(asked_rungs,
+                                                      fade.in_band ? 2 : 1);
         const auto rows_of = [&](WaveformKeptBars& kept, int c,
                                  const WaveformGainCurve* g) {
             Rows r;
-            r.main = kept_row(kept, audio, c, bars.b, bars.k_first, bars.n,
-                              ch[c].y, ch[c].h, area_h,
-                              /*keep_b=*/fade.in_band ? fine.b : 0.0, g,
+            r.main = kept_row(kept, audio, c, bars.b, 0, bars.k_first,
+                              bars.n, ch[c].y, ch[c].h, area_h, asked, g,
                               warp_frame_map_or_null);
             if (r.main && fade.in_band)
-                r.fine = kept_row(kept, audio, c, fine.b, fine.k_first,
-                                  fine.n, ch[c].y, ch[c].h, area_h,
-                                  /*keep_b=*/bars.b, g,
+                r.fine = kept_row(kept, audio, c, fine.b, 0, fine.k_first,
+                                  fine.n, ch[c].y, ch[c].h, area_h, asked, g,
                                   warp_frame_map_or_null);
             return r;
         };
@@ -462,13 +699,22 @@ GuiPaintHandler::compute_waveform_render_inputs() const {
     std::vector<WarpFrameMapSegment> target_warp_frame_map;
     uint64_t target_warp_frame_map_hash = 0;
     // THE MAP'S BLEND'S ONE READER FOR THE PICTURE (canvas_scroll.h's THE
-    // MAP'S BLEND): while it lives the plate is drawn through the shown map,
-    // under its own word, and everything laid through the plate's map or the
-    // displayed map it promotes follows.
-    const bool blended = is_target && app.map_blend.live;
-    if (blended) {
+    // MAP'S BLEND): while it lives the plate's bars are cut through the live
+    // map it runs to and placed through the shown map (render.h's THE
+    // PLATE'S BARS UNDER THE MAP'S BLEND), and everything laid through the
+    // plate's map or the displayed map it promotes follows the shown one.
+    // ITS WORD NAMES BOTH (the fingerprint keys every input BY FIELD, and the
+    // cut map is one): the shown map's word carried on through the live
+    // map's, one more FNV-1a step of warp_frame_map_hash's own.
+    std::vector<WarpFrameMapSegment> cut_map;
+    uint64_t cut_map_hash = 0;
+    if (is_target && app.map_blend.live) {
         target_warp_frame_map      = app.map_blend.shown;
-        target_warp_frame_map_hash = app.map_blend.shown_hash;
+        target_warp_frame_map_hash =
+            (app.map_blend.shown_hash ^ app.map_blend.to_hash) *
+            0x100000001b3ULL;
+        cut_map      = app.map_blend.to;
+        cut_map_hash = app.map_blend.to_hash;
     } else if (is_target) {
         const TargetWarpFrameMapCache& c =
             target_view_warp_frame_map_cached(app, sr,
@@ -503,7 +749,8 @@ GuiPaintHandler::compute_waveform_render_inputs() const {
     in.is_target     = is_target;
     in.warp_frame_map_hash  = target_warp_frame_map_hash;
     in.warp_frame_map       = std::move(target_warp_frame_map);
-    in.blended       = blended;
+    in.cut_map       = std::move(cut_map);
+    in.cut_map_hash  = cut_map_hash;
     in.audio         = audio_source;
     in.valid         = true;
     return in;
@@ -615,6 +862,7 @@ void GuiPaintHandler::maybe_enqueue_waveform_render() {
         wf_cache.supersede_target      = in.is_target;
         wf_cache.supersede_warp_frame_map_hash = in.warp_frame_map_hash;
         wf_cache.supersede_warp_frame_map     = std::move(in.warp_frame_map);
+        wf_cache.supersede_cut_map            = std::move(in.cut_map);
         return;
     }
 
@@ -639,6 +887,7 @@ void GuiPaintHandler::maybe_enqueue_waveform_render() {
     // the original by move; the copy stays on the cache.
     wf_cache.pending_fp_warp_frame_map = in.warp_frame_map;
     job.warp_frame_map        = std::move(in.warp_frame_map);
+    job.cut_map               = std::move(in.cut_map);
     job.columns        = &wf_cache.pending_columns;
     // The audio the worker reads: always the project's one source audio, fixed
     // for the whole lifetime of this cache and this worker.
@@ -698,6 +947,7 @@ void GuiPaintHandler::on_waveform_render_done(bool ok) {
     if (displayed_basis_frozen(app)) {
         wf_cache.supersede = false;
         wf_cache.supersede_warp_frame_map.clear();
+        wf_cache.supersede_cut_map.clear();
         wf_cache.pending_fp_vp_start            = wf_cache.fp_vp_start;
         wf_cache.pending_fp_lattice_origin      = wf_cache.fp_lattice_origin;
         wf_cache.pending_fp_vp_end              = wf_cache.fp_vp_end;
@@ -717,6 +967,7 @@ void GuiPaintHandler::on_waveform_render_done(bool ok) {
             "on next tick\n");
         wf_cache.supersede = false;
         wf_cache.supersede_warp_frame_map.clear();
+        wf_cache.supersede_cut_map.clear();
         // Make sure the next maybe_enqueue tick sees the live fingerprint
         // as dirty so we retry. Poison pending_fp_* with an impossible
         // area_w (-1) so the fingerprint comparison mismatches any valid
@@ -759,6 +1010,7 @@ void GuiPaintHandler::on_waveform_render_done(bool ok) {
         // displayable copy for the post-completion flag rebuild.
         wf_cache.pending_fp_warp_frame_map = wf_cache.supersede_warp_frame_map;
         job.warp_frame_map        = std::move(wf_cache.supersede_warp_frame_map);
+        job.cut_map               = std::move(wf_cache.supersede_cut_map);
         job.columns        = &wf_cache.pending_columns;
         // The superseding job reads the project's one source audio, fixed for
         // the whole lifetime of this cache and this worker.
@@ -776,6 +1028,7 @@ void GuiPaintHandler::on_waveform_render_done(bool ok) {
 
         wf_cache.supersede = false;
         wf_cache.supersede_warp_frame_map.clear();
+        wf_cache.supersede_cut_map.clear();
 
         waveform_worker.dispatch(std::move(job),
             [this](bool ok2) { on_waveform_render_done(ok2); });
@@ -932,9 +1185,10 @@ bool GuiPaintHandler::live_plate_published() const {
 //      toward, a zoom inside a level's change of range at both edges, in
 //      the fade band the same of the main row and the fine row; the
 //      whole row only where nothing is kept — the first render under a key
-//      (an S/T switch, a map edit in target view, and every moving frame of
-//      the map's blend, which passes no store, canvas_scroll.h's THE MAP'S
-//      BLEND; at a lamp's edge, the
+//      (an S/T switch, a map edit in target view — the map's blend's first
+//      frame, whose bars are cut through the live map it runs to, after
+//      which each moving frame asks the bars that enter, a pan's,
+//      canvas_scroll.h's THE MAP'S BLEND; at a lamp's edge, the
 //      first render of the other picture's store where its rows are
 //      stale), a new rung
 //      at a level switch, a jump to a disjoint range (a page turn keeps its
@@ -1047,25 +1301,30 @@ void GuiPaintHandler::force_synchronous_waveform_rebuild() {
     // re-dispatch an old one on a later tick.
     wf_cache.supersede = false;
     wf_cache.supersede_warp_frame_map.clear();
+    wf_cache.supersede_cut_map.clear();
 
     // Render into the LIVE slot directly, by the producer the worker runs,
     // WITH THE CACHE'S KEPT BARS (architect 2026-11-15;
     // WaveformKeptBars and WaveformKeptPictures, render.h): this route is
     // the GUI thread's, the one that reads and writes the stores, keyed by
     // the render inputs' own view and map identities, the gain word choosing
-    // the store (or both, mixed, in the magnification's flight) — SAVE A
-    // MOVING FRAME OF THE MAP'S BLEND (canvas_scroll.h's THE MAP'S BLEND),
-    // whose shown map is no rest picture: it passes no store, the worker's
-    // own store-less road, and the stores keep their rest rows.
+    // the store (or both, mixed, in the magnification's flight) — A MOVING
+    // FRAME OF THE MAP'S BLEND among them (canvas_scroll.h's THE MAP'S
+    // BLEND): its bars are cut through the live map it runs to, the store
+    // keyed by that map's word, so the rest picture's rows serve it and
+    // the producer is asked only for the bars that enter.
+    const bool blend = !in.cut_map.empty();
     render_waveform_to_plate_columns(
         wf_cache.columns,
         in.area_w, in.area_h,
         *in.audio,
         in.vp_start, in.lattice_origin, in.painter_spp,
         in.working_column, in.gain_hash,
-        in.warp_frame_map.empty() ? nullptr : &in.warp_frame_map,
-        in.blended ? nullptr : &wf_cache.kept_bars, in.is_target,
-        in.warp_frame_map_hash);
+        blend ? &in.cut_map
+              : (in.warp_frame_map.empty() ? nullptr : &in.warp_frame_map),
+        blend ? &in.warp_frame_map : nullptr,
+        &wf_cache.kept_bars, in.is_target,
+        blend ? in.cut_map_hash : in.warp_frame_map_hash);
     // The live slot rewritten in place is a new plate: a revision of its own
     // (the completion swap's rule).
     wf_cache.columns.revision = next_plate_revision();

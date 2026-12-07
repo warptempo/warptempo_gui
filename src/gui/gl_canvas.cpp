@@ -2895,8 +2895,11 @@ void GuiGlCanvas::forget() {
 // them; the buffer is small).
 // A plate record's `period` is re-pointed at its row of THE PLATE'S BOUNDS
 // TEXTURE — ONE ROW PER STORED ROW (2026-10-30; a fade-band record's TWO
-// CONSECUTIVE ROWS, its main row then its fine row, the fine row's index in
-// the instance's fourth integer, architect 2026-11-15), THE ROW'S
+// ROWS, its main row then its fine row, the fine row's index in the
+// instance's fourth integer, architect 2026-11-15), the rows the distinct
+// spans in list order, so a row two records read is one row (the map's
+// blend's run of pieces on a rung, architect 2026-12-07; at rest no two
+// records share one, and a record's rows are consecutive), THE ROW'S
 // BARS left to right from texel 0, `bars` of them (`bars2` the fine row's;
 // architect 2026-11-14: the row is the band's stored bars, more or
 // fewer than its rect's device columns),
@@ -2934,7 +2937,8 @@ void GuiGlCanvas::forget() {
 // kColumnsCapacityStep texels, and its height the most rows any has (the
 // tablet's plate, at most 2 · (2304 + 6) = 4620 bars in the fade band's
 // fine row just past a landing and up to four rows, settles at 5120 x 4;
-// architect 2026-11-15);
+// architect 2026-11-15; under the map's blend a row a band for each run of
+// pieces on a rung, more than four where there are more than two runs);
 // a growth reallocates with no data (glTexImage2D, a handful of times in a
 // context's life) inside the pack that asked it, and every pack then
 // writes, by one glTexSubImage2D, its rows by its own widest row, zero past
@@ -2944,7 +2948,8 @@ void GuiGlCanvas::forget() {
 // THE BOUNDS TEXTURE HAS ITS OWN LIFETIME (2026-10-14): it is packed and sent
 // only when its KEY moved — the list's plate revision and the plate records'
 // spans in list order (each row's offset into the list's columns and its
-// bar count, a fade-band record's two rows two spans, so the rows' number
+// bar count, a fade-band record's two rows two spans, each distinct span
+// once, so the rows' number
 // too: a row's texture row is its span's place in the list) and the layout
 // (the list's plate_core) — or when the texture holds no upload yet (the
 // seed of ensure_programs, a context remade after forget()). THE KEY IS
@@ -2969,13 +2974,21 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
     static std::vector<std::pair<int, int>> spans;
     spans.clear();
     int max_n = 1;
+    // A SPAN'S TEXTURE ROW: its place among the distinct spans in list
+    // order, a span two records read (the map's blend's run of pieces on
+    // a rung, GuiCanvasSink::plate) sent once.
+    const auto row_of = [&](int period, int bars) {
+        const std::pair<int, int> span(period, bars);
+        const auto it = std::find(spans.begin(), spans.end(), span);
+        if (it != spans.end()) return static_cast<int>(it - spans.begin());
+        spans.push_back(span);
+        max_n = std::max(max_n, bars);
+        return static_cast<int>(spans.size()) - 1;
+    };
     for (const GuiCanvasPrimitive& p : list.prims) {
         if (p.kind != GuiCanvasKind::Plate) continue;
-        spans.emplace_back(p.period, p.bars);
-        max_n = std::max(max_n, p.bars);
-        if (p.bars2 <= 0) continue;
-        spans.emplace_back(p.period2, p.bars2);
-        max_n = std::max(max_n, p.bars2);
+        row_of(p.period, p.bars);
+        if (p.bars2 > 0) row_of(p.period2, p.bars2);
     }
     const int plate_rows = static_cast<int>(spans.size());
     const int rows       = std::max(1, plate_rows);
@@ -3007,8 +3020,10 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
             }
         }
     };
+    if (pack)
+        for (std::size_t i = 0; i < spans.size(); ++i)
+            pack_row(static_cast<int>(i), spans[i].first, spans[i].second);
     instances.clear();
-    int row = 0;
     for (const GuiCanvasPrimitive& p : list.prims) {
         CanvasInstance in{};
         in.rect[0]  = p.r.x;
@@ -3034,24 +3049,18 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
             in.bars[3] = p.edges[3];
             break;
         case GuiCanvasKind::Plate:
-            if (pack) {
-                pack_row(row, p.period, p.bars);
-                if (p.bars2 > 0) pack_row(row + 1, p.period2, p.bars2);
-            }
-            in.param[1] = row;
+            in.param[1] = row_of(p.period, p.bars);
             in.bars[0]  = p.bars_x0;
             in.bars[1]  = p.bars_pitch;
             in.bars[2]  = static_cast<GLfloat>(p.bars);
             in.bars[3]  = p.bars_weight;
-            row += 1;
             if (p.bars2 > 0) {
-                // The fade band's fine row (the head's blend arm): the
-                // next texture row, its own transform and count.
-                in.param[3] = row;
+                // The fade band's fine row (the head's blend arm): its own
+                // texture row, transform and count.
+                in.param[3] = row_of(p.period2, p.bars2);
                 in.fine[0]  = p.bars2_x0;
                 in.fine[1]  = p.bars2_pitch;
                 in.fine[2]  = static_cast<GLfloat>(p.bars2);
-                row += 1;
             }
             break;
         }

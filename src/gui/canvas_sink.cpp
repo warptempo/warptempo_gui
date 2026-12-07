@@ -109,6 +109,17 @@ void GuiCanvasSink::blended_rect(double x0, double y0, double x1, double y1,
 // offset into it is the running sum of the stored rows' bar counts, in
 // list order (a band's main row, then in the fade band its fine row),
 // either way, the offsets the copy made.
+// UNDER THE MAP'S BLEND (architect 2026-12-07; GuiPlateColumns::pieces,
+// render.h's THE PLATE'S BARS UNDER THE MAP'S BLEND) THE RECORDS ARE THE
+// PIECES': for each stored band its rung rows are copied, in their order,
+// and each piece writes one record — its rect the band's rows over the
+// piece's own device columns, its main row the whole row of its main
+// rung's run and in the fade band its fine row the whole row of its fine
+// rung's run, each row's
+// transform the piece's line at the row's first bar's centre from the
+// record's left edge and the rung's width times the line's slope, its
+// weight the piece's. The records of a run of pieces on one rung read one
+// row (the GL canvas sends a row once, upload_list).
 void GuiCanvasSink::plate(const GuiRect& area, const GuiPlateColumns& columns,
                           WaveformPlateInks inks) {
     if (!columns.rendered) return;
@@ -120,6 +131,65 @@ void GuiCanvasSink::plate(const GuiRect& area, const GuiPlateColumns& columns,
     const uint32_t core    = argb32_opaque_word(hex(inks.core_rgb));
     const bool     in_band = columns.bar_weight != 1.0f;
     std::size_t offset = 0;
+    if (!columns.pieces.empty()) {
+        for (const GuiPlateColumns::Band& b : columns.band) {
+            if (!b.stored) continue;
+            assert(b.rung_rows.size() == columns.rungs.size());
+            const int y_lo = b.rung_rows.front().y_lo;
+            const int h    = b.rung_rows.front().y_hi - y_lo;
+            if (h <= 0) continue;
+            std::vector<std::size_t> at(columns.rungs.size());
+            for (std::size_t i = 0; i < columns.rungs.size(); ++i) {
+                const WaveformBandColumns& row = b.rung_rows[i];
+                assert(static_cast<int>(row.cols.size()) ==
+                           columns.rungs[i].n &&
+                       row.y_lo == y_lo);
+                at[i] = offset;
+                if (copy)
+                    list_.columns.insert(list_.columns.end(), row.cols.begin(),
+                                         row.cols.end());
+                offset += row.cols.size();
+            }
+            // A row's transform under a piece's line, from the record's left
+            // edge: the row's first bar's centre and the bars' pitch.
+            const auto transform = [&](const GuiPlateColumns::Piece& p,
+                                       const GuiPlateColumns::Rung& r,
+                                       float& x0, float& pitch) {
+                const double centre =
+                    (static_cast<double>(r.k_first) + 0.5) * r.b;
+                x0    = static_cast<float>(p.x_at + (centre - p.t_at) * p.m -
+                                           static_cast<double>(p.x_lo));
+                pitch = static_cast<float>(r.b * p.m);
+            };
+            for (const GuiPlateColumns::Piece& pc : columns.pieces) {
+                const GuiPlateColumns::Rung& mr =
+                    columns.rungs[static_cast<std::size_t>(pc.main)];
+                GuiCanvasPrimitive p;
+                p.kind   = GuiCanvasKind::Plate;
+                p.r      = GuiRect{area.x + pc.x_lo, area.y + y_lo,
+                                   pc.x_hi - pc.x_lo, h};
+                p.period = static_cast<int>(at[static_cast<std::size_t>(pc.main)]);
+                p.origin = area.y;
+                p.word   = ink;
+                p.word2  = columns.core ? core : 0;
+                p.bars   = mr.n;
+                transform(pc, mr, p.bars_x0, p.bars_pitch);
+                p.bars_weight = pc.weight;
+                if (pc.fine >= 0) {
+                    const GuiPlateColumns::Rung& fr =
+                        columns.rungs[static_cast<std::size_t>(pc.fine)];
+                    p.period2 = static_cast<int>(
+                        at[static_cast<std::size_t>(pc.fine)]);
+                    p.bars2   = fr.n;
+                    transform(pc, fr, p.bars2_x0, p.bars2_pitch);
+                }
+                list_.prims.push_back(p);
+            }
+        }
+        assert(offset == list_.columns.size());
+        list_.plate_revision = columns.revision;
+        return;
+    }
     for (const GuiPlateColumns::Band& b : columns.band) {
         if (!b.stored) continue;
         const WaveformBandColumns& c = b.columns;

@@ -87,9 +87,16 @@ struct WaveformJob {
 
     // Frame-map snapshot the worker dereferences during the render. Populated
     // for target view from the memoized target display map (an owned copy taken
-    // at job submission, so the worker never races a cache rebuild). Empty in
-    // source view. The worker reads — never builds — this.
+    // at job submission, so the worker never races a cache rebuild) — while
+    // the map's blend lives, its shown map. Empty in source view. The worker
+    // reads — never builds — this.
     std::vector<WarpFrameMapSegment> warp_frame_map;
+    // THE MAP THE BARS ARE CUT THROUGH WHILE THE MAP'S BLEND LIVES (architect
+    // 2026-12-07; canvas_scroll.h's THE MAP'S BLEND): the live map it runs
+    // to, the shown map above placing them (render_waveform_to_plate_columns'
+    // blend_shown_or_null); empty otherwise, the bars cut through
+    // warp_frame_map itself. An owned copy, like it.
+    std::vector<WarpFrameMapSegment> cut_map;
 
     // THE PLATE'S SLOT (2026-10-13; WaveformCache::columns, paint_handler.h):
     // the cache's pending COLUMN BOUNDS, which the worker fills
@@ -233,13 +240,20 @@ private:
 // render inputs' view bit and warp-map hash; the word chooses the store, or
 // both in flight. NULL IS THE ROAD ABOVE, every bar of the row asked of the producer:
 // the worker's call (waveform_worker.cpp), so no store is ever reachable
-// from the worker thread, and the synchronous route's on a moving frame of
-// the map's blend (canvas_scroll.h's THE MAP'S BLEND). A STORE — the synchronous route's, the cache's
+// from the worker thread. A STORE — the synchronous route's, the cache's
 // one, force_synchronous_waveform_rebuild on the GUI thread — has the
 // producer asked only for the bars its kept rows lack, and `dest` comes out
 // equal, field for field, to the store-less road's for every sequence of
 // calls and any store state: `rendered`, the size, the bars' geometry and
-// weight, each band's `stored`, and a stored band's columns whole.
+// weight, each band's `stored`, and a stored band's columns whole — under
+// the map's blend the pieces, the rungs and every stored band's rung rows.
+// UNDER THE MAP'S BLEND (architect 2026-12-07; canvas_scroll.h's THE MAP'S
+// BLEND, render.h's THE PLATE'S BARS UNDER THE MAP'S BLEND) `blend_shown_or_null`
+// is the shown map and `warp_frame_map_or_null` the live map it runs to:
+// the bars are cut through the live map on its own target lattice, the rest
+// picture's, kept under its key (the store's key the live map's word), and
+// placed through the shown map piece by piece (GuiPlateColumns::pieces);
+// null at rest, the bars cut and placed through `warp_frame_map_or_null`.
 void render_waveform_to_plate_columns(
     GuiPlateColumns& dest,
     int area_w,
@@ -251,6 +265,7 @@ void render_waveform_to_plate_columns(
     int64_t working_column,
     uint64_t gain_word,
     const std::vector<WarpFrameMapSegment>* warp_frame_map_or_null,
+    const std::vector<WarpFrameMapSegment>* blend_shown_or_null,
     WaveformKeptPictures* kept_or_null,
     bool     kept_is_target,
     uint64_t kept_warp_frame_map_hash);

@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <deque>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -3114,6 +3115,99 @@ inline WaveformFadeBand waveform_fade_band(double q, int64_t column) {
     return f;
 }
 
+// THE PLATE'S BARS UNDER THE MAP'S BLEND — a section of the one owner above
+// (architect 2026-12-07, on his glass of the re-warp's motion: "I feel like I
+// see some pixelation. Is it using the same engine as the zoom for example
+// would? Because if not, it should. That engine has been specifically tuned
+// for this type of movement."). THE BLEND MOVES THE PICTURE AS THE ZOOM
+// DOES: NO BAR'S CONTENT CHANGES FROM FRAME TO FRAME; the bars are cut once
+// and each moving frame only places them, stretched, at exact coverage, by
+// the plate's own kit (the record's rect, its rows, {x0, p, n, w}; the list
+// shaders' two arms). The producer's body is render_blended_plate
+// (waveform_cache.cpp), the slot's members GuiPlateColumns::pieces and its
+// neighbors, the records GuiCanvasSink::plate's.
+//
+// THE BARS ARE CUT THROUGH THE LIVE MAP, L, on its own target lattice — the
+// picture the blend lands on, the rest picture's bars, kept under that map's
+// key (WaveformKeptBars), so the landing changes no bar. Each bar is a fixed
+// source span; under the shown map S its centre stands at T(t), t its live
+// target centre, T = S ∘ L⁻¹. THE ONE RE-CUT OF THE MOTION IS AT ITS FIRST
+// FRAME: where the act moved the map, the bars the picture as painted was
+// drawn with were cut on the old map's lattice, and the live map's lie off
+// them — shifted, and where a piece's ratio is not 1 at its own step's rung
+// besides — so the same picture is drawn there with the landing's cut from
+// the start and the landing changes none.
+// THE PIECES. T is piecewise linear: its knots are (L(x_k), S(x_k)) at the
+// shown map's breakpoints x_k (blend_warp_frame_maps': the union of both
+// maps', L's own among them, so L is linear between two of them as S is),
+// and past the last both maps run on at slope 1, so T does (the last piece's
+// ratio 1); left of the first knot (frame 0 of both) no bar stands. A
+// PIECE'S RATIO r, the shown slope over the live slope on its span, is 0 or
+// more (the blend's hold): 1 wherever the act left the map alone, 1
+// everywhere at the landing, and at the start anything the two maps' slopes
+// give — every authored tempo product lies in [1/8, 8], so r in [1/64, 64]
+// (a hair past it at the spring's crest).
+// A PIECE'S LOCAL STEP is q / r, the live-target frames a device px of it
+// shows, and ITS LINE carries a live-target frame t to x_at + (t − t_at) ·
+// r / q device px from the plate's left edge (its knot's two places).
+// THE ZOOM'S ENGINE AT EACH PIECE'S OWN STEP: the piece's rung is
+// waveform_bar_frames(q / r), its fade band waveform_fade_band(q / r) — in
+// it the finer rung's row beside the main one and the zoom's own weight —
+// so each piece is drawn exactly as the zoom draws its picture at that step:
+// the main row's pitch in [1, 2) (past 2 under the ladder's floor, as at
+// rest), the fine row's in (1/2, 1), every record inside the uniform arm's
+// and the blend arm's proven bounds (gl_canvas.cpp's head). Where r is 1 the
+// rung, the band and the weight are the rest picture's to the bit; where a
+// piece's step passes a whole level the zoom's own switch and fade carry
+// it, continuous by THE FADE BAND's proof.
+// WHY NOT THE LANDING'S ROWS ALONE, STRETCHED: at a ratio r a landing row of
+// pitch P stands at P · r, and P · r leaves the arms' bounds at a single
+// cent step (r = 1 / 1.01 on a tempo of 1) — a whole level's landing (P =
+// 1, the uniform arm, proved at a px and over) under any compression, a row
+// in the fade
+// band (its fine row at P · r / 2, the blend arm proved over 1/2 px)
+// wherever P · r <= 1; and with the landing's weight held, the picture
+// would pop where the zoom's rung took over. With the zoom's weight on the
+// landing's rungs the two are one rule wherever P · r lies in (1, 2).
+// THE COLUMNS: device column c is drawn by the piece whose span on screen
+// holds its centre, c + 1/2 — the piece between knots of screen places X_k
+// and X_k+1 holds [ceil(X_k − 1/2), ceil(X_k+1 − 1/2)), the first standing
+// piece run on to the plate's left edge and the last to its right edge — so
+// the pieces tile the plate's columns once each: no gap and no double
+// cover; a piece holding no column draws nothing of its own.
+// THE ROWS: a piece asks of each of its rungs the bars THE PLATE'S BARS'
+// range rule names under its line over its columns — the lower bracket of
+// the leftmost subcolumn centre its grow can read through the upper bracket
+// of the rightmost (waveform_bar_geometry's, the halo's reach), clamped at
+// bar 0 — and A ROW IS THE UNION OF THE RANGES OF A RUN OF CONSECUTIVE
+// PIECES ON ONE RUNG, one contiguous row a run a band (a piece after
+// another rung's starts its rung's next run, so no row spans a stretch of
+// the window its rung does not draw: a row is at most the bars its run's
+// columns show at a pitch over 1/2 px and their reach, the rest row's
+// bound); each piece's record reads its rungs' whole rows, their
+// transforms its line's at each row's first bar's centre, the pitch the
+// rung's width times the line's slope. The rows are asked of the
+// kept bars under the live map's key, so a bar is cut when it first shows —
+// at the first frame the window's bars at every rung its pieces stand on,
+// then those a frame's pieces newly read, a pan's or a zoom's own — and kept
+// to the landing; a row is never cut wider than its pieces read (a cut of
+// the whole travel at the start is one frame's hitch, and a kept row holds
+// exactly the bars it was asked, kept_row).
+// THE SEAMS: a bar straddling a knot is cut once, whole, its own source
+// span, and STANDS WHERE ITS CENTRE'S PIECE PUTS IT — the smallest truthful
+// treatment, a bar's place its centre's. A pixel by a seam reads, within
+// its support's reach (under 2 px) and its brackets (under 2 px more), bars
+// of the next piece at its own piece's line run on, off their own places by
+// the two ratios' relative difference times their distance past the knot:
+// under 4 hundredths of a px at a cent step on a tempo of 1, nothing at the
+// landing (every ratio 1).
+// MAGNIFY LIT: the rows are the picture's own store's, and in the lamp's
+// flight both stores' mixed, as at rest (mix_magnified_rows).
+// THE COST, a moving frame: the knots' places (one map lookup a
+// breakpoint), the bars that enter, the rows copied to the list and sent to
+// the GPU once a frame (a row a run a band, the records of its run sharing
+// it), one record a piece a band; no producer pass past the first frame.
+
 
 // THE OPAQUE PIXEL WORD for a palette color: cairo ARGB32 is a native-endian
 // 32-bit quantity, so (A<<24)|(R<<16)|(G<<8)|B written as a uint32_t is correct
@@ -3612,19 +3706,26 @@ struct WaveformBandColumns {
 // (no refusal arm reads the column range).
 // THE STORE'S KEY: {is_target, warp_frame_map_hash} — the plate
 // fingerprint's own identities for the view and the map
-// (WaveformRenderInputs) — AND ITS PICTURE, RAW OR LIT, which is the store's
+// (WaveformRenderInputs), the map's word under the map's blend the word of
+// the live map its bars are cut through (WaveformRenderInputs::cut_map_hash,
+// the rest picture's own) — AND ITS PICTURE, RAW OR LIT, which is the store's
 // own seat in WaveformKeptPictures below, one store a rest picture
 // (architect 2026-12-02: the spring at MAGNIFY's edge mixes the two, and
 // each keeps its rows through it). A render whose key differs DROPS EVERY
 // ROW of that store first.
-// A ROW is kWaveformKeptRungs (2) a channel, each keyed by {b, channel, the
-// band's y and h, plate_h}, compared exactly (b a double, by ==), holding the
-// entries of the contiguous global bars [k_lo, k_lo + cols.size()).
-// Two a channel are what the fade band asks every frame, the main rung's row
-// and the fine rung's; a rung no row holds takes that channel's least recently used row
-// that the same render does not also ask for, so at a level switch the rung
+// A ROW is keyed by {b, its run, channel, the band's y and h, plate_h},
+// compared exactly (b a double, by ==), holding the entries of the
+// contiguous global bars [k_lo, k_lo + cols.size()); THE RUN is 0 at rest,
+// and under THE MAP'S BLEND a row's order among the rows of its rung, one a
+// run of consecutive pieces standing on it (GuiPlateColumns::pieces below;
+// render.h's THE PLATE'S BARS UNDER THE MAP'S BLEND). A CHANNEL HOLDS AS
+// MANY ROWS AS THE MOST ONE RENDER HAS ASKED OF IT: two at rest, what the
+// fade band asks every frame, the main rung's row and the fine rung's; under
+// the blend one a run, which may be more. A rung's run no row holds takes
+// that channel's least recently used row that the same render does not ask for,
+// or a new row where it asks for every one, so at a level switch the rung
 // that drops out is the one replaced and the new rung is computed whole,
-// once.
+// once, and no row a render asks evicts another it asks.
 // NOT IN ANY KEY, each for its reason: the viewport, the step q and the
 // plate's width (no bar reads them; they choose b and the range alone); the
 // working column (fixed for the audio's life; it only chooses b); the fade
@@ -3646,31 +3747,35 @@ struct WaveformBandColumns {
 // as there.
 // THE THREAD RULE: THE GUI THREAD'S ALONE. The synchronous route
 // (force_synchronous_waveform_rebuild) hands render_waveform_to_plate_columns
-// the cache's store (save on a moving frame of the map's blend, whose shown
-// map is no rest picture and keeps nothing: canvas_scroll.h's THE MAP'S
-// BLEND); the worker's route hands it none (the worker's call,
+// the cache's store — on a moving frame of the map's blend too, whose bars
+// are cut through the live map it runs to, under that map's key, and kept
+// as the rest picture's (canvas_scroll.h's THE MAP'S BLEND); the worker's
+// route hands it none (the worker's call,
 // waveform_worker.cpp) and runs the function's store-less road to the
 // letter, so nothing is shared with the worker — not even under
 // wait_until_idle's timeout arm, where a worker still running holds a job
 // that names no store.
-// Memory: THE LIVE ENTRIES are four rows' a store — a main row at most W + 6
-// entries and a fine row at most 2 · (W + 6), W the plate's device width,
-// 16 bytes each (WaveformColumnRows, four 32-bit ints: the raw store's
-// inner pairs absent, 0 and 0) — so at most 6 · (W + 6) entries a store: at
-// the tablet's 2304 px 13 860 entries, 221 760 bytes (about 222 KB), and the
-// scratch's live entries at most one fine row's, 4 620 (73 920 bytes, about
-// 74 KB); the two stores of WaveformKeptPictures
-// twice that. The allocation is not bounded by that: each row's vector
-// and the scratch keep their capacity (nothing shrinks them, and a victim
-// row is emptied and rekeyed with its capacity), and std::vector's growth
-// can leave a grown row's capacity above its live size; no worst-case
-// allocation bound is claimed.
+// Memory: THE LIVE ENTRIES AT REST are four rows' a store — a main row at
+// most W + 6 entries and a fine row at most 2 · (W + 6), W the plate's
+// device width, 16 bytes each (WaveformColumnRows, four 32-bit ints: the raw
+// store's inner pairs absent, 0 and 0) — so at most 6 · (W + 6) entries a
+// store: at the tablet's 2304 px 13 860 entries, 221 760 bytes (about
+// 222 KB), and the scratch's live entries at most one fine row's, 4 620
+// (73 920 bytes, about 74 KB); the two stores of WaveformKeptPictures twice
+// that. A ROW A BLEND'S RUNG ADDED stays with its entries until another
+// rung takes it or a key change empties it. The allocation is not bounded
+// by that: each row's vector and the scratch keep their capacity (nothing
+// shrinks them, and a victim row is emptied and rekeyed with its capacity),
+// and std::vector's growth can leave a grown row's capacity above its live
+// size; no worst-case allocation bound is claimed.
 // `scratch` is the producer's out for the bars a row lacks, kept so its
-// capacity is reused; `clock` stamps each row's last use.
-inline constexpr int kWaveformKeptRungs = 2;
+// capacity is reused; `clock` stamps each row's last use. A channel's rows
+// are a deque, so a row a render was handed stays where it is while the same
+// render adds another.
 struct WaveformKeptRow {
     bool      keyed   = false;   // the row holds a key (its entries may be empty)
     double    b       = 0.0;
+    int       run     = 0;
     int       y       = 0;
     int       h       = 0;
     int       plate_h = 0;
@@ -3678,12 +3783,17 @@ struct WaveformKeptRow {
     uint64_t  used    = 0;
     std::vector<WaveformColumnRows> cols;
 };
+// A ROW'S RUNG AS A RENDER ASKS IT: its width and its run (0 at rest).
+struct WaveformKeptRung {
+    double b   = 0.0;
+    int    run = 0;
+};
 struct WaveformKeptBars {
     bool     keyed               = false;
     bool     is_target           = false;
     uint64_t warp_frame_map_hash = 0;
     uint64_t clock               = 0;
-    WaveformKeptRow     rows[2][kWaveformKeptRungs];   // [channel][slot]
+    std::deque<WaveformKeptRow> rows[2];   // [channel]
     WaveformBandColumns scratch;
     void clear() {
         keyed = false;
@@ -3841,6 +3951,20 @@ void mix_magnified_rows(const std::vector<WaveformColumnRows>& raw,
 // producer with the rows, it names WHICH PROGRAM DRAWS THE FRAME
 // (GuiCanvasDrawList::plate_core; THE TWO PROGRAMS, gl_canvas.cpp's
 // kListCoreFragmentShader head).
+// UNDER THE MAP'S BLEND (architect 2026-12-07; THE PLATE'S BARS UNDER THE
+// MAP'S BLEND above owns every number) `pieces` is not empty and the plate
+// is drawn by its pieces alone: `rungs` the rows they stand on, one a run
+// of consecutive pieces on a rung, each its rung's width, its run (its
+// order among its rung's rows), its first global bar and count, and each
+// band's `rung_rows` those rows as the producer gave them, in `rungs`'
+// order, the band
+// `stored` only where every one came back whole; a piece the device columns
+// [x_lo, x_hi) of the plate it draws, its line — a live-target frame t
+// stands at x_at + (t − t_at) · m device px from the plate's left edge —
+// its main rung's index, its fine rung's (−1 out of the fade band) and its
+// weight (1 out of the band). The members of the uniform plate above
+// (first_bar through fine_pitch, `columns` and `fine`) are then read by
+// nobody; at rest `pieces` is empty and the rest is as above.
 struct GuiPlateColumns {
     bool     rendered = false;
     bool     core     = false;
@@ -3855,10 +3979,29 @@ struct GuiPlateColumns {
     long long fine_first_bar = 0;
     double    fine_x0        = 0.0;
     double    fine_pitch     = 0.0;
+    struct Rung {
+        double    b       = 0.0;
+        int       run     = 0;
+        long long k_first = 0;
+        int       n       = 0;
+    };
+    struct Piece {
+        int    x_lo = 0;
+        int    x_hi = 0;
+        double x_at = 0.0;
+        double t_at = 0.0;
+        double m    = 0.0;
+        int    main = 0;
+        int    fine = -1;
+        float  weight = 1.0f;
+    };
+    std::vector<Rung>  rungs;
+    std::vector<Piece> pieces;
     struct Band {
         bool                stored = false;
         WaveformBandColumns columns;
         WaveformBandColumns fine;
+        std::vector<WaveformBandColumns> rung_rows;
     };
     Band band[2];
 };

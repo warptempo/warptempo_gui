@@ -1303,8 +1303,9 @@ void land_canvas_fade(Viewport& viewport);
 // trigger and every decision read the live map from the act's instant; the
 // shown map is presentation alone.
 //   ITS ONE READER FOR THE PICTURE is the plate's input
-// (GuiPaintHandler::compute_waveform_render_inputs: the shown map and its
-// word, warp_frame_map_hash, in place of the live map's), and EVERYTHING LAID
+// (GuiPaintHandler::compute_waveform_render_inputs: the shown map in place
+// of the live map, the live map beside it as the map the bars are cut
+// through, and one word naming both), and EVERYTHING LAID
 // THROUGH THE PLATE'S MAP OR THE DISPLAYED MAP IT PROMOTES FOLLOWS with no
 // code of its own (read 2026-12-07): the flags (the flag pass lays through
 // the plate's map; an exit's record at its frame's place on it), the trim's
@@ -1405,11 +1406,19 @@ void land_canvas_fade(Viewport& viewport);
 // plate's synchronous rebuild (Viewport::owe_camera_frame: the lanes damaged,
 // no reclamp, the blend moving no camera), whose flush re-lays the flags and
 // stages the shown map as the displayed one; while it lives the tick declares
-// the waveform's area (tick_map_blend), which invites each frame. NOTHING OF
-// A MOVING FRAME IS KEPT: the plate's kept bars are keyed by the map's word
-// (WaveformKeptBars, render.h), so a moving frame's rebuild passes no store
-// (the store-less road, the worker's own) and the stores keep their rest
-// rows. NO FREEZE STANDS UNDER IT: every member of displayed_basis_frozen
+// the waveform's area (tick_map_blend), which invites each frame. THE PLATE
+// MOVES AS THE ZOOM MOVES IT (architect 2026-12-07, on his glass of this
+// motion: "I feel like I see some pixelation. Is it using the same engine as
+// the zoom for example would? Because if not, it should. That engine has
+// been specifically tuned for this type of movement."; render.h's THE
+// PLATE'S BARS UNDER THE MAP'S BLEND, the one owner): NO BAR'S CONTENT
+// CHANGES FROM FRAME TO FRAME. The bars are cut through THE LIVE MAP it runs
+// to, on that map's own target lattice — the landing picture's bars — and
+// kept under that map's word (WaveformKeptBars, render.h), the rest
+// picture's own key, so the stores hold the rest rows through the blend and
+// its landing finds them warm; each moving frame only places them, piece by
+// piece of the shown map, each piece at its own step by the zoom's own rung,
+// fade band and weight. NO FREEZE STANDS UNDER IT: every member of displayed_basis_frozen
 // begins at a contact's down, whose catch lands the blend first, and none
 // starts while one stands (start_map_blend's term: nothing publishes a plate
 // under the freeze). ITS AT-REST
@@ -1418,13 +1427,11 @@ void land_canvas_fade(Viewport& viewport);
 // travel of any source instant, in px at the zoom standing at the start (no
 // zoom moves under it: a key's lands it at the act's entry, a pinch's
 // contact at the catch). AT REST NOTHING: no frame asked, no damage, no
-// branch that rebuilds. ITS COST, a moving frame: one full target-view
-// producer pass, the row and in the fade band its fine row (the planner's
-// measure, 2026-12-07: a zoom key's flight, which re-reads every bar through
-// the map a frame, ran the loop thread 17.1 to 18.4 ms a lit frame against
-// Magnify's own toggle's 17.5 ms); the flags' strip re-laid; the GPU's road
-// unchanged. Whether bars re-cut on a moving map shimmer is his glass's to
-// say.
+// branch that rebuilds. ITS COST, a moving frame: the shown map's knots
+// placed, the bars that enter asked of the producer (the first frame the
+// window's bars on the live map, as any map edit's first render), the rows
+// copied and sent to the GPU, one record a piece a band; the flags' strip
+// re-laid. Whether it reads as the zoom does is his glass's to say.
 
 // THE BLEND (AppState::map_blend), the loop thread's alone.
 struct GuiMapBlend {

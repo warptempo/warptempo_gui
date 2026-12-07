@@ -131,8 +131,11 @@ void GuiWaveformWorker::worker_loop() {
         // so the worker passes none and the render runs its store-less road,
         // asking the producer for every bar of the row — this route serves
         // the undriven changes, and nothing is shared across the threads.
+        // UNDER THE MAP'S BLEND (WaveformJob::cut_map) the bars are cut
+        // through the live map and placed through the shown map.
         bool ok = false;
         if (!cancel_flag_.load() && job.columns && job.audio) {
+            const bool blend = !job.cut_map.empty();
             render_waveform_to_plate_columns(
                 *job.columns,
                 job.area_w,
@@ -143,7 +146,10 @@ void GuiWaveformWorker::worker_loop() {
                 job.painter_spp,
                 job.working_column,
                 job.gain_hash,
-                job.warp_frame_map.empty() ? nullptr : &job.warp_frame_map,
+                blend ? &job.cut_map
+                      : (job.warp_frame_map.empty() ? nullptr
+                                                    : &job.warp_frame_map),
+                blend ? &job.warp_frame_map : nullptr,
                 /*kept_or_null=*/nullptr, /*kept_is_target=*/false,
                 /*kept_warp_frame_map_hash=*/0);
             ok = !cancel_flag_.load();

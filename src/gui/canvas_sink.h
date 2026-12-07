@@ -176,7 +176,13 @@
 // by the weight — the four fine members 0 on every other record — `origin`
 // the plate's row 0 (the canvas's first row), `word` the ink and `word2`
 // the core where the plate has one (GuiPlateColumns::core), else 0 (the
-// list program's plate reads no second word), nothing where no bar covers. A PLATE WHOSE TRANSFORM ALONE
+// list program's plate reads no second word), nothing where no bar covers.
+// UNDER THE MAP'S BLEND (architect 2026-12-07; render.h's THE PLATE'S BARS
+// UNDER THE MAP'S BLEND) a plate is ONE RECORD A PIECE A BAND, r the band's
+// rows over the piece's own device columns, its rows its rungs' whole rows
+// (the records of a run of pieces on one rung reading one row), each
+// transform the piece's
+// line's (GuiCanvasSink::plate). A PLATE WHOSE TRANSFORM ALONE
 // MOVED changes nearly every pixel it draws, so it owes the canvas's
 // damage like any other change of the plate — every publication of a plate
 // declares it (waveform_cache.cpp's two publication roads), and the
