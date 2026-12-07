@@ -32,8 +32,9 @@ import com.google.android.material.transition.FadeThroughProvider;
  * band, src/gui/paint_handler.cpp's paint_phase_reset_lead_in_band), and the
  * canvas's fade's two (architect 2026-12-06: the fade at an open,
  * src/gui/canvas_scroll.h's THE FADE): the fade-through's threshold, read
- * off the library's FadeThroughProvider, and the theme's slow effects
- * spring, the Standard scheme's too, the fade's clock (send below), handed
+ * off the library's FadeThroughProvider, and the theme's default effects
+ * spring (architect 2026-12-07), the Standard scheme's too, the fade's clock
+ * (send below), handed
  * down in one call to MainActivity.nativeCanvasScheme before nativeCreate
  * (the JNI contract, src/gui/android_bridge_glue.cpp's head). Nothing is
  * sent after the start,
@@ -157,19 +158,19 @@ final class CanvasScheme {
     // m3_sys_motion_standard_spring_default_spatial_stiffness 700). No class
     // of the library reads that attribute in 1.14.0, so the fallback style is
     // ours, the fast call's pattern: the Standard scheme's Default Spatial,
-    // worn only by a theme that lacks the attribute. THE SLOW EFFECTS SPRING
-    // IS READ THE SAME WAY (architect 2026-12-06, the canvas's fade,
-    // src/gui/canvas_scroll.h's THE FADE, which says why this one), on the
-    // theme's motionSpringSlowEffects (Material Components 1.14.0, res/values,
-    // read: an attribute of the library's, which the app's base theme names
-    // with the other five, res/values/hover.xml, as
-    // Motion.Material3.Spring.Standard.Slow.Effects: damping
-    // m3_sys_motion_standard_spring_slow_effects_damping 1, stiffness
-    // m3_sys_motion_standard_spring_slow_effects_stiffness 800, res/values
-    // only, no version override). No class of the library reads that
-    // attribute in 1.14.0, so its fallback style is ours, the same pattern:
-    // the Standard scheme's Slow Effects. THE THEME'S ATTRIBUTES AND THE
-    // THREE FALLBACKS NAME THE SAME STYLES.
+    // worn only by a theme that lacks the attribute. THE DEFAULT EFFECTS
+    // SPRING IS READ THE SAME WAY (architect 2026-12-06, the canvas's fade;
+    // 2026-12-07, its speed; src/gui/canvas_scroll.h's THE FADE, which says
+    // why this one), on the theme's motionSpringDefaultEffects (Material
+    // Components 1.14.0, res/values, read: an attribute of the library's,
+    // which the app's base theme names with the other five,
+    // res/values/hover.xml, as Motion.Material3.Spring.Standard.Default.Effects:
+    // damping m3_sys_motion_standard_spring_default_effects_damping 1,
+    // stiffness m3_sys_motion_standard_spring_default_effects_stiffness 1600,
+    // res/values only, no version override). No class of the library reads
+    // that attribute in 1.14.0, so its fallback style is ours, the same
+    // pattern: the Standard scheme's Default Effects. THE THEME'S ATTRIBUTES
+    // AND THE THREE FALLBACKS NAME THE SAME STYLES.
     // THE THREE PAIRS' CHARACTER, THE ONE STATEMENT OF IT (mass 1, a start
     // from rest; the arithmetic of SpringForce's underdamped and critically
     // damped arms, which the canvas's port runs, src/gui/spring_physics.h).
@@ -185,13 +186,13 @@ final class CanvasScheme {
     // 233 ms in, the crest at π / ωd = 272 ms, back at the end 506 ms in.
     // THE FAST, ω0 = √1400 = 37.42 rad/s, ωd = 16.31 rad/s: the first
     // crossing 165 ms in, the crest 193 ms, back at the end 358 ms in.
-    // THE SLOW EFFECTS PAIR is critically damped, a ratio of exactly 1: the
-    // value never crosses its end and has no crest, as the spec asks of an
-    // effects spring ("where there shouldn't be any overshoot"); ω0 = √800 =
-    // 28.28 rad/s, its share of the travel still to go (1 + ω0·t)·e^(−ω0·t),
-    // within half an 8-bit step of the end (0.5 / 255 of the travel) 300 ms
-    // in. Where each canvas motion comes to rest is its own minimum visible
-    // change's (each motion's owner says).
+    // THE DEFAULT EFFECTS PAIR is critically damped, a ratio of exactly 1:
+    // the value never crosses its end and has no crest, as the spec asks of
+    // an effects spring ("where there shouldn't be any overshoot"); ω0 =
+    // √1600 = 40 rad/s, its share of the travel still to go
+    // (1 + ω0·t)·e^(−ω0·t), within half an 8-bit step of the end (0.5 / 255
+    // of the travel) 212 ms in. Where each canvas motion comes to rest is
+    // its own minimum visible change's (each motion's owner says).
     // THE FADE-THROUGH'S THRESHOLD IS READ AS MaterialFadeThrough's PROVIDER
     // HOLDS IT (Material Components 1.14.0, read): FadeThroughProvider's own
     // getProgressThreshold on a fresh provider, its default the library's
@@ -226,11 +227,11 @@ final class CanvasScheme {
                 com.google.android.material.R.attr.motionSpringDefaultSpatial,
                 com.google.android.material.R.style
                         .Motion_Material3_Spring_Standard_Default_Spatial);
-        final SpringForce slowEffectsSpring = MotionUtils.resolveThemeSpringForce(
+        final SpringForce defaultEffectsSpring = MotionUtils.resolveThemeSpringForce(
                 themed,
-                com.google.android.material.R.attr.motionSpringSlowEffects,
+                com.google.android.material.R.attr.motionSpringDefaultEffects,
                 com.google.android.material.R.style
-                        .Motion_Material3_Spring_Standard_Slow_Effects);
+                        .Motion_Material3_Spring_Standard_Default_Effects);
         // THE TEXT HIGHLIGHT'S OPACITY: the alpha byte of the color read for
         // its role above, over 255 (0.6 on the tablet: 153 / 255), so the
         // strength is the theme's own and none is ours.
@@ -242,7 +243,7 @@ final class CanvasScheme {
                 spring.getDampingRatio(), spring.getStiffness(),
                 defaultSpring.getDampingRatio(), defaultSpring.getStiffness(),
                 highlightOpacity, fadeThreshold,
-                slowEffectsSpring.getDampingRatio(),
-                slowEffectsSpring.getStiffness());
+                defaultEffectsSpring.getDampingRatio(),
+                defaultEffectsSpring.getStiffness());
     }
 }

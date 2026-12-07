@@ -37,7 +37,7 @@
 // the trim's scrim, the two slides, a moved flag and the map's blend,
 // motionSpringFastSpatial
 // for a flag's corners, its enter, exit and resize and the lane's switch,
-// motionSpringSlowEffects for the canvas's fade
+// motionSpringDefaultEffects for the canvas's fade
 // (gui_theme.h's canvas_scheme() names every reader) — read
 // at the start
 // (CanvasScheme.java; the JNI contract's nativeCanvasScheme,

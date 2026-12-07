@@ -191,7 +191,7 @@ public class MainActivity extends AppCompatActivity {
     // scrim's opacity, the theme's fast spatial spring, its damping ratio
     // and its stiffness, the theme's default spatial spring, its damping
     // ratio and its stiffness, the text highlight's opacity, the
-    // fade-through's threshold, and the theme's slow effects spring, its
+    // fade-through's threshold, and the theme's default effects spring, its
     // damping ratio and its stiffness (src/gui/gui_theme.h's
     // GuiCanvasScheme; the canvas's fade).
     static native void nativeCanvasScheme(int[] roles, float hoverOpacity,
@@ -206,8 +206,8 @@ public class MainActivity extends AppCompatActivity {
                                           float defaultSpringStiffness,
                                           float highlightOpacity,
                                           float fadeThroughThreshold,
-                                          float slowEffectsDamping,
-                                          float slowEffectsStiffness);
+                                          float defaultEffectsDamping,
+                                          float defaultEffectsStiffness);
     // THE GUI'S SCALE (from onCreate ONCE, before nativeCreate): the
     // display's density, device px per dp; one dp is the canvas's unit
     // (src/gui/render.h's GUI scale block, the rule's owner).
