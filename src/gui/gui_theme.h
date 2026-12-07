@@ -379,8 +379,8 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
                                       s[R::SecondaryContainer]),
         // A SELECTED ENABLED FLAG (architect 2026-12-03: "we should start
         // with selected markers get the accent blue. that's certain.";
-        // and the history view's selected items): colorPrimary, its text
-        // colorOnPrimary.
+        // and the history view's selected added and changed items):
+        // colorPrimary, its text colorOnPrimary.
         .flag_selected_fill = s[R::Primary],
         .flag_selected_hover =
             layer_over(s[R::OnPrimary], hover, s[R::Primary]),
@@ -391,7 +391,9 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         .flag_selected_text = s[R::OnPrimary],
         .flag_selected_text_inert =
             layer_over(s[R::OnPrimary], disabled_content, s[R::Primary]),
-        // A SELECTED DISABLED FLAG (architect 2026-12-04, on his glass: "if
+        // A SELECTED DISABLED FLAG (and the history view's selected removed
+        // items, architect 2026-12-06; render.cpp's resolve_flag_face owns
+        // why) (architect 2026-12-04, on his glass: "if
         // I select multiple markers, some disabled and some enabled, and then
         // I hit disable, I can't tell which is which ... A disabled selected
         // marker should look different"; the full-page mocks approved, "I

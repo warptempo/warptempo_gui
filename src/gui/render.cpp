@@ -1206,6 +1206,7 @@ struct FlagFace {
 //                                   disabled
 //   REMOVED   unselected            disabled  -         always
 //   REMOVED   selected              selected  selected  always
+//                                   disabled
 //   ADDED     any         plain or selected, by the view's selection; never
 //   CHANGED   any         plain or selected, by the view's selection; per
 //                         segment
@@ -1216,8 +1217,10 @@ struct FlagFace {
 // different"; the full-page mocks approved, "I approve the mocks. 47 and
 // 48."); its state layers are its look's and its strike stays. DISABLE IS A
 // SWITCH OF TONE AT ONCE: a selected flag disabled or enabled changes row
-// with no motion. THE HISTORY VIEW'S ROWS KEEP THE SELECTED LOOK WHOLE
-// (the view's `disabled` reads a removal, not the engine's inert bit).
+// with no motion. IN THE HISTORY VIEW A SELECTED REMOVED ITEM WEARS THE
+// SELECTED DISABLED LOOK, STRUCK, the look a selected disabled marker wears
+// on the live lane, as its unselected one wears the disabled look (THE
+// HISTORY ROWS below).
 // THE PLAYHEAD CHANGES NO FLAG (architect 2026-12-03:
 // "we should start with selected markers get the accent blue. that's
 // certain"): a selected flag the playhead rests on keeps its selected look
@@ -1270,15 +1273,22 @@ struct FlagFace {
 // has its text struck by definition"; "the diff should show as enabled";
 // 2026-12-03, "that's how it works today, and that's how it should work"):
 // `disabled` and `strike` are unread there — a REMOVED item wears the
-// disabled look struck (selected, the selected look struck), an ADDED item the plain look plain, a CHANGED
+// disabled look struck (selected, the selected disabled look struck), an
+// ADDED item the plain look plain, a CHANGED
 // item the plain look with TWO SEGMENTS IN ONE FLAG, THE STRIKE PER SEGMENT
 // (architect 2026-11-11: "the label reference with a line through it, and
 // then pass next to that"): its older text's segment takes the REMOVED
 // row's strike (struck) and its newer text's the ADDED row's (plain), so
 // the CHANGED face's own `struck` is false and no painter reads it
-// (render_history_diff_flags); the view's selection gives every item the
-// selected look whole, as the live lane's selection does, a removed one's
-// label still struck. An INERT segment — a tie follower's bound cells (architect
+// (render_history_diff_flags), and no segment takes a tone of any row but
+// its flag's. THE VIEW'S SELECTION IS THE LIVE LANE'S, BY THE DISABLED
+// AXIS THE REMOVAL (architect 2026-12-06: "in the regular view, disabled
+// markers, which in history correspond to markers that have been removed,
+// get also get the same regular accent, so their color is wrong. So in
+// history, markers that have been removed have a selected color that's too
+// bright"): a selected ADDED or CHANGED item wears the selected look, a
+// selected REMOVED item the selected disabled look, its label still
+// struck, the selected shape either way. An INERT segment — a tie follower's bound cells (architect
 // 2026-09-19: the leader's numbers, not this marker's to author) — wears
 // its look's inert ink (`inert_ink`); the bar is part of the text
 // (show_flag_label).
@@ -1332,7 +1342,7 @@ FlagFace resolve_flag_face(GuiFlagSide side, bool disabled, bool strike,
     };
     const FlagFace& on = selected ? chosen : plain;
     const FlagFace& live_off = selected ? chosen_off : off;
-    const FlagFace& removed  = selected ? chosen : off;
+    const FlagFace& removed  = selected ? chosen_off : off;
     switch (side) {
         case GuiFlagSide::Live:
             return with_strike(disabled ? live_off : on, strike);

@@ -680,10 +680,13 @@ uint64_t palette_generation();
 // with the `#` where that line is disabled and no sign (history_diff_label,
 // paint_handler.h; architect 2026-10-26: "those are always hard to see
 // anyways at the font size. A strike through is easier to see"). The view's
-// focus or selection gives every item the SELECTED LOOK WHOLE, its tones and
-// its shape, a removed item's label still struck (architect 2026-12-03, the
-// the view's rows: a selected item is the primary, whatever its side),
-// and the playhead's line on it is its stem (the live lane's rule).
+// focus or selection selects an item as the live lane's selection does, the
+// removal reading as the disabled axis: a selected ADDED or CHANGED item
+// wears the SELECTED LOOK, a selected REMOVED item the SELECTED DISABLED
+// LOOK, its label still struck, the selected shape either way (architect
+// 2026-12-06: "in history, markers that have been removed have a selected
+// color that's too bright"; resolve_flag_face's history rows), and the
+// playhead's line on it is its stem (the live lane's rule).
 
 // -- THE WAVEFORM ------------------------------------------------------------
 //
@@ -4718,7 +4721,8 @@ struct HistoryDiffFlag {
 // paragraph): every item ONE FLAG at its one frame, its label in the label
 // face, in THE HISTORY'S LOOKS (HistoryDiffFlag's paragraph above;
 // resolve_flag_face's Removed / Added / Changed rows): a REMOVED item the
-// disabled look (selected, the selected look), its one segment STRUCK; an ADDED item the plain look, its
+// disabled look (selected, the selected disabled look, architect
+// 2026-12-06), its one segment STRUCK; an ADDED item the plain look, its
 // one segment plain; a CHANGED item the plain look, TWO SEGMENTS IN ONE
 // FLAG — the older side's label struck, then the newer side's plain, the
 // segment gap between them (the live lane's measure, flag_label_advance;
