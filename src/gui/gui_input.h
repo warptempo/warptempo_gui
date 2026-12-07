@@ -387,7 +387,7 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         case GuiKeys::P: return bare || cl || cs;
         // BARE `m` OPENS THE SCORE VIEWER (architect 2026-10-26, the SCORE
         // key's chord), in both modes: the `h` view's allowlist refuses it
-        // there (its key hidden there), and under the viewer its own router
+        // there (its key greyed there), and under the viewer its own router
         // closes on it (route_score_viewer_key, ranked above this
         // predicate's every reader). Every modified `m` binds nothing.
         case GuiKeys::M: return bare;
@@ -395,12 +395,12 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // TRIM key's chord; GuiInputHandler::set_trim_armed): lit,
         // the next single-contact drag on the waveform is the trim sweep
         // instead of the pan (AppState::trim_armed). In both modes: the `h`
-        // view's allowlist refuses it there (its key hidden there). Every
+        // view's allowlist refuses it there (its key greyed there). Every
         // modified `w` binds nothing.
         case GuiKeys::W: return bare;
         // BARE `t` OPENS THE TRIM PRESETS LIST (architect 2026-10-28 night,
         // the PRESETS key's chord; GuiInputHandler::open_trim_presets), in both
-        // modes: the `h` view's allowlist refuses it there (its key hidden
+        // modes: the `h` view's allowlist refuses it there (its key greyed
         // there), and under the standing list
         // the picker's router closes on it (route_picker_key, ranked above
         // this predicate's every reader). SHIFT+T RESETS THE TRIM (architect
@@ -435,7 +435,7 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // THE LETTER CARRIES THREE ACTS: bare `r` is the RESTRICT LAMP in the
         // main window (architect 2026-10-29, GuiPlaybackLifecycle::
         // toggle_restrict; the `h` view's allowlist refuses it there, its
-        // key hidden there), and Ctrl+Alt+R / Ctrl+Alt+Shift+R are the render
+        // seat Session History's there), and Ctrl+Alt+R / Ctrl+Alt+Shift+R are the render
         // pair, the dispatch and the archival one. Shift+R and Ctrl+R bind
         // nothing.
         case GuiKeys::R: return bare || ca || cas;
@@ -474,7 +474,7 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // Toggle Value Drag (architect 2026-10-11), the bare LEFT BRACKET,
         // bound in both modes as `k` is: the one-shot lamp arming the flag's
         // value drag (AppState::value_drag_lamp), the `h` view's allowlist
-        // refusing it (its key hidden there), and under grid iterations its own arm carding
+        // refusing it (its key greyed there), and under grid iterations its own arm carding
         // that the lamp is always on there (kValueDragIterationsCard). Every modified `[`, and the whole of `]`,
         // are unbound.
         case GuiKeys::BracketLeft: return bare;
@@ -818,7 +818,7 @@ static_assert(!chord_is_bound(GuiKeys::F,
 // THE LETTER P IS THE PROPAGATE (architect 2026-10-24): bare the copy (COPY),
 // Ctrl the paste and Ctrl+Shift the state paste (PASTE's tap and hold,
 // 2026-11-08), in both modes (the `h` view's
-// allowlist then refuses all three, the key hidden there); Shift+P and every alt
+// allowlist then refuses all three, both keys greyed there); Shift+P and every alt
 // spelling bind nothing — the anchor walks all eight combinations.
 consteval bool letter_p_binds_the_propagate() {
     for (int bits = 0; bits < 8; ++bits) {
@@ -1040,8 +1040,8 @@ inline bool is_publish_key(GuiKey key, GuiInputState mods) {
 // grid-iterations lock's gate falls through to) and (architect 2026-10-12:
 // he wants to magnify while walking history) the `h` view's
 // allowlist (history_mode_key_blocked), which admits it; Follow, its
-// group's other lamp, stays refused there, its key hidden
-// like every chord's the view does not name.
+// group's other lamp, stays refused there, its seat Cumulative's
+// (kIconRowHistoryStandIns).
 inline bool is_waveform_magnification_key(GuiKey key, GuiInputState mods) {
     return key == GuiKeys::Grave && !mods.ctrl && !mods.shift && !mods.alt;
 }
@@ -1056,8 +1056,8 @@ inline bool is_waveform_magnification_key(GuiKey key, GuiInputState mods) {
 // the hold under the standing list, the list staying) and the read-only
 // allowlist (read_only_key_blocked, which ADMITS it — trim is not marker
 // content). The `h` view's allowlist names it no more than bare `t`
-// (history_mode_allowlist_refuses), so the view refuses it, the PRESETS key
-// hidden there.
+// (history_mode_key_blocked), so the view refuses it, the PRESETS key
+// greyed there.
 inline bool is_trim_reset_key(GuiKey key, GuiInputState mods) {
     return key == GuiKeys::T && !mods.ctrl && mods.shift && !mods.alt;
 }

@@ -316,7 +316,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // the allowlist refuses wears the grey (history_mode_disables_button,
     // the allowlist's one reader), its tap dropped at the door — and every
     // modifier twin a lit button can spell is admitted or the mode's own
-    // (the account is at history_mode_allowlist_refuses). So a refused chord
+    // (the account is at history_mode_key_blocked). So a refused chord
     // never arrives, and the press that does falls to the ordinary dispatch.
     if (handle_history_mode_key(key, mods)) return;
 
@@ -1011,8 +1011,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // and past it the editor's own question, the focus repaired first
     // (label_paste_actionable: a focus standing in the warp column, the
     // payload addressed), refusing on the plain open's own sentence. The
-    // `h` view never sends it: the key does not stand there
-    // (history_view_hides_button, its plain chord off that allowlist).
+    // `h` view never sends it: the key stands greyed there
+    // (history_mode_disables_button, its plain chord off that allowlist).
     // THE ACT IS GuiFlagEditor::paste_payload_onto_selection, whose
     // declaration holds the contract: every selected marker's line replaced
     // by the clipboard's text through the editor's filter, cap and commit

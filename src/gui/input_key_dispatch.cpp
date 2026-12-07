@@ -871,8 +871,7 @@ void GuiInputHandler::run_iter_tie_toggle() {
 // a closer may fire with the mode already down.
 //
 // THE CALLER INVENTORY, and the ONE authoritative site for it (derived by
-// grep) — EIGHT callers, every one of which can run with a view
-// up, the render player opening over it (2026-10-25):
+// grep) — SEVEN callers, every one of which can run with the view up:
 //   * handle_history_mode_key — bare `h`, the toggle's close arm;
 //   * on_history_prefetch_ready — THE ONE CLOSER THAT IS NOT A USER ACT
 //     (2026-08-09): a scan that finishes FAILED while the view stands ends the
@@ -886,15 +885,11 @@ void GuiInputHandler::run_iter_tie_toggle() {
 //     measured against and so must not leave the lane describing it;
 //   * load_history_commit_in_place and load_history_local_entry_in_place —
 //     the mode's own `'`, one act per walk (the local one the session
-//     walk's, 2026-10-26);
-//   * load_render_entry_in_place — the RENDER PLAYER's load, ONE caller
-//     (confirm_load_in_place's player arm), which RUNS WITH THE VIEW
-//     STANDING (architect 2026-10-25, "admit both": bare `l` opens the
-//     player over the view as Ctrl+O opens the picker), tearing the view
-//     down as a reopen does; with the view down its call is the idempotent
-//     no-op this function's early return exists for, placed at the mutator
-//     so the close travels with the act.
-// There is no pointer closer, and no closer outside this file.
+//     walk's, 2026-10-26).
+// There is no pointer closer, and no closer outside this file. THE RENDER
+// PLAYER'S LOAD IS NONE: the view refuses the player's opener (architect
+// 2026-12-07, history_mode_key_blocked), so that load never runs with the
+// view up.
 //
 // IT DOES NOT TOUCH THE WINDOW (architect 2026-08-18, "this removes
 // machinery"): the window is the USER'S throughout, entry and exit
@@ -918,9 +913,8 @@ void GuiInputHandler::run_iter_tie_toggle() {
 // items collapsing as the LOADED flags expand (architect 2026-12-06: a Load
 // in Place "should be like a mass undo event", and his "shouldn't it slide
 // in?"; apply_recipe_in_place's declaration, IT MOVES AS A RESTORE), an ask
-// here starting it over the live flags the load replaces; the render
-// player's, at once under the page's leaving (the same declaration); and the
-// pull's two closes, the walk replaced under the view, at once (architect
+// here starting it over the live flags the load replaces; and the pull's
+// two closes, the walk replaced under the view, at once (architect
 // 2026-12-04: "For now, leave that instant").
 void GuiInputHandler::close_history_mode(bool lane_moves) {
     if (!app.history_mode.active) return;
@@ -1355,8 +1349,8 @@ void GuiInputHandler::open_history_mode_fresh() {
     // waveform sweep building the view's own selection (architect
     // 2026-11-27, GuiInputHandler::touch_sweep_armed). FOLLOW AND
     // RESTRICT ARE LEFT AS THEY STAND: a lit one stays lit through the view
-    // and does nothing there (its chord off the allowlist, its key hidden,
-    // the view having no playback) and acts again on leaving.
+    // and does nothing there (its chord off the allowlist, its seat a
+    // stand-in's, the view having no playback) and acts again on leaving.
     darken_sweep_lamps();
     // A TRIM FLAG'S SELECTION STANDS ACROSS THE ENTRY (AppState::
     // trim_flag_selected's IT ENDS; architect 2026-12-04): the flags stand
@@ -1753,7 +1747,8 @@ void GuiInputHandler::set_history_delta(GuiHistoryWalkSource source,
 //     LIVE inside the view, its resting grey outside it being its own arm's;
 //   * BARE `,` / BARE `.` — the walk's own two buttons (2026-08-05), the
 //     roster's first RESTING-DISABLED entries. Outside the view they do not
-//     stand (the history stand-ins are unseated there, roster_key_seated),
+//     stand (the history stand-ins are seated in the view alone,
+//     roster_key_seated),
 //     so no tap reaches them; their ENABLED BIT still answers
 //     dead out there (redesign_button_enabled reads `history_mode.active` for
 //     them);
@@ -2663,18 +2658,8 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 // condition is decided HERE and restated nowhere, so the face that greys is
 // one decision. The whole AppState is taken because the
 // REVERT admission composes the active tab's lock, which is not the mode's.
-//
-// ONE BODY, ASKED TWO WAYS (architect 2026-10-07, the `h` roster): `state` is
-// the session the two conditional admissions read, or nullptr to ask about
-// EVERY state at once — each conditional admission then answers for its
-// chord's SHAPE alone, as if its term stood. history_mode_key_blocked (the
-// grey) hands it the session; history_mode_key_blocked_in_every_
-// state (the roster's HIDE, history_view_hides_button, input_pointer.cpp)
-// hands it none, so a chord that answer refuses is refused whatever the
-// session holds — dead by construction, never by state — and the two
-// questions cannot disagree about any entry, both reading this one list.
-static bool history_mode_allowlist_refuses(GuiKey key, GuiInputState mods,
-                                           const AppState* state) {
+bool history_mode_key_blocked(GuiKey key, GuiInputState mods,
+                              const AppState& app) {
     const bool ctrl  = mods.ctrl;
     const bool shift = mods.shift;
     const bool alt   = mods.alt;
@@ -2684,7 +2669,7 @@ static bool history_mode_allowlist_refuses(GuiKey key, GuiInputState mods,
     // already admits is — so the Zoom In and Zoom Out keys stand live in the
     // view by the derived partition. (RESET TRIM, Shift+T, the PRESETS key's
     // hold, is not admitted: the view names neither `t` chord — the key is
-    // hidden here, bare `t`'s refusal its one road's — so the view refuses
+    // greyed here, bare `t`'s refusal its one road's — so the view refuses
     // it as it refuses every trim write.)
     const bool is_zoom_step = is_zoom_step_key(key, mods);
     // THE LOAD-IN-PLACE IS EITHER WALK'S ACT (architect 2026-08-08: a local
@@ -2705,7 +2690,7 @@ static bool history_mode_allowlist_refuses(GuiKey key, GuiInputState mods,
     // confirm_load_in_place).
     const bool is_load_in_place =
         (key == GuiKeys::Apostrophe && bare &&
-         (state == nullptr || state->history_mode.walk_count() > 0));
+         app.history_mode.walk_count() > 0);
     // THE REVERT ACT (2026-08-05; on the bare letter 2026-09-01, the
     // dispatch arm in input_handler.cpp), the mode's THIRD admitted mutator
     // and its other session-conditional admission: BARE `v` is admitted only
@@ -2722,8 +2707,7 @@ static bool history_mode_allowlist_refuses(GuiKey key, GuiInputState mods,
     // it falls through to on_key's ordinary body, below the read-only gate,
     // which is a backstop for it rather than its first refusal.
     const bool is_revert_act =
-        (key == GuiKeys::V && bare &&
-         (state == nullptr || history_revert_actionable(*state)));
+        (key == GuiKeys::V && bare && history_revert_actionable(app));
     // CTRL+SHIFT+S IS THE ACT IN HERE (the publish chord, in this view FORCE
     // SAVE AND COMMIT, architect 2026-11-24), AND IT IS ADMITTED UNCONDITIONALLY
     // (architect 2026-09-01: a gate's membership test is the CHORD'S ALONE —
@@ -2816,21 +2800,17 @@ static bool history_mode_allowlist_refuses(GuiKey key, GuiInputState mods,
     // toggle_actionable), as outside the view.
     const bool is_waveform_magnification =
         is_waveform_magnification_key(key, mods);
-    // PLAY RENDERS — BARE `l`, THE RENDER PLAYER'S OPENER (architect
-    // 2026-10-25, "admit both": the player opens over the view as the picker
-    // does on Ctrl+O, beside it above). It authors nothing the view froze;
-    // the overlay stands over the view, its router ahead of this gate and its
-    // veil over the view's presses, and its close leaves the view as it
-    // stood — while the player's LOAD IN PLACE tears the view down as a
-    // reopen does (load_render_entry_in_place's close_history_mode). Bare
-    // `'` stays the view's own load.
-    const bool is_play_renders = (key == GuiKeys::L && bare);
+    // PLAY RENDERS — BARE `l`, THE RENDER PLAYER'S OPENER — IS NOT ADMITTED
+    // (architect 2026-12-07: "render player doesn't need to be reachable in
+    // history, so we can gray that out to keep it simple"): its key greys in
+    // its seat by the derived partition, and the player never stands over
+    // the view. Bare `'` is the view's own load.
     // THE RELEASE LAMP (architect 2026-11-26), its internal chord through
     // the shared predicate: device state, touching nothing the view froze,
     // so the view admits it and the key stands live in here by the derived
     // partition.
     const bool is_release_lamp = is_release_lamp_key(key, mods);
-    return !(is_zoom_step || is_play_renders ||
+    return !(is_zoom_step ||
              is_view_selector || is_add_to_selection || is_tab_selector ||
              is_load_in_place || is_revert_act ||
              is_save || is_publish || is_open_project ||
@@ -2839,14 +2819,6 @@ static bool history_mode_allowlist_refuses(GuiKey key, GuiInputState mods,
              is_waveform_magnification);
 }
 
-bool history_mode_key_blocked(GuiKey key, GuiInputState mods,
-                              const AppState& app) {
-    return history_mode_allowlist_refuses(key, mods, &app);
-}
-
-bool history_mode_key_blocked_in_every_state(GuiKey key, GuiInputState mods) {
-    return history_mode_allowlist_refuses(key, mods, nullptr);
-}
 
 // -- THE PUBLISH CHORD'S GUI HALF (Ctrl+Shift+S, both views) ---------------
 //
@@ -5329,25 +5301,13 @@ bool GuiInputHandler::load_render_entry_in_place(
     // because it is a whole standard-schema `.settings` a CLI or a plain source
     // load could read, not because this act wants them.
 
-    // THE `h` HISTORY MODE ENDS HERE, on the first line past the last refusal
-    // and before the first store write. It is the one route in the product that
-    // replaces the authored state the mode's frozen now side was measured
-    // against, so leaving the mode standing would leave every flag in the lane
-    // describing a session that no longer exists. Placed in this act's own body
-    // rather than at the `'` key because this function is what performs the
-    // replacement, and the close belongs with the act rather than with one of its
-    // callers. It stays here rather than moving into the shared recipe apply
-    // below: the mode's other load closes it too, but only after reading the
-    // session the close clears (see there), so the close is each act's own line.
-    // IT IS A LIVE TEARDOWN (2026-10-25): the mode admits bare `l`
-    // (architect, "admit both"), so the render player opens over a standing
-    // view and its Load in place reaches this act with the visit up — the
-    // view ends here as a reopen ends it. With the view down the call is the
-    // owner's idempotent early return (the closer inventory at
-    // close_history_mode states both). The view's own bare `'` never reaches
-    // this act: its confirmation forks at confirm_load_in_place to one of the
-    // mode's own two loads.
-    close_history_mode(/*lane_moves=*/false);
+    // NO `h` VIEW STANDS HERE: the view refuses the player's opener
+    // (architect 2026-12-07: "render player doesn't need to be reachable in
+    // history"; history_mode_key_blocked), so this act, the player's alone,
+    // never meets a visit and closes none (the closer inventory at
+    // close_history_mode). The view's own bare `'` never reaches this act:
+    // its confirmation forks at confirm_load_in_place to one of the mode's
+    // own two loads.
 
     // NO LANE IS HANDED AND THE CAMERA LANDS AT ONCE: the page's leaving is
     // this act's one motion (the declaration's IT MOVES AS A RESTORE). The
@@ -7848,8 +7808,8 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
     // ROUTE: this key and the chrome's Play Renders key, which
     // dispatches exactly this bare chord. The modal / editor / loading gates
     // in on_key run before this handler, so `l` is inert while any of them
-    // owns the keyboard; the `h` view's allowlist ADMITS it (2026-10-25:
-    // the player opens over the view); inside the player the key is the
+    // owns the keyboard; the `h` view's allowlist REFUSES it (architect
+    // 2026-12-07, its key greyed there); inside the player the key is the
     // mode's own closer (route_render_player_key) and never reaches here, so
     // this arm opens. The opener's card refusals are its own
     // (GuiRenderPlayer::open).
@@ -8316,9 +8276,9 @@ void GuiInputHandler::cancel_render_player_delete() {
 // (AppState::RenderPlayer::pending_load, raised by its Load in place button or
 // bare `'` inside it) or the `h` VIEW's viewed walk member
 // (AppState::HistoryMode::pending_load_member, raised by bare `'` there). The
-// two raises cannot coexist — the player opens over the view, but its router
-// ranks ahead of the view's `'` while it stands, and no opener runs under the
-// view's standing prompt — so the order between the arms is free, and each arm re-asks its own mode live because the prompt outlives neither.
+// two raises cannot coexist — the view refuses the player's opener
+// (architect 2026-12-07), so the player never stands over the view — so the
+// order between the arms is free, and each arm re-asks its own mode live because the prompt outlives neither.
 void GuiInputHandler::confirm_load_in_place() {
     if (app.render_player.pending_load) {
         if (!app.render_player.active) return;

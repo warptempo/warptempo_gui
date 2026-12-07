@@ -23,12 +23,12 @@ import java.util.Set;
  * says how they are laid, a run of plain keys with no gap in each row).
  * THE TOP ROW, from its start: Open, Save, Undo, Redo, Render, Zoom In,
  * Zoom Out, Magnify, Follow, Restrict, Trim, Presets, BPM Iterations, Grid
- * Iterations, Flatten, Play Renders, Read-Only, Score, Settings, Release;
- * the row's spare room; then flush right History and the three PAIRS,
- * Source / Target, Warp / Phase Reset and A / B (architect 2026-12-06, of
- * History: "it shoudl be with the radios, but it is not a radio. the fact
- * that is moves when enering it is inconvenient."; main.xml's head, THE
- * HISTORY KEY'S SEAT, owns the seat and the spec as read). NO NAME OF THE
+ * Iterations, Flatten, Play Renders, Read-Only, Score, Settings, Release,
+ * History; the row's spare room; then flush right the three PAIRS, Source /
+ * Target, Warp / Phase Reset and A / B (architect 2026-12-07, of History:
+ * "letting history go back to sitting right next to the Bluetooth icon, the
+ * release"; main.xml's head, THE HISTORY KEY'S SEAT, owns the seat and the
+ * spec as read). NO NAME OF THE
  * PIECE stands on it (architect 2026-12-05: "does material say that we have
  * to have the project title up in the top left? Because if not, let's just
  * remove that"; Material's App bars, Guidelines, read: "Use an app bar to
@@ -111,16 +111,19 @@ import java.util.Set;
  * and against the last commit in the history view (write_keys and the two
  * predicates it names say what each compares).
  *
- * <p>THE HISTORY VIEW KEEPS ITS WHOLE WALK (architect 2026-11-29): a key
- * stands on its row exactly while the KEYS section says it is seated in the
- * view that stands, so the view's stand-ins (Revert Selection and Load in
- * Place after Render, in the seats of Undo, Redo and Render; Cumulative
- * and Session History after Flatten, in the seats of the iteration keys;
- * Older and Newer in Left's and Right's seats) take the seats of the keys
- * the view hides, and a key gone leaves no gap: the top row's run closes up
- * toward its start, the bottom row's toward its end; History, past the top
- * row's spare room, stands still. Only the rows relay for it; the canvas
- * never does (main.xml's head).
+ * <p>THE HISTORY VIEW KEEPS ITS WHOLE WALK (architect 2026-11-29) AND
+ * EVERY KEY ITS SEAT (architect 2026-12-07: "keep as many icons from moving
+ * as possible ... leave most icons where they are, replace ones that need
+ * to be replaced"): a key stands on its row exactly while the KEYS section
+ * says it is seated in the view that stands. Six seats swap their key for
+ * a stand-in in the view — Revert Selection in Undo's, Load in Place in
+ * Redo's, Cumulative in Follow's, Session History in Restrict's, Older in
+ * Left's and Newer in Right's (each laid directly after its seat's key,
+ * main.xml's head, THE HISTORY VIEW'S SEATS) — and every other key keeps
+ * its seat, live or greyed as the KEYS section publishes it. A seat shows
+ * one of its two keys in either view, so neither row changes width and no
+ * key moves at the view's edges; nothing relays but the swapped cells, and
+ * the canvas never does (main.xml's head).
  *
  * <p>NOTHING OF THE SCORE VIEWER STANDS ON THE MAIN PAGE (architect
  * 2026-12-06, the score a page): it is a full-screen page of its own
@@ -207,12 +210,12 @@ final class MainPageSurface implements UiSurface {
     // THE BOUND KEYS: each row key's view and its roster key, by name, in
     // the rows' order (the top row's, its pairs', then the bottom row's).
     private static final int[] KEY_VIEWS = {
-        R.id.key_open, R.id.key_save, R.id.key_undo, R.id.key_redo,
-        R.id.key_render, R.id.key_revert, R.id.key_load_in_place,
+        R.id.key_open, R.id.key_save, R.id.key_undo, R.id.key_revert,
+        R.id.key_redo, R.id.key_load_in_place, R.id.key_render,
         R.id.key_zoom_in, R.id.key_zoom_out, R.id.key_magnify,
-        R.id.key_follow, R.id.key_restrict, R.id.key_trim, R.id.key_presets,
+        R.id.key_follow, R.id.key_cumulative, R.id.key_restrict,
+        R.id.key_session, R.id.key_trim, R.id.key_presets,
         R.id.key_bpm, R.id.key_grid, R.id.key_flatten,
-        R.id.key_cumulative, R.id.key_session,
         R.id.key_player, R.id.key_read_only, R.id.key_score,
         R.id.key_settings, R.id.key_release, R.id.key_history,
         R.id.key_source, R.id.key_target, R.id.key_warp,
@@ -226,12 +229,12 @@ final class MainPageSurface implements UiSurface {
         R.id.key_newer, R.id.key_play,
     };
     private static final String[] KEY_NAMES = {
-        "OpenProject", "Save", "Undo", "Redo",
-        "Render", "HistoryRevert", "IconLoadInPlace",
+        "OpenProject", "Save", "Undo", "HistoryRevert",
+        "Redo", "IconLoadInPlace", "Render",
         "IconZoomIn", "IconZoomOut", "IconWaveformMagnification",
-        "IconFollow", "IconRestrict", "IconTrimArm", "IconTrimPresets",
+        "IconFollow", "HistoryCumulative", "IconRestrict",
+        "SessionHistory", "IconTrimArm", "IconTrimPresets",
         "IconBpm", "IconIter", "IconFlatten",
-        "HistoryCumulative", "SessionHistory",
         "IconListen", "IconReadOnly", "IconScore",
         "IconSettings", "IconRelease", "IconHistory",
         "ViewSource", "ViewTarget", "ViewWarp",

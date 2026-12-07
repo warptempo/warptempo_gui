@@ -549,9 +549,8 @@ void land_and_frame_active_markers(AppState& app, const GuiAudio& audio,
 // input_key_dispatch.cpp, beside the mode's other keyboard work; the mode itself
 // is stated at AppState::HistoryMode). They are free rather than members because
 // each has a SECOND reader that holds no press and no handler: the roster's
-// mode-scoped grey and hide (history_mode_disables_button and
-// history_view_hides_button, input_pointer.cpp, read into the KEYS section)
-// ask them about a table of chords.
+// mode-scoped grey (history_mode_disables_button, input_pointer.cpp, read
+// into the KEYS section) asks them about a table of chords.
 //   * history_mode_owns_key — the mode's own keys: bare `h` (the toggle), bare
 //     `u` (the CUMULATIVE reading's toggle, 2026-08-08), bare `,` / `.` (the
 //     walk), bare Tab / Shift+Tab (the diff-flag cycle, its
@@ -571,12 +570,6 @@ void land_and_frame_active_markers(AppState& app, const GuiAudio& audio,
 //     one reader the keys' grey (architect 2026-10-30: no refused chord can
 //     arrive, so on_key keeps no gate on it). Its admitted membership is
 //     enumerated at the definition.
-//   * history_mode_key_blocked_in_every_state — the same allowlist asked
-//     about EVERY session at once (architect 2026-10-07): true only for a
-//     chord the view refuses whatever its state, the two conditional
-//     admissions answering for their shapes alone. Its one reader is the
-//     roster's hide (history_view_hides_button, input_pointer.cpp); the
-//     definition says why it is one body with the gate's.
 //
 // THE SECOND TAKES THE WHOLE AppState, THE FIRST TAKES NOTHING BUT THE PRESS,
 // and the asymmetry is the membership's own: the mode's keys are a fixed keymap,
@@ -598,7 +591,6 @@ void land_and_frame_active_markers(AppState& app, const GuiAudio& audio,
 bool history_mode_owns_key(GuiKey key, GuiInputState mods);
 bool history_mode_key_blocked(GuiKey key, GuiInputState mods,
                               const AppState& app);
-bool history_mode_key_blocked_in_every_state(GuiKey key, GuiInputState mods);
 
 // Source-view read-only allowlist. Returns true if key+mods is NOT on the
 // allowlist of navigation / playback / zoom / view-switch / close-prompt /
@@ -1366,8 +1358,9 @@ struct GuiInputHandler {
     // 2026-11-27, touch_sweep_armed below). ONE CALLER, the
     // entry (open_history_mode_fresh). FOLLOW AND RESTRICT ARE NOT TOUCHED:
     // a lit one stays lit through the view and does nothing there (their
-    // chords off the view's allowlist, their keys hidden,
-    // history_view_hides_button; the view has no playback), and acts again
+    // chords off the view's allowlist, their seats holding Cumulative and
+    // Session History, kIconRowHistoryStandIns; the view has no playback),
+    // and acts again
     // on leaving, its bit never moved. A ZOOM PUTS
     // OUT NO LAMP (architect 2026-11-25: "keep all of the lit during zoom,
     // incl trim and add sel"): TRIM and ADD SEL put themselves out by their
@@ -3927,14 +3920,14 @@ private:
     // the leave word, overlay_leave_word).
     void route_render_player_key(GuiKey key, GuiInputState mods);
 
-    // THE PLAYER'S OPENER for bare `l` and bare `'` outside the `h` view,
-    // through the one opener (GuiRenderPlayer::open). It only opens: while
-    // the player stands its router takes every key (route_render_player_key,
-    // the closer), so neither producer reaches here then. Its callers have
-    // already refused the modal states (a prompt, an editor, loading — all
-    // above it in on_key); THE `h` VIEW ADMITS bare `l` (architect
-    // 2026-10-25, "admit both"), the player opening over the view as the
-    // picker does. A running render refuses at the opener itself
+    // THE PLAYER'S OPENER for bare `l`, through the one opener
+    // (GuiRenderPlayer::open). It only opens: while the player stands its
+    // router takes every key (route_render_player_key, the closer), so the
+    // producer never reaches here then. Its caller has already refused the
+    // modal states (a prompt, an editor, loading — all above it in on_key);
+    // THE `h` VIEW REFUSES bare `l` (architect 2026-12-07: "render player
+    // doesn't need to be reachable in history"; history_mode_key_blocked),
+    // its key greyed there. A running render refuses at the opener itself
     // (GuiRenderPlayer::open), not here.
     void open_render_player();
 

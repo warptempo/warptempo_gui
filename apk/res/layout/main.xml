@@ -49,22 +49,21 @@
      2026-12-01: "there should be no spacing between button sections ...
      They should all just go into one grouping with, of course, the top right
      ones keeping their current look"; Material's App bars, Specs, read: "App
-     bar icon spacing 0dp"). THE TOP ROW: its run FROM THE ROW'S START, the
-     row's spare room (a stock Space of weight 1), then, flush right, THE
-     HISTORY KEY and THE THREE PAIRS, 8 dp before each pair so that their
+     bar icon spacing 0dp"). THE TOP ROW: its run FROM THE ROW'S START,
+     History its last key, the row's spare room (a stock Space of weight 1),
+     then, flush right, THE THREE PAIRS, 8 dp before each pair so that their
      containers read as three pairs, the A / B pair ending the row.
-     THE HISTORY KEY'S SEAT (architect 2026-12-06: "it shoudl be with the
-     radios, but it is not a radio. the fact that is moves when enering it
-     is inconvenient."): after the spare room, the first of the flush-right
-     run, directly before the Source / Target pair, that pair's own 8 dp
-     start margin between them, so no key the history view hides or seats
-     (the run before the spare room closing up) ever moves it. It stays a
-     lone toggle icon button and joins no group (Icon buttons, Guidelines,
-     read: "Toggle icon buttons can represent binary actions that can be
-     toggled on and off"; Button groups, Guidelines, read: "Connected button
-     groups should be used for single or multi-select patterns that use
-     toggle buttons"); where a lone toggle stands beside a group the spec
-     does not say, and this seat is the app's. THE BOTTOM ROW: the
+     THE HISTORY KEY'S SEAT (architect 2026-12-07: "keep history where it is
+     by keeping enough icons on the page so that history doesn't move, and
+     then letting history go back to sitting right next to the Bluetooth
+     icon, the release"): the last key of the plain run, directly after
+     Release, in and out of the history view; no key before it moves at the
+     view's edges (THE HISTORY VIEW'S SEATS, below). It stays a lone toggle
+     icon button and joins no group (Icon buttons, Guidelines, read: "Toggle
+     icon buttons can represent binary actions that can be toggled on and
+     off"; Button groups, Guidelines, read: "Connected button groups should
+     be used for single or multi-select patterns that use toggle buttons").
+     THE BOTTOM ROW: the
      timestamp and the update's indicator at the row's start, the spare
      room, then its run
      AGAINST THE ROW'S END (architect 2026-12-05: "The bottom must be right
@@ -122,9 +121,17 @@
      static width, NOTHING OF THE BOTTOM ROW MOVES when the timestamp's words
      change or the indicator shows or hides.
 
-     THE HISTORY VIEW'S SIX STAND-INS start gone, the main page being every
-     open's view; from the first KEYS section on, the model's seats decide
-     every key's place (MainPageSurface).
+     THE HISTORY VIEW'S SEATS (architect 2026-12-07: "leave most icons where
+     they are, replace ones that need to be replaced"): each of the view's
+     six stand-ins is laid directly after the key whose seat it takes in the
+     view — Revert Selection after Undo, Load in Place after Redo,
+     Cumulative after Follow, Session History after Restrict, Older after
+     Left, Newer after Right — and of each such pair exactly one is shown,
+     so a seat is one 40 dp cell in either view and NEITHER ROW CHANGES
+     WIDTH OR MOVES A KEY at the view's edges. The stand-ins start gone, the
+     main page being every open's view; from the first KEYS section on, the
+     model's seats decide which of a seat's two keys stands
+     (MainPageSurface).
 
      THE CANVAS takes the room between the rows (weight 1), so its size is
      the layout's alone.
@@ -197,20 +204,6 @@
             app:icon="@drawable/ic_undo_filled" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/key_redo"
-            style="@style/Widget.Warptempo.Key"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            app:icon="@drawable/ic_redo_filled" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/key_render"
-            style="@style/Widget.Warptempo.Key"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            app:icon="@drawable/ic_fiber_manual_record_filled" />
-
-        <com.google.android.material.button.MaterialButton
             android:id="@+id/key_revert"
             style="@style/Widget.Warptempo.Key"
             android:layout_width="40dp"
@@ -219,12 +212,26 @@
             app:icon="@drawable/ic_restore_page_filled" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/key_redo"
+            style="@style/Widget.Warptempo.Key"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            app:icon="@drawable/ic_redo_filled" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/key_load_in_place"
             style="@style/Widget.Warptempo.Key"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:visibility="gone"
             app:icon="@drawable/ic_check_filled" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/key_render"
+            style="@style/Widget.Warptempo.Key"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            app:icon="@drawable/ic_fiber_manual_record_filled" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/key_zoom_in"
@@ -259,12 +266,32 @@
             app:toggleCheckedStateOnClick="false" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/key_cumulative"
+            style="@style/Widget.Warptempo.Key"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:checkable="true"
+            android:visibility="gone"
+            app:icon="@drawable/ic_functions_toggle"
+            app:toggleCheckedStateOnClick="false" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/key_restrict"
             style="@style/Widget.Warptempo.Key"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:checkable="true"
             app:icon="@drawable/ic_own_restrict_toggle"
+            app:toggleCheckedStateOnClick="false" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/key_session"
+            style="@style/Widget.Warptempo.Key"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:checkable="true"
+            android:visibility="gone"
+            app:icon="@drawable/ic_cloud_off_toggle"
             app:toggleCheckedStateOnClick="false" />
 
         <com.google.android.material.button.MaterialButton
@@ -311,26 +338,6 @@
             app:icon="@drawable/ic_cleaning_services_filled" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/key_cumulative"
-            style="@style/Widget.Warptempo.Key"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:checkable="true"
-            android:visibility="gone"
-            app:icon="@drawable/ic_functions_toggle"
-            app:toggleCheckedStateOnClick="false" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/key_session"
-            style="@style/Widget.Warptempo.Key"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:checkable="true"
-            android:visibility="gone"
-            app:icon="@drawable/ic_cloud_off_toggle"
-            app:toggleCheckedStateOnClick="false" />
-
-        <com.google.android.material.button.MaterialButton
             android:id="@+id/key_player"
             style="@style/Widget.Warptempo.Key"
             android:layout_width="40dp"
@@ -375,15 +382,9 @@
             app:icon="@drawable/ic_bluetooth_connected_toggle"
             app:toggleCheckedStateOnClick="false" />
 
-        <!-- THE TOP ROW'S SPARE ROOM, before History and the pairs (the
-             head's THE ROWS AS RULED). -->
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_weight="1" />
-
-        <!-- HISTORY, the first of the flush-right run, never moving (the
-             head's THE ROWS AS RULED, THE HISTORY KEY'S SEAT). -->
+        <!-- HISTORY, the last of the plain run, directly after Release, in
+             and out of the view (the head's THE ROWS AS RULED, THE HISTORY
+             KEY'S SEAT). -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/key_history"
             style="@style/Widget.Warptempo.Key"
@@ -392,6 +393,13 @@
             android:checkable="true"
             app:icon="@drawable/ic_history_toggle"
             app:toggleCheckedStateOnClick="false" />
+
+        <!-- THE TOP ROW'S SPARE ROOM, before the pairs (the head's THE
+             ROWS AS RULED). -->
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1" />
 
         <com.google.android.material.button.MaterialButtonGroup
             android:id="@+id/pair_audio"

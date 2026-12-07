@@ -142,15 +142,15 @@ constexpr ToolbarChord kToolbarChords[] = {
     // the
     // next single-contact drag on the waveform is the trim sweep. Live on a
     // locked tab and under the grid-iterations lock (trim is band,
-    // read_only_key_blocked), DEAD and hidden in the `h` view, whose
-    // allowlist does not name it. No modifier, no long-press act.
+    // read_only_key_blocked), DEAD and greyed in its seat in the `h` view,
+    // whose allowlist does not name it. No modifier, no long-press act.
     {RedesignButton::IconTrimArm, GuiKeys::W, false, false, false},    // bare w
     // THE PRESETS KEY (architect 2026-10-28 night; 2026-11-07),
     // in the trim group behind the TRIM lamp: bare `t`, the trim
     // presets list's opener through on_key
     // like every row, so the `h` view refuses the tap as it refuses the key
-    // (the key unseated there by the derived partition) while a locked tab
-    // and grid iterations admit both (read_only_key_blocked, trim being
+    // (the key greyed in its seat there by the derived partition) while a
+    // locked tab and grid iterations admit both (read_only_key_blocked, trim being
     // band). Under the standing list the key is lit and its tap is the
     // picker router's close (route_picker_key). IT ADMITS SHIFT
     // (architect 2026-11-08): its long press dispatches
@@ -191,8 +191,10 @@ constexpr ToolbarChord kToolbarChords[] = {
     {RedesignButton::IconFlatten, GuiKeys::F,   true,  false, false},  // Ctrl+F
     // THE RENDER-ENTRY GROUP (architect 2026-08-14): LISTEN AND THE PADLOCK.
     // Bare `l` is the player's one key, live in every state the row is live
-    // in but a running render, which the open refuses
-    // (redesign_button_enabled).
+    // in but a running render, which the open refuses, and an empty listing
+    // (redesign_button_enabled), and dead in the `h` view, whose allowlist
+    // does not name it (architect 2026-12-07: "render player doesn't need to
+    // be reachable in history"), the derived partition greying it there.
     {RedesignButton::IconListen, GuiKeys::L,   false, false, false},   // bare l
     // THE READ-ONLY TOGGLE (2026-08-14): bare
     // `o` toggles the ACTIVE tab's read-only bit. A TOGGLE like
@@ -204,8 +206,8 @@ constexpr ToolbarChord kToolbarChords[] = {
     // THE SCORE (architect 2026-10-26), a key of the top row after
     // Read-Only (architect 2026-12-02; MainPageSurface): bare `m`,
     // the score viewer's opener through on_key like every row, so the `h`
-    // view refuses the tap as it refuses the key (the key unseated there by
-    // the derived partition, Settings' own answer) while a locked tab and
+    // view refuses the tap as it refuses the key (the key greyed in its seat
+    // there by the derived partition, Settings' own answer) while a locked tab and
     // grid iterations admit both (read_only_key_blocked). Under the standing
     // viewer the key is lit and its tap is the viewer's own router's close
     // (route_score_viewer_key). No modifier.
@@ -233,7 +235,8 @@ constexpr ToolbarChord kToolbarChords[] = {
     // dispatches on both edges because a key's chord meets the KEYBOARD
     // gate, never the mode's canvas pointer gate, and that gate admits `h`
     // through handle_history_mode_key one line before the allowlist. It
-    // stands just ahead of the view pairs (2026-10-06; the chrome's layout).
+    // stands directly after Release (architect 2026-12-07; the chrome's
+    // layout).
     {RedesignButton::IconHistory, GuiKeys::H, false, false, false},     // bare h
     // THE WALK LAMP (architect 2026-08-18; 2026-10-26) — which walk the `h`
     // view's lane reads: the committed
@@ -243,9 +246,9 @@ constexpr ToolbarChord kToolbarChords[] = {
     {RedesignButton::SessionHistory,
      GuiKeys::G,      false, false, false},                             // bare g
     // THE HISTORY COMPANIONS (2026-08-18), standing only in the `h` view,
-    // in the seats of keys the view hides (2026-10-05; the stand-ins,
-    // kIconRowHistoryStandIns and kTransportHistoryStandIns, read by
-    // roster_key_seated, app_state.h).
+    // each in the seat of a key the view stands down (architect 2026-12-07;
+    // the stand-ins, kIconRowHistoryStandIns and kTransportHistoryStandIns,
+    // read by roster_key_seated, app_state.h).
     //
     // THE CUMULATIVE READING'S TOGGLE (2026-08-08; architect 2026-10-26):
     // bare `u` flips the history view's delta between ITERATIVE
@@ -420,7 +423,7 @@ constexpr ToolbarChord kToolbarChords[] = {
     // arm's exactly, ONE ROAD with no second editor-open body, so every gate
     // the chord meets is the button's by construction: the load, the modal
     // routes, the `h` view's allowlist (which does not name Return, so the
-    // derived partition greys it there and the view hides it), the read-only
+    // derived partition greys it there, in its seat), the read-only
     // allowlist (which does not name it either — every editor is an
     // authoring surface), the grid-iterations gate (Return admitted on a bound
     // axis alone), the tie's card and flag_editor_open_actionable. NOT A
@@ -463,7 +466,7 @@ constexpr ToolbarChord kToolbarChords[] = {
     // name it (the lock refuses both flag drags, so the lamp would arm
     // nothing), the iteration gate admits it (the bound cells are its
     // targets), and the `h` view's allowlist does not name it, so the derived
-    // partition greys it there and the view hides it. The phase reset view
+    // partition greys it there, in its seat. The phase reset view
     // greys it unlit outside grid iterations at its enabled arm (2026-10-11
     // ~02:05, value_drag_armed). NOT A RADIO, NO MODIFIER ADMITTED.
     {RedesignButton::IconValueDrag,
@@ -481,8 +484,8 @@ constexpr ToolbarChord kToolbarChords[] = {
     // propagate's own arms with their gates and cards. No lamp. THEIR GATES ARE THE CHORDS': both lock
     // allowlists admit the copy alone (architect 2026-11-17; PASTE
     // greys on the lock and under the lamp, COPY on neither), and the `h`
-    // view's allowlist names none, so the derived partition hides both
-    // there.
+    // view's allowlist names none, so the derived partition greys both
+    // there, in their seats.
     {RedesignButton::IconCopyPhaseResets,
      GuiKeys::P,      false, false, false},                             // bare P
     {RedesignButton::IconPastePhaseResets,
@@ -816,9 +819,8 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 //   and CENTER (bare
 //   Home / End are the mode's absolute jumps, bare `c` its own centring) and
 //   the LEFT / RIGHT CHORDS (bare Left / Right, the mode's own playhead step,
-//   admitted; the hide predicate leaves them be, but
-//   kTransportHistoryStandIns seats Older / Newer in the arrow keys'
-//   places in this view); and THE REVERT ACT (bare
+//   admitted, though kTransportHistoryStandIns seats Older / Newer in the
+//   arrow keys' places in this view); and THE REVERT ACT (bare
 //   `v`) — the SECOND session-dependent entry, DEAD with an empty subject or
 //   a locked tab and LIVE the moment a click selects a diff flag: the
 //   chord's refusal on an empty subject and the button's grey are one
@@ -830,12 +832,14 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 //   partition cannot see either, both chords being the mode's own vocabulary).
 //   Ctrl+O and Ctrl+Alt+O stay admitted.
 //   DEAD — Undo (Ctrl+Z) and Redo (Ctrl+Shift+Z); RENDER (Ctrl+Alt+R, off
-//   the allowlist with its shifted twin — so the key is unseated in the
-//   view, and the walk says so with nothing hand-listed); the BPM opener (Ctrl+B), iteration mode (bare
-//   `i`), listen (bare `l`); OPEN TEXT EDITOR (bare Return); COPY PHASE
+//   the allowlist with its shifted twin — so the key greys in its seat in
+//   the view, and the walk says so with nothing hand-listed); the BPM opener (Ctrl+B), iteration mode (bare
+//   `i`), PLAY RENDERS (bare `l`, off the allowlist, architect 2026-12-07:
+//   "render player doesn't need to be reachable in history, so we can gray
+//   that out to keep it simple"); OPEN TEXT EDITOR (bare Return); COPY PHASE
 //   RESETS (bare P) and PASTE (Ctrl+P and
 //   Ctrl+Shift+P, the paste and the state paste — none of the three chords
-//   on the view's allowlist, so the walk hides them there); the FOUR MARKER
+//   on the view's allowlist, so the walk greys them there); the FOUR MARKER
 //   VERBS (bare `s`, Delete, Ctrl+D, Ctrl+N — authoring, consumed like the
 //   rest: this walk asks about a chord, never about a row) — ADD TO
 //   SELECTION, the verb group's seventh, is NOT here: bare `k` is on the
@@ -858,31 +862,19 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 // with two owners, and neither reaches into the other. Only the VIEW's own
 // consumption greys anything HERE.
 //
-// A DEAD ANSWER IS SHOWN GREY WHERE IT IS A STATE, AND NOT SHOWN WHERE
-// IT IS THE CHORD'S (architect 2026-10-07): a button this walk answers
-// DEAD in EVERY session — its chord never admitted in the view — is absent
-// from both rows while the view stands (history_view_hides_button,
-// below, the same walk asked about every state, read by roster_key_seated),
-// and a button it answers
-// dead only for THIS session (Revert Selection, Load in Place — the two
-// conditional admissions) stands greyed. ONE SWAP STANDS beside it (architect
-// 2026-10-05): in the `h` view the history companions stand in the top
-// row's seats of the two groups THIS WALK answers DEAD whole — Revert
-// Selection and Load in Place in Undo's (Undo, Redo and Render), Cumulative
-// and the walk lamp in the iteration group's (BPM, Grid, Flatten) — and
-// outside it they do not stand (kIconRowHistoryStandIns, which
-// names this walk as the membership's derivation). A change here that
-// answers one of those six LIVE in the view is a change to that table
-// too.
-// THE BOTTOM ROW HAS ITS OWN (architect 2026-10-11): in the view Older
-// / Newer stand in the Left / Right arrows' seats (kTransportHistoryStandIns) — a seat ruling, not this walk's: the arrows' chords
-// stay live in the view, only their keys stand down there.
-//
-// THE ONE CHORD WALK BOTH `h` ANSWERS TAKE (architect 2026-10-07): the grey
-// (history_mode_disables_button) asks the allowlist about THIS session, the
-// hide (history_view_hides_button, below) about EVERY session
-// (history_mode_key_blocked_in_every_state, input_key_dispatch.cpp, the
-// allowlist's same body); the mode's own vocabulary answers LIVE for both.
+// EVERY DEAD ANSWER IS SHOWN GREY IN ITS SEAT (architect 2026-12-07: "leave
+// most icons where they are, replace ones that need to be replaced"): a
+// button this walk answers DEAD stands greyed where it stands on the main
+// page, whether its chord is refused in every session or only in this one
+// (Revert Selection, Load in Place — the two conditional admissions), so no
+// key moves at the view's edges. THE SWAPS ARE SEAT RULINGS, NOT THIS
+// WALK'S (kIconRowHistoryStandIns, kTransportHistoryStandIns, app_state.h,
+// read by roster_key_seated): the history companions stand in the seats of
+// Undo, Redo, Follow and Restrict, which this walk answers DEAD, and of the
+// Left / Right arrows, whose chords stay live in the view, only their keys
+// standing down there (architect 2026-10-11). A change here that answers
+// Undo, Redo, Follow or Restrict LIVE in the view leaves that key's act
+// with no key there, a change to that table too.
 // THE `h` VIEW'S SAVE BUTTON SPELLS THE PUBLISH CHORD (architect 2026-10-10:
 // "in history view the hotkey for save then becomes ctrl s and save and
 // commit becomes ctrl shift s. however the icons in history remain the
@@ -899,22 +891,19 @@ static bool save_button_publishes(RedesignButton id, bool history_view) {
     return id == RedesignButton::Save && history_view;
 }
 
-static bool history_mode_refuses_button_chord(const AppState* state,
-                                              RedesignButton b) {
+bool history_mode_disables_button(const AppState& app, RedesignButton b) {
     for (const ToolbarChord& tc : kToolbarChords) {
         if (tc.id != b) continue;
         GuiInputState chord{};
         chord.ctrl  = tc.ctrl;
         chord.shift = tc.shift;
         chord.alt   = tc.alt;
-        // Both readers ask only while the view stands (the grey from
-        // redesign_button_enabled's `h` term, the hide on its own mode term).
+        // Asked only while the view stands (redesign_button_enabled's `h`
+        // term).
         if (save_button_publishes(tc.id, /*history_view=*/true))
             chord.shift = true;
         if (history_mode_owns_key(tc.key, chord)) return false;
-        return state != nullptr
-                   ? history_mode_key_blocked(tc.key, chord, *state)
-                   : history_mode_key_blocked_in_every_state(tc.key, chord);
+        return history_mode_key_blocked(tc.key, chord, app);
     }
     // Not in the table: nothing to consume. Unreachable (the table is the
     // whole roster, its static_assert) and stated rather
@@ -923,19 +912,12 @@ static bool history_mode_refuses_button_chord(const AppState* state,
     return false;
 }
 
-bool history_mode_disables_button(const AppState& app, RedesignButton b) {
-    return history_mode_refuses_button_chord(&app, b);
-}
-
-bool history_view_hides_button(RedesignButton b) {
-    return history_mode_refuses_button_chord(nullptr, b);
-}
-
 // NO MODE COLLAPSES THE ROSTER (architect 2026-08-14, "no more
-// hiding/showing icons in top icon row"): what a mode refuses GREYS, through
+// hiding/showing icons in top icon row"; the `h` view's seats, architect
+// 2026-12-07): what a mode refuses GREYS in its seat, through
 // `history_mode_disables_button` above and the enabled predicate that reads
-// it — save in the `h` view, where a button refused in every session is not
-// seated (2026-10-07; history_view_hides_button, above: one chord walk).
+// it; the `h` view's stand-ins are seat rulings of their own
+// (roster_key_seated).
 
 // THE MARKER LANE OWNS THE PLAYHEAD (architect 2026-07-28) — the rule this
 // helper serves, stated ONCE here; the other landing sites carry only their own
@@ -2164,7 +2146,7 @@ bool GuiInputHandler::touch_sweep_armed() const {
     // `history` arm). TRIM ARMS NOTHING THERE: the view cannot edit the trim
     // ("history cannot edit trim", architect 2026-11-07) — its entry puts
     // the lamp out (darken_sweep_lamps, architect 2026-11-25) and its key is
-    // hidden there (the history allowlist naming no bare `w`), so the term
+    // greyed there (the history allowlist naming no bare `w`), so the term
     // below states the refusal the view's lamps already keep. AND NO TRIM
     // SWEEP IN SOURCE VIEW (architect 2026-12-03: the trim is target view's,
     // whole, trim_stands_in_view): the lamp is dark there by construction —

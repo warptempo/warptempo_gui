@@ -310,8 +310,9 @@ bool markers_differ_from_last_commit(const AppState& app,
 //     u8  seated           1 when the key stands on its row in the view that
 //                          stands, the main page or the history view
 //                          (roster_key_seated, app_state.h: the history
-//                          view's stand-ins and the keys it hides); a key not
-//                          seated is no part of that view's rows
+//                          view's stand-ins and the keys whose seats they
+//                          take); a key not seated is no part of that view's
+//                          rows
 // A KEY TAKES A TAP ONLY WHERE present AND enabled ARE BOTH 1 (the gate at
 // GuiInputHandler::ui_key_tap, read off `live` below as last published), and
 // a pair member only where it is not lit (`lit` below, the same gate).

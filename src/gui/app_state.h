@@ -1584,9 +1584,10 @@ enum class RedesignButton {
     // SAVE, UNDO, REDO AND RENDER STAND BEHIND IT, the top row's plain keys
     // one run with no space between them, Render running straight into Zoom
     // In (architect 2026-12-05, the rows; MainPageSurface's class comment
-    // owns the seats). UNDO, REDO
-    // AND RENDER are the unit the `h` view's stand-ins replace
-    // (kIconRowHistoryStandIns), so Save stays outside the swap.
+    // owns the seats). In the `h` view Revert Selection stands in Undo's
+    // seat and Load in Place in Redo's (kIconRowHistoryStandIns, architect
+    // 2026-12-07); Save keeps its own seat with its commit face, and Render
+    // stands greyed in its own.
     OpenProject, Save, Undo, Redo,
     Render,
     // ZOOM IN AND ZOOM OUT, IN and OUT (architect 2026-12-05: "Let's just add
@@ -1629,8 +1630,8 @@ enum class RedesignButton {
     // tab, under the read-only lock and in the `h` view (architect
     // 2026-10-12: he wants to magnify while walking history), whose
     // allowlist admits the backtick (history_mode_key_blocked), so the derived
-    // partition seats the button there, in its own seat after Zoom Out;
-    // Follow stays refused and hidden in the view.
+    // partition leaves the button live there, in its own seat after Zoom
+    // Out; Follow stays refused, its seat Cumulative's in the view.
     IconWaveformMagnification,
     // FOLLOW (bare `f`) — a VIEWPORT-CLASS act like everything else in this
     // group: the lamp that keeps the playing scanner in view is about where
@@ -1643,8 +1644,9 @@ enum class RedesignButton {
     // no zoom and no `h` view's entry, architect 2026-11-25). It wears a lamp, reading the live bit its
     // own chord flips; on the chrome it is a lamp of the top row, Restrict,
     // its radio partner, beside it (MainPageSurface.java). It is
-    // ABSENT IN THE `h` VIEW, whose allowlist does not name `f`
-    // (history_view_hides_button); it does NOT grey on a locked tab or
+    // DEAD IN THE `h` VIEW, whose allowlist does not name `f`, ITS SEAT
+    // CUMULATIVE'S there (kIconRowHistoryStandIns, architect 2026-12-07:
+    // "Follow is like cumulative, it's compounding"); it does NOT grey on a locked tab or
     // under the grid-iterations lock, bare `f` being navigation.
     IconFollow,
     // RESTRICT (bare `r`, architect 2026-10-29), Follow's partner, the top
@@ -1656,8 +1658,10 @@ enum class RedesignButton {
     // reaches the window's right edge and does not start from a playhead off
     // the window. A RADIO WITH FOLLOW: lighting either puts the other out.
     // It wears a lamp, reading the live bit its own chord flips; it is
-    // ABSENT IN THE `h` VIEW with Follow, whose allowlist names neither
-    // (history_view_hides_button), and stays live on a locked tab and under the
+    // DEAD IN THE `h` VIEW with Follow, whose allowlist names neither, ITS
+    // SEAT SESSION HISTORY'S there (kIconRowHistoryStandIns, architect
+    // 2026-12-07: "restrict is like session, it's restricting
+    // connectivity"), and stays live on a locked tab and under the
     // grid-iterations lock, bare `r` being navigation.
     IconRestrict,
     // THE TRIM ARM (architect 2026-11-07, his "agree" per item), ahead of
@@ -1674,8 +1678,8 @@ enum class RedesignButton {
     // TRIM IS BAND (input_trim.cpp's head), so it stays LIVE on a locked tab
     // and under the grid-iterations lock (bare `w` on the read-only
     // allowlist, which the iteration gate inherits), greying with no piece
-    // on the roster's head term; it is absent in the `h` view
-    // (history_view_hides_button), bare `w` being on no allowlist of that mode
+    // on the roster's head term; it greys in its seat in the `h` view
+    // (the derived partition), bare `w` being on no allowlist of that mode
     // ("history cannot edit trim"). Its hover name is "Toggle Trim Sweep", the
     // lamp rule's name. No modifier, no repeat, no long-press act.
     IconTrimArm,
@@ -1691,8 +1695,8 @@ enum class RedesignButton {
     // and under the grid-iterations lock — bare `t` on the read-only
     // allowlist, which the iteration gate inherits (iteration_lock_key_blocked
     // falls through to it, as it does for Shift+T, the reset below) — and it
-    // is absent in the `h` view with Follow, bare `t` being on no allowlist
-    // of that mode (history_view_hides_button). No repeat.
+    // greys in its seat in the `h` view with Trim, bare `t` being on no
+    // allowlist of that mode (the derived partition). No repeat.
     // ITS HOLD IS RESET TRIM (architect 2026-11-08): SHIFT+T, the
     // key's own letter under the hold's shift (the grammar — a modified press
     // spells its key, no translation), the trim back to the whole song
@@ -1839,7 +1843,11 @@ enum class RedesignButton {
     // NEITHER GREYS ON A LOCKED TAB: `o` is the escape chord, and bare `l`
     // is on the READ-ONLY ALLOWLIST (2026-08-28) — the in-app render player
     // plays a rendered wav and authors nothing (the player's own Load in
-    // place button carries the lock's refusal instead).
+    // place button carries the lock's refusal instead). PLAY RENDERS GREYS
+    // IN THE `h` VIEW (architect 2026-12-07: "render player doesn't need to
+    // be reachable in history, so we can gray that out to keep it simple"):
+    // bare `l` is off that mode's allowlist, so the derived partition greys
+    // it in its seat and the player never stands over the view.
     IconListen,
     // THE READ-ONLY TOGGLE (2026-08-14): a roster key that reports THE
     // ACTIVE TAB's read_only bit — a lit lamp when the tab is locked, unlit
@@ -1927,13 +1935,17 @@ enum class RedesignButton {
     // the walk lamp, Cumulative, Revert Selection, Older, Newer and the LOAD
     // IN PLACE at the tail, 2026-09-01 — its own entry, below
     // the companions): everything the `h` view can be driven by.
-    // ONLY THE OPENER STANDS IN EVERY STATE (architect 2026-10-05): the
-    // six behind it stand only in the view — Cumulative and the walk lamp
-    // in the iteration keys' seats, Revert Selection and Load in Place in
-    // Undo's group's, both refused whole in the view (kIconRowHistoryStandIns,
-    // the swap's one owner), Older and Newer in the bottom row's Left /
-    // Right seats (kTransportHistoryStandIns). This enum keeps the keys'
-    // order; where they stand is the chrome's (MainPageSurface.java).
+    // ONLY THE OPENER STANDS IN EVERY STATE (architect 2026-10-05), in ONE
+    // SEAT, DIRECTLY AFTER RELEASE, the last of the top row's plain run, in
+    // and out of the view (architect 2026-12-07: "letting history go back to
+    // sitting right next to the Bluetooth icon, the release"): the six
+    // behind it stand only in the view, each in a seat of a key the view
+    // stands down — Revert Selection in Undo's and Load in Place in Redo's,
+    // Cumulative in Follow's and the walk lamp in Restrict's
+    // (kIconRowHistoryStandIns), Older and Newer in the bottom row's Left /
+    // Right seats (kTransportHistoryStandIns), each table its swap's one
+    // owner. This enum keeps the keys' order; where they stand is the
+    // chrome's (MainPageSurface.java).
     IconHistory,
     // THE WALK LAMP (2026-08-18), TOGGLE SESSION HISTORY, SESSION.
     // It selects WHICH WALK the lane reads: the committed
@@ -2054,15 +2066,14 @@ enum class RedesignButton {
     // architect's order, 2026-08-14) and inherit the bare arrows' whole
     // semantics by dispatching through on_key like every other chord key.
     //
-    // THE `h` VIEW'S TWO TERMS ON THIS ROW: THE STAND-IN (architect
+    // THE `h` VIEW'S ONE TERM ON THIS ROW IS THE STAND-IN (architect
     // 2026-10-11: in the `h` view OLDER and NEWER take the Left / Right
     // arrows' seats — "the nudge was for precision placement and history
-    // view has no placement"; kTransportHistoryStandIns, its one owner) and
-    // THE HIDE (2026-10-07), a subtraction,
-    // not a swap: in the `h` view a member whose chord the view refuses in
-    // every session — Up and Down among the arrows — is not seated
-    // (history_view_hides_button, roster_key_seated), and nothing stands in
-    // its place.
+    // view has no placement"; kTransportHistoryStandIns, its one owner).
+    // EVERY OTHER KEY KEEPS ITS SEAT THERE (architect 2026-12-07: "try to
+    // make the view change as little as possible"), live or greyed where the
+    // view refuses its chord (the derived partition) — Copy, Paste, every
+    // marker verb but Add to Selection, Down, Up and Play greyed.
     //
     // NO ESC KEY (architect 2026-08-15: "looks like a missing button with
     // that cross out"): the mid-render CANCEL is the RENDER key's
@@ -2226,7 +2237,7 @@ enum class RedesignButton {
     // bound axis, flag_editor_open_actionable and a standing text editor,
     // where Return is that editor's commit (its arm in redesign_button_enabled
     // says why each); the `h` view refuses Return at its allowlist, so the
-    // derived partition greys it and the view does not seat it. NO LAMP (an
+    // derived partition greys it in its seat. NO LAMP (an
     // act), NO REPEAT (an opener).
     //
     // ITS HOLD PASTES THE LABEL (architect 2026-11-10): the long press
@@ -2319,9 +2330,9 @@ enum class RedesignButton {
     // mode"): the view selectors' lit-and-grey face under the same mode, its
     // press dead and bare `[` carding why; UNLIT AND GREY IN THE PHASE RESET
     // VIEW outside the mode (value_drag_armed), the stored bit kept
-    // and bare `[` carding why; absent in the `h` view,
-    // whose allowlist does not name the chord (the derived partition and
-    // history_view_hides_button). It admits no modifier and does not repeat.
+    // and bare `[` carding why; greyed in its seat in the `h` view,
+    // whose allowlist does not name the chord (the derived partition), a lit
+    // lamp lit and greyed there. It admits no modifier and does not repeat.
     IconValueDrag,
     // COPY PHASE RESETS (architect 2026-10-24) — the phase-reset propagate's
     // copy, COPY, bare P: the phase resets of the selected run of warp
@@ -2333,8 +2344,8 @@ enum class RedesignButton {
     // (phase_reset_copy_refusal through phase_reset_copy_actionable), a
     // struck warp row in the copy's range among its rungs (architect
     // 2026-11-17: "phase rest copy and apste shoudl fails and card saying
-    // something like 'range contains struck marker'"), one line of hover name. The `h` view does not seat it (its allowlist names no
-    // `p` chord — history_view_hides_button). NEITHER LOCK GREYS IT
+    // something like 'range contains struck marker'"), one line of hover name. The `h` view greys it in its seat (its allowlist names no
+    // `p` chord — the derived partition). NEITHER LOCK GREYS IT
     // (architect 2026-11-17: "We should allow copy in read-only, the
     // copy phase resets button."): bare P is on read_only_key_blocked's
     // allowlist, a clipboard filled on a locked tab pasting on a writable
@@ -2353,7 +2364,7 @@ enum class RedesignButton {
     // TWIN RULE DECIDES ITS FACE AND IT ORS: lit where either paste would
     // act (redesign_button_enabled), the two pastes' one ladder — a struck
     // warp row in the destination range among its rungs (2026-11-17)
-    // (phase_reset_paste_refusal, phase_reset_propagate.h). The `h` view does not seat it, and the
+    // (phase_reset_paste_refusal, phase_reset_propagate.h). The `h` view greys it in its seat, and the
     // read-only lock greys it (neither paste chord is on either allowlist).
     // NO LAMP,
     // NO REPEAT (a paste raises a prompt, a state paste repeats onto itself).
@@ -3614,7 +3625,7 @@ struct AppState {
     //     stop, no launch, no pan, no tab switch, no placement click, no load
     //     in place, no overlay, no programmatic landing, no entry to or exit
     //     from the `h` view. Refused in the `h` view (off that mode's
-    //     allowlist, its key hidden there, history_view_hides_button), where a
+    //     allowlist, its seat Cumulative's there, kIconRowHistoryStandIns), where a
     //     lit lamp stays lit and does nothing, the view having no playback,
     //     and acts again on leaving; admitted under both locks (navigation).
     //   * A RADIO WITH RESTRICT (architect 2026-10-29): lighting either lamp
@@ -3651,7 +3662,7 @@ struct AppState {
     //     (toggle_follow), which puts it out: THE RADIO, stated at follow
     //     above. Nothing else darkens it, FOLLOW's rule (architect
     //     2026-11-25: no zoom, no entry to the `h` view). Refused in the `h`
-    //     view (off that mode's allowlist, its key hidden there), a lit lamp
+    //     view (off that mode's allowlist, its seat Session History's there), a lit lamp
     //     staying lit through it, FOLLOW's rule; admitted under both locks
     //     (navigation).
     bool    restrict               = false;
@@ -3684,7 +3695,7 @@ struct AppState {
     // `k`'s arm, calls the writer below, and this lamp's lit edge puts ADD
     // SEL out inside it — FOLLOW / RESTRICT's shape; the sweep-armed query
     // answers for either lamp). DARK IN THE `h` VIEW, the entry putting
-    // it out and its key hidden there (bare `w` on no allowlist of the
+    // it out and its key greyed there (bare `w` on no allowlist of the
     // view). DARK IN SOURCE VIEW (architect 2026-12-03, the trim being
     // target view's, whole: trim_stands_in_view): every switch into source
     // view puts it out (GuiInputHandler::switch_active_audio_view_to) and its
@@ -5771,8 +5782,8 @@ struct AppState {
     //
     // WHAT IT REFUSES, and where: every state-mutating route is a consumed no-op
     // while it stands, through TWO gates and no scattered ifs — history_mode_-
-    // key_blocked (the chord allowlist, which greys and hides the roster
-    // keys whose chords it refuses, so a refused chord never dispatches —
+    // key_blocked (the chord allowlist, which greys the roster keys whose
+    // chords it refuses, each in its seat, so a refused chord never dispatches —
     // architect 2026-10-30) and handle_history_mode_press (the pointer allowlist). Each
     // states its own admitted set at its definition. (The Settings key is
     // `;`'s chord, refused by the keyboard gate.)
@@ -5785,9 +5796,9 @@ struct AppState {
     // (history_mode_owns_key).
     //
     // AND THE ROSTER WEARS THOSE REFUSALS (architect 2026-08-04): every
-    // roster key whose act this mode consumes is published DISABLED (or not
-    // seated in the view) and takes no tap, and the ones that still work stay
-    // live. The
+    // roster key whose act this mode consumes is published DISABLED in its
+    // seat (or stands down for a stand-in, kIconRowHistoryStandIns) and takes
+    // no tap, and the ones that still work stay live. The
     // membership below is RE-DERIVED from the code (the retell rule: walk the
     // chord table against the two predicates rather than edit an inherited
     // list), 2026-08-08.
@@ -6409,10 +6420,9 @@ struct AppState {
         // about — the VIEWED one at the raise, since the view has no list to
         // pick another from. ONE PROMPT BODY, TWO SUBJECTS: the player's is
         // AppState::RenderPlayer::pending_load, and the two raises cannot
-        // coexist (the player opens over this view, 2026-10-25, but its
-        // router ranks ahead of the view's `'` while it stands, and nothing
-        // opens it under the view's standing prompt), so at most one is
-        // parked. Read back and dropped
+        // coexist (the view refuses the player's opener, architect
+        // 2026-12-07, so the player never stands over this view), so at most
+        // one is parked. Read back and dropped
         // by GuiInputHandler::confirm_load_in_place / cancel_load_in_place.
         //
         // THREE CLEARERS, and the third is why the second is reachable
@@ -11148,7 +11158,7 @@ inline bool value_drag_armed(const AppState& a) {
 //   * THE `h` HISTORY VIEW — NO, lit or dark: its flags are the mode's DIFF
 //     flags, whose plain press is the mode's own focus click and arms no
 //     PendingMarkerPress, and whose indices belong to a different list (the
-//     button is absent there, its chord off the mode's allowlist).
+//     button is greyed there, its chord off the mode's allowlist).
 // WHAT THE POSTURE DOES, and the whole of it: while it is true a PLAIN flag
 // press-and-drag is the VALUE DRAG — one step per kValueDragPxPerStep authored
 // pixels of vertical travel, up increasing — and the horizontal marker drag is
@@ -12909,66 +12919,65 @@ inline bool bpm_sweep_open_actionable(const AppState& a,
 // restates none of its terms.
 bool history_mode_disables_button(const AppState& app, RedesignButton b);
 
-// THE SAME ANSWER FOR THE VIEW WHETHER OR NOT IT STANDS (2026-10-21): true
-// iff the button would be absent INSIDE the `h` view — the chord walk alone,
-// which needs no session: a key whose chord is neither the mode's own
-// vocabulary nor admitted by its allowlist in ANY session is dead there by
-// construction (architect 2026-10-07), while a key the view refuses only BY
-// STATE stays seated and greys. Read by the roster's seats
-// (roster_key_seated, below) under the view's bit.
-bool history_view_hides_button(RedesignButton b);
-
-// THE ROSTER'S SEATS (architect 2026-11-29: the history view keeps its whole
-// walk, its stand-ins in the seats of the keys it hides) — which keys stand
-// on the Material rows in each view; the chrome's layout owns where
-// (MainPageSurface.java). THE VIEW'S TWO SWAPS, each table its one owner:
-//   kIconRowHistoryStandIns — THE TOP ROW'S: Revert Selection and Load in
-//     Place stand where Undo, Redo and Render stand outside the view,
-//     Cumulative and the session walk's lamp where the iteration keys do
-//     (architect 2026-10-05). They stand in the view alone; the keys they
-//     replace are among the ones the view hides (history_view_hides_button).
-//   kTransportHistoryStandIns — THE BOTTOM ROW'S, A PER-SEAT SWAP (architect
-//     2026-10-11: "Older / Newer in the arrows' seat"): in the view Older
-//     stands in Left's seat and Newer in Right's — the row's most-used
-//     seats, stepping left / right outside the view and older / newer in it
-//     — and the nudge pair has no seat there ("the nudge was for precision
-//     placement and history view has no placement"). THE CHORDS ARE NOT
-//     SWAPPED: bare Left / Right stay the view's playhead step
+// THE ROSTER'S SEATS (architect 2026-12-07: "keep as many icons from moving
+// as possible ... leave most icons where they are, replace ones that need to
+// be replaced") — which keys stand on the Material rows in each view; the
+// chrome's layout owns where (MainPageSurface.java). NO KEY LEAVES ITS ROW
+// AND NO KEY MOVES AT THE HISTORY VIEW'S EDGES: every seat of the main page
+// stands in the view, holding its own key, live or greyed where the view
+// refuses it (the derived partition, history_mode_disables_button, read by
+// redesign_button_enabled), or its STAND-IN. THE VIEW'S SWAPS ARE PER SEAT,
+// one struct and one rule, each row's table its one owner:
+//   kIconRowHistoryStandIns — THE TOP ROW'S (architect 2026-12-07): Revert
+//     Selection in Undo's seat and Load in Place in Redo's, the view's acts
+//     where the main page's history acts stand; CUMULATIVE IN FOLLOW'S AND
+//     SESSION HISTORY IN RESTRICT'S, his reason: "Follow is like cumulative,
+//     it's compounding, and restrict is like session, it's restricting
+//     connectivity. So they're actually logical replacements."
+//   kTransportHistoryStandIns — THE BOTTOM ROW'S (architect 2026-10-11:
+//     "Older / Newer in the arrows' seat"): in the view Older stands in
+//     Left's seat and Newer in Right's — the row's most-used seats, stepping
+//     left / right outside the view and older / newer in it ("the nudge was
+//     for precision placement and history view has no placement"). THE
+//     CHORDS ARE NOT SWAPPED: bare Left / Right stay the view's playhead step
 //     (handle_history_mode_key); only the keys are.
-inline constexpr RedesignButton kIconRowHistoryStandIns[] = {
-    RedesignButton::HistoryRevert,
-    RedesignButton::IconLoadInPlace,
-    RedesignButton::HistoryCumulative,
-    RedesignButton::SessionHistory,
-};
-struct TransportStandIn {
+// A seat's two keys are never both seated: the stand-in in the view alone,
+// the seat's own key outside it alone. The seat's own key is one the view
+// refuses (Undo, Redo, Follow, Restrict, off its allowlist) or, for the
+// arrows, one whose seat the view gives its most-used act.
+struct HistoryStandIn {
     RedesignButton seat;      // the key whose seat it takes in the view
     RedesignButton stand_in;  // the key that stands there while the view does
 };
-inline constexpr TransportStandIn kTransportHistoryStandIns[] = {
+inline constexpr HistoryStandIn kIconRowHistoryStandIns[] = {
+    {RedesignButton::Undo,         RedesignButton::HistoryRevert},
+    {RedesignButton::Redo,         RedesignButton::IconLoadInPlace},
+    {RedesignButton::IconFollow,   RedesignButton::HistoryCumulative},
+    {RedesignButton::IconRestrict, RedesignButton::SessionHistory},
+};
+inline constexpr HistoryStandIn kTransportHistoryStandIns[] = {
     {RedesignButton::TransportLeft,  RedesignButton::HistoryOlder},
     {RedesignButton::TransportRight, RedesignButton::HistoryNewer},
 };
 // DOES ROSTER KEY `b` STAND ON ITS ROW IN THE MAIN PAGE (`history` false) OR
 // THE HISTORY VIEW (true)? The KEYS section's `seated` (ui_snapshot.cpp's
-// write_keys): a history stand-in stands in the view alone, a seat a
-// transport stand-in takes stands outside it alone, and every other key
-// stands outside the view, and inside it unless the view hides it.
+// write_keys): a stand-in stands in the view alone, the key whose seat it
+// takes outside the view alone, and every other key in both.
 inline bool roster_key_seated(RedesignButton b, bool history) {
-    for (const RedesignButton s : kIconRowHistoryStandIns)
-        if (s == b) return history;
-    for (const TransportStandIn& s : kTransportHistoryStandIns) {
+    for (const HistoryStandIn& s : kIconRowHistoryStandIns) {
         if (s.stand_in == b) return history;
         if (s.seat == b) return !history;
     }
-    return !history || !history_view_hides_button(b);
+    for (const HistoryStandIn& s : kTransportHistoryStandIns) {
+        if (s.stand_in == b) return history;
+        if (s.seat == b) return !history;
+    }
+    return true;
 }
 
-// WHAT HIDES IS THE `h` VIEW ALONE: the top row's history stand-ins
-// (2026-10-05, kIconRowHistoryStandIns) and, on both rows, the keys the view
-// refuses in every session (2026-10-07, history_view_hides_button).
-// Everything else a mode refuses is published disabled (architect
-// 2026-08-14), the history companions at rest among them (their arm at
+// NOTHING ELSE IS UNSEATED: what a mode refuses is published disabled in its
+// seat (architect 2026-08-14; in the `h` view, architect 2026-12-07), the
+// history companions at rest among them (their arm at
 // redesign_button_enabled).
 
 // WOULD A PLAYBACK LAUNCH FROM `launch_pos` BE PLAYABLE? The launch body's
@@ -13645,12 +13654,14 @@ inline bool redesign_button_enabled(const AppState& a,
     // says nothing while the press does nothing is the drift the enabled
     // predicate exists to prevent. Whose act is consumed is DERIVED from the
     // mode's own gates (history_mode_disables_button, above), so this line
-    // cannot fall out of step with the allowlist. A button this line answers
-    // false in EVERY session does not stand in the view at all (2026-10-07;
-    // history_view_hides_button, the same walk; the KEYS section's `seated`)
-    // — its false still published, on a key no row shows — so the grey
-    // this line publishes is the BY-STATE kind: Revert Selection with no
-    // subject, Load in Place over an empty walk.
+    // cannot fall out of step with the allowlist. EVERY FALSE IT ANSWERS IS
+    // A GREY IN THE KEY'S OWN SEAT (architect 2026-12-07: no key moves at
+    // the view's edges), whether the refusal holds in every session (Render,
+    // Play Renders, the marker verbs) or BY STATE (Revert Selection with no
+    // subject, Load in Place over an empty walk); the four keys whose seats
+    // the view's stand-ins take (Undo, Redo, Follow, Restrict) answer false
+    // here on a key no row shows (roster_key_seated, the KEYS section's
+    // `seated`).
     //
     // IT HAS NO EXCEPTION (the truthful-buttons ruling, 2026-08-30: "Any
     // time a button would be a no-op, grey it"): three of the four HISTORY
@@ -13814,7 +13825,7 @@ inline bool redesign_button_enabled(const AppState& a,
         // the opener's own, states this face is already grey or veiled in (a
         // prompt, a standing picker, a load), the `h` view's, whose
         // allowlist does not name `t` (the derived partition above, which
-        // hides it there), and the overlays', whose arm above answers first —
+        // greys it in its seat there), and the overlays', whose arm above answers first —
         // under the list itself keeping this key live, its press the close.
         // ITS HOLD, RESET TRIM (Shift+T, architect 2026-11-08),
         // ADDS NOTHING HERE under the twin rule, OPEN PROJECT's Revert shape:
@@ -13841,10 +13852,10 @@ inline bool redesign_button_enabled(const AppState& a,
         // Under the standing player the overlays' arm above answers first, so
         // the lit opener stays live as the way out whatever the player's own
         // deletes have left. THE
-        // `h` VIEW ADMITS IT (architect 2026-10-25: "admit both" — bare
-        // `l` on the view's allowlist beside Ctrl+O, the player opening over
-        // the view as the picker does), so the derived partition above leaves
-        // it lit there. THE LOAD is what the lock refuses, and that
+        // `h` VIEW REFUSES IT (architect 2026-12-07: "render player doesn't
+        // need to be reachable in history, so we can gray that out to keep it
+        // simple" — bare `l` off the view's allowlist), so the derived
+        // partition above greys it in its seat there. THE LOAD is what the lock refuses, and that
         // refusal belongs to the player's own Load in place button.
         // A RUNNING RENDER GREYS IT (2026-09-30): the open refuses while a run
         // stands (load_in_place_render_blocked, carding
@@ -14064,10 +14075,8 @@ inline bool redesign_button_enabled(const AppState& a,
         // editor is a modal, under which the roster is dead behind the veil
         // and changes no face (the classes' record at this predicate's
         // head), so the arm answers only outside every modal. The `h` view
-        // greys it through the derived partition
-        // above (its allowlist does not name Return) and, the refusal holding
-        // in every session there, does not seat it there at all
-        // (history_view_hides_button). ITS HOLD, THE LABEL PASTE
+        // greys it in its seat through the derived partition
+        // above (its allowlist does not name Return). ITS HOLD, THE LABEL PASTE
         // (Shift+Return, architect 2026-11-10), ADDS NOTHING HERE under the
         // twin rule: the paste acts only where the plain open does, on the
         // payload axis (label_paste_actionable), so the weaker, plain
@@ -14089,8 +14098,8 @@ inline bool redesign_button_enabled(const AppState& a,
         // lock inherits it), and both refuse the two pastes. THE FACE IS
         // THE COPY'S ALONE (architect 2026-10-24: the key greys where the
         // copy would refuse); the key admits nothing (2026-11-08), its
-        // two pastes being the PASTE key's below. The `h` view hides it
-        // (history_view_hides_button: no `p` chord is on that view's
+        // two pastes being the PASTE key's below. The `h` view greys it in
+        // its seat (the derived partition: no `p` chord is on that view's
         // allowlist).
         case RedesignButton::IconCopyPhaseResets:
             return phase_reset_copy_actionable(a, audio);
@@ -14105,8 +14114,8 @@ inline bool redesign_button_enabled(const AppState& a,
         // reaches, cheap enough for the tick), so the OR is that ladder once.
         // The deeper verdicts — the lockstep's divergence, nothing matched —
         // card behind a lit face, as the copy's empty payload does behind
-        // JUMP's. The `h` view hides it (no `p` chord on its
-        // allowlist, history_view_hides_button).
+        // JUMP's. The `h` view greys it in its seat (no `p` chord on its
+        // allowlist, the derived partition).
         case RedesignButton::IconPastePhaseResets:
             return !active_view_state(a).read_only &&
                    !iteration_lock_greys(a, b) &&
@@ -14309,13 +14318,12 @@ inline bool redesign_button_enabled(const AppState& a,
         // DEFINING MARKER (Ctrl+J and its twin Ctrl+Shift+J are consumed in
         // there like the verbs' own chords), OPEN TEXT EDITOR (bare Return, on
         // neither list) and TOGGLE VALUE DRAG (bare `[`, on neither list) —
-        // none of them seated there (history_view_hides_button). ADD TO
+        // each greyed in its own seat (architect 2026-12-07). ADD TO
         // SELECTION stays lit, bare `k` being on the mode's allowlist
         // (2026-09-17). The LEFT / RIGHT chords are the mode's own playhead
-        // step (2026-09-26; admitted; the hide predicate leaves them be, but
-        // kTransportHistoryStandIns seats Older / Newer in Left / Right's
-        // seats in the nudge-and-play group in the view, the state-greyed
-        // pair).
+        // step (2026-09-26; admitted, though kTransportHistoryStandIns seats
+        // Older / Newer in Left / Right's seats in the nudge-and-play group
+        // in the view, the state-greyed pair).
         // PREVIOUS / NEXT MARKER (the step-and-walk group) and CENTER (the
         // nudge-and-play group; architect 2026-10-18) stay
         // live, being the mode's own diff-flag cycle both ways and its `c`
@@ -14610,8 +14618,8 @@ inline bool redesign_button_enabled(const AppState& a,
         // under the same mode, still saying the drag is armed
         // (iteration_lock_greys' account) — and bare `[`, which the
         // iteration gate admits (its delta (b)), cards the reason at its own
-        // arm (kValueDragIterationsCard). THE `h` VIEW greys and
-        // hides it through the derived partition above (its allowlist does
+        // arm (kValueDragIterationsCard). THE `h` VIEW greys it in its
+        // seat through the derived partition above (its allowlist does
         // not name the chord; the posture is false there in any case). AND
         // IT GREYS, UNLIT, IN THE PHASE RESET VIEW WITH GRID ITERATIONS DARK
         // (architect 2026-10-11: "it has no meaning there"): no P flag
@@ -14637,7 +14645,7 @@ inline bool redesign_button_enabled(const AppState& a,
         // button outside the view — and asked inside it, history_mode_owns_key
         // claims four of these five as the mode's OWN vocabulary and answers
         // LIVE, which is the reverse of the fact wanted here. They are seated
-        // inside the view alone, in the seats of the keys it hides
+        // inside the view alone, in the seats of keys it stands down
         // (kIconRowHistoryStandIns, kTransportHistoryStandIns; the KEYS
         // section's `seated`), so outside it no row shows them and the
         // resting half reaches no key on screen. IT STAYS because it is the
@@ -15023,9 +15031,9 @@ inline bool redesign_button_selected(const AppState& a, int64_t total_frames,
         // (architect 2026-11-17: "like session already does"). It
         // needs no mode term: the bit is reset whole with the struct at both
         // mode edges, so outside the view it is false by construction. Out
-        // there the key stands in no seat anyway (its seat is the iteration
-        // group's, a stand-in of the `h` view alone,
-        // kIconRowHistoryStandIns), so the answer reaches no key on screen.
+        // there the key stands in no seat anyway (its seat is Follow's, a
+        // stand-in of the `h` view alone, kIconRowHistoryStandIns), so the
+        // answer reaches no key on screen.
         case RedesignButton::HistoryCumulative:
             return a.history_mode.cumulative;
         // THE WALK LAMP (2026-08-18; architect 2026-10-26), lit
@@ -16382,7 +16390,7 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
                 return {redesign_button_tooltip(b).line1, nullptr};
             break;
         // PRESETS' RESET LINE DROPS WHERE THE RESET WOULD NOT ACT (architect
-        // 2026-11-08): a full trim, or the `h` view, which hides
+        // 2026-11-08): a full trim, or the `h` view, which greys
         // the key — reset_trim_would_act, the reset's own owner, restated
         // nowhere. The first line never forks.
         case RedesignButton::IconTrimPresets:
