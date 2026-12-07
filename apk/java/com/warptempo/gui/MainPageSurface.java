@@ -448,14 +448,50 @@ final class MainPageSurface implements UiSurface {
         if (v.getVisibility() != want) v.setVisibility(want);
     }
 
-    // SAVE'S DOT: Material's badge with no number (a 6 dp dot at the
-    // anchor's top end, Widget.Material3.Badge), attached to the key once
-    // it is laid out and re-placed whenever it is laid out again.
+    // SAVE'S DOT SITS WHERE MATERIAL SEATS A SMALL BADGE, INSIDE THE ICON'S
+    // BOUNDING BOX ON ITS TOP-TRAILING CORNER (architect 2026-12-07, on two
+    // full-frame mocks: "agree"). The spec, read: "Small badge: distance from
+    // top trailing icon corner to bottom leading badge corner (HxW) 6x6dp"
+    // (Badges, Specs, Measurements); "Badge containers are anchored inside
+    // the icon bounding box."; "Badges have fixed positions." (Badges,
+    // Guidelines). The dot is the library's: BadgeDrawable at the theme's
+    // badgeStyle, Widget.Material3.Badge (a 6 dp dot, gravity TOP_END,
+    // offsetAlignmentMode edge, horizontalOffset and verticalOffset 6 dp),
+    // its size, shape, color and showing untouched.
+    //
+    // THE SEAT, BY THE LIBRARY'S OWN OFFSETS (BadgeDrawable at 1.14.0,
+    // calculateCenterAndBounds and getTotal*OffsetForState, read): in the
+    // edge mode, gravity TOP_END and the default fixed edge START, the
+    // horizontal offset counts from the anchor's end edge to the badge's
+    // leading edge and the vertical offset from the anchor's top edge to the
+    // badge's bottom edge, so an offset of 6 dp on each axis puts the
+    // badge's bottom-leading corner 6 dp in from the anchor's top-trailing
+    // corner: the spec's figure, when the anchor is the icon box. The anchor
+    // here is the key, its whole cell (Widget.Warptempo.Key, the touch
+    // padding removed), and the library offers no road that anchors a badge
+    // on a MaterialButton's icon (BadgeUtils, read: a view or a Toolbar's
+    // menu item, whose road adds the icon's inset in a 48 dp item as its
+    // package-private additional offsets, setToolbarOffset). So each offset
+    // is the style's own plus the icon box's inset inside the key, read from
+    // the key at every layout: (the laid-out width or height less
+    // MaterialButton.getIconSize) / 2, the icon centered in the cell by the
+    // key's symmetric paddings (iconGravity textStart, no text, no icon
+    // padding; MaterialButton.getIconLeft). The dot never carries a number,
+    // so the without-text offsets alone are set. Under a right-to-left layout
+    // the library counts the same offsets from the anchor's left edge
+    // (calculateCenterAndBounds' LAYOUT_DIRECTION arms), so the seat mirrors
+    // as the guidelines ask. Attached to the key once it is laid out, and
+    // re-seated and re-placed whenever it is laid out again.
     private static BadgeDrawable badge(MaterialButton key) {
         final BadgeDrawable dot = BadgeDrawable.create(key.getContext());
         dot.setVisible(false);
+        final int styleH = dot.getHorizontalOffsetWithoutText();
+        final int styleV = dot.getVerticalOffsetWithoutText();
         final boolean[] attached = {false};
         key.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            final int icon = key.getIconSize();
+            dot.setHorizontalOffsetWithoutText(styleH + (r - l - icon) / 2);
+            dot.setVerticalOffsetWithoutText(styleV + (b - t - icon) / 2);
             if (!attached[0]) {
                 BadgeUtils.attachBadgeDrawable(dot, v);
                 attached[0] = true;
