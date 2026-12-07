@@ -61,7 +61,15 @@ import java.util.function.Consumer;
  * written spec over the library's defaults (architect 2026-12-07), by an
  * overlay of its own (values/dialogs.xml's ThemeOverlay.Warptempo.ValueList).
  * A row's tap is RowTap: the value list commits
- * the value at once and the settings page comes back. THE CHECKED ROW IS THE
+ * the value at once and the settings page comes back. Material's written spec
+ * shows a single-choice dialog with Cancel and OK ("Disable confirming
+ * actions (1) until a choice is made"; "If a single action is provided, it
+ * must be an acknowledgement action": Dialogs, Guidelines, read), and THE
+ * VALUE LIST COMMITS AT THE TAP WITH CANCEL ALONE, A KNOWING DEPARTURE
+ * (architect 2026-12-07, of the spec's Cancel and OK: "On second thought,
+ * this may be a deviation from the way the player works. For example, right,
+ * like the player immediately plays on first tap."): every list of the app
+ * acts at the tap. THE CHECKED ROW IS THE
  * MODEL'S: the radio moves at the tap as a stock single-choice list's does,
  * which is the model's row too: the brain lights the tapped row and commits
  * its value in the same act, and the next model closes the dialog. A row

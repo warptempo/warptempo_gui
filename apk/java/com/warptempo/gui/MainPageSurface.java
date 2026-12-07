@@ -490,6 +490,14 @@ final class MainPageSurface implements UiSurface {
     // (calculateCenterAndBounds' LAYOUT_DIRECTION arms), so the seat mirrors
     // as the guidelines ask. Attached to the key once it is laid out, and
     // re-seated and re-placed whenever it is laid out again.
+    //
+    // THE DOT CARRIES NO ACCESSIBILITY LABEL OF ITS OWN (architect
+    // 2026-12-07): BadgeUtils.attachBadgeDrawable on a plain view adds the
+    // drawable to the view's overlay alone; the library gives a badge its
+    // description only on the toolbar menu-item road
+    // (attachBadgeContentDescription, BadgeUtils at 1.14.0, read), and a
+    // delegate of ours was not built. Save's own label is its act's name
+    // (UiKeys.name).
     private static BadgeDrawable badge(MaterialButton key) {
         final BadgeDrawable dot = BadgeDrawable.create(key.getContext());
         dot.setVisible(false);

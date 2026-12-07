@@ -7181,7 +7181,10 @@ struct AppState {
     //                 Esc reopen the page on that row) or swaps in the
     //                 key's value list (settings_page_commit), and under the
     //                 value list commits the row's value to the listed key,
-    //                 then returns to the page (value_list_commit), and
+    //                 then returns to the page (value_list_commit; the
+    //                 commit at the tap is a ruled departure from the spec's
+    //                 Cancel and OK, PickerSettingsSurface's class comment),
+    //                 and
     //                 under the trim presets list applies the row's preset
     //                 to the active tab's trim, frames it and closes the
     //                 list (trim_presets_apply; the close architect

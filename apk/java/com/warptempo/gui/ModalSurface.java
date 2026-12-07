@@ -28,8 +28,12 @@ import com.google.android.material.progressindicator.LinearProgressIndicator;
  * [Discard] [Save]). The model lists them in that order already, two on every
  * table and the affirmative last (prompt_answers_valid, static_asserted over
  * every table), so the first is the negative and the last the positive; the
- * library's button bar (mtrl_alert_dialog_actions.xml) seats the negative,
- * button2, beside the positive, button1, at the trailing end. THE STOCK
+ * library's button bar seats the negative, button2, beside the positive,
+ * button1, at the trailing end (the theme's materialAlertDialogTheme,
+ * ThemeOverlay.Material3Expressive.MaterialAlertDialog, sets alertDialogStyle
+ * MaterialAlertDialog.Material3Expressive, whose android:layout is
+ * m3expressive_alert_dialog.xml, which includes m3_alert_dialog_actions.xml:
+ * Material Components 1.14.0, read). THE STOCK
  * DISMISSAL ANSWERS CANCEL: Back and a tap outside cancel the dialog (an
  * alert dialog's defaults: Dialog.onBackPressed cancels a cancelable dialog,
  * and AlertController.AlertParams.mCancelable starts true), and the cancel

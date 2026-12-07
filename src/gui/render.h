@@ -4640,7 +4640,8 @@ struct TrimFlagState {
 };
 struct TrimFlagLaid {
     bool          stands = false;
-    double        place  = 0.0;   // window x, the square corner's
+    double        place  = 0.0;   // window x, the bound's exact place: its stem's center
+                                  // (the square corner stands at box_x0, half the stem left)
     double        box_x0 = 0.0;
     double        box_x1 = 0.0;
     RoundBoxRadii radii{};        // as painted, held to the box

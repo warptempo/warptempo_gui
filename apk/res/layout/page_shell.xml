@@ -43,8 +43,9 @@
      Components 1.14.0, docs/components/TopAppBar.md's small app bar and its
      lift on scroll): a CoordinatorLayout holding an AppBarLayout around the
      MaterialToolbar and the list with appbar_scrolling_view_behavior. The
-     AppBarLayout's style (Widget.Material3.AppBarLayout, under the theme's
-     appBarLayoutStyle) gives liftOnScroll true, colorSurface at rest (the
+     AppBarLayout's style (Widget.Material3Expressive.AppBarLayout, the theme's
+     appBarLayoutStyle, an empty style over Widget.Material3.AppBarLayout:
+     Material Components 1.14.0, read) gives liftOnScroll true, colorSurface at rest (the
      page's own ground, the window's colorSurface, so the resting bar is the
      one tone it shows over that ground) and colorSurfaceContainer lifted
      (liftOnScrollColor), mixed by the library's own animation

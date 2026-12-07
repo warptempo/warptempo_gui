@@ -11,9 +11,12 @@
      takes its room inside the layout, a top margin of half its collapsed
      height above the box (TextInputLayout.calculateLabelMarginTop). Its
      keyboard's action key Done and never the landscape extract view. Its
-     padding is the dialog's own (?attr/dialogPreferredPadding, the padding
-     the Material 3 alert dialog's title panel takes:
-     MaterialAlertDialog.Material3.Title.Panel), on the top too since the
+     padding is the dialog's own (?attr/dialogPreferredPadding, 24 dp, the
+     padding at the sides of the title panel the theme's alert dialog gives:
+     MaterialAlertDialog.Material3Expressive.Title.Panel, under the theme's
+     materialAlertDialogTitlePanelStyle, whose top padding is
+     m3expressive_alert_dialog_top_padding, 24 dp too: Material Components
+     1.14.0, read), on the top too since the
      dialog carries no title above it (the label is the field's, inside its
      layout); the button bar below brings its own. No end icon: nothing
      completes (architect 2026-12-03). ITS FOCUSED OUTLINE IS THE SPEC'S

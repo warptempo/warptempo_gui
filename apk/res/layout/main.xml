@@ -73,9 +73,14 @@
      AGAINST THE ROW'S END (architect 2026-12-05: "The bottom must be right
      aligned because that's where my hand goes"). 4 dp at each row's ends
      (the same Specs, read: "App bar left padding 4dp", "App bar right
-     padding 4dp"), the timestamp 16 dp in. How the room inside a bar is laid
-     is the app's: "arrange controls inside however you see fit" (Toolbars,
-     Guidelines, read).
+     padding 4dp"), the timestamp 16 dp in. The Toolbars guidelines' sentence
+     opens with a condition: "As long as there's a minimum of 16dp padding on
+     the leading and trailing edge, arrange controls inside however you see
+     fit" (Toolbars, Guidelines, read). The main page's rows are bars of the
+     app bar's figure, not toolbars, and keep the app bar's 4 dp ends (the
+     rows' own paddings below: 4 dp each end on the top row, 16 dp at the
+     bottom row's start for the timestamp and 4 dp at its end), so how the
+     room inside a row is laid is the app's.
 
      THE TIMESTAMP, BodyLarge, NEVER CHANGES WIDTH WITH ITS WORDS: its words
      change at every beat of a play, and a set text asks the window for a
