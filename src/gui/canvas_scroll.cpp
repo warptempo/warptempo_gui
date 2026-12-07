@@ -1490,12 +1490,13 @@ void land_canvas_fade(Viewport& viewport) {
     viewport.invalidate_waveform_area();
 }
 
-// AN OPEN'S FADE STARTED (the declaration, input_handler.h; the rule's WHICH
-// ROADS FADE and ITS FIRST FRAME): AT ONCE where the rule says so — "Remove
-// animations", no room, a page over the lanes, no audio or a load — nothing
-// started; else the incoming half, its share started at the
-// threshold at rest (its first frame stepped records the time), and the
-// canvas column damaged.
+// THE FADE STARTED, AN OPEN'S OR A LOAD IN PLACE'S, ONE BODY (the
+// declaration, input_handler.h; the rule's WHICH ROADS FADE and ITS FIRST
+// FRAME): AT ONCE where the rule says so — "Remove animations", no room, a
+// page over the lanes, no audio or a load (canvas_scroll_veiled carries the
+// last two) — a fade standing landed and nothing started; else the incoming
+// half, its share started afresh at the threshold at rest (its first frame
+// stepped records the time), its commit owed, and the canvas column damaged.
 void GuiInputHandler::start_canvas_fade() {
     GuiCanvasFade& f = app.canvas_fade;
     const GuiRect rect = canvas_scroll_rect(app);

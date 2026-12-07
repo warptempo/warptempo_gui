@@ -4927,6 +4927,13 @@ void GuiInputHandler::apply_recipe_in_place(
     // AND A SLIDE IN FLIGHT IS LANDED AT ONCE (canvas_scroll.h's THE SLIDE,
     // WHAT LANDS IT): the loaded state changes the picture by another road.
     land_canvas_slide(viewport);
+    // THE LOADED PICTURE FADES IN IN PLACE, AN OPEN'S FADE (canvas_scroll.h's
+    // THE FADE, WHICH ROADS FADE and ITS FIRST FRAME), by the one start,
+    // after the slide's landing: a fading frame and a sliding frame are never
+    // one frame. Under the render player's page, still standing here, it
+    // starts nothing (canvas_scroll_veiled), the page's leaving being that
+    // act's one motion.
+    start_canvas_fade();
     std::vector<GuiWarpMarker>       warp_pre = app.warpmarkers.markers();
     std::vector<GuiPhaseResetMarker> phase_reset_pre =
         app.phaseresetmarkers.markers();

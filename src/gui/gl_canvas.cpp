@@ -2444,8 +2444,10 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // FRAME, drawn into the window's own buffer. A FRAME WITH NO FADE TAKES NONE
 // OF THIS: one test, then the draw above. THE COST OF A FADING FRAME over a
 // plain one: the live target's bind and one full-viewport pass of one fetch
-// a pixel. A fade uses the live target alone (unit 3), so a session whose
-// only offscreen frames are opens' fades holds that one target.
+// a pixel; a fading frame takes 18 to 21 ms of GPU time with Magnify lit
+// (measured on the tablet 2026-12-06). A fade uses the live target alone
+// (unit 3), so a session whose only offscreen frames are fades holds that
+// one target.
 // THE FRAME'S CANVAS in surface px (the SurfaceView's own, the canvas
 // column): the clip is the canvas paint area (on_redraw's canvas block,
 // paint_handler.cpp); an empty clip — no list yet, or a canvas with no

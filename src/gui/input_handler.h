@@ -1202,9 +1202,11 @@ struct GuiInputHandler {
     void         step_canvas_slide(int64_t frame_ns);
     // THE FADE (architect 2026-12-06; the rule at canvas_scroll.h's THE
     // FADE, the bodies in canvas_scroll.cpp):
-    //   * start_canvas_fade — an open's, asked once a set where main.cpp's
-    //     THE OPEN'S RELEASE asks the release: the incoming half alone, its
-    //     share from the threshold at rest, at once where the rule says so;
+    //   * start_canvas_fade — THE ONE START, ITS TWO ASKERS: an open's,
+    //     asked once a set where main.cpp's THE OPEN'S RELEASE asks the
+    //     release, and a Load in Place's, at apply_recipe_in_place's head:
+    //     the incoming half alone, its share from the threshold at rest, at
+    //     once where the rule says so;
     //   * tick_canvas_fade — the tick's, beside the slide's: the landings
     //     the tick sees, the start's commit after its first frame was
     //     painted, and while it lives the canvas column's damage that
@@ -3146,6 +3148,13 @@ private:
     // source load's word), never "adopt", and "commit" means the git
     // checkpoint commit alone (an editor's Enter-commits-the-line keeps its
     // ordinary sense).
+    //
+    // ITS PICTURE FADES IN IN PLACE, AN OPEN'S FADE (architect 2026-12-06:
+    // "Load in place, yes, it should follow the pattern for the others"):
+    // the body asks the fade's one start at its head, beside the landings of
+    // the flags' records, the camera's flight and a slide; which motion
+    // carries each of the three callers, and why the render player's starts
+    // none, is the rule's (canvas_scroll.h's THE FADE, WHICH ROADS FADE).
     //
     // ITS PRECONDITIONS, both the caller's: every input is read, validated and
     // past its last refusal (nothing here can fail, and nothing may mutate
