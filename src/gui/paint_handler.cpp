@@ -2212,7 +2212,8 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     // `h` view's focus and selection writes beside their landings
     // (focus_history_diff_flag, select_history_diff_flags_modified,
     // cycle_history_diff_flag_focus and the view's clears that move the
-    // playhead), the drag's per-motion ride (marker_drag.cpp's apply), its
+    // playhead), the view's coincidence auto-select at its edges
+    // (auto_select_history_item_at_playhead), the drag's per-motion ride (marker_drag.cpp's apply), its
     // release (commit_drag), the position nudge's tail (position_nudge.cpp),
     // and every write that kicks the synchronous plate rebuild, whose tail
     // rebuilds the flags (kick_waveform_sync). A CURSOR MOVE CHANGES THE

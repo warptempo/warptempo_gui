@@ -1242,6 +1242,62 @@ void auto_select_marker_at_playhead(AppState& app, const GuiAudio& audio,
     reseat_playhead_on_marker(app, audio, viewport, hit);
 }
 
+// THE `h` VIEW'S COINCIDENCE AUTO-SELECT (architect 2026-12-07; the edges
+// that call it are at the declaration, input_handler.h). Each edge has just
+// cleared the view's focus and set and rebuilt the list it shows, and the
+// playhead stands where the edge left it — the entry and the view's own
+// edges move none, the S/T flip translates it, the tab switch seats the
+// entered tab's — so the view re-acquires its selection from the playhead
+// as the main page's entries do (auto_select_marker_at_playhead, above).
+// THE TEST IS THE TAP'S LAND, EXACTLY: an item is on the playhead where the
+// cursor a tap on it would seat — its one frame forward-mapped
+// (history_diff_flag_landing_domain_frame, app_state.h) through the seat's
+// clamp (clamp_playhead_to_live_domain), the twin's own two terms — IS the
+// resting cursor, an exact int64 compare, so the focus this seats is the
+// state that tap leaves, playhead included. No disabled term.
+// THE FIRST ITEM OF THE LIST WINS a tie, the twin's first-in-store: the list
+// is frame-sorted (rebuild_history_diff_flags), and the items one frame
+// holds are a changed item for each pairing of a removal with an addition
+// there and the surplus of one side alone (pair_changes_by_frame,
+// history_diff.cpp: a moved marker is a removal at its old frame and an
+// addition at its new one, never one frame), in the list's group order; in
+// target view distinct frames whose images coincide come in frame order.
+// THE FOCUS ALONE, THE SET EMPTY, a selection of one
+// (history_mode_selection_as_set), and as the tap A TRIM FLAG'S SELECTION
+// ENDS (AppState::trim_flag_selected's IT ENDS). NO LAND, NO CAMERA, NO
+// STOP: the playhead is already on the item, and nothing else is written.
+// THE ITEM ARRIVES SELECTED WITH ITS LANE: the edge's republish has laid the
+// arriving list with the pair empty, so the corners seat (render.h's
+// FlagCornerMorphs: no morph from a layout no frame showed) and the flag
+// cache is laid again in this event (Viewport::refresh_flag_cache, the flag
+// cache alone, no plate render; paint_playheads' ONE-STATE RULE), the first
+// frame painting the item selected and the line its stem; the rebuild's own
+// tail damages what changed, under the edge's own damage. The keys whose
+// faces read the focus follow at the tick's publish, as for a tap. No match
+// writes nothing and lays nothing. With the view down the list is empty
+// (close_history_mode's reset), so this finds nothing there.
+void auto_select_history_item_at_playhead(AppState& app, const GuiAudio& audio,
+                                          Viewport& viewport) {
+    AppState::HistoryMode& mode = app.history_mode;
+    const int n = static_cast<int>(mode.flags.size());
+    int hit = -1;
+    for (int i = 0; i < n; ++i) {
+        const int64_t landed = clamp_playhead_to_live_domain(
+            history_diff_flag_landing_domain_frame(
+                app, audio, mode.flags[static_cast<std::size_t>(i)]),
+            app, audio);
+        if (landed == app.playhead_cursor_sample) {
+            hit = i;
+            break;
+        }
+    }
+    if (hit < 0) return;
+    mode.focus = hit;
+    app.trim_flag_selected = GuiTrimFlag::None;
+    app.flag_corners.seat_all();
+    viewport.refresh_flag_cache();
+}
+
 // One scrub ACT: THE SCRUB ALWAYS PLAYS (architect 2026-09-21). EVERY scrub
 // click launches
 // from the clicked frame: a click over a LIVE session first ends it through

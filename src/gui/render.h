@@ -1714,7 +1714,10 @@ enum class FlagHold : uint8_t { None, Pressed, Dragged };
 //     (`seat`, every record landing with it, lowered by the pre-paint hook
 //     once the frame's passes have run), raised by a switch of tab, column
 //     or audio view (GuiActiveViews / switch_active_audio_view_to: their
-//     selections are the entered view's, not an act's), by a load (a pass
+//     selections are the entered view's, not an act's), by the `h` view's
+//     coincidence auto-select where it seats an item (auto_select_history_
+//     item_at_playhead: the item arrives selected with its edge's lane), by
+//     a load (a pass
 //     whose record does not stand — a piece's open, a load — and Load in
 //     Place, GuiInputHandler::apply_recipe_in_place), by an edit that
 //     shifts an ordinal (a pass whose listing's count or stacks differ from

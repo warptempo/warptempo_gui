@@ -4956,9 +4956,13 @@ struct AppState {
     //     (cycle_history_diff_flag_focus), the view's placement
     //     (run_nav_click_act's view arm), its arrow step
     //     (run_waveform_lane_playhead_step) and its Home / End by the skips'
-    //     rule; a walk step and a switch of
+    //     rule, and THE VIEW'S COINCIDENCE AUTO-SELECT where it seats an item
+    //     at the view's entry or an edge (auto_select_history_item_at_
+    //     playhead, architect 2026-12-07), as the tap on that item; where it
+    //     seats none a walk step and a switch of
     //     walk or reading leave it, the trim and its flags standing still
     //     through the view's own edges. IT STANDS ACROSS THE VIEW'S ENTRY
+    //     where no item stands on the playhead
     //     (the same flag on the same live trim in both pictures), AND ACROSS
     //     ITS EXIT where no live marker is selected or focused: at the exit
     //     the live markers' selection returns to the screen, and a marker
@@ -6122,14 +6126,24 @@ struct AppState {
         // its down, per motion, and lands the playhead on that item at the
         // lift (commit_region_sweep). Each other setter sets it and lands the
         // playhead on that flag's frame at once (a modified click whose
-        // toggle leaves the set empty landing nothing), and nothing else
+        // toggle leaves the set empty landing nothing) — save THE VIEW'S
+        // COINCIDENCE AUTO-SELECT (architect 2026-12-07;
+        // auto_select_history_item_at_playhead, whose declaration lists its
+        // edges): at the entry, each step, each walk-or-reading switch, each
+        // view switch of either axis and each tab switch — the clearers below
+        // that rebuild the list or carry the playhead under it, not Home /
+        // End or the deferred click act, which put it where nothing need be
+        // marked — once the arriving list stands, it seats the first item
+        // whose landing IS the resting playhead, the state a tap on it
+        // leaves, landing nothing because the playhead is already there — and
+        // nothing else
         // writes it true. ALL THREE CLICKS RUN AT THE PRESS (2026-08-17), on the index
         // the press resolved: the setters are the same three bodies.
         //
-        // EVERY CLEARER, the whole list, and all but the last clear for ONE
-        // reason: the value is an ordinal into the PAINTED list, so anything
-        // that rebuilds that list would otherwise leave the highlight on an
-        // unrelated flag.
+        // EVERY CLEARER, the whole list, and all but the tab switch and the
+        // last clear for ONE reason: the value is an ordinal into the PAINTED
+        // list, so anything that rebuilds that list would otherwise leave the
+        // highlight on an unrelated flag.
         //   - each `,` / `.` step (handle_history_mode_key)
         //   - each WALK-OR-READING SWITCH (2026-08-05, set_history_delta):
         //     the two
@@ -6143,6 +6157,12 @@ struct AppState {
         //     audio_view_to and GuiActiveViews::select_active_markers_view — which is
         //     what makes the four view selectors and the view pairs inherit it by
         //     composition.
+        //   - each A/B TAB SWITCH (architect 2026-12-07,
+        //     switch_active_tab_view_to): the list stands unchanged, but the
+        //     playhead takes the entered tab's parked place, which the
+        //     focused item need not stand on, so the view's pair clears as the
+        //     page's selection clears there, and the view's coincidence
+        //     auto-select re-seats what the arriving playhead stands on
         //   - entry and exit (the whole-struct reset at both owners)
         //   - bare HOME / END (2026-08-05)
         //     and the DEFERRED CLICK ACT at a motionless navigation-surface
@@ -6167,8 +6187,10 @@ struct AppState {
         // reason too, and a second clearer inventory to keep in step is exactly
         // what that helper exists to prevent. By grep of every writer of
         // `history_mode.focus` and `history_mode.selection`: every CLEAR of the
-        // pair runs through that owner, and the four direct writers are
-        // SETTERS rather than clearers — the plain focus click
+        // pair runs through that owner, and the five direct writers are
+        // SETTERS rather than clearers — the view's coincidence auto-select
+        // (auto_select_history_item_at_playhead), which seats the focus over
+        // the pair its edge has just cleared; the plain focus click
         // (focus_history_diff_flag) and the diff-flag cycle
         // (cycle_history_diff_flag_focus), each of which calls the owner and
         // then re-seats the focus over it; the modified lane pair
@@ -6237,7 +6259,11 @@ struct AppState {
         // the frame it lands on — and THE ADD SEL SWEEP (architect 2026-11-27):
         // apply_selection_sweep_to's history arm, which reads every item's
         // frame for the span it covers, and commit_region_sweep, which reads
-        // the focused item's frame for the landing. Every one of them reads
+        // the focused item's frame for the landing — and THE VIEW'S
+        // COINCIDENCE AUTO-SELECT (architect 2026-12-07;
+        // auto_select_history_item_at_playhead), which reads every item's
+        // landing against the playhead once its edge has refilled the list.
+        // Every one of them reads
         // an EMPTY list as "nothing there" — the cold answer the drop relies on.
         std::vector<HistoryDiffFlag> flags;
 
@@ -6247,7 +6273,9 @@ struct AppState {
         //
         // (active, index, focus, compare) is not enough, and the gap is not a corner:
         // A CLOSE AND A REOPEN THE PAINT NEVER SEES BETWEEN. Two sessions of the
-        // same piece land on index 0 with focus -1, the iterative reading and
+        // same piece land on index 0 with the same focus (none, or the item
+        // the entry's coincidence auto-select seats under an unmoved
+        // playhead), the iterative reading and
         // `active` true — the ordinary shape both times — and the paint consults this fingerprint
         // once per frame, so a close and an open delivered in one dispatch batch
         // (an `h` off and an `h` on; or THE COMMIT ACT's own
@@ -11512,7 +11540,13 @@ inline int64_t history_diff_flag_landing_domain_frame(
 // grouped) the group's first member forward and its last backward is the
 // stop, and the index step then walks the rest of the group — every item
 // stays Tab-reachable. STRICT INEQUALITY is the live family's own: a playhead
-// parked exactly on an unfocused item steps PAST it.
+// parked exactly on an unfocused item steps PAST it. That item is one the
+// view's coincidence auto-select did not seat (architect 2026-12-07;
+// auto_select_history_item_at_playhead, which seats the item on the playhead
+// at the entry and at each edge that rebuilds the list): the playhead came to
+// it with no edge after — a Home / End, a placement or an arrow step landing
+// exactly on it, or the ctrl toggle of the last member out, which leaves the
+// playhead on that item — as on the main page.
 inline int history_diff_cycle_target(const AppState& a, const GuiAudio& audio,
                                      bool forward) {
     const auto& flags = a.history_mode.flags;
@@ -12057,7 +12091,9 @@ inline bool history_step_button_actionable(
 // "ONE CLEARER" IS EXACT, re-derived by grepping every writer of the two
 // fields (the plain focus click's empty-lane arm clears through here). What
 // remains outside is SETTERS, not clearers: that same click re-seats the focus
-// over this call,
+// over this call, the view's coincidence auto-select seats it over the pair its
+// edge has just cleared through here (auto_select_history_item_at_playhead,
+// architect 2026-12-07),
 // the ctrl lane click writes the toggled set with the focus the toggle leaves
 // — empty and none where it toggles the last member out, the main page's
 // toggle's own rest (Selection::toggle_selection_membership), not a clear for

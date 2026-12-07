@@ -655,8 +655,17 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         // cycle, Center, Revert) reads that list, so it must be the entering
         // one before this press returns — one rebuild per press. Outside the
         // mode nothing reads the rebuild's output at event time, so the
-        // pre-paint hook pays it.
-        if (app.history_mode.active) paint_handler.flush_owed_waveform_rebuild();
+        // pre-paint hook pays it. AND OVER THAT LIST THE ITEM ON THE
+        // PLAYHEAD IS SELECTED (architect 2026-12-07;
+        // auto_select_history_item_at_playhead): each chokepoint has cleared
+        // the view's pair and left the playhead where the switch puts it, and
+        // this arm is the view's one road into either (the allowlist admits
+        // no other chord that reaches them), so the rule stands here once,
+        // after the list it reads.
+        if (app.history_mode.active) {
+            paint_handler.flush_owed_waveform_rebuild();
+            auto_select_history_item_at_playhead(app, audio, viewport);
+        }
         return;
     }
 

@@ -214,6 +214,19 @@ void GuiActiveViews::switch_active_tab_view_to(char target_tab) {
     // reads the ENTERING tab's state. Its single-select damage is mid-flight
     // narrow damage that the kick below covers.
     auto_select_marker_at_playhead(app, audio, selection, viewport);
+    // THE HISTORY VIEW'S OWN FOCUS CLEARS ON THIS SWITCH (architect
+    // 2026-12-07, "the history view takes the coincidence into account"), the
+    // A/B half of the rule the two view axes carry at their own chokepoints
+    // (the contract and the full clearer list are at AppState::HistoryMode::
+    // focus): the view's list is unchanged across a tab switch, but the
+    // playhead just took the entered tab's parked place, which the item the
+    // view focused need not stand on, so the view's selection goes as the
+    // page's does above, and the view's re-acquires by coincidence at the
+    // switch's one road in the view (handle_tab_switch_keys, through
+    // auto_select_history_item_at_playhead). Through the ONE clearer, the set
+    // with the focus; a no-op with the mode down, the pair resting empty
+    // there. Before the kick below, whose rebuild lays the lane with it.
+    clear_history_mode_focus(app.history_mode);
     // THE HOLD DERIVED ON ARRIVAL (architect 2026-09-29), the hold's twin of
     // the auto-select above: clamp_viewport_start has just put the bit out
     // (a tab switch is always a changed camera), and the entering tab arrives

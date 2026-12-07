@@ -1138,7 +1138,9 @@ void GuiInputHandler::close_history_mode(bool lane_moves) {
 // NOT CHANGE ACROSS A TAB SWITCH AT ALL, which is the stronger fact: the two
 // tabs share both marker stores and the engine settings, so the delta a
 // switch arrives at is the delta it left — only the WINDOW the flags are laid
-// on moves.
+// on moves. (Its arm in the view flushes that rebuild in the press, as the
+// selectors' arm does, for the coincidence auto-select's lay over it:
+// handle_tab_switch_keys, auto_select_history_item_at_playhead.)
 void GuiInputHandler::drop_lane_stash_across_history_edge() {
     app.flag_hit_rects.clear();
     app.marker_stem.reset();
@@ -1196,7 +1198,11 @@ void GuiInputHandler::drop_lane_stash_across_history_edge() {
 // placed above any of them publishes the state the press is leaving.
 // THERE IS NO VIEWPORT PREREQUISITE (2026-08-18), the view owning no
 // navigation state. Only `viewport.invalidate_all()` follows this call at every
-// caller, damage being the last thing every edge does.
+// caller, damage being the last thing every edge does — save, at the three
+// in-view edges, the view's coincidence auto-select between the two
+// (architect 2026-12-07; auto_select_history_item_at_playhead): it reads the
+// list this call refills, so it comes after it, and lays the focus it seats
+// with the flag cache alone, no second plate render.
 //
 // AND THE LANE MOVES HERE, AT EVERY EDGE THAT ASKS IT (architect 2026-12-04,
 // of the view: "it should work like going into warp or phase, switching from
@@ -1229,7 +1235,8 @@ void GuiInputHandler::republish_history_lane_now(
 // view, architect 2026-08-05). This stays a function rather than eight
 // lines inside the toggle because it is the ENTRY OWNER: everything a visit is
 // made of is here, so a future entry inherits the whole shape — walk, index,
-// cleared focus, generation bump, lane-stash drop — instead of
+// cleared focus, generation bump, lane-stash drop, the coincidence
+// auto-select over the republished lane — instead of
 // reproducing part of it.
 //
 // EVERY ENTRY OPENS ON THE MOST RECENT COMMIT (architect 2026-11-10, "more
@@ -1353,13 +1360,18 @@ void GuiInputHandler::open_history_mode_fresh() {
     darken_sweep_lamps();
     // A TRIM FLAG'S SELECTION STANDS ACROSS THE ENTRY (AppState::
     // trim_flag_selected's IT ENDS; architect 2026-12-04): the flags stand
-    // in the view too, the same flag on the same live trim.
+    // in the view too, the same flag on the same live trim — save where the
+    // view's coincidence auto-select at the tail seats an item, which ends
+    // it as a tap on that item would.
     fresh.active = true;
     fresh.index  = 0;      // the most recent commit, at every entry
+    // The focus seated by the tail's coincidence auto-select, if any, once
+    // the list stands.
     fresh.focus  = -1;
     // EVERY ENTRY IS A NEW GENERATION. The flag cache identifies the mode's
     // content by (active, index, focus, compare) plus this, and two sessions of
-    // the same piece open in the same shape — the same index, focus -1, the
+    // the same piece open in the same shape — the same index, the same focus
+    // (none, or the item the tail seats under an unmoved playhead), the
     // same reading, `active` true — so a
     // close and a reopen the paint never sees between would otherwise be
     // indistinguishable from no change at all, leaving the previous session's
@@ -1396,6 +1408,11 @@ void GuiInputHandler::open_history_mode_fresh() {
     // showing the viewed checkpoint's flags rather than an empty lane that fills
     // on the next tick. The edges' one shape — its owner carries the reasoning.
     republish_history_lane_now(outgoing);
+    // AND THE ITEM ON THE PLAYHEAD IS SELECTED (architect 2026-12-07; the
+    // rule and its edges at auto_select_history_item_at_playhead), over the
+    // list just republished: the entry moves no playhead, so a marker the
+    // main page left selected under it enters as the item at its frame.
+    auto_select_history_item_at_playhead(app, audio, viewport);
     viewport.invalidate_all();
 }
 
@@ -1594,6 +1611,9 @@ void GuiInputHandler::on_history_prefetch_ready() {
 //     REPUBLISHED IN THIS SAME PRESS (2026-08-07, republish_history_lane_now):
 //     the arriving reading's list, rects and stem record are standing before the press
 //     returns, so the swap is atomic and shows no blank frame;
+//   * the arriving list's item on the playhead is selected over it
+//     (architect 2026-12-07; auto_select_history_item_at_playhead), the
+//     step's own tail;
 //   * THE VIEWPORT IS NOT TOUCHED — the step's own rule (architect
 //     2026-08-08), and
 //     it applies here for the step's own reason: the window is the USER'S while
@@ -1668,6 +1688,9 @@ void GuiInputHandler::set_history_delta(GuiHistoryWalkSource source,
     // (NO OVERLAY HIDE, architect 2026-08-19: a walk-or-reading switch is one of
     // THE MODE'S THREE OWN EDGES — the record is at close_history_mode.)
     republish_history_lane_now(outgoing);
+    // The arriving delta's item on the playhead is selected (architect
+    // 2026-12-07; auto_select_history_item_at_playhead).
+    auto_select_history_item_at_playhead(app, audio, viewport);
     viewport.invalidate_all();
 }
 
@@ -2140,6 +2163,9 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
         // viewport, so no kick rides along — and without this the step would
         // show a blank lane, a flicker, until the next tick.
         republish_history_lane_now(outgoing);
+        // The arriving member's item on the playhead is selected (architect
+        // 2026-12-07; auto_select_history_item_at_playhead).
+        auto_select_history_item_at_playhead(app, audio, viewport);
         viewport.invalidate_all();
         return true;
     }
@@ -8391,12 +8417,25 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
     // itself at once as ever — the pair's key is one of the roads that
     // slide (the rule's WHICH SWITCHES SLIDE, the list), the history view's
     // tab switch being this very arm.
+    //
+    // IN THE `h` VIEW THE ITEM ON THE ARRIVING PLAYHEAD IS SELECTED (architect
+    // 2026-12-07; auto_select_history_item_at_playhead): the switch has
+    // cleared the view's pair and seated the entered tab's parked playhead,
+    // the list it shows unchanged (the tabs share both stores); the owed
+    // rebuild is flushed first, as the view selectors' arm flushes its own,
+    // so the item's selected look is laid on the entered tab's window. This
+    // arm is the view's one road into the tab switch (the marches are
+    // consumed there, and the allowlist admits no other road).
     if (is_tab_selector_key(key, mods)) {
         const char left = app.active_tab_view;
         active_views.switch_active_tab_view_to(
             key == GuiKeys::Digit5 ? 'A' : 'B');
         target_render.trigger();
         slide_tab_switch(left);
+        if (app.history_mode.active) {
+            paint_handler.flush_owed_waveform_rebuild();
+            auto_select_history_item_at_playhead(app, audio, viewport);
+        }
         return true;
     }
 

@@ -472,6 +472,30 @@ void land_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
 void auto_select_marker_at_playhead(AppState& app, const GuiAudio& audio,
                                     Selection& selection, Viewport& viewport);
 
+// THE `h` VIEW'S COINCIDENCE AUTO-SELECT (architect 2026-12-07: "the history
+// view takes the coincidence into account") — the main page's rule above
+// re-expressed over the view's own list: the first item of
+// app.history_mode.flags whose landing a tap would seat
+// (clamp_playhead_to_live_domain of history_diff_flag_landing_domain_frame,
+// app_state.h) IS the resting playhead becomes the view's focus with an empty
+// set, the state a plain tap on it leaves (GuiInputHandler::
+// focus_history_diff_flag). No match leaves the pair empty. Definition in
+// input_pointer.cpp, beside its twin, which states the rule, the exactness
+// and the first-of-a-stack tie-break; THE EDGES, each calling it once the
+// arriving list stands and after its own clear of the pair: the entry
+// (open_history_mode_fresh), each step of the walk (handle_history_mode_key's
+// `,` / `.` arm) and each walk-or-reading switch (set_history_delta), each
+// after its republish_history_lane_now; the view switches of both axes, at
+// the four selectors' arm after its flush (on_key, input_handler.cpp: the
+// view's one road into switch_active_audio_view_to and
+// GuiActiveViews::select_active_markers_view); and the A / B tab switch, at
+// the tab pair's arm after its flush (handle_tab_switch_keys: the view's one
+// road into switch_active_tab_view_to, whose clear of the pair is the
+// switch's own). The exit is not one: its rule is the live column's
+// (GuiInputHandler::close_history_mode).
+void auto_select_history_item_at_playhead(AppState& app, const GuiAudio& audio,
+                                          Viewport& viewport);
+
 // Frame an ACTIVE-domain span [lo, hi] into the viewport: compute the margined
 // fit level (effective_max_zoom_level's formula over the span, clamped
 // [effective_min_zoom_level, effective ceiling]) and CENTER the span in the window, then apply

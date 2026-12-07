@@ -454,7 +454,8 @@ struct FlagCache {
     //
     // THE SESSION GENERATION IS ONE OF THEM BECAUSE THE OTHERS REPEAT. The
     // delta of a given commit is fixed for a session's lifetime, but a session
-    // is not: every visit opens on index 0 with a cleared focus and the
+    // is not: every visit opens on index 0 with the focus its entry seats
+    // (none, or the item on an unmoved playhead) and the
     // iterative reading, so two sessions of the same piece are
     // indistinguishable in the other four fields — and a
     // close and a reopen delivered in one dispatch batch reach this fingerprint
@@ -466,7 +467,8 @@ struct FlagCache {
     // AND THE COMPARE READING IS THE FIFTH: a commit has TWO
     // deltas — forward against the next-newer item, and against the frozen live
     // now side — and every other field can be identical across a switch (same
-    // session, same index, focus cleared to the same -1). Without it the lane
+    // session, same index, focus cleared to the same -1 or seated by the
+    // coincidence auto-select on the same ordinal). Without it the lane
     // would keep blitting the reading the user just switched away from, and the
     // two would cross-blit freely as he switched back and forth. (At the NEWEST
     // index the two deltas coincide, so a switch there redraws the same lane;
