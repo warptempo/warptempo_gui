@@ -3321,8 +3321,8 @@ struct AppState {
     //     SCROLL'S PLACEMENTS (Viewport::follow_scanner: a pan frame the play
     //     makes) and THE RE-VALIDATIONS THAT WRITE NO
     //     START (kick_waveform_sync, the tick's live-total backstop, the
-    //     resize, the load-in-place's domain re-clamp, translate_playhead_to
-    //     and tow_playhead_to,
+    //     resize, translate_playhead_to (the restore's re-land, a Load in
+    //     Place's among it) and tow_playhead_to,
     //     and reseat_playhead_to when it pages nothing): the current origin,
     //     the start snapped onto ITS lattice, so a pan is a pure index shift of k0 (the same lattice
     //     columns, shifted: every mark by whole px, the plate's placement by
@@ -3388,8 +3388,9 @@ struct AppState {
     // apply_zoom_change, apply_strip_drag_zoom, apply_zoom_to_start,
     // center_viewport_on_playhead,
     // hold_subject_column_after_nudge, follow_scroll_if_needed and
-    // land_subject (the walk's, the undo restore's and the phase-reset
-    // pastes' camera, the group restore and the pastes also reaching
+    // land_subject (the walk's, the undo restore's — a Load in Place's
+    // among it — and the phase-reset pastes' camera, the group restore and
+    // the pastes also reaching
     // frame_span_into_view through land_and_frame_active_markers,
     // input_handler.cpp, and the restore's
     // singleton under the hold hold_subject_column_after_nudge in its place); the S/T flip's
@@ -3512,12 +3513,13 @@ struct AppState {
     //     owner and holds the column, so it reads the bit before its act and
     //     leaves it standing after (the two nudge dispatch sites); and by
     //     THE UNDO / REDO SINGLETON RESTORE UNDER THE HOLD (architect
-    //     2026-09-25), the second exemption, which is a nudge for the
-    //     camera's purposes: its land on the restored marker is a movement
-    //     owner, and it then HOLDS THE COLUMN the cursor painted in before the
-    //     restore (Viewport::hold_subject_column_after_nudge) in place of the
-    //     landing owner, and RE-ARMS the bit after both have put it out
-    //     (restore_history_entry's visual tail, undo.cpp) — so the hold
+    //     2026-09-25; a Load in Place's landing among it,
+    //     Undo::land_load_in_place), the second exemption, which is a nudge
+    //     for the camera's purposes: its land on the restored marker is a
+    //     movement owner, and it then HOLDS THE COLUMN the cursor painted in
+    //     before the restore (Viewport::hold_subject_column_after_nudge) in
+    //     place of the landing owner, and RE-ARMS the bit after both have put
+    //     it out (restore_history_entry's visual tail, undo.cpp) — so the hold
     //     survives an undo of a tempo step or a nudge with the cursor on its
     //     column. A restore that moved no cursor moves no camera and keeps
     //     the bit. A WALK TO A HISTORY'S END decides once, at its last step
@@ -3550,7 +3552,8 @@ struct AppState {
     //     then derives the bit afresh, and THE S/T SWITCH, which derives
     //     nothing — so bare 1/2/3/4 across S and T drop the hold), by THE
     //     UNDO /
-    //     REDO GROUP RESTORE AND THE PHASE-RESET PASTES' LANDING, explicitly
+    //     REDO GROUP RESTORE (a Load in Place's among it) AND THE
+    //     PHASE-RESET PASTES' LANDING, explicitly
     //     in their one body whether or not its camera moves (a group framing
     //     is not a hold; land_and_frame_active_markers, input_handler.cpp —
     //     the pastes' one-member landing included, architect 2026-11-17),
@@ -10394,7 +10397,8 @@ bool zoom_to_start_would_move(const AppState& a, const GuiAudio& audio,
 //    branch
 //    under move_playhead_to and reseat_playhead_to (the bar's drag
 //    takes the narrow shape there, above),
-//    the undo / redo restore's re-land (Viewport::translate_playhead_to),
+//    the undo / redo restore's re-land (Viewport::translate_playhead_to;
+//    a Load in Place's among it),
 //    and the live-domain cursor repair (clamp_display_state_to_live_domain). A
 //    full-area invalidate is ownership-window-proof by construction — it cannot
 //    ride the wrong epoch — and the repaint is affordable at the rate these
@@ -10501,9 +10505,10 @@ inline void reset_displayed_target_basis(AppState& a) {
 // and the non-gesture live-ization routes a persisted or stashed value
 // takes into the live fields — the source load's tab snapshots and the
 // tab switch's restore (each clamping a PARKED band on its way live), plus the
-// load-in-place family's re-clamp of the LIVE cursor against a domain its own
-// store replace may have moved (apply_recipe_in_place, all three acts' one
-// body; they clamp no parked band, having no business with one) — so an
+// restore's re-land of the LIVE cursor across a domain its store replace may
+// have moved (Viewport::translate_playhead_to, which a Load in Place takes as
+// a redo of its entry does, Undo::land_load_in_place; neither clamps a parked
+// band, having no business with one) — so an
 // arbitrary non-negative persisted int64 (the settings schema is
 // load-lenient on view scratch) rests in-domain BEFORE any translation
 // arithmetic (the S/T toggle's double->int64 conversion, Space's lead-in
@@ -11914,7 +11919,8 @@ inline bool phase_reset_rows_equal(const std::vector<GuiPhaseResetMarker>& a,
 // ones its per-block clear destroyed and which the act does not enumerate. For
 // those three, a coincident group is still resolved by position alone and the
 // answer names the group's last row — accepted, all three being wholesale
-// re-writes that rest no meaningful selection of their own.
+// re-writes. (A Load in Place selects by this same answer at its own act,
+// landing as a redo of its entry, Undo::land_load_in_place.)
 //
 // AN EMPTY ANSWER MEANS "NOTHING TOUCHED" and the applier must not fall through
 // to whatever the user had (the rule's argument is at the applier, undo.cpp).
@@ -16943,7 +16949,7 @@ inline std::size_t lane_listing_items(AppState& app) {
 //   ask_flag_lane — AFTER THE ACT'S OWN WRITES (the switch, a drop, a
 //     paste's selection and its land, a restore's stores, selection, land
 //     and camera, an edge's state write, a Load in Place's stores,
-//     selection and clamp) and ahead of its kick: every enter,
+//     selection, land and camera) and ahead of its kick: every enter,
 //     exit and resize standing lands — a drop's ask of the same act among
 //     them, so the marker the act makes is one of the incoming flags, on the
 //     one motion — and the lane's motion starts, its share from 0 to 1 (its

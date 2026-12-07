@@ -450,18 +450,15 @@ void land_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
 // order and SINGLE-SELECTS the first marker whose land value is EXACTLY the
 // resting playhead. Definition in input_pointer.cpp, beside the land whose
 // formula it reuses; that comment states the rule, the exactness, and the
-// first-in-store tie-break. FOUR CALL SITES,
+// first-in-store tie-break. THREE CALL SITES,
 // each stating only its own class and pointing there: the source load's tail
 // (file_loader.cpp), the column entry (select_active_markers_view) and the
-// tab switch's entry (switch_active_tab_view_to), both in active_views.cpp, and
-// THE LOAD-IN-PLACE FAMILY'S ONE SHARED TAIL (apply_recipe_in_place,
-// input_key_dispatch.cpp), which all three acts reach — the `'` render-entry
-// load (load_render_entry_in_place), the `h` view's commit
-// load (load_history_commit_in_place) and that view's LOCAL-tab load
-// (load_history_local_entry_in_place) — because a load-in-place
-// replaces the store under a resting playhead, which is an ENTRY into a new set
-// of markers exactly as a load is. No match leaves the selection exactly as the caller
-// left it — every caller clears first, so that means empty.
+// tab switch's entry (switch_active_tab_view_to), both in active_views.cpp.
+// A LOAD IN PLACE IS NOT ONE (architect 2026-12-06): it is a restore, and its
+// selection is a redo's of its own entry, the rows it changed
+// (GuiInputHandler::apply_recipe_in_place's declaration). No match leaves the
+// selection exactly as the caller left it — every caller clears first, so
+// that means empty.
 void auto_select_marker_at_playhead(AppState& app, const GuiAudio& audio,
                                     Selection& selection, Viewport& viewport);
 
@@ -504,12 +501,12 @@ void frame_span_into_view(AppState& app, const GuiAudio& audio,
 // on screen nothing moves, off screen it is centered, the zoom untouched. An
 // empty set does nothing at all. `indices` name rows of the ACTIVE column's
 // store (active_marker_count / active_marker_time_frame), so the caller has
-// settled the column first. ITS CALLERS: the undo / redo
-// restore's group arm (restore_history_entry, undo.cpp, over the restored
-// selection) and the phase-reset pastes' landing
-// (PhaseResetPropagate::land_paste_in_phase_reset_view, over the resets the
-// paste changed, after its column switch and selection). Definition in
-// input_handler.cpp.
+// settled the column first. ITS CALLERS: the restore's visual tail's
+// group arm (Undo::restore_visual_tail, undo.cpp, over the restored
+// selection: an undo's, a redo's and a Load in Place's) and the phase-reset
+// pastes' landing (PhaseResetPropagate::land_paste_in_phase_reset_view, over
+// the resets the paste changed, after its column switch and selection).
+// Definition in input_handler.cpp.
 void land_and_frame_active_markers(AppState& app, const GuiAudio& audio,
                                    Viewport& viewport,
                                    const std::set<int>& indices);
@@ -3122,12 +3119,17 @@ private:
     // (architect 2026-08-24: "load in place should overwrite elements which
     // have undo — so trim is excluded also"). That is the warp store, the phase
     // reset store and the engine settings — what
-    // push_undo_both captures — and NOTHING ELSE. Both tab bands stay live, TRIM INCLUDED (trim has no undo;
-    // Reset Trim is its recovery), and so do the S/T bit, the W/P bit, the A/B
-    // tab, the camera, the hold posture, the follow lamp and projects_repo — and the scale is outside the question
-    // entirely, an entry's sidecar not carrying it at all. A recipe is a set of markers and an engine block; where
-    // the user is standing when he loads one is his own. Undo/redo and the `h`
-    // view are how he then inspects what the load changed.
+    // push_undo_both captures — and NOTHING ELSE. Both tab bands stay live,
+    // TRIM INCLUDED (trim has no undo; Reset Trim is its recovery), and so do
+    // the S/T bit, the W/P bit, the A/B tab, the follow lamp and
+    // projects_repo — and the scale is outside the question entirely, an
+    // entry's sidecar not carrying it at all; no sidecar's stored view
+    // (its camera, its playhead, its bands) is read. A recipe is a set of
+    // markers and an engine block; where the user is standing when he loads
+    // one is his own, and the camera, the playhead and the selection move
+    // only as a redo of the load's own entry moves them (THE LOAD IS A
+    // RESTORE, below). Undo/redo and the `h` view are how he then inspects
+    // what the load changed.
     //
     // THE WHOLE LOAD-IN-PLACE FAMILY SHARES THIS ONE BODY — THREE CALLERS:
     // load_render_entry_in_place (a tmp/ entry),
@@ -3170,7 +3172,10 @@ private:
     //     main page it brings back shows the loaded lane at rest. The veil
     //     lifts inside the act (the close), so a flag motion asked here would
     //     run under the page's leaving at the next frame rather than land:
-    //     the landings are what keep it one motion, and it hands no lane.
+    //     the landings are what keep it one motion, and it hands no lane;
+    //     for the same reason it marks its camera at once (GuiCameraFlight::
+    //     at_once_write), so the restore's landing below stands under the
+    //     page rather than flying as the page leaves.
     //   * THE HISTORY VIEW'S TWO (load_history_commit_in_place,
     //     load_history_local_entry_in_place) find the view's diff lane on the
     //     glass, not the live one, and their lane MOVES AS THE VIEW'S LANE
@@ -3189,7 +3194,7 @@ private:
     //     column's when it starts and nothing it owns is landed after it.
     //     THE CORNERS SEAT as at the plain exit, where the listing changes
     //     and no key matches: the loaded flags in their state at once, the
-    //     selection the auto-select's. AT ONCE, asking nothing, where the
+    //     selection the restore's (below). AT ONCE, asking nothing, where the
     //     ask's own terms say so ("Remove animations", no flag on either
     //     side); a page of the chrome over the lanes or no audio lands it at
     //     the next frame (GuiInputHandler::step_flag_widths); no slide
@@ -3201,16 +3206,42 @@ private:
     //     with the open's fade: the tab, the audio view and the Warp / Phase
     //     Reset column are the view's own as the glass showed them (the
     //     view owns no navigation state, AppState::HistoryMode; neither the
-    //     close nor this body writes them), and the camera and the zoom
-    //     stand, the camera's one write the at-once clamp into a domain the
-    //     load changed (below).
-    // THE CAMERA AND THE SELECTION ARE THIS ACT'S OWN, NOT A REDO'S: the
-    // camera stays where the user left it, an at-once clamp at most (the
-    // rule above; canvas_scroll.h's THE CAMERA IN FLIGHT names this act's
-    // at-once write), and the selection is the coincidence auto-select's,
-    // where a redo of this act's entry selects the rows it changed and lands
-    // the playhead and the camera on them (Undo::restore_history_entry's
-    // visual tail).
+    //     close nor this body writes them). THE CAMERA STANDS AT ONCE on
+    //     these roads: the view's exit inside the act is a change of the
+    //     picture the camera travels over (canvas_scroll.h's THE PICTURE IS
+    //     THE SAME, the history view's bit), so whatever the restore's
+    //     landing below moves lands at once, and the lane's motion is the
+    //     act's one animation (THE LADDER), over the picture the landing
+    //     left.
+    // THE LOAD IS A RESTORE: ITS SELECTION, PLAYHEAD AND CAMERA ARE A REDO'S
+    // OF ITS OWN ENTRY (architect 2026-12-06: "load in place is just a form
+    // of undo. does the viewpt travel to the loaded sidecar's location?
+    // howab otu the playehda? undo allow the movement of these, so i guess
+    // it should travel, but via hte undo route, no? as far as hsitory view,
+    // ok to lost place"; earlier the same day: "it should basically work on
+    // the same principles as undo. Moving the camera as needed, the waveform
+    // deforming in target view as needed"; and of a load changing markers
+    // across the piece, which the framer then zooms out to show: "i know,
+    // and that is correct"). The act and a redo of its entry are one in
+    // selection, playhead and camera, through the restore's own bodies
+    // (Undo::land_load_in_place): in target view the playhead carried to
+    // its own instant across the re-warp (the restore's map-change re-land,
+    // which clamps the cursor and the camera into a domain the load
+    // changed); the rows the load changed in the column shown selected (the
+    // post-restore rules, hint-less: a grown column its added rows, one of
+    // the same count its rewritten or moved rows, a shrunk one nothing);
+    // the playhead landed on their focus; the camera the landing owner's
+    // Restore over them — nothing moving where they are on screen, a
+    // singleton off screen centered, a group's range centered where it fits
+    // and the span framer zooming out where it cannot
+    // (land_and_frame_active_markers), a singleton under the hold holding
+    // the playhead's column — and no selection and no camera where the load
+    // changed nothing in the column shown (Undo::restore_visual_tail, the
+    // tail's rule). The camera flies or stands at once by the act's own
+    // terms (canvas_scroll.h's THE CAMERA IN FLIGHT): the history roads
+    // change the picture and the render player's caller marks its camera at
+    // once (both above), so on every road that reaches this body today the
+    // camera's move lands at once.
     //
     // ITS PRECONDITIONS, both the caller's: every input is read, validated and
     // past its last refusal (nothing here can fail, and nothing may mutate
@@ -3224,10 +3255,11 @@ private:
     // (2026-09-02: iteration mode is where you stand; the act cannot run
     // under a lit lamp at all, the lock refusing it; the reasoning is at the
     // body),
-    // assign the engine block, take the store-change basis reset, clamp
-    // the live playhead and viewport into the possibly-changed domain, run
-    // the coincidence auto-select, ask the lane's motion from
-    // `lane_outgoing`, and run the sync/invalidate/trigger tail. Each
+    // assign the engine block, take the store-change basis reset, land as a
+    // redo of the entry (Undo::land_load_in_place, over the picture read
+    // ahead of the first write: the re-land, the selection, the land and
+    // the camera), ask the lane's motion from `lane_outgoing`, and run the
+    // sync/invalidate/trigger tail. Each
     // caller keeps its own tail after it (the tmp/ wipe, the
     // stderr line, the full-window invalidate).
     void apply_recipe_in_place(

@@ -999,7 +999,8 @@ bool history_view_hides_button(RedesignButton b) {
 //   * THE RESTORES, which hand the lane a focus it did not have: BOTH undo/redo
 //     marker arms (undo.cpp's visual tail — the singleton lands on its touched
 //     marker, the group on its focus, which IS the earliest touched member,
-//     through land_and_frame_active_markers, input_handler.cpp) and the
+//     through land_and_frame_active_markers, input_handler.cpp; a Load in
+//     Place lands through the same tail, as a redo of its entry) and the
 //     propagate pastes' CHANGED-SET arm, on the FIRST reset the paste created
 //     or flipped, through the same body (phase_reset_propagate.cpp,
 //     architect 2026-11-17 — its empty arm lands nothing).
@@ -1194,8 +1195,8 @@ static void seat_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
 // keeps the rule exceptionless.
 // NO MOVEMENT, AND THAT IS A RULING RATHER THAN AN OBSERVATION (2026-08-19):
 // the callers are ENTRIES — the A/B tab switch, the `p` column swap, the
-// loads — and an entry is a restore or a switch, neither of which moves the
-// playhead in the music. So this route reseats rather than lands.
+// source load — and an entry is a restore or a switch, neither of which moves
+// the playhead in the music. So this route reseats rather than lands.
 // THE SCAN IS SELECT-FIRST, AND IT STAYS THAT WAY (architect 2026-09-02): it
 // walks the store in ORDER and takes the first
 // marker on the frame, with no disabled term — so where a stack shares one

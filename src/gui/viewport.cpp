@@ -574,10 +574,11 @@ void Viewport::reseat_playhead(int64_t new_sample, bool own_columns) {
 // write moves neither the camera nor the audition (no audition end, the
 // reseat's own exemption).
 //
-// ONE CALLER (re-derived by grep 2026-11-16): THE RESTORE'S MAP-CHANGE
-// RE-LAND (undo.cpp), the reason above. (The marker drag's tow is
-// tow_playhead_to below: the same write under the playhead's own narrow
-// damage.)
+// ONE CALLER (re-derived by grep 2026-12-06): THE RESTORE'S MAP-CHANGE
+// RE-LAND (Undo::reland_playhead_on, undo.cpp — an undo's or a redo's, and a
+// Load in Place's landing as a redo of its entry), the reason above. (The
+// marker drag's tow is tow_playhead_to below: the same write under the
+// playhead's own narrow damage.)
 // The live-domain clamp is the shared ruling (clamp_playhead_to_live_domain);
 // the viewport's own domain wall is re-derived through clamp_viewport_start
 // because the restore's swap may have shortened the domain under a standing
@@ -1254,12 +1255,12 @@ void Viewport::invalidate_all() {
 //     cannot move the place held ahead of the pixels (architect 2026-09-24,
 //     strictly as painted).
 //   * THE UNDO / REDO SINGLETON RESTORE UNDER THE HOLD
-//     (Undo::restore_history_entry's visual tail, undo.cpp; architect
-//     2026-09-25), a nudge for the camera's purposes, passes the cursor's
-//     PRE-RESTORE frame through displayed_x_at on the ITEM basis
-//     (item_viewport_basis, the marker nudge's road — that body does not
-//     reach the paint handler's plate basis), both read at the restore's head
-//     before any of its writes; it calls this only when the restore moved
+//     (Undo::restore_visual_tail, undo.cpp — a Load in Place's landing among
+//     it; architect 2026-09-25), a nudge for the camera's purposes, passes the
+//     cursor's PRE-RESTORE frame through displayed_x_at on the ITEM basis
+//     (item_viewport_basis, the marker nudge's road — that body does not reach
+//     the paint handler's plate basis), both read at the restore's head before
+//     any of its writes; it calls this only when the restore moved
 //     the cursor, in place of the landing owner's Restore.
 //   * THE MARKER DROP'S SEAT (Viewport::seat_playhead_on_drop, above;
 //     architect 2026-10-12) calls it when a drop under the hold moved the
@@ -1599,14 +1600,17 @@ void Viewport::follow_scanner() {
 //     seat (seat_playhead_on_drop, above — every drop body, architect
 //     2026-10-29); each lands the cursor it has just seated (lo == hi), so
 //     the verdict is dropped;
-//   * RESTORE: restore_history_entry's singleton arm (undo.cpp) on the cursor
-//     just landed, WITH THE HOLD DARK or ACROSS A TAB OR AUDIO-VIEW SWITCH
+//   * RESTORE: the restore's visual tail's singleton arm
+//     (Undo::restore_visual_tail, undo.cpp: an undo's, a redo's and a Load
+//     in Place's) on the cursor just landed, WITH THE HOLD DARK or ACROSS A
+//     TAB OR AUDIO-VIEW SWITCH
 //     (otherwise the arm holds the column instead, 2026-09-25; a crossed
 //     restore never does, 2026-09-29), and the group body
 //     land_and_frame_active_markers (input_handler.cpp) on its set's
 //     [earliest, latest] extent — THE ONE CALLER THAT CAN MEET THE FALSE
 //     VERDICT, which runs the span framer's margin arm on it. Its two
-//     callers: restore_history_entry's group arm over the restored markers,
+//     callers: the restore's visual tail's group arm over the restored
+//     markers (an undo's, a redo's and a Load in Place's),
 //     and the phase-reset pastes' landing
 //     (PhaseResetPropagate::land_paste_in_phase_reset_view) over the resets
 //     the paste changed, one member included (architect 2026-11-17).

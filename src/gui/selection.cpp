@@ -340,17 +340,20 @@ void Selection::sanitize_selection_after_restore(int n) {
         seat_focus(-1);
     }
     // Pruning the focused reset out of range erases its overlay (subject ->
-    // none). The sole caller (undo/redo restore) full-repaints the waveform, so
-    // this is normally redundant; it stays as the structural owner so a
+    // none). The sole caller (the restore's post-restore selection) runs
+    // inside an act that full-repaints the waveform, so this is normally
+    // redundant; it stays as the structural owner so a
     // subject-dropping restore cannot leave a stale overlay if a future path
     // sanitizes without a full redraw.
     // NOT THROUGH publish_selection_change, the one mutator that is not
-    // (2026-11-05): its sole caller, restore_history_entry (undo.cpp), runs it
-    // MID-RESTORE — the stores replaced, the audio-view switch and the
-    // landing still to come — and that body's tail invalidates the window's
-    // rows and kicks the synchronous plate rebuild, whose tail rebuilds the
-    // flag cache before any frame paints. A rebuild here would read a basis
-    // that restore is about to move, and the frame waits for the tail's.
+    // (2026-11-05): its sole caller, Undo::apply_post_restore_selection
+    // (undo.cpp: an undo's or a redo's restore, and a Load in Place landing
+    // as a redo of its entry, Undo::land_load_in_place), runs it MID-ACT —
+    // the stores replaced, the landing (and a restore's audio-view switch)
+    // still to come — and the act's tail invalidates the window's rows and
+    // kicks the synchronous plate rebuild, whose tail rebuilds the flag cache
+    // before any frame paints. A rebuild here would read a basis the act is
+    // about to move, and the frame waits for the tail's.
     // (The post-restore rules' replace_selection / clear_selection just
     // before it on that road do publish. The restore's final plate tail is a
     // fingerprint HIT when the displayed viewport and the target map are

@@ -222,6 +222,35 @@ struct Undo {
     // GuiInputHandler::run_undo_redo_command's held arm.
     void walk_history(bool redo);
 
+    // THE PICTURE A RESTORE'S CAMERA IS DECIDED AGAINST, read ahead of every
+    // write the restore makes (restore_visual_tail's terms): the tab and the
+    // audio view (a crossed restore never holds the column), the cursor and
+    // the item basis as painted (the singleton's held column), and the
+    // playhead's own musical instant in SOURCE frames (THE MAP-CHANGE
+    // RE-LAND's subject, restore_history_entry, which re-reads it after its
+    // tab switch). Read by read_restore_head.
+    struct RestoreHead {
+        char              tab        = 'A';
+        char              audio_view = 'S';
+        int64_t           cursor     = 0;
+        ItemViewportBasis painted{};
+        int64_t           instant    = 0;
+    };
+    RestoreHead read_restore_head() const;
+    // A LOAD IN PLACE LANDS AS A REDO OF ITS OWN ENTRY (architect
+    // 2026-12-06; the rule at GuiInputHandler::apply_recipe_in_place's
+    // declaration, input_handler.h): the restore's own bodies over the entry
+    // the load has just pushed (push_undo_both, the undo stack's top, whose
+    // snapshots are the stores the load replaced), after its stores' and
+    // engine block's writes — the map-change re-land of `head`'s instant,
+    // the post-restore selection of the rows the load changed in the column
+    // shown, and the visual tail (the land on their focus and the camera,
+    // decided against `head`, read by the load ahead of its first write).
+    // The view's three axes are not written: the load switches none, so a
+    // redo of its entry would write each back as it stands. ONE CALLER,
+    // GuiInputHandler::apply_recipe_in_place.
+    void land_load_in_place(const RestoreHead& head);
+
     // Whether the current eligible gesture press of `kind` coalesces into the
     // burst's existing undo entry — TRUE for a press inside tap_coalesce_ms()
     // of
@@ -363,4 +392,20 @@ struct Undo {
                                std::vector<UndoEntry>& to,
                                int saved_distance_delta,
                                WalkRecord* walk = nullptr);
+    // THE RESTORE'S BODIES THAT A LOAD IN PLACE SHARES (land_load_in_place),
+    // each run by restore_history_entry at its place in the restore's order
+    // and stated at its definition: the playhead's source instant
+    // (playhead_instant) and its map-change re-land (reland_playhead_on),
+    // the post-restore selection over the entry's store
+    // (apply_post_restore_selection), and the visual tail — the land on the
+    // restored focus and the camera, decided against `from`
+    // (restore_visual_tail; `decides` false for a walk's step before its
+    // last, which lands and moves no camera).
+    int64_t playhead_instant() const;
+    void reland_playhead_on(int64_t instant);
+    void apply_post_restore_selection(
+        const UndoEntry& entry, const std::vector<GuiWarpMarker>& before_w,
+        const std::vector<GuiPhaseResetMarker>& before_t);
+    void restore_visual_tail(char op_mode, const RestoreHead& from,
+                             bool decides);
 };

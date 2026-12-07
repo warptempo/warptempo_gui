@@ -443,7 +443,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // where, at the act's end, all of these hold:
 //   * AN ANIMATED WRITER RAN (GuiCameraFlight::animated_write, raised by the
 //     landing owners that land a subject: Viewport::land_subject — the walk,
-//     the restore, the drop's landing —, center_viewport_on_playhead — `c`
+//     the restore (a Load in Place's landing among it), the drop's
+//     landing —, center_viewport_on_playhead — `c`
 //     and the skips, whose camera is Center's —, the reseat's keep-visible
 //     edge-align — a step that pages, a jump —, apply_zoom_change — `c`
 //     and the skips —, apply_zoom_to_start — the span framer: a
@@ -464,8 +465,11 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //     never slides (render.h's THE PLAYHEAD IS THE SLIDER'S HANDLE), and
 //     never leaves its column, so nothing travels —; FOLLOW's page-in and scroll,
 //     follow_scroll_if_needed and follow_scanner — the picture follows the
-//     scanner —; the gesture's own road, apply_strip_drag_zoom; and THE LOAD
-//     IN PLACE, apply_recipe_in_place);
+//     scanner —; the gesture's own road, apply_strip_drag_zoom; and THE
+//     RENDER PLAYER'S LOAD IN PLACE, load_render_entry_in_place, whose
+//     page's leaving is its one motion — a Load in Place's camera is a
+//     redo's of its entry, Undo::land_load_in_place, and the history view's
+//     two change the picture, below);
 //   * THE PICTURE IS THE SAME (GuiCameraPicture: the tab, the audio view, the
 //     history view's bit, the live domain's total and, in target view, the
 //     time map's hash — what the camera travels over is what it left: a

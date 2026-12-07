@@ -4916,9 +4916,10 @@ std::optional<std::string> GuiInputHandler::in_place_load_wall_defect(
 // -- THE RECIPE APPLY, the two sidecar load-in-places' one body -------
 //
 // The RULE this body exists to state once — a load in place writes exactly what
-// its one undo entry restores, and everything else stays live — is at the
-// declaration (input_handler.h; 2026-08-24). This comment carries only the
-// sequence's own reasons.
+// its one undo entry restores, everything else of the view stays live, and its
+// selection, playhead and camera are a redo's of that entry — is at the
+// declaration (input_handler.h; 2026-08-24, 2026-12-06). This comment
+// carries only the sequence's own reasons.
 void GuiInputHandler::apply_recipe_in_place(
         std::vector<GuiWarpMarker> warp,
         std::vector<GuiPhaseResetMarker> phase_resets,
@@ -4935,15 +4936,24 @@ void GuiInputHandler::apply_recipe_in_place(
     // never shown (the declaration's IT MOVES AS A RESTORE).
     app.flag_corners.seat_all();
     app.flag_widths.land_all();
-    // A LOAD LANDS THE CAMERA AT ONCE (canvas_scroll.h's THE CAMERA IN
-    // FLIGHT, WHICH MOVES): the loaded state is a new picture, whatever view
-    // it is shown in.
-    app.camera_flight.at_once_write = true;
+    // THE CAMERA FLIES OR STANDS AT ONCE AS A REDO'S DOES (canvas_scroll.h's
+    // THE CAMERA IN FLIGHT, WHICH MOVES): this body raises no mark of its
+    // own; the restore's tail below raises the landing owners' (an animated
+    // move, or the held column's at-once one), and the act's end flies it
+    // only over the same picture — which a history road's exit of the view
+    // and a load that changes the target view's map are not (THE PICTURE IS
+    // THE SAME), so there it stands at once; the render player's caller
+    // marks its own at once (load_render_entry_in_place).
     // AND A SLIDE IN FLIGHT IS LANDED AT ONCE (canvas_scroll.h's THE SLIDE,
     // WHAT LANDS IT): the loaded state changes the picture by another road.
     // NO FADE STARTS: a Load in Place is a restore, not an open (the
     // declaration's IT MOVES AS A RESTORE).
     land_canvas_slide(viewport);
+    // THE PICTURE BEFORE THE LOAD (Undo::read_restore_head), ahead of every
+    // write below, as a restore reads its own: the view, the cursor and the
+    // item basis as painted, and the playhead's source instant under the
+    // map the load replaces — what the restore's landing below decides on.
+    const Undo::RestoreHead head = undo.read_restore_head();
     std::vector<GuiWarpMarker>       warp_pre = app.warpmarkers.markers();
     std::vector<GuiPhaseResetMarker> phase_reset_pre =
         app.phaseresetmarkers.markers();
@@ -5012,41 +5022,27 @@ void GuiInputHandler::apply_recipe_in_place(
     // and names its two callers).
     reset_displayed_target_basis(app);
 
-    // The LIVE camera stays exactly where the user left it, but the DOMAIN it
-    // sits in may have moved: a target-view session's total is derived from the
-    // map the markers and the engine block just replaced. So the playhead takes
-    // the shared clamp (clamp_playhead_to_live_domain) and the viewport takes
-    // its own chokepoint. BEFORE the auto-select below, so the coincidence scan
-    // reads an in-domain cursor; kick_waveform_sync's own
-    // clamp_display_state_to_live_domain then re-asks and finds nothing to do.
-    // THE PARKED BAND IS NOT CLAMPED HERE and must not be: it is not a live
-    // field, and the tab switch's restore clamps it on the way in (active_views.cpp)
-    // — the inventory at clamp_playhead_to_live_domain's declaration is what
-    // this follows. The viewport's clamp is a re-validation of a camera the
-    // user left, so it keeps the camera's lattice (ViewportLattice::Keep,
-    // architect 2026-10-31; the rule at AppState::viewport_lattice_origin).
-    app.playhead_cursor_sample =
-        clamp_playhead_to_live_domain(app.playhead_cursor_sample, app, audio);
-    clamp_viewport_start(app, audio, ViewportLattice::Keep);
-
-    // COINCIDENCE AUTO-SELECT, the load-in-place chokepoint (the rule, the
-    // formula and the authoritative call-site inventory live at
-    // auto_select_marker_at_playhead, input_pointer.cpp / input_handler.h). The
-    // act replaced the store under a resting playhead, so the entry re-acquires
-    // the selection the wholesale clear above dropped — the never-park rule's
-    // entry half. PLACED HERE, at the tail: the stores, the engine block and the
-    // domain clamps have all run, so the scan reads the final playhead against
-    // the column the session is actually standing in. Nothing downstream writes
-    // the selection, so the single-select it may make is what rests. Its narrow
-    // damage is superseded by the kick below and by the caller's full-window
-    // invalidate.
-    auto_select_marker_at_playhead(app, audio, selection, viewport);
+    // THE SELECTION, THE PLAYHEAD AND THE CAMERA ARE A REDO'S OF THIS ACT'S
+    // OWN ENTRY (Undo::land_load_in_place, the restore's own bodies; the rule
+    // at the declaration): after the stores', the entry's and the engine
+    // block's writes, as the restore runs them after its own — the playhead
+    // carried to its instant across a re-warp in target view (the clamp of
+    // the cursor and the camera into a domain the load changed is that
+    // translation's own, Viewport::translate_playhead_to), the rows the load
+    // changed in the column shown selected, the playhead landed on their
+    // focus and the camera brought onto them, the framer zooming out where
+    // they cannot fit; nothing selected and no camera where the load changed
+    // nothing in the column shown. The parked band is not touched: the tab
+    // switch's restore clamps it on the way in (active_views.cpp), the
+    // inventory at clamp_playhead_to_live_domain's declaration.
+    undo.land_load_in_place(head);
     // THE LANE'S MOTION, where the caller captured the lane the glass shows
     // (the declaration's IT MOVES AS A RESTORE: the history view's two
     // roads): asked here, after every write of this body — the stores, the
-    // selection, the seat and the land above, the camera's clamp — and
-    // ahead of the kick, whose rebuild lays the loaded flags at the
-    // motion's first share (ask_flag_lane, app_state.h). Null asks nothing.
+    // seat and the land above, the selection, the playhead's land and the
+    // camera — and ahead of the kick, whose rebuild lays the loaded flags at
+    // the motion's first share (ask_flag_lane, app_state.h). Null asks
+    // nothing.
     ask_flag_lane(app, lane_outgoing);
     viewport.kick_waveform_sync();
     viewport.invalidate_waveform_area();
@@ -5279,8 +5275,13 @@ bool GuiInputHandler::load_render_entry_in_place(
     // mode's own two loads.
     close_history_mode(/*lane_moves=*/false);
 
-    // NO LANE IS HANDED: the page's leaving is this act's one motion (the
-    // declaration's IT MOVES AS A RESTORE).
+    // NO LANE IS HANDED AND THE CAMERA LANDS AT ONCE: the page's leaving is
+    // this act's one motion (the declaration's IT MOVES AS A RESTORE). The
+    // page lifts inside the act (the confirmation's close of the player), so
+    // without the mark the act's end would fly the restore's camera under
+    // the page's leaving (canvas_scroll.h's THE CAMERA IN FLIGHT, WHICH
+    // MOVES: the at-once mark).
+    app.camera_flight.at_once_write = true;
     apply_recipe_in_place(std::move(src_warp), std::move(src_phase_resets),
                           settings->engine, nullptr);
 
@@ -5612,16 +5613,17 @@ bool GuiInputHandler::load_history_local_entry_in_place(std::size_t member) {
     // bpm scratch wipe (a statement over a set already at its defaults; the
     // snapshot's own iteration brackets ride in untouched, as a restore's do,
     // and neither sweep-mode bit moves — the record at the body), the engine
-    // block, the displayed target basis reset, the live playhead and viewport
-    // clamps, the auto-select, the lane's motion from the lane handed in, and
-    // the sync / invalidate / trigger tail. What is left below is this act's
-    // own.
+    // block, the displayed target basis reset, the landing as a redo of the
+    // entry (the re-land, the selection, the land and the camera), the lane's
+    // motion from the lane handed in, and the sync / invalidate / trigger
+    // tail. What is left below is this act's own.
     //
-    // THE SHARED BODY'S TWO CLAMP STEPS ARE CORRECT FOR THIS ACT TOO, not a
-    // cost of sharing: a wholesale store replace can move the ACTIVE domain's total
-    // under a resting cursor whatever the three pieces came from, so the live
-    // playhead's clamp and the cold displayed target basis belong to every
-    // recipe apply — a timeline state's included.
+    // THE SHARED BODY'S RE-LAND AND BASIS RESET ARE CORRECT FOR THIS ACT TOO,
+    // not a cost of sharing: a wholesale store replace can move the ACTIVE
+    // domain's total under a resting cursor whatever the three pieces came
+    // from, so the playhead's re-land across the re-warp and the cold
+    // displayed target basis belong to every recipe apply — a timeline
+    // state's included.
     apply_recipe_in_place(std::move(src_warp), std::move(src_phase_resets),
                           src_engine, lane_outgoing);
 

@@ -21,7 +21,8 @@ class GuiPlayback;
 //     zoom, finer or coarser, nothing on screen and paged in off screen (the
 //     paired marches do not come
 //     here: each of their steps centres through bare `c`'s own act, 2026-09-26);
-//   * `Restore` — the undo / redo restore: nothing wholly on screen, and an
+//   * `Restore` — the undo / redo restore, a Load in Place's landing
+//     among it (Undo::restore_visual_tail): nothing wholly on screen, and an
 //     off-screen subject that fits centred at every zoom.
 // The full answers, the hold rule and the ruled-out cameras are at the
 // definition (viewport.cpp). No `Gui` prefix: a small policy enum like its

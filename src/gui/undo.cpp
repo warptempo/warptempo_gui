@@ -524,7 +524,7 @@ namespace {
 // touched marker for a singleton and the earliest touched member for a group;
 // the universal land-on-the-focus rule at land_playhead_on_marker) and the
 // camera that brings what was restored on screen, the landing owner
-// Viewport::land_subject — lives in restore_history_entry AFTER sanitize.
+// Viewport::land_subject — is restore_visual_tail's, run AFTER sanitize.
 template <class M, class FieldsDiffer>
 void apply_post_restore_rules_impl(Selection& selection,
                                    const UndoEntry& entry,
@@ -658,24 +658,14 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
                                  int saved_distance_delta,
                                  WalkRecord* walk) {
     playback_lifecycle.stop_playback_if_playing();
-    // THE PLAYHEAD AS PAINTED BEFORE THE RESTORE, for the singleton's held
-    // column (the visual tail below): the cursor's pre-restore frame and the
-    // ITEM basis the last committed frame was painted on (item_viewport_basis,
-    // app_state.h — the marker nudge's own road; this body does not reach the
-    // paint handler's plate basis, which the waveform-lane playhead step
-    // reads). Both are read here, ahead of every write this restore makes, so
-    // the pair describes one painted frame. Read-only, and read on every
-    // restore; only a singleton under the hold consumes it. A WALK'S last
-    // step holds by the pair read at the walk's head instead (WalkRecord,
-    // walk_history's THE CAMERA ONCE), and no earlier step holds at all.
-    const int64_t cursor_before_restore = app.playhead_cursor_sample;
-    const ItemViewportBasis painted_before_restore =
-        item_viewport_basis(app, viewport.audio);
-    // THE VIEW BEFORE THE RESTORE, beside the painted pair: a restore that
-    // crosses the tab or the audio view never takes the held column, which
-    // belongs to the view it leaves (the visual tail's hold rule below).
-    const char tab_before_restore        = app.active_tab_view;
-    const char audio_view_before_restore = app.active_audio_view;
+    // THE PICTURE BEFORE THE RESTORE (read_restore_head), ahead of every
+    // write this restore makes: the view, and the playhead as painted for
+    // the singleton's held column. A WALK'S last step decides against the
+    // picture read at the walk's head instead (WalkRecord, walk_history's
+    // THE CAMERA ONCE), and no earlier step holds at all.
+    RestoreHead head = read_restore_head();
+    const char tab_before_restore        = head.tab;
+    const char audio_view_before_restore = head.audio_view;
     UndoEntry entry = std::move(from.back());
     from.pop_back();
     // A restore rewrites BOTH stack tops, so it invalidates the coalesce stamp for
@@ -812,16 +802,11 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
         active_views.switch_active_tab_view_to(entry.tab);
     }
 
-    // THE PLAYHEAD'S OWN MUSICAL INSTANT, in SOURCE frames and read while the
-    // OLD map still stands — the subject of the map-change re-land below. Read
-    // after the tab switch, which restores the entering tab's own cursor, and
-    // before the swap that rebuilds the map under it.
-    // active_domain_to_source_frame (warp_frame_map_view.h) is the product's
-    // one inverse for a bare frame — the identity in source view, the memoized
-    // target map's inverse in target view — so off target view it costs two
-    // compares and is read unconditionally.
-    const int64_t playhead_source_frame = active_domain_to_source_frame(
-        app, viewport.audio, app.playhead_cursor_sample);
+    // THE PLAYHEAD'S OWN MUSICAL INSTANT (playhead_instant), read while the
+    // OLD map still stands — the subject of the map-change re-land below.
+    // RE-READ after the tab switch, which restores the entering tab's own
+    // cursor, and before the swap that rebuilds the map under it.
+    head.instant = playhead_instant();
 
     // THE COLUMN'S SWITCH (architect 2026-12-04, of an undo or a redo that
     // enters the other column: "it should happen all at once at the
@@ -886,7 +871,7 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // is captured from. The hints are the entry's store's (op_mode), the
     // column shown under the gate. The Moves' basis: the displayed map the
     // flags are painted through and the item basis read at this body's head,
-    // the pixels the user saw (painted_before_restore). Where the step's
+    // the pixels the user saw (head.painted). Where the step's
     // camera flies, the act's end lands every motion asked here, the flight
     // the one motion shown (canvas_scroll.h's THE LADDER; the held column's
     // Move, the singleton arm's below, excepted). A STEP THAT SWITCHES
@@ -941,10 +926,10 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
         // laid through the map it paints.
         basis.moves    = map_before == restore_map_hash(app, viewport.audio);
         basis.map      = dmap.empty() ? nullptr : &dmap;
-        basis.change   = painted_before_restore.spp / 4.0;
-        basis.vp_start = painted_before_restore.vp_start;
-        basis.spp      = painted_before_restore.spp;
-        basis.origin   = painted_before_restore.lattice_origin;
+        basis.change   = head.painted.spp / 4.0;
+        basis.vp_start = head.painted.vp_start;
+        basis.spp      = head.painted.spp;
+        basis.origin   = head.painted.lattice_origin;
         if (app.active_markers_view == 'P')
             ask_flag_restore(app, before_t, app.phaseresetmarkers.markers(),
                              phase_reset_row_fields_differ, hint_before,
@@ -955,31 +940,11 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
                              basis);
     }
 
-    // THE MAP-CHANGE RE-LAND, the shape the product already owns for a map
-    // rebuilt under a STANDING view (the family contract is at the head of
-    // warpmarkers_ops.cpp) — A TRANSLATION, NOT A MOVEMENT, and on this road
-    // NOT A SCROLL EITHER (architect 2026-09-22): the writer is
-    // Viewport::translate_playhead_to, which carries the cursor with no
-    // keep-visible edge-align. The family's other members take the reseat's
-    // edge-align; this one does not, because the restore's camera answers to
-    // the markers it restores and never to the playhead — through the reseat,
-    // an OFFSCREEN playhead would drag the viewport to where its instant now
-    // paints, a "random spot" for a target-view undo to land on. TARGET
-    // VIEW ONLY: in source view the swap changes no domain and the cursor's
-    // number already names its own instant. It carries the cursor across the
-    // re-warp, so the audio-view switch below — and the visual tail after it —
-    // start from the instant the user stood on rather than from a number the
-    // replaced map minted. The subject is the PLAYHEAD's own instant rather
-    // than a focus's image, for the delete's reason: a restore may leave no
-    // focus at all (a removal empties the selection), and then this is the
-    // whole of what happens to the cursor and the camera stays put.
-    // NO KICK OF ITS OWN, unlike the family's other members: the target map
-    // cache rebuilds on demand for the conversion, and this body's tail already
-    // renders the plate synchronously once for the finished state.
-    if (app.active_audio_view == 'T') {
-        viewport.translate_playhead_to(source_frame_to_active_domain(
-            app, viewport.audio, playhead_source_frame));
-    }
+    // THE MAP-CHANGE RE-LAND (reland_playhead_on, the rule at its
+    // definition): the cursor carried across the re-warp to the instant read
+    // above, so the audio-view switch below — and the visual tail after it —
+    // start from the instant the user stood on.
+    reland_playhead_on(head.instant);
 
     // THE W/P RESTORE, through the `p` chokepoint's own writer
     // (GuiActiveViews::switch_active_markers_view_to, which Undo reaches like
@@ -999,31 +964,11 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
         active_views.switch_active_markers_view_to(entry.landing_column);
     }
 
-    // Settings-only entries carry no marker or focus post-restore work.
-    //
-    // THE RULES RUN ONLY WHERE THE ENTRY'S COLUMN STANDS. They install STORE
-    // INDICES of the entry's column into the one selection, and every reader
-    // after this point — the sanitize, the visual tail's land, the flag
-    // pass — resolves them through the ACTIVE column's store. The entry's
-    // landing column can differ from the store kind (UndoEntry::landing_column's
-    // inventory), and indices installed then would name the same-numbered rows
-    // of another column, where a Delete, a disable or a nudge would act on an
-    // unrelated marker. So a column that is not the entry's store takes the
-    // empty set's own clear instead. The store itself is restored either way;
-    // only the selection's claim on it stands down. (The rules compare the
-    // STORE KIND, op_mode, against the column shown: the indices they would
-    // install are that store's.)
-    if (entry.op_mode != 'S' && app.active_markers_view != entry.op_mode) {
-        selection.clear_selection();
-    } else if (entry.op_mode == 'P') {
-        apply_post_restore_rules_phase_reset(entry, before_t);
-        selection.sanitize_selection_after_restore(
-            static_cast<int>(app.phaseresetmarkers.markers().size()));
-    } else if (entry.op_mode == 'W') {
-        apply_post_restore_rules_warp(entry, before_w);
-        selection.sanitize_selection_after_restore(
-            static_cast<int>(app.warpmarkers.markers().size()));
-    }
+    // THE POST-RESTORE SELECTION (apply_post_restore_selection, the rule at
+    // its definition): the rows the entry touched in its store, where that
+    // store is the column shown. Settings-only entries carry no marker or
+    // focus post-restore work (the 'S' arm below).
+    apply_post_restore_selection(entry, before_w, before_t);
 
     // THE 'S' ARM CLEARS THE SELECTION (architect 2026-07-29): a
     // settings-only restore rewrites engine_settings and rebuilds the map under
@@ -1066,263 +1011,37 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // T+P entry undone from S+W.
     if (input) input->switch_active_audio_view_to(entry.audio_view);
 
-    // VISUAL TAIL (architect 2026-07-25 — undo/redo adopts the group visual
-    // language; THE CAMERA RULED 2026-09-24): the
-    // restore re-selects the touched set (done above) and LANDS the playhead
-    // on its FOCUS — the touched marker for a singleton, the EARLIEST touched
-    // member for a group (the focus rule at apply_post_restore_rules_impl) —
-    // the members' own selected flags and the always-visible cursor on the
-    // focus, its line the focus's stem, being the whole cue. THE CAMERA ANSWERS TO THE RESTORED MARKERS,
-    // THROUGH THE LANDING OWNER'S RESTORE (Viewport::land_subject,
-    // LandingKind::Restore, whose answers and ruled-out cameras are at its
-    // definition), EXCEPT THAT A SINGLETON UNDER THE HOLD POSTURE HOLDS THE
-    // PLAYHEAD'S COLUMN (below). A restore is a non-linear jump, and centring
-    // is the least prejudicial way of framing one:
-    //   * ONE MARKER lands the cursor the land just seated (lo == hi):
-    //     wholly on screen nothing moves; off screen it is centred, at every
-    //     zoom, the zoom untouched — while the hold is dark;
-    //   * SEVERAL MARKERS land their range the same way — nothing when it is
-    //     already wholly on screen, its midpoint centred when it fits — and
-    //     when the range plus its edge margins (at most the margin a side, a
-    //     side on the song's wall showing what exists there,
-    //     edge_margined_window_frames, app_state.h) cannot fit the window at
-    //     the current zoom, the owner writes nothing and the span framer
-    //     ZOOMS OUT until it does and centres it, the walls resting it
-    //     (frame_span_into_view with margin, input_handler.cpp), never in —
-    //     the land and this camera one body, land_and_frame_active_markers
-    //     (input_handler.cpp),
-    //     which the phase-reset pastes' landing shares (architect
-    //     2026-11-17);
-    //   * NO MARKER (a removal, or an entry that touched nothing in this
-    //     column) moves NO CAMERA: the only cursor write such a restore makes
-    //     is the map-change re-land's translation above, which scrolls
-    //     nothing.
-    //
-    // THE HOLD POSTURE (AppState::camera_hold) GOVERNS THE RESTORE'S CAMERA
-    // (architect 2026-09-25):
-    //   * A SINGLETON RESTORE WITH THE HOLD STANDING IS A NUDGE FOR THE
-    //     CAMERA'S PURPOSES: the land runs as with the hold dark, and then, if
-    //     the restore moved the cursor, the viewport is placed so the cursor
-    //     paints in THE COLUMN IT PAINTED IN BEFORE THE RESTORE
-    //     (Viewport::hold_subject_column_after_nudge — the nudge's own body,
-    //     clamped to the waveform's edge columns, the zoom never written) IN
-    //     PLACE OF the landing owner, and the bit is RE-ARMED after it, as the
-    //     nudge's dispatch keeps it: the land (a movement owner, when it
-    //     moves the cursor) and the hold's own camera write (the chokepoint)
-    //     each put it out. The column
-    //     is the one AS PAINTED (strictly as painted, architect 2026-09-24):
-    //     the cursor's pre-restore frame on the item basis, both read at this
-    //     body's head. A restore that moved no cursor moves no camera and
-    //     keeps the bit.
-    //   * A RESTORE THAT CROSSED THE TAB OR THE AUDIO VIEW NEVER HOLDS THE
-    //     COLUMN (architect 2026-09-29): the held column was painted in the
-    //     view the restore left, so the arm reads the tab and the audio view
-    //     captured at this body's head beside the painted pair and, when
-    //     either changed, takes the landing owner's Restore WHATEVER THE BIT.
-    //     A tab switch it ran derived the bit on arrival
-    //     (hold_derived_on_arrival: armed iff the entered tab rests at the
-    //     working zoom exactly on its playhead's unclamped centring), an S/T
-    //     switch it ran put the bit out and derived nothing, and the bit then
-    //     stands or falls as that answer and the land leave it — the land
-    //     puts it out if it moves the cursor, an off-screen centring at the
-    //     chokepoint, and an on-screen no-move keeps it, the arrival's own
-    //     answer.
-    //   * A SINGLETON RESTORE WITH THE HOLD DARK takes the landing owner's
-    //     Restore (above), whose off-screen centring cannot arm it.
-    //   * A GROUP RESTORE DROPS THE HOLD, explicitly in its arm's body
-    //     (land_and_frame_active_markers): a group framing is not a hold, and
-    //     a group already wholly on screen moves nothing at the landing owner,
-    //     so the chokepoint alone would not put it out. Its camera is the
-    //     landing owner's Restore and the framer.
-    // THE RESTORE NEVER ARMS THE POSTURE FROM DARK (architect 2026-09-24):
-    // only the walk's centring, bare `c`, the paired marches, the A/B
-    // audition's centrings and Ctrl+J arm it as acts, and the singleton's
-    // re-arm keeps a bit that already stood. THE TAB SWITCH A RESTORE RUNS MAY
-    // (architect 2026-09-29): a restore that crosses the tab arrives with the
-    // hold that tab's picture says (hold_derived_on_arrival), the switch's
-    // answer and not the restore's; one that crosses the audio view arrives
-    // dark, the S/T switch deriving nothing.
-    //
-    // Runs AFTER sanitize_selection_after_restore so the land sees the final
-    // membership, after the tab / data / column / audio-view restores so it
-    // lands in the view the restore ends in, and BEFORE the
-    // recompute/invalidate/kick block below so restore's one sync render
-    // covers the final geometry. It branches on the POST-sanitize live size,
-    // so a defensive edge takes the matching arm (a group entry sanitized
-    // down to one member lands as a singleton; a removal cleared to empty is
-    // the size == 0 no-op).
-    //
-    // A SETTINGS-ONLY ('S') restore lands nothing and moves no camera: it
-    // selects nothing (the clear above), touches no marker, and the whole
-    // land/camera block is gated off it. (Trim is outside the undo
-    // stacks by ruling.)
+    // THE VISUAL TAIL (restore_visual_tail, the rule at its definition): the
+    // land on the restored focus and the camera that brings the restored
+    // markers on screen, after the tab / data / column / audio-view restores
+    // so it lands in the view the restore ends in, and BEFORE the
+    // recompute/invalidate/kick block below so the restore's one sync render
+    // covers the final geometry.
     //
     // A WALK DECIDES ITS CAMERA ONCE, AT ITS LAST STEP, AGAINST THE PICTURE
     // BEFORE THE WALK (the rule at walk_history, THE CAMERA ONCE): a step
-    // before the last lands the playhead and moves no camera of its own; the
-    // last step, where the walk ends in the tab and the audio view it began
-    // in, first seats back the camera and the hold bit read at the walk's
-    // head (seat_camera_pose: a camera the chokepoint settled there, its
-    // memory beside it), and its every term below reads the walk's head where
-    // the single press reads this step's — the view crossed, the cursor and
-    // the item basis as painted.
-    const bool decides = walk == nullptr || walk->last;
+    // before the last lands the playhead and moves no camera of its own
+    // (`decides` false); the last step, where the walk ends in the tab and
+    // the audio view it began in, first seats back the camera and the hold
+    // bit read at the walk's head (seat_camera_pose: a camera the chokepoint
+    // settled there, its memory beside it), and the tail's every term reads
+    // the walk's head where the single press reads this step's
+    // (`decided_from`) — the view crossed, the cursor and the item basis as
+    // painted.
     if (walk != nullptr && walk->last && app.active_tab_view == walk->tab0 &&
         app.active_audio_view == walk->view0) {
         seat_camera_pose(app, walk->pose0);
         app.camera_hold = walk->hold0;
     }
-    const char tab_decided_from =
-        walk != nullptr ? walk->tab0 : tab_before_restore;
-    const char audio_view_decided_from =
-        walk != nullptr ? walk->view0 : audio_view_before_restore;
-    const int64_t cursor_decided_from =
-        walk != nullptr ? walk->cursor0 : cursor_before_restore;
-    const ItemViewportBasis& painted_decided_from =
-        walk != nullptr ? walk->painted0 : painted_before_restore;
-    if (entry.op_mode != 'S') {
-        const size_t sel_size = app.selected_markers.size();
-        if (sel_size == 1) {
-            const int t = *app.selected_markers.begin();
-            // Resolve the touched marker with ONE bounds check up front — an
-            // out-of-range t skips the WHOLE singleton visual (land + camera)
-            // rather than half-applying it. Defensive only: post-sanitize the
-            // selection indices are always in range, so this guards an
-            // impossible state, never a reachable one. The active column's
-            // store through its selector pair (active_marker_count,
-            // app_state.h), both columns.
-            const bool in_range = (t >= 0 && t < active_marker_count(app));
-            if (in_range && !decides) {
-                // A WALK'S STEP BEFORE ITS LAST: the land alone (above).
-                land_playhead_on_marker(app, viewport.audio, viewport, t);
-            } else if (in_range) {
-                // LAND: two-step placement basis, direct cursor write, NO viewport
-                // move, through the movement owner, which puts the hold out
-                // when it moves the cursor;
-                // the camera is read before it through the nudge's one owner
-                // of the fork (nudge_camera, app_state.h — the rule above).
-                // Playback is already stopped above, so land's
-                // scanner-inactive premise holds and the camera's subject is
-                // the cursor it seats.
-                // A CROSSED RESTORE never holds the column (the rule above):
-                // the held column was painted in the view this restore left
-                // (a walk's: the view it began in).
-                const bool crossed =
-                    app.active_tab_view   != tab_decided_from ||
-                    app.active_audio_view != audio_view_decided_from;
-                const NudgeCamera camera = nudge_camera(app);
-                land_playhead_on_marker(app, viewport.audio, viewport, t);
-                if (camera == NudgeCamera::HoldColumn && !crossed) {
-                    // THE HOLD STANDS: the nudge's camera on the column the
-                    // cursor painted in before the restore, then the re-arm.
-                    // WHERE THE FOCUS IS A FLAG THIS STEP MOVES it is the
-                    // nudge's own case (architect 2026-12-04; render.h's
-                    // FlagWidthMotions, A MOVE, THE HOLD POSTURE): the camera
-                    // FLIES and the flag rides its flight's share into the
-                    // held column, the picture scrolling under it; where the
-                    // restore moved no flag the subject is the playhead
-                    // alone, which never slides, and the hold stands at once.
-                    const CueKey focus_key{
-                        marker_lane_listing(app),
-                        active_marker_time_frame(app, t),
-                        app.active_markers_view == 'P'
-                            ? cue_rank_on_frame(app.phaseresetmarkers.markers(), t)
-                            : cue_rank_on_frame(app.warpmarkers.markers(), t)};
-                    // THE COLUMN HELD is the cursor's as painted before the
-                    // restore — AND WHERE THE MOVING FOCUS'S RECORD WENT ON
-                    // FROM A PAINTED RUNNING MOVE (`anchored`: an Undo while
-                    // a nudge's flag still flies), THE X ITS FLAG WAS LAST
-                    // PAINTED AT, the column the pen saw (the nudge's own
-                    // rule, finish_position_nudge).
-                    // IN A WALK the pair is the walk's head's and the camera
-                    // the one seated back from there (above), so the column
-                    // held is the cursor's as painted before the walk; the
-                    // Moves are the walk's, asked at its head against that
-                    // same picture for its last step's keys and seated back
-                    // at that step (WalkRecord), so a running Move's anchor
-                    // is that column too, and the paired flag rides the
-                    // walk's one flight from the x it was painted at before
-                    // the walk into the held column (render.h's A MOVE, THE
-                    // HOLD POSTURE: the held Move's shown x on the flight's
-                    // share).
-                    const FlagWidthMotions::Move* moving =
-                        app.flag_widths.find_move(focus_key);
-                    const bool flag_moves = moving != nullptr;
-                    const bool anchor = flag_moves && moving->anchored;
-                    if (painted_decided_from.spp > 0.0 &&
-                        app.playhead_cursor_sample != cursor_decided_from) {
-                        viewport.hold_subject_column_after_nudge(
-                            anchor
-                                ? moving->x_from
-                                : displayed_x_at(
-                                      static_cast<double>(cursor_decided_from),
-                                      painted_decided_from.vp_start,
-                                      painted_decided_from.spp,
-                                      painted_decided_from.lattice_origin),
-                            /*flies=*/flag_moves);
-                        if (flag_moves) hold_flag_move(app, focus_key);
-                    }
-                    app.camera_hold = true;
-                } else {
-                    // THE HOLD IS DARK, OR THE RESTORE CROSSED A VIEW: the
-                    // landing owner's Restore at the current zoom, the bit
-                    // standing or falling as the switches and the land left
-                    // it. A single marker always fits, so the
-                    // verdict is dropped.
-                    (void)viewport.land_subject(app.playhead_cursor_sample,
-                                                app.playhead_cursor_sample,
-                                                LandingKind::Restore);
-                }
-                // The restored singleton needs no flag work here: the
-                // top-strip / full-waveform invalidates below repaint the
-                // lane, its look with it. Its stem, the playhead's line where
-                // it rests on the marker, needs none either:
-                // the restore's sync kick below rebuilds the flag cache
-                // before any frame (the post-restore rules'
-                // replace_selection already rebuilt it once,
-                // Selection::publish_selection_change; that tail is a
-                // fingerprint HIT when the displayed viewport and the target
-                // map are unchanged, the common same-tab, same-column undo, so
-                // the publish's rebuild is then the only real one, and a
-                // restore that also moves a keyed viewport or the target map
-                // rebuilds twice), its rebuild damages
-                // the flags and the stem it moved, and the invalidates below
-                // cover the strip and the waveform whole.
-            }
-        } else if (sel_size >= 2) {
-            // GROUP: LAND the playhead on the restore's FOCUS and FRAME THE
-            // RESTORED SET (architect 2026-07-25), the group visual language's one
-            // body, land_and_frame_active_markers (input_handler.cpp; its
-            // contract at the declaration, input_handler.h): THE HOLD DROPPED
-            // there explicitly (the rule above), the land on the set's
-            // earliest member, the landing owner's Restore over the set's
-            // ACTIVE-DOMAIN [earliest, latest] extent and the span framer's
-            // margin arm when that range cannot fit. The earliest member IS
-            // the restore's focus by construction
-            // (apply_post_restore_rules_impl), so the land obeys the universal
-            // land-on-the-focus rule with no special case; the body lands on
-            // the set's first index (*selected_markers.begin()) rather than
-            // on last_selected_marker, so a sanitize that pruned the focus
-            // still lands somewhere live.
-            // Playback is already stopped above (the land's scanner-inactive
-            // premise).
-            // A WALK'S STEP BEFORE ITS LAST lands on the same member and
-            // nothing more: no framing, no zoom-out, no explicit drop of the
-            // hold (the land's own rule stands; the rule above).
-            if (decides)
-                land_and_frame_active_markers(app, viewport.audio, viewport,
-                                              app.selected_markers);
-            else
-                land_playhead_on_marker(app, viewport.audio, viewport,
-                                        *app.selected_markers.begin());
-        }
-        // sel_size == 0: nothing — the removal branch cleared, and the camera
-        // stays where it stands.
+    RestoreHead decided_from = head;
+    if (walk != nullptr) {
+        decided_from.tab        = walk->tab0;
+        decided_from.audio_view = walk->view0;
+        decided_from.cursor     = walk->cursor0;
+        decided_from.painted    = walk->painted0;
     }
-    // THE MOVES' LINE (render.h's FlagWidthMotions, A MOVE): seated on the
-    // land just made, so where the playhead rests on a moving flag the line
-    // is its stem and rides its shown place (playhead_rides_move).
-    seat_flag_moves_line(app);
+    restore_visual_tail(entry.op_mode, decided_from,
+                        /*decides=*/walk == nullptr || walk->last);
 
     // (No entry carries an addressed cell — the iteration bracket is outside
     // the undo domain — so every restore comes to rest on the payload, which
@@ -1397,6 +1116,368 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // state it ends in is the one to preview, and its one mark covers every
     // step's write.
     if (walk == nullptr || walk->last) target_render.trigger();
+}
+
+// THE PICTURE BEFORE A RESTORE (the struct's contract at its declaration,
+// undo.h): the view, and THE PLAYHEAD AS PAINTED for the singleton's held
+// column (restore_visual_tail) — the cursor's frame and the ITEM basis the
+// last committed frame was painted on (item_viewport_basis, app_state.h —
+// the marker nudge's own road; this does not reach the paint handler's
+// plate basis, which the waveform-lane playhead step reads). Read ahead of
+// every write the restore makes, so the pair describes one painted frame;
+// only a singleton under the hold consumes it. And the playhead's instant
+// (playhead_instant), which restore_history_entry re-reads after its tab
+// switch.
+Undo::RestoreHead Undo::read_restore_head() const {
+    RestoreHead h;
+    h.tab        = app.active_tab_view;
+    h.audio_view = app.active_audio_view;
+    h.cursor     = app.playhead_cursor_sample;
+    h.painted    = item_viewport_basis(app, viewport.audio);
+    h.instant    = playhead_instant();
+    return h;
+}
+
+// THE PLAYHEAD'S OWN MUSICAL INSTANT, in SOURCE frames, read while the map
+// it stands under is the live one — the subject of the map-change re-land
+// (reland_playhead_on). active_domain_to_source_frame (warp_frame_map_view.h)
+// is the product's one inverse for a bare frame — the identity in source
+// view, the memoized target map's inverse in target view — so off target
+// view it costs two compares and is read unconditionally.
+int64_t Undo::playhead_instant() const {
+    return active_domain_to_source_frame(app, viewport.audio,
+                                         app.playhead_cursor_sample);
+}
+
+// THE MAP-CHANGE RE-LAND, the shape the product already owns for a map
+// rebuilt under a STANDING view (the family contract is at the head of
+// warpmarkers_ops.cpp) — A TRANSLATION, NOT A MOVEMENT, and on this road
+// NOT A SCROLL EITHER (architect 2026-09-22): the writer is
+// Viewport::translate_playhead_to, which carries the cursor with no
+// keep-visible edge-align. The family's other members take the reseat's
+// edge-align; this one does not, because the restore's camera answers to
+// the markers it restores and never to the playhead — through the reseat,
+// an OFFSCREEN playhead would drag the viewport to where its instant now
+// paints, a "random spot" for a target-view undo to land on. TARGET
+// VIEW ONLY: in source view the swap changes no domain and the cursor's
+// number already names its own instant. It carries the cursor across the
+// re-warp, so the restore's audio-view switch after it — and the visual
+// tail — start from the instant the user stood on rather than from a number
+// the replaced map minted. The subject is the PLAYHEAD's own instant rather
+// than a focus's image, for the delete's reason: a restore may leave no
+// focus at all (a removal empties the selection), and then this is the
+// whole of what happens to the cursor and the camera stays put.
+// NO KICK OF ITS OWN, unlike the family's other members: the target map
+// cache rebuilds on demand for the conversion, and the caller's tail
+// renders the plate synchronously once for the finished state.
+void Undo::reland_playhead_on(int64_t instant) {
+    if (app.active_audio_view == 'T') {
+        viewport.translate_playhead_to(
+            source_frame_to_active_domain(app, viewport.audio, instant));
+    }
+}
+
+// THE POST-RESTORE SELECTION, the restore's own after its column's write and
+// ahead of its audio-view switch (restore_history_entry's ORDER: the switch
+// re-expresses a surviving focus through the store). A settings-only ('S')
+// entry takes nothing here: the restore's 'S' arm clears beside it.
+//
+// THE RULES RUN ONLY WHERE THE ENTRY'S COLUMN STANDS. They install STORE
+// INDICES of the entry's column into the one selection, and every reader
+// after this point — the sanitize, the visual tail's land, the flag
+// pass — resolves them through the ACTIVE column's store. The entry's
+// landing column can differ from the store kind (UndoEntry::landing_column's
+// inventory), and indices installed then would name the same-numbered rows
+// of another column, where a Delete, a disable or a nudge would act on an
+// unrelated marker. So a column that is not the entry's store takes the
+// empty set's own clear instead. The store itself is restored either way;
+// only the selection's claim on it stands down. (The rules compare the
+// STORE KIND, op_mode, against the column shown: the indices they would
+// install are that store's.)
+void Undo::apply_post_restore_selection(
+        const UndoEntry& entry, const std::vector<GuiWarpMarker>& before_w,
+        const std::vector<GuiPhaseResetMarker>& before_t) {
+    if (entry.op_mode != 'S' && app.active_markers_view != entry.op_mode) {
+        selection.clear_selection();
+    } else if (entry.op_mode == 'P') {
+        apply_post_restore_rules_phase_reset(entry, before_t);
+        selection.sanitize_selection_after_restore(
+            static_cast<int>(app.phaseresetmarkers.markers().size()));
+    } else if (entry.op_mode == 'W') {
+        apply_post_restore_rules_warp(entry, before_w);
+        selection.sanitize_selection_after_restore(
+            static_cast<int>(app.warpmarkers.markers().size()));
+    }
+}
+
+// THE RESTORE'S VISUAL TAIL (architect 2026-07-25 — undo/redo adopts the group
+// visual language; THE CAMERA RULED 2026-09-24): the restore re-selects the
+// touched set (apply_post_restore_selection, ahead of this) and LANDS the
+// playhead on its FOCUS — the touched marker for a singleton, the EARLIEST
+// touched member for a group (the focus rule at apply_post_restore_rules_impl)
+// — the members' own selected flags and the always-visible cursor on the
+// focus, its line the focus's stem, being the whole cue. THE CAMERA ANSWERS TO
+// THE RESTORED MARKERS, THROUGH THE LANDING OWNER'S RESTORE
+// (Viewport::land_subject, LandingKind::Restore, whose answers and ruled-out
+// cameras are at its definition), EXCEPT THAT A SINGLETON UNDER THE HOLD
+// POSTURE HOLDS THE PLAYHEAD'S COLUMN (below). A restore is a non-linear jump,
+// and centring is the least prejudicial way of framing one:
+//   * ONE MARKER lands the cursor the land just seated (lo == hi):
+//     wholly on screen nothing moves; off screen it is centred, at every
+//     zoom, the zoom untouched — while the hold is dark;
+//   * SEVERAL MARKERS land their range the same way — nothing when it is
+//     already wholly on screen, its midpoint centred when it fits — and
+//     when the range plus its edge margins (at most the margin a side, a
+//     side on the song's wall showing what exists there,
+//     edge_margined_window_frames, app_state.h) cannot fit the window at
+//     the current zoom, the owner writes nothing and the span framer
+//     ZOOMS OUT until it does and centres it, the walls resting it
+//     (frame_span_into_view with margin, input_handler.cpp), never in —
+//     the land and this camera one body, land_and_frame_active_markers
+//     (input_handler.cpp),
+//     which the phase-reset pastes' landing shares (architect
+//     2026-11-17);
+//   * NO MARKER (a removal, or an entry that touched nothing in this
+//     column) moves NO CAMERA: the only cursor write such a restore makes
+//     is the map-change re-land's translation (reland_playhead_on),
+//     which scrolls nothing.
+//
+// THE HOLD POSTURE (AppState::camera_hold) GOVERNS THE RESTORE'S CAMERA
+// (architect 2026-09-25):
+//   * A SINGLETON RESTORE WITH THE HOLD STANDING IS A NUDGE FOR THE
+//     CAMERA'S PURPOSES: the land runs as with the hold dark, and then, if
+//     the restore moved the cursor, the viewport is placed so the cursor
+//     paints in THE COLUMN IT PAINTED IN BEFORE THE RESTORE
+//     (Viewport::hold_subject_column_after_nudge — the nudge's own body,
+//     clamped to the waveform's edge columns, the zoom never written) IN
+//     PLACE OF the landing owner, and the bit is RE-ARMED after it, as the
+//     nudge's dispatch keeps it: the land (a movement owner, when it
+//     moves the cursor) and the hold's own camera write (the chokepoint)
+//     each put it out. The column
+//     is the one AS PAINTED (strictly as painted, architect 2026-09-24):
+//     the cursor's pre-restore frame on the item basis, both read ahead of
+//     the restore's first write (`from`, RestoreHead). A restore that moved
+//     no cursor moves no camera and keeps the bit.
+//   * A RESTORE THAT CROSSED THE TAB OR THE AUDIO VIEW NEVER HOLDS THE
+//     COLUMN (architect 2026-09-29): the held column was painted in the
+//     view the restore left, so the arm reads the tab and the audio view
+//     of `from` beside the painted pair and, when
+//     either changed, takes the landing owner's Restore WHATEVER THE BIT.
+//     A tab switch it ran derived the bit on arrival
+//     (hold_derived_on_arrival: armed iff the entered tab rests at the
+//     working zoom exactly on its playhead's unclamped centring), an S/T
+//     switch it ran put the bit out and derived nothing, and the bit then
+//     stands or falls as that answer and the land leave it — the land
+//     puts it out if it moves the cursor, an off-screen centring at the
+//     chokepoint, and an on-screen no-move keeps it, the arrival's own
+//     answer.
+//   * A SINGLETON RESTORE WITH THE HOLD DARK takes the landing owner's
+//     Restore (above), whose off-screen centring cannot arm it.
+//   * A GROUP RESTORE DROPS THE HOLD, explicitly in its arm's body
+//     (land_and_frame_active_markers): a group framing is not a hold, and
+//     a group already wholly on screen moves nothing at the landing owner,
+//     so the chokepoint alone would not put it out. Its camera is the
+//     landing owner's Restore and the framer.
+// THE RESTORE NEVER ARMS THE POSTURE FROM DARK (architect 2026-09-24):
+// only the walk's centring, bare `c`, the paired marches, the A/B
+// audition's centrings and Ctrl+J arm it as acts, and the singleton's
+// re-arm keeps a bit that already stood. THE TAB SWITCH A RESTORE RUNS MAY
+// (architect 2026-09-29): a restore that crosses the tab arrives with the
+// hold that tab's picture says (hold_derived_on_arrival), the switch's
+// answer and not the restore's; one that crosses the audio view arrives
+// dark, the S/T switch deriving nothing.
+//
+// Runs AFTER the post-restore selection and its sanitize so the land sees
+// the final membership, after the view's restores so it lands in the view
+// the restore ends in, and BEFORE the caller's damage and kick so the one
+// sync render covers the final geometry. It branches on the POST-sanitize
+// live size, so a defensive edge takes the matching arm (a group entry
+// sanitized down to one member lands as a singleton; a removal cleared to
+// empty is the size == 0 no-op).
+//
+// A SETTINGS-ONLY ('S') restore lands nothing and moves no camera: it
+// selects nothing (the restore's 'S' clear), touches no marker, and the whole
+// land/camera block is gated off it. (Trim is outside the undo
+// stacks by ruling.)
+//
+// ITS TWO CALLERS: restore_history_entry (an undo's or a redo's step, a
+// walk's every step, `decides` false before the walk's last) and
+// land_load_in_place (a Load in Place, landing as a redo of its own entry;
+// architect 2026-12-06). `from` is the picture the camera is decided
+// against (RestoreHead; a walk's last step reads the walk's head).
+void Undo::restore_visual_tail(char op_mode, const RestoreHead& from,
+                               bool decides) {
+    if (op_mode != 'S') {
+        const size_t sel_size = app.selected_markers.size();
+        if (sel_size == 1) {
+            const int t = *app.selected_markers.begin();
+            // Resolve the touched marker with ONE bounds check up front — an
+            // out-of-range t skips the WHOLE singleton visual (land + camera)
+            // rather than half-applying it. Defensive only: post-sanitize the
+            // selection indices are always in range, so this guards an
+            // impossible state, never a reachable one. The active column's
+            // store through its selector pair (active_marker_count,
+            // app_state.h), both columns.
+            const bool in_range = (t >= 0 && t < active_marker_count(app));
+            if (in_range && !decides) {
+                // A WALK'S STEP BEFORE ITS LAST: the land alone (above).
+                land_playhead_on_marker(app, viewport.audio, viewport, t);
+            } else if (in_range) {
+                // LAND: two-step placement basis, direct cursor write, NO viewport
+                // move, through the movement owner, which puts the hold out
+                // when it moves the cursor;
+                // the camera is read before it through the nudge's one owner
+                // of the fork (nudge_camera, app_state.h — the rule above).
+                // Playback is already stopped (the restore's head; a Load in
+                // Place's callers), so land's scanner-inactive premise holds
+                // and the camera's subject is the cursor it seats.
+                // A CROSSED RESTORE never holds the column (the rule above):
+                // the held column was painted in the view this restore left
+                // (a walk's: the view it began in).
+                const bool crossed =
+                    app.active_tab_view   != from.tab ||
+                    app.active_audio_view != from.audio_view;
+                const NudgeCamera camera = nudge_camera(app);
+                land_playhead_on_marker(app, viewport.audio, viewport, t);
+                if (camera == NudgeCamera::HoldColumn && !crossed) {
+                    // THE HOLD STANDS: the nudge's camera on the column the
+                    // cursor painted in before the restore, then the re-arm.
+                    // WHERE THE FOCUS IS A FLAG THIS STEP MOVES it is the
+                    // nudge's own case (architect 2026-12-04; render.h's
+                    // FlagWidthMotions, A MOVE, THE HOLD POSTURE): the camera
+                    // FLIES and the flag rides its flight's share into the
+                    // held column, the picture scrolling under it; where the
+                    // restore moved no flag the subject is the playhead
+                    // alone, which never slides, and the hold stands at once.
+                    const CueKey focus_key{
+                        marker_lane_listing(app),
+                        active_marker_time_frame(app, t),
+                        app.active_markers_view == 'P'
+                            ? cue_rank_on_frame(app.phaseresetmarkers.markers(), t)
+                            : cue_rank_on_frame(app.warpmarkers.markers(), t)};
+                    // THE COLUMN HELD is the cursor's as painted before the
+                    // restore — AND WHERE THE MOVING FOCUS'S RECORD WENT ON
+                    // FROM A PAINTED RUNNING MOVE (`anchored`: an Undo while
+                    // a nudge's flag still flies), THE X ITS FLAG WAS LAST
+                    // PAINTED AT, the column the pen saw (the nudge's own
+                    // rule, finish_position_nudge).
+                    // IN A WALK the pair is the walk's head's and the camera
+                    // the one seated back from there (above), so the column
+                    // held is the cursor's as painted before the walk; the
+                    // Moves are the walk's, asked at its head against that
+                    // same picture for its last step's keys and seated back
+                    // at that step (WalkRecord), so a running Move's anchor
+                    // is that column too, and the paired flag rides the
+                    // walk's one flight from the x it was painted at before
+                    // the walk into the held column (render.h's A MOVE, THE
+                    // HOLD POSTURE: the held Move's shown x on the flight's
+                    // share).
+                    const FlagWidthMotions::Move* moving =
+                        app.flag_widths.find_move(focus_key);
+                    const bool flag_moves = moving != nullptr;
+                    const bool anchor = flag_moves && moving->anchored;
+                    if (from.painted.spp > 0.0 &&
+                        app.playhead_cursor_sample != from.cursor) {
+                        viewport.hold_subject_column_after_nudge(
+                            anchor
+                                ? moving->x_from
+                                : displayed_x_at(
+                                      static_cast<double>(from.cursor),
+                                      from.painted.vp_start,
+                                      from.painted.spp,
+                                      from.painted.lattice_origin),
+                            /*flies=*/flag_moves);
+                        if (flag_moves) hold_flag_move(app, focus_key);
+                    }
+                    app.camera_hold = true;
+                } else {
+                    // THE HOLD IS DARK, OR THE RESTORE CROSSED A VIEW: the
+                    // landing owner's Restore at the current zoom, the bit
+                    // standing or falling as the switches and the land left
+                    // it. A single marker always fits, so the
+                    // verdict is dropped.
+                    (void)viewport.land_subject(app.playhead_cursor_sample,
+                                                app.playhead_cursor_sample,
+                                                LandingKind::Restore);
+                }
+                // The restored singleton needs no flag work here: the
+                // top-strip / full-waveform invalidates below repaint the
+                // lane, its look with it. Its stem, the playhead's line where
+                // it rests on the marker, needs none either:
+                // the restore's sync kick below rebuilds the flag cache
+                // before any frame (the post-restore rules'
+                // replace_selection already rebuilt it once,
+                // Selection::publish_selection_change; that tail is a
+                // fingerprint HIT when the displayed viewport and the target
+                // map are unchanged, the common same-tab, same-column undo, so
+                // the publish's rebuild is then the only real one, and a
+                // restore that also moves a keyed viewport or the target map
+                // rebuilds twice), its rebuild damages
+                // the flags and the stem it moved, and the invalidates below
+                // cover the strip and the waveform whole.
+            }
+        } else if (sel_size >= 2) {
+            // GROUP: LAND the playhead on the restore's FOCUS and FRAME THE
+            // RESTORED SET (architect 2026-07-25), the group visual language's one
+            // body, land_and_frame_active_markers (input_handler.cpp; its
+            // contract at the declaration, input_handler.h): THE HOLD DROPPED
+            // there explicitly (the rule above), the land on the set's
+            // earliest member, the landing owner's Restore over the set's
+            // ACTIVE-DOMAIN [earliest, latest] extent and the span framer's
+            // margin arm when that range cannot fit. The earliest member IS
+            // the restore's focus by construction
+            // (apply_post_restore_rules_impl), so the land obeys the universal
+            // land-on-the-focus rule with no special case; the body lands on
+            // the set's first index (*selected_markers.begin()) rather than
+            // on last_selected_marker, so a sanitize that pruned the focus
+            // still lands somewhere live.
+            // Playback is already stopped (the restore's head; a Load in
+            // Place's callers: the land's scanner-inactive premise).
+            // A WALK'S STEP BEFORE ITS LAST lands on the same member and
+            // nothing more: no framing, no zoom-out, no explicit drop of the
+            // hold (the land's own rule stands; the rule above).
+            if (decides)
+                land_and_frame_active_markers(app, viewport.audio, viewport,
+                                              app.selected_markers);
+            else
+                land_playhead_on_marker(app, viewport.audio, viewport,
+                                        *app.selected_markers.begin());
+        }
+        // sel_size == 0: nothing — the removal branch cleared, and the camera
+        // stays where it stands.
+    }
+    // THE MOVES' LINE (render.h's FlagWidthMotions, A MOVE): seated on the
+    // land just made, so where the playhead rests on a moving flag the line
+    // is its stem and rides its shown place (playhead_rides_move).
+    seat_flag_moves_line(app);
+}
+
+// A LOAD IN PLACE LANDS AS A REDO OF ITS OWN ENTRY (the contract at the
+// declaration, undo.h; the rule at GuiInputHandler::apply_recipe_in_place's
+// declaration, input_handler.h; architect 2026-12-06: "load in place is just
+// a form of undo ... it should travel, but via hte undo route"). THE ENTRY
+// IS THE UNDO STACK'S TOP, the one the load has just pushed
+// (push_undo_both): its snapshots are the stores the load replaced, its
+// op_mode the column shown, its tab and audio view the view standing, and
+// it carries no identity hints. A redo of it restores the loaded stores
+// over those very snapshots, with that column, that tab and that audio view,
+// and with the hints swapped empty onto its counter-entry — so the redo's
+// `before` is this entry's snapshots and its `after` the live stores, which
+// is what the bodies below read, in the restore's own order after its
+// stores' writes: the map-change re-land of the instant the load read ahead
+// of its first write, the post-restore selection (the rows the load changed
+// in the column shown, restore_touched_indices' hint-less arms: a grown
+// column its added rows, one of the same count its rewritten or moved rows,
+// a shrunk one nothing), and the visual
+// tail against the picture the load read there. Nothing crosses the tab or
+// the audio view, so the tail never takes the crossed arm.
+void Undo::land_load_in_place(const RestoreHead& head) {
+    assert(!app.history.undo_stack.empty());
+    const UndoEntry& entry = app.history.undo_stack.back();
+    reland_playhead_on(head.instant);
+    apply_post_restore_selection(entry, entry.snapshot,
+                                 entry.phase_reset_snapshot);
+    restore_visual_tail(entry.op_mode, head, /*decides=*/true);
 }
 
 // SILENT, BOTH OF THEM, AND DELIBERATELY (2026-08-30): the Ctrl+Z / Ctrl+
