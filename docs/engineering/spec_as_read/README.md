@@ -10,8 +10,10 @@ WHERE THEY COME FROM. They were written on 2026-12-01 as the specification of a 
 tried for one round and left on 2026-12-02 (architect: "Keep the port, dump round 1, adopt the port"; "We're
 committing to this to the port"; `../closed_questions.md`, The port adopted). Its plan, its list of what would
 carry and its inventory of the old build are not kept. The reading is kept because it is the only place where the
-spec's pages are set down per surface, and THE PASS OF THE WHOLE CHROME AGAINST THE PAGES IS STILL OWED
-(`../ruled_not_built.md`, Owed work): these files are where that pass starts.
+spec's pages are set down per surface. THE PASS OF THE WHOLE CHROME AGAINST THE PAGES WAS MADE ON 2026-12-07
+(session 226, read-only, three legs; `../ruled_not_built.md`, section 3): it started from these files, re-read
+every value at the page, and is set down in `pass_2026_12_07/`, the three legs' findings whole and, in its README,
+what became of each.
 
 | Document | What it holds |
 |---|---|
@@ -20,6 +22,7 @@ spec's pages are set down per surface, and THE PASS OF THE WHOLE CHROME AGAINST 
 | `ledger/02_dialogs_notices_fields.md` | The dialogs, the notices, the text fields. |
 | `ledger/03_pages_lists_scrubs.md` | The full-screen pages, the lists, the page feet, the scrubs. |
 | `ledger/roles/` | The 49 color roles of the seed `6076AC` in dark (`roles_dark.txt`), each role's palette and tone (`roles_dark_tones.txt`), and the generator that wrote both from Material's own color utilities (`GenRoles.java`; its head holds the command). |
+| `pass_2026_12_07/` | The spec pass over the chrome of 2026-12-07: the three legs' findings (the main page; the dialogs, notices and fields; the pages, lists, feet and scrubs), each property's spec beside the library's 1.14.0 default beside ours beside the glass, and its README, the classes, the counts and what became of each finding. |
 | `resolutions.md` | The points the four sections left open, each closed in one line by the order of authority, and the architect's own rulings of 2026-12-01 on them. |
 
 HOW TO READ THEM NOW.
@@ -42,7 +45,8 @@ HOW TO READ THEM NOW.
 - `resolutions.md`'s LAST SECTIONS ARE HIS RULINGS, made for the rebuild. They were built on the port on
   2026-12-02 (the filled faces, a timed notice's 4 s, every page foot 64 dp, the seed, the family keys, the two-action
   question, one dot on Save), the three the library cannot reach let be (the menus' look, the hover names' 12 sp, the
-  slider's value label) and a dialog's width still to check; its "Open with the architect" item (the canvas's marks
+  slider's value label) and a dialog's width, checked in the pass of 2026-12-07 and no difference (470 and 532 dp
+  on the glass, inside the spec's 280 to 560 dp); its "Open with the architect" item (the canvas's marks
   as dots) went with the rebuild.
 - THE SEED. Section 1 of the foundations and `ledger/roles/` describe a palette computed from a seed color of the
   app's own. The port wears the tablet's own palette, whole, through the library's dynamic color by default (a
