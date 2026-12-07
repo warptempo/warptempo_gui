@@ -4,7 +4,7 @@ Custom C++23 in-process PGHI phase-vocoder GUI, an Android APK for one tablet (G
 
 THE CODE IS THE AUTHORITY. Every rule and its reason lives in a comment at the symbol that owns it; when this file, a doc or a memory disagrees with the code, the code wins — read it before asserting anything. FOR THE CHROME THE AUTHORITY IS STOCK MATERIAL 3 / ANDROID AS GOOGLE WRITES IT (Doctrine): a question stock answers is not put to him.
 
-THIS FILE IS AN INDEX, KEPT UNDER 40,000 CHARACTERS (the harness's limit; `wc -c`): a rule is its NAME, one clause of what stands, and its owner. Behind it, under `docs/engineering/`:
+THIS FILE IS AN INDEX, KEPT UNDER 40,000 CHARACTERS (`wc -c`): a rule is its NAME, one clause of what stands, and its owner. Behind it, under `docs/engineering/`:
 
 - `design_as_it_stands.md` — EVERY RULE BELOW IN FULL, same sections, same names: his words, the dates, the numbers, the edge cases. Grep a rule's name there and read its paragraph before briefing, changing or arguing it; a citation of "CLAUDE.md, <section>, <RULE>" is found there.
 - `ruled_not_built.md` — ruled and not built, owed, open with him, deferred. THE NEXT BRIEF IS WRITTEN FROM IT; nothing in it is a go.
@@ -61,10 +61,10 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 ### The page
 
 - THE LAYOUT: the system's bars, shown; ONE TOP ROW of keys, 40 dp; THE CANVAS between (`CanvasView`); ONE BOTTOM ROW, 40 dp. No title bar or state line of ours; the page never relays the canvas, and after the system's moment of resize at a wake the next frame is painted whole at the new size (`apk/res/layout/main.xml`'s head; `GuiPlatform::adopt_window`).
-- THE GROUND: the window, the lane and the waveform wear `colorSurface`; EVERY ROW OF KEYS IS A TOOLBAR ON `bandColor`, the system's bar with it (TWO BANDS): surface container under `material`, container highest, the slate, under `system`. THE PALETTE IS ONE DEVICE SETTING OF TWO, read at the launch: `system`, THE DEFAULT, the tablet's own through dynamic color; `material`, Google's baseline, the reference (`themes.xml`'s head; `MainActivity.onCreate`).
-- THE TOP ROW: THE PLAIN KEYS AS ONE RUN from the left, Open to Release, THE ZOOM'S TWO KEYS after Render; History, the pairs flush right. THE PIECE'S NAME IS ON NO ROW; no three-dot menu (`MainPageSurface`'s class comment).
+- THE GROUND: ONE GROUND ON THE MAIN PAGE, `colorSurface`, both rows and the system's bars included; A PAGE'S FOOT KEEPS `bandColor`. THE PALETTE IS ONE DEVICE SETTING OF TWO, read at the launch: `system` (THE DEFAULT, the tablet's own) or `material` (Google's baseline) (`themes.xml`'s head; `MainActivity.onCreate`).
+- THE TOP ROW: THE PLAIN KEYS AS ONE RUN from the left, Open to Release then History, THE ZOOM'S TWO KEYS after Render; the pairs flush right. THE PIECE'S NAME IS ON NO ROW (`MainPageSurface`'s class comment).
 - THE BOTTOM ROW: THE TIMESTAMP (`write_timestamp`, a static cell; it presses nothing) and THE UPDATE'S INDICATOR at the left; flush right, one run: Copy, Paste, the skips, the marker verbs, the walk keys, Center, Left, Right, Play (`MainPageSurface`'s class comment). No key floats over the canvas.
-- IN THE HISTORY VIEW the stand-ins take the seats of the keys the view hides (`roster_key_seated`; `MainPageSurface.onKeys`).
+- IN THE HISTORY VIEW NO KEY MOVES OR LEAVES: a refused key greys in its seat, the stand-ins per seat (`kIconRowHistoryStandIns`, `roster_key_seated`).
 - THE MUST-HAVE KEYS ARE NEVER BEHIND A MENU: Open, Save, Undo, Redo, History, the three pairs.
 
 ### The contract
@@ -81,7 +81,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ### Keys
 
-- THE KEY IS MATERIAL'S TOOLBAR ICON BUTTON WITH THE TOUCH PADDING REMOVED: a 40 dp cell, a 24 dp icon (`Widget.Warptempo.Key`). A LIT KEY WEARS THE TOOLBAR'S SELECTED CONTAINER, its filled face (weight 600 where the glyph has none, `no_filled_face`). THE DRAWINGS ARE THE SPEC'S: a key that can never stand lit is filled, one that can is outlined unlit; HIS CHEVRON RULE: a bare chevron is the next item, a stemmed arrow moves; TWO DRAWINGS OF OUR OWN (`tools/icons/material_symbols.txt`'s head).
+- THE KEY IS MATERIAL'S STANDARD ICON BUTTON WITH THE TOUCH PADDING REMOVED: a 40 dp cell, a 24 dp icon, no container (`Widget.Warptempo.Key`; a foot's key the toolbar's, `.FootKey`). A LIT KEY IS ITS FILLED FACE IN PRIMARY (weight 600 where the glyph has none, `no_filled_face`). THE DRAWINGS ARE THE SPEC'S: a key that can never stand lit is filled, one that can is outlined unlit; HIS CHEVRON RULE: a bare chevron is the next item, a stemmed arrow moves; TWO DRAWINGS OF OUR OWN (`tools/icons/material_symbols.txt`'s head).
 - THE ROSTER: the chrome binds every key BY NAME and restates no table (`RedesignButton`, `roster_key_name`, `UiKeys.bind`, `write_keys`; `MainPageSurface.ICONS`).
 - EVERY BUTTON IS TRUTHFUL: greyed whenever its act would be a no-op; a stateful key's drawing follows its next act (`redesign_button_enabled`, `redesign_button_icon`, `redesign_button_glyph`).
 - NO DROP-DOWN ON THE PAGE: every act a key of a row; FOLLOW AND RESTRICT two lamps (`MainPageSurface`'s class comment).
@@ -143,7 +143,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - A MARKER IS A FLAG: one round box the strip's 28 U, its bottom-left corner square on the marker's place; WARP AND PHASE RESET WEAR THE SAME FLAG (render.h's A MARKER IS A FLAG; `lay_flags`, `lay_flag_label`, `paint_cues`).
 - THE LOOKS ARE MATERIAL'S FILLED TOGGLE: unselected enabled the tonal toggle's secondary container; SELECTED ENABLED primary; SELECTED DISABLED primary-container; unselected disabled Material's disabled; FOCUS HAS NO PAINT (`resolve_flag_face`, the one table; `canvas_tones_from_scheme`). ONE UI'S DYNAMIC PALETTE IS NOT MATERIAL'S RULE: `tablet_palette.md` first.
 - ONE STEM ON SCREEN, THE PLAYHEAD'S LINE: the markers' one stem; where the playhead rests on a selected flag the line is that flag's stem, in its fill; the trim's two flags carry theirs always (`playhead_rests_on_flag`, the one predicate; `MarkerStem`, `paint_playheads`).
-- THE HISTORY VIEW'S FLAGS: one flag a diff item, added, removed (struck) or changed (`render_history_diff_flags`, `history_diff_label`).
+- THE HISTORY VIEW'S FLAGS: one flag a diff item, added, removed (struck) or changed (`render_history_diff_flags`, `history_diff_label`); THE ITEM ON THE PLAYHEAD IS SELECTED at every edge (`auto_select_history_item_at_playhead`).
 - A FLAG'S STATES ARE MATERIAL'S STATE LAYERS, 8 / 10 / 16 %, pressed and dragged in the pressed shape (`AppState::FaceFades`' THE HELD FLAG).
 - A FLAG'S CORNERS MORPH ON THE THEME'S FAST SPATIAL SPRING, ITS TONES SWITCH AT ONCE (`FlagCornerMorphs`; `seat_flag_corner`, `step_flag_corners`).
 - A DROPPED MARKER'S FLAG EXPANDS, A DELETED ONE'S COLLAPSES, ALONG X, as do undo and redo (pairing their rows), a label's resize, the Warp / Phase Reset switch and the history view's edges; A MARKER THE PROGRAM MOVES SLIDES (a nudge, a restore); no scale, no fade; NOTHING ENTERS AFTER A SWITCH OF PICTURE; DISABLE STAYS A SWITCH OF TONE AT ONCE (`FlagWidthMotions`; `ask_flag_restore`, `ask_flag_moves`, `ask_flag_lane`).
@@ -176,6 +176,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE FLING IS THE PAN CONTINUED, AND THE BARREL'S ZOOM HAS THE PAN'S KIT; a contact that catches a motion is swallowed (`lift_canvas_scroll`, `step_canvas_scroll`, `catch_canvas_scroll`).
 - THE WALLS STRETCH, the whole canvas as one picture: A PAN'S WALL STRETCHES AT THE WALL; A ZOOM'S LIMIT GIVES ABOUT THE STEM (canvas_scroll.h's THE WALLS; `gui_give_scale`, `give_pivot`; `present_frame`'s THE STRETCH PASS).
 - A KEY'S CAMERA MOVE FLIES TO ITS LANDING ON THE THEME'S DEFAULT SPATIAL SPRING: THE BRAIN DECIDES ON THE LANDING; the overshoot at a song wall is that wall's stretch, at a zoom limit its give; a contact stops it; WHERE AN ACT'S MOTIONS CONFLICT THE LARGER SHOWS (canvas_scroll.h's THE CAMERA IN FLIGHT, THE LADDER; `AppState::camera_flight`, `camera_flight_deciding_basis`).
+- A MAP CHANGE IN TARGET VIEW MOVES on that spring, kept bars placed stretched as the zoom's (canvas_scroll.h's THE MAP'S BLEND).
 - THE TWO SWITCHES BETWEEN WHOLE PICTURES SLIDE THE CANVAS COLUMN, by any road: A left of B, Source above Target; THE ACT IS AT ONCE AND THE SLIDE IS PRESENTATION ALONE (canvas_scroll.h's THE SLIDE; `AppState::canvas_slide`).
 - THE FADE: an open's picture fades in on the empty page, on the slow effects spring; NOT A LOAD IN PLACE (canvas_scroll.h's THE FADE).
 
@@ -217,11 +218,11 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list; the subpages and their motion are built; THE ASTRA REVIEW last, at his word.
+`docs/engineering/ruled_not_built.md` is the whole list; THE ASTRA REVIEW last, at his word.
 
 ## Never re-propose without his word
 
-`docs/engineering/closed_questions.md` is the whole list: read its head before proposing. The few that come up most: a chrome painted by the app again; a new departure of the chrome's behavior, or a custom component to reach the spec (the hover layer is the one exception); a face, an icon set or a hand-set color of the app's own; automated tests; a split frame rate; any snap, a stepped zoom or pan; a state line, a standing notice, a button floating over the canvas; a horizontal line on the canvas; a hardware keyboard or mouse; a recovery copy or a backstop for adversarial use; an Astra round.
+`docs/engineering/closed_questions.md` is the whole list: read its head first. The most tempting: a chrome painted by the app again; a new departure of the chrome's behavior, or a custom component to reach the spec; a face, an icon set or a hand-set color of the app's own; automated tests; a split frame rate; any snap, a stepped zoom or pan; a state line, a standing notice, a button floating over the canvas; a horizontal line on the canvas; a hardware keyboard or mouse; a recovery copy or a backstop for adversarial use; an Astra round.
 
 ## Source Map (what the rules above do not name; the full map closes `design_as_it_stands.md`)
 

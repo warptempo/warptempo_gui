@@ -8,7 +8,7 @@ nothing changed on his glass. ONE UI'S DYNAMIC PALETTE IS NOT MATERIAL'S RULE: i
 fills many of them with other tones (column "seed" is what Material's rule gives from the seed 6076AC, a
 reference only: no file of the tree is that scheme; ≠ marks where the tablet differs). A mock or a
 choice of role made from the seed's scheme, or from Material's baseline tables, does not predict the glass:
-LOOK THE ROLE UP IN THIS TABLE FIRST. SINCE ROUND 15 (architect 2026-12-04) the spec decides and no longer One UI's values: the canvas wears colorSurface (through Round 21 the whole page; since Round 22, architect 2026-12-06, every row of keys and the system's bar beside it are a band: under `system` colorSurfaceContainerHighest, the slate, One UI's colorSurfaceContainer having stood on them for part of that day), and the unselected enabled flag the tonal toggle's colorSecondaryContainer under colorOnSecondaryContainer; the outline-variant role of Round 12 and surface container left the canvas.
+LOOK THE ROLE UP IN THIS TABLE FIRST. SINCE ROUND 15 (architect 2026-12-04) the spec decides and no longer One UI's values: the canvas wears colorSurface (through Round 21 the whole page; from Round 22, architect 2026-12-06, every row of keys and the system's bar beside it a band: under `system` colorSurfaceContainerHighest, the slate, One UI's colorSurfaceContainer having stood on them for part of that day; SINCE ROUND 29, architect 2026-12-07, the whole main page again, its rows and its bars, the bands the pages' foot rows alone, the slate on them and on the navigation bar beside them under `system`), and the unselected enabled flag the tonal toggle's colorSecondaryContainer under colorOnSecondaryContainer; the outline-variant role of Round 12 and surface container left the canvas.
 
 HOW IT WAS READ (repeatable by the planner over adb; no app code):
 1. THE CHAIN, read in Material Components 1.14.0's own resources (the aar): the library's dynamic overlay
@@ -42,7 +42,7 @@ WHAT STANDS OUT (dark):
 
 | Theme attribute | system color (dark) | TABLET dark | seed dark | TABLET light | seed light | in the app |
 |---|---|---|---|---|---|---|
-| `colorPrimary` | `system_primary_dark` | 387AFF | B0C6FF **≠** | 387AFF | 475D92 | the accent; lit keys; selected flag |
+| `colorPrimary` | `system_primary_dark` | 387AFF | B0C6FF **≠** | 387AFF | 475D92 | the accent; a lit key's glyph on the main page (the standard icon button, since Round 29, 2026-12-07); selected flag |
 | `colorOnPrimary` | `system_on_primary_dark` | FCFCFF | 152E60 **≠** | FCFCFF | FFFFFF | selected flag text |
 | `colorPrimaryInverse` | `system_primary_light` | 387AFF | 475D92 **≠** | 387AFF | B0C6FF |  |
 | `colorPrimaryContainer` | `system_primary_container_dark` | 304578 | 2E4578 **≠** | DAE2FF | D9E2FF |  |
@@ -53,7 +53,7 @@ WHAT STANDS OUT (dark):
 | `colorOnPrimaryFixedVariant` | `system_on_primary_fixed_variant` | 304578 | 2E4578 **≠** | 304578 | 2E4578 |  |
 | `colorSecondary` | `system_secondary_dark` | C0C6DD | C0C6DC **≠** | 585E71 | 575E71 | the waveform ink |
 | `colorOnSecondary` | `system_on_secondary_dark` | 2A3042 | 293042 **≠** | FCFCFF | FFFFFF | Magnify core |
-| `colorSecondaryContainer` | `system_secondary_container_dark` | 404659 | 404659 | DCE2F9 | DCE2F9 | a pair's unlit member; the unselected enabled flag since Round 15 |
+| `colorSecondaryContainer` | `system_secondary_container_dark` | 404659 | 404659 | DCE2F9 | DCE2F9 | a pair's unlit member; the unselected enabled flag since Round 15; a foot row's lit key's container (Repeat One; the main page's lit keys from Round 22 to Round 29) |
 | `colorOnSecondaryContainer` | `system_on_secondary_container_dark` | DCE2F9 | DCE2F9 | 404659 | 404659 | the unselected enabled flag's text since Round 15 |
 | `colorSecondaryFixed` | `system_secondary_fixed` | DCE2F9 | DCE2F9 | DCE2F9 | DCE2F9 |  |
 | `colorSecondaryFixedDim` | `system_secondary_fixed_dim` | C0C6DD | C0C6DC **≠** | C0C6DD | C0C6DC |  |
@@ -69,7 +69,7 @@ WHAT STANDS OUT (dark):
 | `colorOnTertiaryFixedVariant` | `system_on_tertiary_fixed_variant` | 5C4871 | 593D5A **≠** | 5C4871 | 593D5A |  |
 | `android:colorBackground` | `system_background_dark` | 010102 | 121318 **≠** | F1F1F3 | FAF8FF |  |
 | `colorOnBackground` | `system_on_background_dark` | FCFCFF | E2E2E9 **≠** | 010102 | 1A1B20 |  |
-| `colorSurface` | `system_surface_dark` | 17171A | 121318 **≠** | FCFCFF | FAF8FF | the canvas's ground (the window, the lane and the waveform; through Round 21 the bars and the rows too) |
+| `colorSurface` | `system_surface_dark` | 17171A | 121318 **≠** | FCFCFF | FAF8FF | the canvas's ground (the window, the lane and the waveform); the main page's rows and the system's bars beside them (through Round 21 and again since Round 29, 2026-12-07); a page's status bar, and its navigation bar where it has no foot row |
 | `colorOnSurface` | `system_on_surface_dark` | FCFCFF | E2E2E9 **≠** | 010102 | 1A1B20 | playhead, scanner, anchor stem; disabled flag base (10 %/38 %) |
 | `colorSurfaceVariant` | `system_surface_variant_dark` | 3A3A3D | 44464F **≠** | E4E4E7 | E1E2EC | unselected enabled flag in Round 12 02 (same as surface-container here) |
 | `colorOnSurfaceVariant` | `system_on_surface_variant_dark` | FCFCFF | C5C6D0 **≠** | 010102 | 44464F | flag text; ruler digits; the hover's line and bar, at 8 % |
@@ -77,11 +77,11 @@ WHAT STANDS OUT (dark):
 | `colorOnSurfaceInverse` | `system_on_surface_light` | 010102 | 2F3036 **≠** | FCFCFF | F1F0F7 |  |
 | `colorSurfaceBright` | `system_surface_bright_dark` | 252528 | 38393F **≠** | FAF8FF | FAF8FF |  |
 | `colorSurfaceDim` | `system_surface_dim_dark` | 121318 | 121318 | DAD9E0 | DAD9E0 |  |
-| `colorSurfaceContainer` | `system_surface_container_dark` | 3A3A3D | 1E1F25 **≠** | E4E4E7 | EEEDF4 | not worn under `system` (the two bands for part of 2026-12-06: "too bright ... kind of green"; once the unselected flag, through Round 11 and in Round 15's steps 02 to 11) |
+| `colorSurfaceContainer` | `system_surface_container_dark` | 3A3A3D | 1E1F25 **≠** | E4E4E7 | EEEDF4 | not worn under `system` (the two bands for part of 2026-12-06: "too bright ... kind of green"; once the unselected flag, through Round 11 and in Round 15's steps 02 to 11); under `material` (the baseline's tone, not this column's) the pages' foot rows, the navigation bar beside them and a foot key's resting container |
 | `colorSurfaceContainerLow` | `system_surface_container_low_dark` | 252528 | 1A1B20 **≠** | F1F1F3 | F4F3FA | not worn |
 | `colorSurfaceContainerHigh` | `system_surface_container_high_dark` | 4D4D52 | 282A2F **≠** | CCCCCE | E8E7EF |  |
 | `colorSurfaceContainerLowest` | `system_surface_container_lowest_dark` | 010102 | 0C0E13 **≠** | FCFCFF | FFFFFF |  |
-| `colorSurfaceContainerHighest` | `system_surface_container_highest_dark` | 23262E | 33343A **≠** | E1E2ED | E2E2E9 | THE TWO BANDS since Round 22 (2026-12-06): every row that holds keys, the system's bar beside it, a key's resting container; Chrome's tab strip wears it too (the rows, the bars and the window wore it through Round 14) |
+| `colorSurfaceContainerHighest` | `system_surface_container_highest_dark` | 23262E | 33343A **≠** | E1E2ED | E2E2E9 | THE BANDS UNDER `system`: since Round 29 (2026-12-07) the pages' foot rows alone, the navigation bar beside them and a foot key's resting container, and the launcher icon's ground (from Round 22, 2026-12-06, to Round 29 every row that holds keys and the system's bar beside it, the main page's two rows among them); Chrome's tab strip wears it too (the rows, the bars and the window wore it through Round 14) |
 | `colorOutline` | `system_outline_dark` | A3A3A7 | 8F9099 **≠** | 848487 | 757780 | ruler dots |
 | `colorOutlineVariant` | `system_outline_variant_dark` | 44464F | 44464F | C5C6D0 | C5C6D0 | unselected enabled flag from Round 12 through Round 14; no longer on the canvas |
 | `colorError` | `system_error_dark` | FFB4AB | FFB4AB | D93E36 | BA1A1A |  |

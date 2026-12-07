@@ -2187,7 +2187,7 @@ no tablet. Before the port's arc the spike (the activity, the bridge, the
 The first glass of the whole port is the architect's: the launch and the canvas's first frame, the keys, each
 surface, the hover, the editor's row above the system's keyboard (since 2026-12-03 every editor is a dialog, and the row is gone), the fling at the walls.
 
-## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04 / 05)
+## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04 / 05 / 07)
 
 The pan hitched under the architect's pen, and for a day the planner read the cause off the wrong instrument and
 asserted three mechanisms that the next capture refuted (per-event work on the loop thread; the system bars'
@@ -2485,3 +2485,11 @@ being naturally very low fps."
   Verified: 28 power cycles by adb under `material`, the canvas idle, a capture after each: no band; the log's
   38 adoptions, 10 wakes moving the size (`window 2304x1220` then `window 2304x1124`), no EGL failure, the
   process alive. An unmoved re-making prints no line.
+- **A TARGET-VIEW PRODUCER PASS A FRAME, BEFORE THE MAP'S BLEND (2026-12-07, session 225; measured before Motion
+  01 was briefed, the first of the study's two unknowns).** The instrument: the loop thread's utime +
+  stime from `/proc` before and after, over the canvas layer's frames in timestats (CPU a frame = the difference
+  over the frames), as for the hover above. `550 - 1`, tab B, target view, Magnify lit, `frame_beat=3`. A ZOOM
+  KEY'S FLIGHT, which re-reads every bar through the map each frame: 17.1 ms a frame zoomed in (a 3 s window), 18.4 ms at Fit. THE CONTROL, Magnify's own toggle: 17.5
+  ms. A full target-view producer pass a frame is in the noise of a lit frame, under the 33.3 ms beat; the blend
+  was built on it (canvas_scroll.h's THE MAP'S BLEND, ITS COST), and Motion 02 then took the producer out of
+  every moving frame but the first (render.h's THE PLATE'S BARS UNDER THE MAP'S BLEND).
