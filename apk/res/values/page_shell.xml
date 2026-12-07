@@ -34,13 +34,13 @@
        overlay's window elevation
        (abc_floating_window_z) is not taken, a page standing flat on the
        screen;
-     - statusBarColor colorSurface: the status bar beside the page's top app
-       bar at rest, the app bar's own container; THE NAVIGATION BAR stays the
-       activity's, the bands' role, beside the page's foot row, a band, and
-       is colorSurface on a page with no foot row (the child overlay below)
-       (values/themes.xml's Base.Theme.Warptempo.Window says which window's
-       bars wear which role, and how a dialog's window reads them off this
-       overlay over the activity's theme);
+     - THE BARS ARE THE ACTIVITY'S, colorSurface both, the status bar beside
+       the page's top app bar at rest, the app bar's own container, and the
+       navigation bar on a page with no foot row; ON A PAGE WITH A FOOT ROW,
+       a band, THE NAVIGATION BAR WEARS THE BANDS' ROLE WITH IT (the child
+       overlay below) (values/themes.xml's Base.Theme.Warptempo.Window says
+       which window's bars wear which role, and how a dialog's window reads
+       them off this overlay over the activity's theme);
      - windowAnimationStyle Animation.Warptempo.Page (below): A PAGE ENTERS
        FORWARD AND LEAVES BACKWARD, the library's shared axis on X written
        as the page's window animation (PageShell's THE MOTION owns the
@@ -69,7 +69,6 @@
         <item name="android:windowIsFloating">false</item>
         <item name="android:windowBackground">?attr/colorSurface</item>
         <item name="android:backgroundDimEnabled">false</item>
-        <item name="android:statusBarColor">?attr/colorSurface</item>
         <item name="android:windowAnimationStyle">@style/Animation.Warptempo.Page</item>
         <item name="android:windowSoftInputMode">adjustNothing</item>
         <item name="toolbarNavigationButtonStyle">@style/Widget.Warptempo.PageBar.Navigation</item>
@@ -82,11 +81,13 @@
         <item name="android:windowExitAnimation">@anim/page_backward_exit</item>
     </style>
 
-    <!-- A PAGE WITH NO FOOT ROW (the projects page, the settings page): its
-         navigation bar colorSurface, the page's own ground, there being no
-         band beside it (the head). -->
-    <style name="ThemeOverlay.Warptempo.Page.NoFoot">
-        <item name="android:navigationBarColor">?attr/colorSurface</item>
+    <!-- A PAGE WITH A FOOT ROW (the render player's, the score's, the trim
+         presets', the BPM form's): its navigation bar the bands' role,
+         bandColor, the foot's band beside it, the two one band (the head;
+         values/themes.xml's window items). A page with none wears the
+         parent overlay alone, its navigation bar the activity's surface. -->
+    <style name="ThemeOverlay.Warptempo.Page.Foot">
+        <item name="android:navigationBarColor">?attr/bandColor</item>
     </style>
 
     <!-- THE PAGE'S BACK ARROW AT THE SPEC'S SIZE (architect 2026-12-06: "I

@@ -52,7 +52,8 @@
        against the resolved Theme.Warptempo, both modes, 1.14.0 over
        AppCompat 1.7.0), and none of the baseline's roles stays on screen.
        WITH IT, AND ONLY WHERE IT IS LAID, ONE ITEM OF OURS: the bands'
-       role, bandColor, surface container highest
+       role, bandColor, the pages' foot rows' ground, surface container
+       highest
        (ThemeOverlay.Warptempo.SystemBands below, which says why;
        MainActivity.onCreate lays it in the library's own callback after
        the overlay, DynamicColorsOptions' onAppliedCallback).
@@ -103,8 +104,9 @@
        icons light or dark by that color, and it reads no bar color of the
        theme (SplashscreenContentDrawer.getWindowAttrs and
        createLayoutParameters, SplashscreenWindowCreator's attach listener,
-       AOSP android-15.0.0_r1, read); so the bars take the bands' role when
-       the activity's own window shows.
+       AOSP android-15.0.0_r1, read); the activity's own window's bars wear
+       the page's surface too (the window's items below), so under `system`
+       the launch's screen and the main page meet with no step at the bars.
      - EVERY OTHER ITEM IS Base.Theme.Warptempo.Window's UNDER EVERY WORD, the
        bands' role and the starting window's ground aside (above): the
        window background, the bars and their icons' lightness, and
@@ -126,21 +128,22 @@
        colorSwitchThumbNormal, scrimBackground (mtrl_scrim_color),
        AppCompat's textColorAlertDialogListItem, textColorSearchUrl,
        tooltipForegroundColor and android:panelBackground.
-     - So on screen: the window is colorSurface, and so are the canvas's
-       lane and its waveform; THE TWO BANDS, each row that holds keys with
-       the system's bar beside it, wear the bands' role, bandColor: under
+     - So on screen: ONE GROUND ON THE MAIN PAGE, colorSurface: the window,
+       the canvas's lane and its waveform, both rows of keys and the
+       system's two bars beside them (the window's items below say why, and
+       which window's bars wear which role); the timestamp colorOnSurface
+       (textColorPrimary); a key of the main page, the standard icon button
+       (values/styles.xml's Widget.Warptempo.Key), no container in any
+       state, its icon colorOnSurfaceVariant, a lit key's colorPrimary, a
+       greyed key's colorOnSurface at Material's disabled opacity, and its
+       hover layer and press ripple its icon's role at Material's
+       state-layer opacities (the hover HoverLayer's; the press the stock
+       ripple). THE BANDS ARE THE PAGES' FOOT ROWS, each with the
+       navigation bar beside it: the bands' role, bandColor, under
        `material` colorSurfaceContainer, the docked toolbar's standard
-       container, under `system` colorSurfaceContainerHighest (the window's
-       items below say why, and which window's bars wear which role); the
-       timestamp colorOnSurface
-       (textColorPrimary); a key, the docked toolbar's icon button
-       (values/styles.xml's Widget.Warptempo.Key), its icon
-       colorOnSurfaceVariant on the band's container, a lit key's
-       colorOnSecondaryContainer on colorSecondaryContainer, a greyed key's
-       colorOnSurface at Material's disabled opacity on the band's
-       container, and its hover layer and press ripple its icon's role at
-       Material's state-layer opacities (the hover HoverLayer's; the press
-       the stock ripple). The dialogs and the full-screen pages copy the
+       container, under `system` colorSurfaceContainerHighest; a foot's
+       key the docked toolbar's icon button (Widget.Warptempo.FootKey), a
+       lit one's icon colorOnSecondaryContainer on colorSecondaryContainer. The dialogs and the full-screen pages copy the
        activity's theme, the palette already on it, and add overlays that
        set no color role, so they wear the same palette; the canvas reads
        the same roles off the activity (CanvasScheme.java).
@@ -148,40 +151,56 @@
      card's style and the six spring attributes aside (values/hover.xml). -->
 <resources>
     <!-- THE BANDS' ROLE, an attribute of the app's own (architect
-         2026-12-06): the one color every band and the system's bar beside it
-         read, set by Base.Theme.Warptempo.Window and, under `system`, by
-         ThemeOverlay.Warptempo.SystemBands (their items say what it resolves
-         to and why). -->
+         2026-12-06; 2026-12-07, the bands the pages' foot rows alone): the
+         one color every foot row, its keys' resting container and the
+         navigation bar beside it read, set by Base.Theme.Warptempo.Window and,
+         under `system`, by ThemeOverlay.Warptempo.SystemBands (their items
+         say what it resolves to and why). -->
     <attr name="bandColor" format="color" />
 
     <!-- THE ITEMS EVERY PALETTE WEARS ALIKE (the head): the window, the
          bands' role, the bars and their icons, read through ?attr against
          whichever palette stands. -->
     <style name="Base.Theme.Warptempo.Window" parent="Base.Theme.Warptempo">
-        <!-- THE CANVAS ON SURFACE, THE TWO BANDS ON THE BANDS' ROLE
-             (architect 2026-12-06, the two bands: "Otherwise they look like
-             the sort of part of the canvas"; "Number 1, yes, they look
-             right"; under his rule of 2026-12-04, "i prefer we just follow
-             material spec agggressively for colors, and note all deviations
-             so that i might overturn them").
-             EVERY ROW THAT HOLDS KEYS IS A TOOLBAR, AND NO APP BAR, because
-             an app bar holds one action or two and a row of many is the
-             toolbar's (App bars, Guidelines, read: "App bars should only
+        <!-- ONE GROUND ON THE MAIN PAGE, SURFACE; THE BANDS THE PAGES' FOOT
+             ROWS' (architect 2026-12-07, of the main page's rows and the
+             system's bars on the canvas's ground: "Yeah, I think that looks
+             better. And this way we also get rid of the systems of the one
+             deviation from default Samsung. Yes, that's a go on removing";
+             of the pages' foot rows: "that's where the scrub goes, for
+             example, in the bottom, and it needs a bar there"; under his
+             rule of 2026-12-04, "i prefer we just follow material spec
+             agggressively for colors, and note all deviations so that i
+             might overturn them").
+             THE MAIN PAGE: the window background, behind the canvas and
+             under both rows of keys, is surface, "Surface: Default color for
+             backgrounds" (the spec's Color roles, read), the role the
+             canvas's lane and waveform wear too (src/gui/gui_theme.h's
+             canvas_tones_from_scheme); the two rows wear no ground of their
+             own (layout/main.xml's head), their keys the standard icon
+             button, whose container is invisible at rest
+             (values/styles.xml's Widget.Warptempo.Key), and THE SYSTEM'S
+             TWO BARS BESIDE THEM WEAR THE SAME SURFACE, these items, so the
+             main page is one ground from edge to edge, under both palettes.
+             A PAGE'S FOOT ROW OF KEYS IS A BAND, A TOOLBAR, AND NO APP BAR,
+             because an app bar holds one action or two and a row of many is
+             the toolbar's (App bars, Guidelines, read: "App bars should only
              have one action, two if necessary."; "If the product has many
              actions, place those in a toolbar."), its container the docked
              toolbar's standard container, surface container (the Toolbars
              specs' tokens, read: "Toolbar standard container color" #F3EDF7,
              the baseline's light surface container; Material Components
              1.14.0's Base.Widget.Material3.DockedToolbar, read:
-             backgroundTint ?attr/colorSurfaceContainer), and THE SYSTEM'S BAR
-             BESIDE SUCH A ROW WEARS IT WITH IT, the row and the bar one band
-             (the same style runs its container under the navigation bar,
+             backgroundTint ?attr/colorSurfaceContainer), and THE NAVIGATION
+             BAR BESIDE IT WEARS IT WITH IT, the row and the bar one band (the
+             same style runs its container under the navigation bar,
              fitsSystemWindows true). THE BAND'S COLOR IS ONE ATTRIBUTE OF
-             OURS, bandColor, read by both bar items here, by every band
-             (layout/main.xml's top_row and bottom_row, and
-             every page's foot row, layout/page_shell.xml's page_shell_foot) and
-             by the keys' resting container (values/styles.xml's
-             Widget.Warptempo.Key), ONE ROLE PER PALETTE:
+             OURS, bandColor, set here, read by every page's foot row
+             (layout/page_shell.xml's page_shell_foot), by the navigation bar
+             beside it (values/page_shell.xml's
+             ThemeOverlay.Warptempo.Page.Foot) and by a foot key's resting
+             container (values/styles.xml's Widget.Warptempo.FootKey), ONE
+             ROLE PER PALETTE:
              - `material`, and wherever dynamic color is not laid: this
                item, surface container, the spec's token (his word of it
                under `material`: "I think this background works").
@@ -205,38 +224,30 @@
                tablet wears container highest on its tab strip and status
                bar and surface on its page: the nearest analog, recorded
                (level 5).
-             The rows wear it themselves
-             (layout/main.xml's head; the pages' foot rows); the window
-             background, behind the canvas and under every row, stays
-             surface, "Surface: Default color for backgrounds" (the spec's
-             Color roles, read), the role the canvas's lane and waveform wear
-             too (src/gui/gui_theme.h's canvas_tones_from_scheme). THE TOP ROW
-             IS SUCH A ROW: "Only place docked toolbars at the bottom of the
-             window", but "On web and other large screens, docked toolbars
-             can be rounded and placed in different parts of the page"
-             (Toolbars, Guidelines, read).
              WHICH WINDOW'S BARS WEAR WHICH ROLE, the one statement:
              - THE MAIN PAGE, the activity's window (these items): both bars
-               the bands' role, the top row's band and the bottom row's.
+               surface, the page's one ground.
              - EVERY FULL-SCREEN PAGE (values/page_shell.xml's overlay): the
-               status bar surface, beside the page's top app bar at rest (the
-               App bars specs' tokens, read: "App bar container color"
-               #FEF7FF, the baseline's light surface); the navigation bar the
-               bands' role, these items' own, beside the page's foot row of
+               status bar surface, these items' own, beside the page's top
+               app bar at rest (the App bars specs' tokens, read: "App bar
+               container color" #FEF7FF, the baseline's light surface); the
+               navigation bar the bands' role beside the page's foot row of
                keys, a band (the render player's, the score's, the trim
-               presets', the BPM form's), and surface on a page with no foot
-               row (the projects page, the settings page; the overlay's
-               child, ThemeOverlay.Warptempo.Page.NoFoot).
+               presets', the BPM form's; the overlay's child,
+               ThemeOverlay.Warptempo.Page.Foot), and surface, these items'
+               own, on a page with no foot row (the projects page, the
+               settings page).
              - The alert dialogs and the one-field editors float and draw no
                bar.
              WHAT MOVES AS A PAGE COMES AND GOES: each window's two bar
-             grounds, its decor's own views, go with their screen, the
-             page's with its window's animation, the main page's with
-             main_page's slide and fade; the clock, the icons and the
-             taskbar, the system's own content of the bars, stand
-             (architect 2026-12-06: "leave the clock and the taskbar where
-             they are, but move the background since we're the ones setting
-             that"; PageShell's THE MOTION owns the rule).
+             grounds, its decor's own views, are its screen's: the page's go
+             with its window's animation, its foot's band and the navigation
+             bar's beside it as one; the main window's are the main page's
+             own surface; the clock, the icons and the taskbar, the system's
+             own content of the bars, stand (architect 2026-12-06: "leave the
+             clock and the taskbar where they are, but move the background
+             since we're the ones setting that"; PageShell's THE MOTION owns
+             the rule).
              HOW A PAGE'S WINDOW TAKES ITS BARS: Dialog wraps its context in
              a ContextThemeWrapper whose theme is a copy of the activity's,
              the page's overlay applied over it (Dialog's constructor;
@@ -248,9 +259,9 @@
              not float draws them (windowDrawsSystemBarBackgrounds) (AOSP
              android-15.0.0_r1, read); the copy is of the theme as it
              stands, ThemeOverlay.Warptempo.SystemBands with it where it is
-             laid, so a page's bands and its navigation bar read the same
-             bandColor as the main page's. So a page's overlay names only the
-             bar that differs from these items.
+             laid, so a page's foot and the navigation bar beside it read the
+             palette's bandColor. So a page's overlay names only the bar that
+             differs from these items.
              Light mode and dark take the same roles, so the two modes stay
              one rule. The ?attr is read when the window's decor is made
              (setContentView, a page's show), after MainActivity.onCreate has
@@ -273,8 +284,8 @@
              @color/navigation_bar_default, black). -->
         <item name="android:windowBackground">?attr/colorSurface</item>
         <item name="bandColor">?attr/colorSurfaceContainer</item>
-        <item name="android:statusBarColor">?attr/bandColor</item>
-        <item name="android:navigationBarColor">?attr/bandColor</item>
+        <item name="android:statusBarColor">?attr/colorSurface</item>
+        <item name="android:navigationBarColor">?attr/colorSurface</item>
         <!-- Dark icons on the light bars (light mode). -->
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
@@ -298,7 +309,8 @@
     <style name="Theme.Warptempo" parent="Base.Theme.Warptempo.Window" />
 
     <!-- THE BANDS UNDER `system` (architect 2026-12-06, his go: "Number 1,
-         yes."): the bands' role surface container highest, the slate
+         yes."; 2026-12-07, the bands the pages' foot rows alone): the
+         bands' role surface container highest, the slate
          (Base.Theme.Warptempo.Window's items say why: One UI's surface
          ladder). An overlay, the one item, laid by MainActivity.onCreate on
          the activity's theme only where Material dynamic color is laid, in

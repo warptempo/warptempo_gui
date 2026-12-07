@@ -99,17 +99,21 @@ import com.google.android.material.listitem.ListItemCardView;
  *     members, the text buttons of the dialogs and the trim presets' and the
  *     BPM form's words):
  *     the button's own ripple list (MaterialButton.getRippleColor, the
- *     styles' m3_button_ripple_color_selector; a key's under its style's
- *     overlay, the toolbar's content roles, values/styles.xml's
- *     Widget.Warptempo.Key: on-surface-variant, and on-secondary-container
- *     while lit), the layer composited over the button's container list
- *     as its tint ({@link #button}; a key's is the band's role at rest and
- *     the toolbar's selected container lit, Widget.Warptempo.Key's
- *     backgroundTint): an enabled key's hover is 8 % of its
- *     glyph's role over the band's container, or over the secondary
- *     container while lit, in the shape that container has in that state
- *     (the roles an enabled key wears; a key that greys under the hovering
- *     pen restarts its hover on its disabled faces, as above).
+ *     styles' m3_button_ripple_color_selector; a main page's key's under
+ *     the standard icon button's overlay, values/styles.xml's
+ *     Widget.Warptempo.Key: on-surface-variant, and primary while lit; a
+ *     foot row's key's under its style's overlay, the toolbar's content
+ *     roles, Widget.Warptempo.FootKey: on-surface-variant, and
+ *     on-secondary-container while lit), the layer composited over the
+ *     button's container list as its tint ({@link #button}; a main page's
+ *     key's is transparent in every state, the standard icon button's; a
+ *     foot key's the band's role at rest and the toolbar's selected
+ *     container lit, Widget.Warptempo.FootKey's backgroundTint): an enabled
+ *     main page's key's hover is 8 % of its glyph's role over the page's
+ *     surface, lit or not; a foot key's over the band's container, or over
+ *     the secondary container while lit; each in the shape the button has
+ *     in that state (the roles an enabled key wears; a key that greys under
+ *     the hovering pen restarts its hover on its disabled faces, as above).
  * <li>A LIST ITEM CARD (the settings page's, the trim presets', the BPM
  *     form's, the render player's and the projects page's rows): the card's
  *     own ripple list
@@ -286,9 +290,10 @@ final class HoverLayer {
      * (MaterialColors.layer), set at every state change and every step of
      * the fade, so the layer takes the container's own MaterialShapeDrawable,
      * its Expressive shape and press morph; one formula for the transparent
-     * containers (text buttons) and the filled ones (the keys, their
-     * container list on the band's role, values/styles.xml's
-     * Widget.Warptempo.Key; the pairs). The
+     * containers (text buttons, the main page's keys, values/styles.xml's
+     * Widget.Warptempo.Key) and the filled ones (the foot rows' keys, their
+     * container list on the band's role, Widget.Warptempo.FootKey; the
+     * pairs). The
      * style's list is the tint the button stands with when seated, read once.
      * The real state reaches the core through a foreground that draws nothing
      * (MaterialButton and its helper set no foreground; View hands a

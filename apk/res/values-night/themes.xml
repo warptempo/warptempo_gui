@@ -7,8 +7,9 @@
      manifest's Theme.Warptempo, here the dark overlay,
      ThemeOverlay.Material3Expressive.DynamicColors.Dark, every role on the
      tablet one of the device's @android:color/system_* colors (the dark ones,
-     system_*_dark, and the fixed ones both modes share), the bands' role
-     surface container highest with it (values/themes.xml's
+     system_*_dark, and the fixed ones both modes share), the bands' role,
+     the pages' foot rows' ground, surface container highest with it
+     (values/themes.xml's
      ThemeOverlay.Warptempo.SystemBands, one overlay for both modes), the
      library's dark baseline beneath, whole, wherever the platform has no
      dynamic color; under
@@ -19,13 +20,14 @@
 <resources>
     <!-- THE ITEMS EVERY PALETTE WEARS ALIKE (values/themes.xml's head). -->
     <style name="Base.Theme.Warptempo.Window" parent="Base.Theme.Warptempo">
-        <!-- THE CANVAS ON SURFACE, THE TWO BANDS ON THE BANDS' ROLE
-             (values/themes.xml's twin items say why, what the role resolves
-             to under each word and which window's bars wear which role). -->
+        <!-- ONE GROUND ON THE MAIN PAGE, SURFACE; THE BANDS THE PAGES' FOOT
+             ROWS' (values/themes.xml's twin items say why, what the bands'
+             role resolves to under each word and which window's bars wear
+             which role). -->
         <item name="android:windowBackground">?attr/colorSurface</item>
         <item name="bandColor">?attr/colorSurfaceContainer</item>
-        <item name="android:statusBarColor">?attr/bandColor</item>
-        <item name="android:navigationBarColor">?attr/bandColor</item>
+        <item name="android:statusBarColor">?attr/colorSurface</item>
+        <item name="android:navigationBarColor">?attr/colorSurface</item>
         <!-- Light icons on the dark bars (dark mode). -->
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>

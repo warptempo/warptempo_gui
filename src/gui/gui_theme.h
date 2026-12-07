@@ -19,9 +19,9 @@
 // maerial spec"): `colorSurface` is the window's ground behind the canvas
 // (apk/res/values/themes.xml's window items), the lane's and the waveform's
 // (canvas_tones_from_scheme's lines own the reasons); the rows of keys
-// above and below it stand in the chrome's two bands, the bands' role,
-// surface container under `material` and surface container highest under
-// `system` (architect 2026-12-06; the same file's window items own them). The canvas column (the lane, its ruler and its flags, the waveform)
+// above and below it and the system's bars stand on the same surface, the
+// main page one ground under either palette (architect 2026-12-07; the same
+// file's window items own them). The canvas column (the lane, its ruler and its flags, the waveform)
 // paints in the roles of the activity's theme, read
 // once by Java at the start, after the palette is laid over the theme
 // (apk/java/com/warptempo/gui/CanvasScheme.java)
@@ -463,11 +463,14 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // colorOnSurfaceVariant at the hover's state-layer opacity
         // (`hover_line_percent` below, 8) over whatever stands under it, a
         // tint and no opaque tone — an unlit key's hovered layer, the
-        // toolbar's standard hovered state layer (the Toolbars specs'
-        // tokens, read: on-surface-variant at 0.08; Material Components
-        // 1.14.0, read: the key's style's overlay,
-        // apk/res/values/styles.xml's ThemeOverlay.Warptempo.Key, sets
-        // colorOnContainerUnchecked to m3_comp_toolbar_standard_icon_color,
+        // standard icon button's hovered state layer (the Icon buttons
+        // specs' tokens, "Icon button - Color - Standard", read:
+        // on-surface-variant at 0.08; Material Components 1.14.0, read: the
+        // key's style, apk/res/values/styles.xml's Widget.Warptempo.Key,
+        // takes the standard icon button's overlay,
+        // ThemeOverlay.Material3Expressive.Button.IconButton.Standard, whose
+        // colorOnContainerUnchecked is
+        // m3_comp_icon_button_standard_unselected_icon_color,
         // ?attr/colorOnSurfaceVariant, which m3_button_ripple_color_selector
         // takes for the hovered state at m3_ripple_hovered_alpha,
         // m3_sys_state_hover_state_layer_opacity 0.08 in res/values;

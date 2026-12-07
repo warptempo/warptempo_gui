@@ -50,15 +50,15 @@ import java.nio.charset.StandardCharsets;
  *
  * <p>THE SYSTEM'S BARS ARE SHOWN (architect 2026-11-29): the window is laid
  * inside the status bar and the taskbar (targetSdk 34; deps/toolchain/00_env.sh
- * owns the number and says why it stays), each bar wearing the band of the
- * row of keys beside it, the bands' role (architect 2026-12-06: surface
- * container under `material`, surface container highest under `system`), by
- * the theme's own items (res/values/themes.xml's Base.Theme.Warptempo.Window,
+ * owns the number and says why it stays), each bar wearing the page's one
+ * ground, colorSurface, as the row of keys beside it does (architect
+ * 2026-12-07: no band on the main page, under either palette), by the
+ * theme's own items (res/values/themes.xml's Base.Theme.Warptempo.Window,
  * which says why and which window's bars wear which role). Nothing here hides, sizes
  * or colors a bar and nothing here names a color: the manifest's theme is
  * Google's own default scheme, the config's palette `material`; onCreate lays the
  * tablet's own over it, by Material dynamic color, where the config's
- * palette is `system`, the default, the bands' slate with it; the theme's bar items then read those roles (the theme's head says who wins where). THE DECOR FITS THE SYSTEM WINDOWS, the platform's
+ * palette is `system`, the default, the bands' slate with it (the pages' foot rows'); the theme's bar items then read those roles (the theme's head says who wins where). THE DECOR FITS THE SYSTEM WINDOWS, the platform's
  * default (setDecorFitsSystemWindows is never called): the window's own
  * content root takes the bars' insets and consumes them, so no view of the
  * layout hears an inset dispatch, and none needs one (the editors are
@@ -369,7 +369,8 @@ public class MainActivity extends AppCompatActivity {
         //   33 it is always available, so always on the tablet), and there
         //   the manifest's Theme.Warptempo beneath stands, as under
         //   MATERIAL: Google's baseline.
-        //   WITH IT, THE BANDS ON THE SLATE (architect 2026-12-06):
+        //   WITH IT, THE BANDS ON THE SLATE (architect 2026-12-06; the bands
+        //   the pages' foot rows alone, 2026-12-07):
         //   ThemeOverlay.Warptempo.SystemBands, the bands' role surface
         //   container highest (res/values/themes.xml's window items say why),
         //   laid in the library's own callback, DynamicColorsOptions'

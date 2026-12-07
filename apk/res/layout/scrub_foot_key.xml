@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- ONE KEY OF A SCRUB'S FOOT ROW (ScrubFoot inflates one per button of the
-     model, the render player's page and the score's alike): the key that
-     stands, Widget.Warptempo.Key (values/styles.xml: the 40 dp small icon
-     button, the touch padding off; its hover HoverLayer's). Checked only
+     model, the render player's page and the score's alike): the foot row's
+     key, Widget.Warptempo.FootKey (values/styles.xml: the docked toolbar's
+     40 dp icon button, the touch padding off, a lit key in the toolbar's
+     selected container; its hover HoverLayer's). Checked only
      from the model (toggleCheckedStateOnClick false); the foot makes the
      page's lamp checkable, where the page has one. -->
 <com.google.android.material.button.MaterialButton
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    style="@style/Widget.Warptempo.Key"
+    style="@style/Widget.Warptempo.FootKey"
     android:layout_width="40dp"
     android:layout_height="40dp"
     app:toggleCheckedStateOnClick="false" />

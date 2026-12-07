@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A GLYPH BUTTON OF THE TRIM PRESETS PAGE'S FOOT ROW (PresetsBpmSurface): the
-     highlight's walk pair, each THE KEY AS IT STANDS (values/styles.xml's
-     Widget.Warptempo.Key: the 40 dp small icon button, its touch padding
-     off; its hover HoverLayer's). Its drawing, its
+     highlight's walk pair, each THE FOOT ROW'S KEY (values/styles.xml's
+     Widget.Warptempo.FootKey: the docked toolbar's 40 dp icon button, its
+     touch padding off; its hover HoverLayer's). Its drawing, its
      hover name and its face are set from the model. -->
 <com.google.android.material.button.MaterialButton
     xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/Widget.Warptempo.Key"
+    style="@style/Widget.Warptempo.FootKey"
     android:layout_width="40dp"
     android:layout_height="40dp" />

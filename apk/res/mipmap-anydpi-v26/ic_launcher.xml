@@ -22,12 +22,13 @@
      we're going to use system as a default. Grab the corresponding colors
      for system ... you can just use the slate background and then the note
      as the enabled glyph color"): THE BACKGROUND the bands' role under the
-     `system` palette, surface container highest
-     (values/themes.xml's ThemeOverlay.Warptempo.SystemBands), and THE NOTE
-     the role an enabled key's glyph wears on that band, on-surface-variant
-     (values/styles.xml's ThemeOverlay.Warptempo.Key: the toolbar's
-     m3_comp_toolbar_standard_icon_color, ?attr/colorOnSurfaceVariant in
-     Material Components 1.14.0, read), BOTH DARK, IN BOTH MODES: the icon
+     `system` palette, the pages' foot rows' ground, surface container
+     highest (values/themes.xml's ThemeOverlay.Warptempo.SystemBands), and
+     THE NOTE the role an enabled key's glyph wears on that band,
+     on-surface-variant (values/styles.xml's ThemeOverlay.Warptempo.FootKey:
+     the toolbar's m3_comp_toolbar_standard_icon_color,
+     ?attr/colorOnSurfaceVariant in Material Components 1.14.0, read), BOTH
+     DARK, IN BOTH MODES: the icon
      does not turn light with the system. On the tablet, dark, the two read
      23262E and FCFCFF (docs/engineering/tablet_palette.md, read on the
      device). Two color resources of the app, launcher_background and

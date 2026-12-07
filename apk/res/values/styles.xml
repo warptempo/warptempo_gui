@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE KEYS' STYLES (architect 2026-11-29, the port to real Material 3
-     components): THE KEY'S GEOMETRY, Widget.Warptempo.Key, which every key
-     wears, and the view pairs' two member styles; each control's hover is
+     components): THE MAIN PAGE'S KEY, Widget.Warptempo.Key, which every key
+     of the main page's two rows wears; THE FOOT ROW'S KEY,
+     Widget.Warptempo.FootKey, which every glyph key of a page's foot row
+     wears; and the view pairs' two member styles; each control's hover is
      seated in code over its stock lists (HoverLayer.java's head). THE
      COMPACTION RULE IS EVERY OVERRIDE'S REASON (architect 2026-11-29: "I don't
      use touch. So I use the pen always. So we can remove anything that's
@@ -10,9 +12,88 @@
      tall as its keys. -->
 <resources>
 
-    <!-- THE KEY: Material 3's docked toolbar icon button in a 40 dp cell
-         (architect 2026-12-06: every row that holds keys is a toolbar, its
-         lit key in the toolbar's selected container).
+    <!-- THE MAIN PAGE'S KEY: MATERIAL 3'S STANDARD ICON BUTTON in a 40 dp cell
+         (architect 2026-12-07, the main page's rows on the page's surface
+         with no band: "So I guess we should just build a spec so yeah, do the
+         strict bare background look, which has no container"). The spec's
+         icon button on a bare ground: "The standard icon button's container
+         is invisible at rest, but visible when the state layer is applied"
+         (Icon buttons, Specs, read); "For the lowest emphasis, use standard"
+         (Icon buttons, Guidelines, read).
+
+         THE PARENT IS THE LIBRARY'S OWN, AT ITS DEFAULTS, EVERY COLOR ITEM
+         ITS OWN: Widget.Material3Expressive.Button.IconButton.Standard
+         (Material Components 1.14.0, res/values, read): backgroundTint
+         transparent, so NO CONTAINER IN ANY STATE, the state layer alone
+         showing the button's shape; its overlay,
+         ThemeOverlay.Material3Expressive.Button.IconButton.Standard, the
+         container attributes transparent and the content ones the standard
+         icon button's macros, m3_comp_icon_button_standard_icon_color and
+         _unselected_icon_color ?attr/colorOnSurfaceVariant,
+         _selected_icon_color ?attr/colorPrimary; and, from
+         Widget.Material3.Button, iconTint m3_button_foreground_color_selector
+         and rippleColor m3_button_ripple_color_selector, each with its
+         checked items before its unchecked ones (res/color, read item by
+         item) and the general alphas (m3_ripple_hovered_alpha 0.4 at API 28
+         and up, which the framework's ripple draws at a fifth, 8 %;
+         m3_ripple_pressed_alpha 0.1; res/values-v28, read). So every state
+         wears the spec's token set "Icon button - Color - Standard" (Icon
+         buttons, Specs, tokens, read): the glyph on-surface-variant, A LIT
+         KEY'S GLYPH PRIMARY (its filled face, or weight 600 where the glyph
+         has none: layout/main.xml's head), hovered and pressed alike; the
+         state layers the glyph's role, hovered 0.08, pressed 0.1 (focus is
+         a hardware keyboard's, closed for good: HoverLayer.java's head); a
+         greyed key's glyph on-surface at 0.38 (material_emphasis_disabled). NOTHING OF THE PARENT'S COLORS IS
+         RESTATED: the two defects the foot key's restated lists answer
+         (Widget.Warptempo.FootKey below) are the toolbar's lists', not
+         these. Its shape the parent's as shipped: the Expressive state list
+         m3expressive_button_shape_state_list, round at rest, the size
+         overlay's containerShapePressed (?attr/shapeAppearanceCornerSmall)
+         while pressed and containerShapeChecked
+         (?attr/shapeAppearanceCornerMedium) while lit, morphing on the
+         theme's fast spatial spring (values/hover.xml); with no container
+         it shows only under the state layer.
+
+         WHAT MAKES THE CELL 40 dp: the size overlay the parent names
+         (SizeOverlay.Material3Expressive.Button.IconButton.Small) gives
+         containerPaddingStart / End / Top / Bottom 8 dp and containerIconSize
+         24 dp, and with the four insets at 0 the padding is the cell's whole
+         margin: 8 + 24 + 8 = 40 each way. The relative paddings apply only
+         because the manifest sets supportsRtl (its comment says why).
+
+         EACH GEOMETRY OVERRIDE:
+         - minWidth / minHeight 0: the parent's are 48 dp
+           (m3expressive_btn_min_width / _height), which would grow the cell
+           past the layout's 40 dp.
+         - the four insets 0: the parent's are 4 dp (containerInset*), a
+           touch margin round a 40 dp container inside a 48 dp box; the key's
+           box is the container's own 40 dp.
+         - iconGravity textStart: the library's own centering switch. With the
+           default (start) MaterialButton leaves the icon at the start padding;
+           with textStart and the button's center gravity it offsets the icon
+           by half the width left over (MaterialButton.getIconLeft), so the
+           icon stands centered in any width the padding is symmetric in.
+         The way back to the toolbar's icon button: the main page's keys wear
+         Widget.Warptempo.FootKey's items again, on a band. -->
+    <style name="Widget.Warptempo.Key" parent="Widget.Material3Expressive.Button.IconButton.Standard">
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="iconGravity">textStart</item>
+    </style>
+
+    <!-- THE FOOT ROW'S KEY: Material 3's docked toolbar icon button in a 40 dp
+         cell, every glyph key of a page's foot row (layout/scrub_foot_key.xml,
+         layout/presets_bpm_key.xml). A FOOT ROW IS A BAND, A TOOLBAR WITH ITS
+         CONTAINER (architect 2026-12-07: the pages' foot rows keep their
+         ground, "that's where the scrub goes, for example, in the bottom, and
+         it needs a bar there"; PageShell's THE FOOT ROW), so its key is the
+         toolbar's, its lit key in the toolbar's selected container: the
+         render player's Repeat One, the one key of a foot that can stand lit
+         (PlayerSurface's lamp; ScrubFoot makes it checkable).
 
          THE PARENT is the library's own toolbar icon button,
          Widget.Material3.DockedToolbar.IconButton (Material Components
@@ -23,7 +104,8 @@
          (?attr/shapeAppearanceCornerSmall, 8 dp) and containerShapeChecked
          while lit (?attr/shapeAppearanceCornerMedium, 12 dp), morphing on the
          theme's fast spatial spring, the Standard scheme's
-         (values/hover.xml); its size overlay (below); and its text color,
+         (values/hover.xml); its size overlay (below, the cell); and its
+         text color,
          the toolbar's list, m3_standard_toolbar_button_text_color_selector,
          as the parent has it: a key carries no text. WHAT THE PARENT STILL
          GIVES THE KEY IS THAT SHAPE, THAT SIZE AND THAT TEXT COLOR; THE OTHER
@@ -31,20 +113,21 @@
          rippleColor) ARE OURS OR THE LIBRARY'S GENERAL LISTS:
 
          THE CONTAINER IS THE BAND'S ROLE (architect 2026-12-06, the bands
-         under `system` on the slate): backgroundTint is
+         under `system` on the slate; 2026-12-07, the pages' foot rows the
+         only bands): backgroundTint is
          @color/key_container_color_selector, the parent's
          m3_standard_toolbar_icon_button_container_color_selector item for
          item with the app's bandColor (values/themes.xml) where the
          library's names the toolbar's container, surface container: at rest
-         and greyed the band's own role, so a key shows no container on
-         whichever band it stands; lit (checkable and checked) the toolbar's
-         selected button container, secondary container, the library's
-         macro. Under `material` bandColor is surface container and the list
-         resolves as the parent's; under `system` it is surface container
-         highest, where the parent's would show a lighter disc round every
-         key. The list resolves against the key's own context, this style's
-         materialThemeOverlay wrapped over the row's (below), a copy of the
-         activity's theme or of a page's, both of which carry bandColor
+         and greyed the band's own role, so a key shows no container on the
+         foot's band; lit (checkable and checked) the toolbar's selected
+         button container, secondary container, the library's macro. Under
+         `material` bandColor is surface container and the list resolves as
+         the parent's; under `system` it is surface container highest, where
+         the parent's would show a lighter disc round every key. The list
+         resolves against the key's own context, this style's
+         materialThemeOverlay wrapped over the foot's (below), a copy of the
+         activity's theme under the page's overlay, which carries bandColor
          (values/themes.xml's window items say how a page's window copies
          it). The way back: delete the item when the bands wear the
          toolbar's container under every word.
@@ -84,31 +167,15 @@
          its unchecked ones and the general alphas (the foreground's disabled
          item colorOnSurface at material_emphasis_disabled, 0.38), read
          through the colorOnContainer attributes that
-         ThemeOverlay.Warptempo.Key below sets to the toolbar's own tokens.
-         The way back: delete the two items, the materialThemeOverlay item
-         and that overlay, once the library's toolbar lists stand in the
+         ThemeOverlay.Warptempo.FootKey below sets to the toolbar's own
+         tokens. The way back: delete the two items, the materialThemeOverlay
+         item and that overlay, once the library's toolbar lists stand in the
          spec's order with the general alphas.
 
-         WHAT MAKES THE CELL 40 dp: the size overlay the parent names
-         (SizeOverlay.Material3Expressive.Button.IconButton.Small) gives
-         containerPaddingStart / End / Top / Bottom 8 dp and containerIconSize
-         24 dp, and with the four insets at 0 the padding is the cell's whole
-         margin: 8 + 24 + 8 = 40 each way. The relative paddings apply only
-         because the manifest sets supportsRtl (its comment says why).
-
-         EACH GEOMETRY OVERRIDE:
-         - minWidth / minHeight 0: the parent's are 48 dp
-           (m3expressive_btn_min_width / _height), which would grow the cell
-           past the layout's 40 dp.
-         - the four insets 0: the parent's are 4 dp (containerInset*), a
-           touch margin round a 40 dp container inside a 48 dp box; the key's
-           box is the container's own 40 dp.
-         - iconGravity textStart: the library's own centering switch. With the
-           default (start) MaterialButton leaves the icon at the start padding;
-           with textStart and the button's center gravity it offsets the icon
-           by half the width left over (MaterialButton.getIconLeft), so the
-           icon stands centered in any width the padding is symmetric in. -->
-    <style name="Widget.Warptempo.Key" parent="Widget.Material3.DockedToolbar.IconButton">
+         THE CELL AND ITS GEOMETRY ARE THE MAIN PAGE'S KEY'S: the same size
+         overlay through the same grandparent, the same seven items for the
+         same reasons (Widget.Warptempo.Key above). -->
+    <style name="Widget.Warptempo.FootKey" parent="Widget.Material3.DockedToolbar.IconButton">
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">0dp</item>
         <item name="android:insetLeft">0dp</item>
@@ -119,11 +186,11 @@
         <item name="backgroundTint">@color/key_container_color_selector</item>
         <item name="iconTint">@color/m3_button_foreground_color_selector</item>
         <item name="rippleColor">@color/m3_button_ripple_color_selector</item>
-        <item name="materialThemeOverlay">@style/ThemeOverlay.Warptempo.Key</item>
+        <item name="materialThemeOverlay">@style/ThemeOverlay.Warptempo.FootKey</item>
     </style>
 
-    <!-- THE KEY'S CONTENT ROLES, the Toolbars specs' standard tokens by the
-         library's own macros (Widget.Warptempo.Key says why): the glyph and
+    <!-- THE FOOT KEY'S CONTENT ROLES, the Toolbars specs' standard tokens by
+         the library's own macros (Widget.Warptempo.FootKey says why): the glyph and
          its state layers on-surface-variant on a key that cannot stand lit
          and on an unlit one, on-secondary-container on a lit one. It takes
          the place of the parent's overlay,
@@ -136,10 +203,10 @@
          attributes and colorOnSurface; MaterialButton and its helper read
          none, Material Components 1.14.0, read). MaterialButton's
          constructor wraps its context in it (MaterialThemeOverlay.wrap, a
-         ContextThemeWrapper over the row's context), and the helper
+         ContextThemeWrapper over the foot's context), and the helper
          inflates the button's lists off that context, so the attributes
          resolve here. -->
-    <style name="ThemeOverlay.Warptempo.Key" parent="">
+    <style name="ThemeOverlay.Warptempo.FootKey" parent="">
         <item name="colorOnContainer">@macro/m3_comp_toolbar_standard_icon_color</item>
         <item name="colorOnContainerChecked">@macro/m3_comp_toolbar_standard_selected_icon_color</item>
         <item name="colorOnContainerUnchecked">@macro/m3_comp_toolbar_standard_icon_color</item>

@@ -3,8 +3,8 @@
      components; "I like layout 2"): ONE TOP ROW OF KEYS, CanvasView (the
      SurfaceView on which the painted canvas stands and takes its touches),
      and ONE BOTTOM ROW, under the system's own bars. No
-     Toolbar view (each row a toolbar in Material's terms, laid by hand: THE
-     TWO BANDS, below), no state line, no title bar, no name of the piece.
+     Toolbar view (each row laid by hand, on the page's one ground: ONE
+     GROUND, below), no state line, no title bar, no name of the piece.
      MainPageSurface binds every key and owns the rows' behavior; its class
      comment is the rows' statement (which key stands where, the dot, the
      history view's seats).
@@ -22,22 +22,26 @@
      (src/gui/platform_android.cpp's GuiPlatform::adopt_window). THE
      ROOT (UiHub's root) holds the page (main_page, the two rows and the
      canvas, top to bottom). As a full-screen page comes and goes, main_page
-     slides and fades beside the page's window, the grounds of the
-     window's two system bars with it, the system's own content of the bars
-     standing, and the canvas fades on its own alpha with it, never hidden
-     and never relaid (PageShell's THE MOTION).
+     slides and fades beside the page's window over the window's own
+     surface, the ground of its two system bars too, and the canvas fades
+     on its own alpha with it, never hidden and never relaid (PageShell's
+     THE MOTION).
 
-     THE KEYS wear Widget.Warptempo.Key (values/styles.xml: the docked
-     toolbar's 40 dp icon button with the touch padding off, a lit key in the
-     toolbar's selected container; its hover HoverLayer's); a key
+     THE KEYS wear Widget.Warptempo.Key (values/styles.xml: Material 3's
+     standard icon button in a 40 dp cell with the touch padding off, no
+     container in any state, a lit key's glyph in the primary role; its
+     hover HoverLayer's); a key
      that can stand lit is checkable, its checked state set from the model
      alone (toggleCheckedStateOnClick false), and wears its glyph's toggle
      selector (drawable/ic_<glyph>_toggle.xml: the outlined glyph unchecked,
      the filled one while checked, the semibold one where the glyph has no
-     filled face of its own); every other key wears its glyph's filled
-     face alone (drawable/ic_<glyph>_filled.xml), Material 3's default icon
-     button (MainPageSurface's THE DRAWINGS); Restrict and Jump to Defining
-     Marker wear the app's own drawings in the same forms
+     filled face of its own: Icon buttons, Guidelines, read: "Toggle
+     buttons should use an outlined icon when unselected, and a filled
+     version of the icon when selected"; "if a filled version of an icon
+     doesn't exist, increase the icon weight to semibold"); every other key
+     wears its glyph's filled face alone (drawable/ic_<glyph>_filled.xml),
+     Material 3's default icon button (MainPageSurface's THE DRAWINGS);
+     Restrict and Jump to Defining Marker wear the app's own drawings in the same forms
      (drawable/ic_own_*.xml). THE THREE PAIRS are Material's connected button
      groups (Widget.Material3Expressive.MaterialButtonGroup.Connected) of two
      members each, Widget.Warptempo.Pair (the source / target and warp /
@@ -136,16 +140,12 @@
      THE CANVAS takes the room between the rows (weight 1), so its size is
      the layout's alone.
 
-     THE TWO BANDS (architect 2026-12-06): each row that holds keys is a
-     toolbar and wears the bands' role itself, the app's bandColor (surface
-     container, the docked toolbar's standard container, under `material`;
-     surface container highest under `system`), the top row and the bottom
-     row alike, the system's bar beside each row
-     wearing the same role (values/themes.xml's Base.Theme.Warptempo.Window
-     owns the rule and its reasons); the canvas between them stands on the
-     window's surface.
-     The rows keep their 40 dp, paddings and seats: only the ground is the
-     toolbar's.
+     ONE GROUND (architect 2026-12-07: "everything would just be the canvas
+     color, the top row and the bottom row"): the two rows wear no ground of
+     their own and stand on the window's surface, as the canvas between them
+     does, the system's bar beside each row wearing the same surface, under
+     both palettes (values/themes.xml's Base.Theme.Warptempo.Window owns the
+     rule and its reasons). The rows keep their 40 dp, paddings and seats.
 
      THE BOTTOM ROW (bottom_row), 40 dp, holds the main page's row
      (bottom_main). It is the snackbar's anchor while the activity's window
@@ -174,7 +174,6 @@
         android:id="@+id/top_row"
         android:layout_width="match_parent"
         android:layout_height="40dp"
-        android:background="?attr/bandColor"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="4dp"
@@ -489,8 +488,7 @@
     <FrameLayout
         android:id="@+id/bottom_row"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
-        android:background="?attr/bandColor">
+        android:layout_height="40dp">
 
         <LinearLayout
             android:id="@+id/bottom_main"

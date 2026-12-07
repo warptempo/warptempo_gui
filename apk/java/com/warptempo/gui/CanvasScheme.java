@@ -48,10 +48,10 @@ final class CanvasScheme {
     // one owner): the native takes each color by its index there.
     private static final int[] ROLES = {
         // THE CANVAS'S GROUND, THE LANE'S AND THE WAVEFORM'S (architect
-        // 2026-12-04, the canvas on one ground; 2026-12-06, the rows of
-        // keys and the bars in the bands round it): the role the window
-        // wears behind the canvas, res/values/themes.xml's
-        // Base.Theme.Warptempo.Window.
+        // 2026-12-04, the canvas on one ground; 2026-12-07, the rows of
+        // keys and the system's bars round it on the same ground): the role
+        // the window wears behind the canvas and the rows,
+        // res/values/themes.xml's Base.Theme.Warptempo.Window.
         com.google.android.material.R.attr.colorSurface,
         com.google.android.material.R.attr.colorOnSurface,
         com.google.android.material.R.attr.colorOnSurfaceVariant,
