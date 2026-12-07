@@ -989,7 +989,8 @@ bool history_mode_disables_button(const AppState& app, RedesignButton b) {
 //     architect 2026-11-17 — its empty arm lands nothing).
 // NOT CALLERS: THE S<->T FLIP and THE COINCIDENCE AUTO-SELECT take the
 // RESEAT (reseat_playhead_on_marker, below: a translation and a provable
-// no-op, neither a movement); the `p` swap, the `h` history view's exit and
+// no-op, neither a movement; the flip's re-express of the `h` view's item
+// its frame-shaped twin, reseat_playhead_on_domain_frame); the `p` swap, the `h` history view's exit and
 // the tab switch land nothing (the swap empties the selection; the exit
 // restores no navigation state, a live selection the playhead left ending
 // there, its only land the auto-select's; the tab switch restores its tab's
@@ -1110,8 +1111,24 @@ void land_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
     if (app.playhead_cursor_sample != sample_before) app.camera_hold = false;
 }
 
+// THE DOMAIN RESEAT — the domain land's write with NO audition end and no
+// hold clear, as reseat_playhead_on_marker is the marker land's. ONE CALLER:
+// THE S/T AUDIO-VIEW FLIP's re-express of the `h` view's focused item
+// (switch_active_audio_view_to, input_handler.cpp; architect 2026-12-07).
+// The marker reseat's first argument, verbatim: A TRANSLATION IS NOT A
+// MOVEMENT — the flip maps the item's one frame forward into the arriving
+// domain (history_diff_flag_landing_domain_frame, app_state.h), the
+// accurate spelling of that map for the item, as the marker reseat's is for
+// a focused marker. The flip itself puts the hold out (its clamp, the
+// chokepoint's THE FLIP PUTS THE HOLD OUT).
+void reseat_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
+                                     Viewport& viewport, int64_t domain_frame) {
+    seat_playhead_on_domain_frame(app, audio, viewport, domain_frame);
+}
+
 // The write itself, shared by the marker entry points above: the forward map,
-// then the domain tail below, whose two decisions follow.
+// then the domain tail below, whose two decisions follow (the tail shared by
+// the two domain entry points too).
 static void seat_playhead_on_source_frame(AppState& app, const GuiAudio& audio,
                                           Viewport& viewport,
                                           int64_t src_frame) {
@@ -1121,7 +1138,8 @@ static void seat_playhead_on_source_frame(AppState& app, const GuiAudio& audio,
 }
 
 // The domain-shaped tail of the seat: the clamp, the idempotence return and
-// the damage, shared by the source form above and the domain land.
+// the damage, shared by the source form above, the domain land and the
+// domain reseat.
 static void seat_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
                                           Viewport& viewport,
                                           int64_t domain_frame) {
@@ -1228,9 +1246,10 @@ void auto_select_marker_at_playhead(AppState& app, const GuiAudio& audio,
 // that call it are at the declaration, input_handler.h). Each edge has just
 // cleared the view's focus and set and rebuilt the list it shows, and the
 // playhead stands where the edge left it — the entry and the view's own
-// edges move none, the S/T flip translates it, the tab switch seats the
-// entered tab's — so the view re-acquires its selection from the playhead
-// as the main page's entries do (auto_select_marker_at_playhead, above).
+// edges move none, the S/T flip lands it on the item the view's focus held
+// (else translates it), the tab switch seats the entered tab's — so the
+// view re-acquires its selection from the playhead as the main page's
+// entries do (auto_select_marker_at_playhead, above).
 // THE TEST IS THE TAP'S LAND, EXACTLY: an item is on the playhead where the
 // cursor a tap on it would seat — its one frame forward-mapped
 // (history_diff_flag_landing_domain_frame, app_state.h) through the seat's
@@ -1244,6 +1263,13 @@ void auto_select_marker_at_playhead(AppState& app, const GuiAudio& audio,
 // history_diff.cpp: a moved marker is a removal at its old frame and an
 // addition at its new one, never one frame), in the list's group order; in
 // target view distinct frames whose images coincide come in frame order.
+// SAVE THE CARRIED ITEM (architect 2026-12-07): the S/T flip re-lays the same
+// list in the same order on the other domain (the list is built from source
+// frames, rebuild_history_diff_flags), so the index the focus held before
+// the switch is the same item after it, and the switch has landed the
+// playhead on that item's landing (switch_active_audio_view_to); tested
+// first by the same exact compare, it is the one seated, so a focus on a
+// later member of a stack stays on that member across the switch, each way.
 // THE FOCUS ALONE, THE SET EMPTY, a selection of one
 // (history_mode_selection_as_set), and as the tap A TRIM FLAG'S SELECTION
 // ENDS (AppState::trim_flag_selected's IT ENDS). NO LAND, NO CAMERA, NO
@@ -1259,18 +1285,24 @@ void auto_select_marker_at_playhead(AppState& app, const GuiAudio& audio,
 // writes nothing and lays nothing. With the view down the list is empty
 // (close_history_mode's reset), so this finds nothing there.
 void auto_select_history_item_at_playhead(AppState& app, const GuiAudio& audio,
-                                          Viewport& viewport) {
+                                          Viewport& viewport, int carried) {
     AppState::HistoryMode& mode = app.history_mode;
     const int n = static_cast<int>(mode.flags.size());
+    const auto on_playhead = [&](int i) {
+        return clamp_playhead_to_live_domain(
+                   history_diff_flag_landing_domain_frame(
+                       app, audio, mode.flags[static_cast<std::size_t>(i)]),
+                   app, audio) == app.playhead_cursor_sample;
+    };
     int hit = -1;
-    for (int i = 0; i < n; ++i) {
-        const int64_t landed = clamp_playhead_to_live_domain(
-            history_diff_flag_landing_domain_frame(
-                app, audio, mode.flags[static_cast<std::size_t>(i)]),
-            app, audio);
-        if (landed == app.playhead_cursor_sample) {
-            hit = i;
-            break;
+    if (carried >= 0 && carried < n && on_playhead(carried)) {
+        hit = carried;
+    } else {
+        for (int i = 0; i < n; ++i) {
+            if (on_playhead(i)) {
+                hit = i;
+                break;
+            }
         }
     }
     if (hit < 0) return;

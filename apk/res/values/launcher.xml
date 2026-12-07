@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE LAUNCHER ICON'S TWO COLORS BELOW API 34 (../mipmap-anydpi-v26/ic_launcher.xml's
-     head holds the rule and why the two definitions): `system`'s band under
-     an enabled key's glyph, surface container highest and on-surface-variant,
+     head holds the rule and why the two definitions): the slate under an
+     enabled key's glyph, surface container highest and on-surface-variant,
      off Google's dark baseline where the platform publishes no such role:
      the library's own colors by reference (Material Components 1.14.0,
      res/values: m3_sys_color_dark_surface_container_highest and

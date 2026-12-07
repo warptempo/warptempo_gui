@@ -427,7 +427,9 @@ void land_playhead_on_marker(AppState& app, const GuiAudio& audio,
 // re-express of a surviving focus (a translation) and the coincidence
 // auto-select's provable no-op. Both are argued at the definition
 // (input_pointer.cpp); a third caller needs an argument of its own, and the
-// answer is never a flag on the land.
+// answer is never a flag on the land. The `h` view's item re-expressed by
+// the same flip takes the frame-shaped twin below
+// (reseat_playhead_on_domain_frame).
 void reseat_playhead_on_marker(AppState& app, const GuiAudio& audio,
                                Viewport& viewport, int hit);
 
@@ -443,6 +445,14 @@ void reseat_playhead_on_marker(AppState& app, const GuiAudio& audio,
 // owner's audition end, no selection, read-only allowed.
 void land_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
                                    Viewport& viewport, int64_t domain_frame);
+
+// THE SAME DOMAIN LAND WITHOUT THE AUDITION END — the frame-shaped twin of
+// reseat_playhead_on_marker, for ONE caller: the S/T flip's re-express of
+// the `h` view's focused item (switch_active_audio_view_to; architect
+// 2026-12-07), a translation of the item's one frame into the arriving
+// domain, not a movement. Argued at the definition (input_pointer.cpp).
+void reseat_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
+                                     Viewport& viewport, int64_t domain_frame);
 
 // COINCIDENCE AUTO-SELECT — the entry counterpart of the never-park rule
 // (architect 2026-07-29): the selection is never stashed, so an ENTRY re-acquires
@@ -479,7 +489,11 @@ void auto_select_marker_at_playhead(AppState& app, const GuiAudio& audio,
 // (clamp_playhead_to_live_domain of history_diff_flag_landing_domain_frame,
 // app_state.h) IS the resting playhead becomes the view's focus with an empty
 // set, the state a plain tap on it leaves (GuiInputHandler::
-// focus_history_diff_flag). No match leaves the pair empty. Definition in
+// focus_history_diff_flag). No match leaves the pair empty. `carried` is
+// THE ITEM A SOURCE / TARGET SWITCH CARRIES (architect 2026-12-07): the
+// index the view's focus held before the switch, -1 at every other edge;
+// where that item stands on the playhead it is the one seated, ahead of the
+// stack's first. Definition in
 // input_pointer.cpp, beside its twin, which states the rule, the exactness
 // and the first-of-a-stack tie-break; THE EDGES, each calling it once the
 // arriving list stands and after its own clear of the pair: the entry
@@ -488,13 +502,15 @@ void auto_select_marker_at_playhead(AppState& app, const GuiAudio& audio,
 // after its republish_history_lane_now; the view switches of both axes, at
 // the four selectors' arm after its flush (on_key, input_handler.cpp: the
 // view's one road into switch_active_audio_view_to and
-// GuiActiveViews::select_active_markers_view); and the A / B tab switch, at
+// GuiActiveViews::select_active_markers_view; the Source / Target pair
+// hands `carried`, the switch having landed the playhead on that item);
+// and the A / B tab switch, at
 // the tab pair's arm after its flush (handle_tab_switch_keys: the view's one
 // road into switch_active_tab_view_to, whose clear of the pair is the
 // switch's own). The exit is not one: its rule is the live column's
 // (GuiInputHandler::close_history_mode).
 void auto_select_history_item_at_playhead(AppState& app, const GuiAudio& audio,
-                                          Viewport& viewport);
+                                          Viewport& viewport, int carried = -1);
 
 // Frame an ACTIVE-domain span [lo, hi] into the viewport: compute the margined
 // fit level (effective_max_zoom_level's formula over the span, clamped

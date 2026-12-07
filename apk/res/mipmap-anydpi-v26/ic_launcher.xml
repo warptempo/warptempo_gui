@@ -17,14 +17,14 @@
      numbers, and tools/icons/import_material_symbols.py, which writes it
      from its list's launcher line, the rule (LOGO_DP).
 
-     THE TWO COLORS ARE `system`'S BAND UNDER AN ENABLED KEY'S GLYPH
-     (architect 2026-12-06: "I guess we should just change the launcher if
-     we're going to use system as a default. Grab the corresponding colors
-     for system ... you can just use the slate background and then the note
-     as the enabled glyph color"): THE BACKGROUND the bands' role under the
-     `system` palette, the pages' foot rows' ground, surface container
-     highest (values/themes.xml's ThemeOverlay.Warptempo.SystemBands), and
-     THE NOTE the role an enabled key's glyph wears on that band,
+     THE TWO COLORS ARE THE SLATE UNDER AN ENABLED KEY'S GLYPH (architect
+     2026-12-06: "I guess we should just change the launcher if we're going
+     to use system as a default. Grab the corresponding colors for system
+     ... you can just use the slate background and then the note as the
+     enabled glyph color"): THE BACKGROUND the slate, `system`'s surface
+     container highest, a role the icon wears alone (the app's bands wear
+     surface container under every word, values/themes.xml's window items),
+     and THE NOTE the role an enabled key's glyph wears,
      on-surface-variant (values/styles.xml's ThemeOverlay.Warptempo.FootKey:
      the toolbar's m3_comp_toolbar_standard_icon_color,
      ?attr/colorOnSurfaceVariant in Material Components 1.14.0, read), BOTH
@@ -43,8 +43,8 @@
        @android:color/system_surface_container_highest_dark and
        @android:color/system_on_surface_variant_dark (Material Components
        1.14.0, read), colors the platform publishes from API 34 (public-final.xml,
-       "Resources added in version U", AOSP android-15.0.0_r1, read): the band
-       and the glyph the app wears under `system`, value for value.
+       "Resources added in version U", AOSP android-15.0.0_r1, read): the
+       slate and the glyph of `system`'s palette, value for value.
      - BELOW 34 (values/launcher.xml): the same two roles off Google's dark
        baseline, m3_sys_color_dark_surface_container_highest and
        m3_sys_color_dark_on_surface_variant, the colors

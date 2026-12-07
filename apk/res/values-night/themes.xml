@@ -8,9 +8,8 @@
      ThemeOverlay.Material3Expressive.DynamicColors.Dark, every role on the
      tablet one of the device's @android:color/system_* colors (the dark ones,
      system_*_dark, and the fixed ones both modes share), the bands' role,
-     the pages' foot rows' ground, surface container highest with it
-     (values/themes.xml's
-     ThemeOverlay.Warptempo.SystemBands, one overlay for both modes), the
+     the pages' foot rows' ground, the tablet's surface container with it
+     (surface container under every word), the
      library's dark baseline beneath, whole, wherever the platform has no
      dynamic color; under
      `material` the manifest's Theme.Warptempo alone, the library's dark

@@ -3203,8 +3203,9 @@ inline constexpr int kAuditionSwitchGapMs = 650;
 //         plays is identical only because the cursor it launches from cannot
 //         move. So a MOVEMENT
 //         interrupts, while a TRANSLATION (Viewport::reseat_playhead_to,
-//         Viewport::translate_playhead_to, Viewport::tow_playhead_to and
-//         reseat_playhead_on_marker, the named non-movement entries) and a
+//         Viewport::translate_playhead_to, Viewport::tow_playhead_to,
+//         reseat_playhead_on_marker and reseat_playhead_on_domain_frame, the
+//         named non-movement entries) and a
 //         RESTORE (the tab switch's band swap,
 //         which writes app.playhead_cursor_sample direct) do not — and the act
 //         needs both of those exemptions, its own two tab switches being
@@ -6154,7 +6155,9 @@ struct AppState {
         // End or the deferred click act, which put it where nothing need be
         // marked — once the arriving list stands, it seats the first item
         // whose landing IS the resting playhead, the state a tap on it
-        // leaves, landing nothing because the playhead is already there — and
+        // leaves, landing nothing because the playhead is already there (at
+        // a Source / Target switch the item the focus held, where it stands
+        // on the playhead the switch landed on it, ahead of the first) — and
         // nothing else
         // writes it true. ALL THREE CLICKS RUN AT THE PRESS (2026-08-17), on the index
         // the press resolved: the setters are the same three bodies.
@@ -6171,7 +6174,13 @@ struct AppState {
         //   - each VIEW SWITCH, both axes (2026-08-04: `t` / `p` / 1 / 2 / 3
         //     are on the keyboard allowlist): the lane paints only the ACTIVE
         //     COLUMN's half of a commit's delta, so W and P are different
-        //     lists, and the S/T flip re-lays the same list on another domain.
+        //     lists, and the S/T flip re-lays the same list on another domain
+        //     — the same list in the same order, so there the FOCUSED ITEM IS
+        //     CARRIED (architect 2026-12-07): taken ahead of the clear, the
+        //     playhead landed on its landing in the arriving domain in place
+        //     of the hidden live focus's reseat, and the auto-select seats it
+        //     again by its index (auto_select_history_item_at_playhead's
+        //     carried item); the hidden live selection is not written.
         //     The clear sits at each axis's own chokepoint — switch_active_-
         //     audio_view_to and GuiActiveViews::select_active_markers_view — which is
         //     what makes the four view selectors and the view pairs inherit it by
@@ -11554,7 +11563,9 @@ int marker_walk_landing_on_entry(const AppState& a, const GuiAudio& audio,
 // the Tab walk's, the focus click's, the modified pair's, the ADD SEL sweep's
 // lift (commit_region_sweep), the Center press's and the walk's seed
 // (history_diff_cycle_target below), each landing it through the movement
-// owner's domain form (land_playhead_on_domain_frame, input_handler.h): THE
+// owner's domain form (land_playhead_on_domain_frame, input_handler.h), and
+// the S/T flip's re-express of the focused item, which takes the reseat's
+// (reseat_playhead_on_domain_frame; switch_active_audio_view_to): THE
 // ITEM'S ONE FRAME forward-mapped (HistoryDiffFlag::time_frame; one item, one
 // cue, architect 2026-11-11). The SOURCE frame stays what the
 // revert reads; only the landing is the domain's.

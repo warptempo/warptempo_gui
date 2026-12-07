@@ -635,7 +635,12 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     if ((key == GuiKeys::Digit1 || key == GuiKeys::Digit2 ||
          key == GuiKeys::Digit3 || key == GuiKeys::Digit4) &&
         !ctrl && !shift && !alt) {
+        // THE ITEM A SOURCE / TARGET SWITCH CARRIES in the `h` view: the
+        // index the view's focus holds before the switch (-1 outside the view
+        // and with no focus), handed to the auto-select below.
+        int carried = -1;
         if (key == GuiKeys::Digit1 || key == GuiKeys::Digit2) {
+            carried = app.history_mode.focus;
             // AND THE CANVAS COLUMN SLIDES VERTICALLY TO THE VIEW ENTERED
             // (architect 2026-12-03; canvas_scroll.h's THE SLIDE): asked
             // here, after the switch, the act itself at once as ever — the
@@ -661,10 +666,14 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         // the view's pair and left the playhead where the switch puts it, and
         // this arm is the view's one road into either (the allowlist admits
         // no other chord that reaches them), so the rule stands here once,
-        // after the list it reads.
+        // after the list it reads. A Source / Target switch hands it the item
+        // the view's focus held, on which the switch has landed the playhead
+        // (switch_active_audio_view_to; architect 2026-12-07), so that item
+        // stays selected, a later member of a stack included; the Warp /
+        // Phase Reset switch hands none, its list being another.
         if (app.history_mode.active) {
             paint_handler.flush_owed_waveform_rebuild();
-            auto_select_history_item_at_playhead(app, audio, viewport);
+            auto_select_history_item_at_playhead(app, audio, viewport, carried);
         }
         return;
     }
@@ -2576,6 +2585,19 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     // whole-struct reset at close_history_mode having put it there. It goes
     // through the ONE clearer, which takes the mode's multi-selection with the
     // focus for the identical reason (clear_history_mode_focus, app_state.h).
+    // THE VIEW'S FOCUSED ITEM IS TAKEN AHEAD OF THE CLEAR (architect
+    // 2026-12-07): the switch lands the playhead on it in the arriving domain
+    // (the re-express below), the list the rebuild lays being the same list
+    // in the same order. Empty outside the view (close_history_mode's reset)
+    // and where the view's focus stands on nothing.
+    std::optional<HistoryDiffFlag> view_item;
+    {
+        const AppState::HistoryMode& mode = app.history_mode;
+        if (mode.focus >= 0 &&
+            mode.focus < static_cast<int>(mode.flags.size())) {
+            view_item = mode.flags[static_cast<std::size_t>(mode.focus)];
+        }
+    }
     clear_history_mode_focus(app.history_mode);
     // A TRIM FLAG'S SELECTION ENDS ON THIS SWITCH (AppState::
     // trim_flag_selected; architect 2026-12-03): the flags stand in target
@@ -2873,8 +2895,28 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     // reseat_playhead_on_marker is the identical lookup and write without it
     // (the rule and the whole exemption set are at Viewport::move_playhead_to,
     // viewport.cpp).
-    if (!app.selected_markers.empty() && app.last_selected_marker >= 0)
+    // INSIDE THE `h` VIEW, WHERE THE VIEW'S FOCUS STANDS, THE ITEM IS THE
+    // SUBJECT (architect 2026-12-07: the switch follows the view's selected
+    // item): the live selection is hidden there and its focus is not what
+    // the playhead rests on, so the re-express lands on the item taken above
+    // instead — its one frame mapped FORWARD into the arriving domain
+    // (history_diff_flag_landing_domain_frame, app_state.h, the view's one
+    // landing formula) through the seat's clamp, never a round trip through
+    // the inverse map — by the same reasoning and the same reseat, its
+    // frame-shaped twin (reseat_playhead_on_domain_frame), the camera the
+    // anchoring above, as for a focused marker. The view's coincidence rule
+    // at the selectors' arm then seats that item again
+    // (auto_select_history_item_at_playhead's carried item). The hidden live
+    // selection is not written: the view's exit ends it where the playhead
+    // has left it (close_history_mode). With no view focus standing the
+    // live focus's reseat stands as on the main page.
+    if (view_item) {
+        reseat_playhead_on_domain_frame(
+            app, audio, viewport,
+            history_diff_flag_landing_domain_frame(app, audio, *view_item));
+    } else if (!app.selected_markers.empty() && app.last_selected_marker >= 0) {
         reseat_playhead_on_marker(app, audio, viewport, app.last_selected_marker);
+    }
     // One-shot discrete jump with a domain change: is_target, the viewport, and
     // the warp_frame_map hash all flip, so the displayed plate must change. Render it
     // synchronously and publish the displayed fingerprint now, so the

@@ -51,18 +51,16 @@
        every one of its 13 text colors is replaced (read item for item
        against the resolved Theme.Warptempo, both modes, 1.14.0 over
        AppCompat 1.7.0), and none of the baseline's roles stays on screen.
-       WITH IT, AND ONLY WHERE IT IS LAID, ONE ITEM OF OURS: the bands'
-       role, bandColor, the pages' foot rows' ground, surface container
-       highest
-       (ThemeOverlay.Warptempo.SystemBands below, which says why;
-       MainActivity.onCreate lays it in the library's own callback after
-       the overlay, DynamicColorsOptions' onAppliedCallback).
+       NOTHING OF OURS IS LAID WITH IT (architect 2026-12-07: "use stock"):
+       the bands' role, bandColor, the pages' foot rows' ground, is surface
+       container under every word (Base.Theme.Warptempo.Window's items
+       below), the tablet's own where its palette stands.
        WHERE DYNAMIC COLOR IS NOT AVAILABLE (DynamicColors
        .isDynamicColorAvailable false: below API 31, which the manifest's
        floor of 30 admits, or 31 and 32 on a maker the library does not
        list; never on the tablet), the call does nothing and the manifest's
        Theme.Warptempo beneath stands, the fallback, as under `material`:
-       Google's baseline, the bands' role its surface container with it.
+       Google's baseline, the bands on its surface container.
      - `material`: Theme.Warptempo as the manifest sets it;
        onCreate applies nothing, so the library's baseline stands, every
        role and text color, in both modes, and none of ours is anywhere.
@@ -108,8 +106,8 @@
        the page's surface too (the window's items below), so under `system`
        the launch's screen and the main page meet with no step at the bars.
      - EVERY OTHER ITEM IS Base.Theme.Warptempo.Window's UNDER EVERY WORD, the
-       bands' role and the starting window's ground aside (above): the
-       window background, the bars and their icons' lightness, and
+       starting window's ground aside (above): the window background, the
+       bands' role, the bars and their icons' lightness, and
        Base.Theme.Warptempo's list item card style (values/hover.xml), none
        of which the overlay names. Those that wear a color read a role
        through ?attr, which resolves against the theme
@@ -139,10 +137,9 @@
        hover layer and press ripple its icon's role at Material's
        state-layer opacities (the hover HoverLayer's; the press the stock
        ripple). THE BANDS ARE THE PAGES' FOOT ROWS, each with the
-       navigation bar beside it: the bands' role, bandColor, under
-       `material` colorSurfaceContainer, the docked toolbar's standard
-       container, under `system` colorSurfaceContainerHighest; a foot's
-       key the docked toolbar's icon button (Widget.Warptempo.FootKey), a
+       navigation bar beside it: the bands' role, bandColor,
+       colorSurfaceContainer under either word, the docked toolbar's
+       standard container; a foot's key the docked toolbar's icon button (Widget.Warptempo.FootKey), a
        lit one's icon colorOnSecondaryContainer on colorSecondaryContainer. The dialogs and the full-screen pages copy the
        activity's theme, the palette already on it, and add overlays that
        set no color role, so they wear the same palette; the canvas reads
@@ -151,11 +148,11 @@
      card's style and the six spring attributes aside (values/hover.xml). -->
 <resources>
     <!-- THE BANDS' ROLE, an attribute of the app's own (architect
-         2026-12-06; 2026-12-07, the bands the pages' foot rows alone): the
-         one color every foot row, its keys' resting container and the
-         navigation bar beside it read, set by Base.Theme.Warptempo.Window and,
-         under `system`, by ThemeOverlay.Warptempo.SystemBands (their items
-         say what it resolves to and why). -->
+         2026-12-06; 2026-12-07, the bands the pages' foot rows alone, on
+         surface container under either word): the one color every foot row
+         and the navigation bar beside it read, set by
+         Base.Theme.Warptempo.Window (its items say what it resolves to and
+         why). -->
     <attr name="bandColor" format="color" />
 
     <!-- THE ITEMS EVERY PALETTE WEARS ALIKE (the head): the window, the
@@ -196,34 +193,17 @@
              same style runs its container under the navigation bar,
              fitsSystemWindows true). THE BAND'S COLOR IS ONE ATTRIBUTE OF
              OURS, bandColor, set here, read by every page's foot row
-             (layout/page_shell.xml's page_shell_foot), by the navigation bar
-             beside it (values/page_shell.xml's
-             ThemeOverlay.Warptempo.Page.Foot) and by a foot key's resting
-             container (values/styles.xml's Widget.Warptempo.FootKey), ONE
-             ROLE PER PALETTE:
-             - `material`, and wherever dynamic color is not laid: this
-               item, surface container, the spec's token (his word of it
-               under `material`: "I think this background works").
-             - `system`: ThemeOverlay.Warptempo.SystemBands (below), surface
-               container highest, A KNOWING DEPARTURE
-               (docs/engineering/stock_deviations.md). One UI's surface
-               ladder is not Material's order: on the tablet, dark, surface
-               container is 3A3A3D, a light neutral grey, lighter than
-               container highest, 23262E, a dark bluish slate
-               (docs/engineering/tablet_palette.md, read on the device),
-               where Material's rule from the same seed gives a dark
-               container below highest (the same sheet) and Google's
-               baseline keeps that order (Material Components 1.14.0,
-               res/values, read: m3_sys_color_dark_surface_container
-               neutral12, _surface_container_highest neutral22; light
-               neutral94 and neutral90: the container the nearer the
-               surface in both modes). His word of the container under `system`: "It's
-               too bright, and also ... it looks a little neutral compared to
-               the bluish hue that everything else has"; of the slate: "The
-               darker, the slate is what I would expect." Chrome on the same
-               tablet wears container highest on its tab strip and status
-               bar and surface on its page: the nearest analog, recorded
-               (level 5).
+             (layout/page_shell.xml's page_shell_foot) and by the navigation
+             bar beside it (values/page_shell.xml's
+             ThemeOverlay.Warptempo.Page.Foot), ONE ROLE UNDER EVERY WORD:
+             surface container, the spec's token and the library's default
+             (his word of it under `material`: "I think this background
+             works"; under `system`, on the tablet's own surface container,
+             architect 2026-12-07: "use stock"). A foot key's resting
+             container is the docked toolbar icon button's own list, which
+             names the same role (values/styles.xml's
+             Widget.Warptempo.FootKey), so a key shows no container on the
+             band.
              WHICH WINDOW'S BARS WEAR WHICH ROLE, the one statement:
              - THE MAIN PAGE, the activity's window (these items): both bars
                surface, the page's one ground.
@@ -258,10 +238,10 @@
              (Window.getWindowStyle), floating or not, and a window that does
              not float draws them (windowDrawsSystemBarBackgrounds) (AOSP
              android-15.0.0_r1, read); the copy is of the theme as it
-             stands, ThemeOverlay.Warptempo.SystemBands with it where it is
-             laid, so a page's foot and the navigation bar beside it read the
-             palette's bandColor. So a page's overlay names only the bar that
-             differs from these items.
+             stands, the palette laid, so a page's foot and the navigation bar
+             beside it read the palette's surface container through
+             bandColor. So a page's overlay names only the bar that differs
+             from these items.
              Light mode and dark take the same roles, so the two modes stay
              one rule. The ?attr is read when the window's decor is made
              (setContentView, a page's show), after MainActivity.onCreate has
@@ -307,17 +287,4 @@
          `material`'s whole and `system`'s beneath its overlay, the library's
          roles and text colors as its parent sets them; no item of ours. -->
     <style name="Theme.Warptempo" parent="Base.Theme.Warptempo.Window" />
-
-    <!-- THE BANDS UNDER `system` (architect 2026-12-06, his go: "Number 1,
-         yes."; 2026-12-07, the bands the pages' foot rows alone): the
-         bands' role surface container highest, the slate
-         (Base.Theme.Warptempo.Window's items say why: One UI's surface
-         ladder). An overlay, the one item, laid by MainActivity.onCreate on
-         the activity's theme only where Material dynamic color is laid, in
-         the library's callback after its own overlay, with the same
-         Theme.applyStyle, force true; mode-free, its role resolving per
-         mode. -->
-    <style name="ThemeOverlay.Warptempo.SystemBands" parent="">
-        <item name="bandColor">?attr/colorSurfaceContainerHighest</item>
-    </style>
 </resources>

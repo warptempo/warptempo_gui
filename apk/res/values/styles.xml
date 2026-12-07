@@ -104,35 +104,25 @@
          (?attr/shapeAppearanceCornerSmall, 8 dp) and containerShapeChecked
          while lit (?attr/shapeAppearanceCornerMedium, 12 dp), morphing on the
          theme's fast spatial spring, the Standard scheme's
-         (values/hover.xml); its size overlay (below, the cell); and its
-         text color,
-         the toolbar's list, m3_standard_toolbar_button_text_color_selector,
-         as the parent has it: a key carries no text. WHAT THE PARENT STILL
-         GIVES THE KEY IS THAT SHAPE, THAT SIZE AND THAT TEXT COLOR; THE OTHER
-         THREE OF ITS FOUR COLOR ITEMS (backgroundTint, iconTint,
-         rippleColor) ARE OURS OR THE LIBRARY'S GENERAL LISTS:
+         (values/hover.xml); its size overlay (below, the cell); its text
+         color, the toolbar's list, m3_standard_toolbar_button_text_color_selector,
+         as the parent has it: a key carries no text; and ITS CONTAINER, the
+         toolbar's list as the parent has it,
+         m3_standard_toolbar_icon_button_container_color_selector (Material
+         Components 1.14.0, res/color, read): at rest and greyed the
+         toolbar's container, m3_comp_toolbar_standard_button_container_color,
+         surface container, the role the foot's band wears under every word
+         (values/themes.xml's window items; architect 2026-12-07: "use
+         stock"), so a key shows no container on the band; lit (checkable
+         and checked) the toolbar's selected button container, secondary
+         container. The list resolves against the key's own context, this
+         style's materialThemeOverlay wrapped over the foot's (below), which
+         sets no container role. WHAT THE PARENT STILL GIVES THE KEY IS THAT
+         SHAPE, THAT SIZE, THAT TEXT COLOR AND THAT CONTAINER; THE OTHER TWO
+         OF ITS FOUR COLOR ITEMS (iconTint, rippleColor) ARE THE LIBRARY'S
+         GENERAL LISTS:
 
-         THE CONTAINER IS THE BAND'S ROLE (architect 2026-12-06, the bands
-         under `system` on the slate; 2026-12-07, the pages' foot rows the
-         only bands): backgroundTint is
-         @color/key_container_color_selector, the parent's
-         m3_standard_toolbar_icon_button_container_color_selector item for
-         item with the app's bandColor (values/themes.xml) where the
-         library's names the toolbar's container, surface container: at rest
-         and greyed the band's own role, so a key shows no container on the
-         foot's band; lit (checkable and checked) the toolbar's selected
-         button container, secondary container, the library's macro. Under
-         `material` bandColor is surface container and the list resolves as
-         the parent's; under `system` it is surface container highest, where
-         the parent's would show a lighter disc round every key. The list
-         resolves against the key's own context, this style's
-         materialThemeOverlay wrapped over the foot's (below), a copy of the
-         activity's theme under the page's overlay, which carries bandColor
-         (values/themes.xml's window items say how a page's window copies
-         it). The way back: delete the item when the bands wear the
-         toolbar's container under every word.
-
-         TWO MORE OF THE PARENT'S COLOR ITEMS ARE RESTATED WITH THE LIBRARY'S
+         THOSE TWO OF THE PARENT'S COLOR ITEMS ARE RESTATED WITH THE LIBRARY'S
          OWN GENERAL LISTS, so that every state wears the Toolbars specs'
          tokens (read: the standard icon color on-surface-variant, the
          selected icon color on-secondary-container, hovered, focused and
@@ -183,7 +173,6 @@
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="iconGravity">textStart</item>
-        <item name="backgroundTint">@color/key_container_color_selector</item>
         <item name="iconTint">@color/m3_button_foreground_color_selector</item>
         <item name="rippleColor">@color/m3_button_ripple_color_selector</item>
         <item name="materialThemeOverlay">@style/ThemeOverlay.Warptempo.FootKey</item>
@@ -197,8 +186,8 @@
          ThemeOverlay.Material3Expressive.Button.Filled, whose six items are
          the general lists' attributes; the three colorContainer attributes
          are not set, for no list the key wears reads them (its container is
-         key_container_color_selector, which reads bandColor and the
-         toolbar's macro; iconTint,
+         the parent's toolbar list, which reads the toolbar's two macros,
+         colorSurfaceContainer and colorSecondaryContainer; iconTint,
          secondaryIconTint and rippleColor read the three colorOnContainer
          attributes and colorOnSurface; MaterialButton and its helper read
          none, Material Components 1.14.0, read). MaterialButton's

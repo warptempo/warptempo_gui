@@ -271,7 +271,9 @@ void Viewport::invalidate_standing_scanner() {
 // undo/redo restore's re-land, which scrolls nothing — its twin
 // tow_playhead_to, the marker drag's tow, and
 // reseat_playhead_on_marker — the S/T flip, the map-change re-lands, the
-// coincidence auto-select's no-op), a RESTORE (the tab switch's view swap,
+// coincidence auto-select's no-op — with its frame-shaped twin
+// reseat_playhead_on_domain_frame, the S/T flip's re-express of the `h`
+// view's item), a RESTORE (the tab switch's view swap,
 // which writes the cursor direct — the act's own two tab switches are
 // restores) and THE CAMERA, which writes no playhead at all. The trim family
 // writes no cursor at all (architect 2026-11-07, the rule at the

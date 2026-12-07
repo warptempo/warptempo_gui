@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE LAUNCHER ICON'S TWO COLORS FROM API 34 (../mipmap-anydpi-v26/ic_launcher.xml's
-     head holds the rule): `system`'s band under an enabled key's glyph, the
+     head holds the rule): the slate under an enabled key's glyph, the
      platform's own dark roles, which the system sets from the wallpaper's
      palette: the library's own dynamic colors by reference (Material
      Components 1.14.0, res/values-v34: m3_sys_color_dynamic_dark_surface_container_highest,
