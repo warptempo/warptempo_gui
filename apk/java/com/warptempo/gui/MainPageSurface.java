@@ -23,16 +23,20 @@ import java.util.Set;
  * says how they are laid, a run of plain keys with no gap in each row).
  * THE TOP ROW, from its start: Open, Save, Undo, Redo, Render, Zoom In,
  * Zoom Out, Magnify, Follow, Restrict, Trim, Presets, BPM Iterations, Grid
- * Iterations, Flatten, Play Renders, Read-Only, Score, Settings, Release,
- * History; the row's spare room; the three PAIRS flush right, Source /
- * Target, Warp / Phase Reset and A / B. NO NAME OF THE PIECE stands on it
- * (architect 2026-12-05: "does material say that we have to have the project
- * title up in the top left? Because if not, let's just remove that";
- * Material's App bars, Guidelines, read: "Use an app bar to provide content
- * and actions related to the current page, such as page navigation actions,
- * headlines, images, and 1–2 essential actions", a headline among what
- * it can hold), and no info key or three-dot menu beside it (his word:
- * "open can stand as the informational one"). THE BOTTOM ROW: the timestamp
+ * Iterations, Flatten, Play Renders, Read-Only, Score, Settings, Release;
+ * the row's spare room; then flush right History and the three PAIRS,
+ * Source / Target, Warp / Phase Reset and A / B (architect 2026-12-06, of
+ * History: "it shoudl be with the radios, but it is not a radio. the fact
+ * that is moves when enering it is inconvenient."; main.xml's head, THE
+ * HISTORY KEY'S SEAT, owns the seat and the spec as read). NO NAME OF THE
+ * PIECE stands on it (architect 2026-12-05: "does material say that we have
+ * to have the project title up in the top left? Because if not, let's just
+ * remove that"; Material's App bars, Guidelines, read: "Use an app bar to
+ * provide content and actions related to the current page, such as page
+ * navigation actions, headlines, images, and 1–2 essential actions", a
+ * headline among what it can hold), and no info key or three-dot menu
+ * beside it (his word: "open can stand as the informational one"). THE
+ * BOTTOM ROW: the timestamp
  * at its start (the TIMESTAMP section) and THE UPDATE'S INDICATOR beside it
  * (below); the row's spare room; then, against the row's end ("The bottom
  * must be right aligned because that's where my hand goes"), Copy, Paste,
@@ -109,13 +113,14 @@ import java.util.Set;
  *
  * <p>THE HISTORY VIEW KEEPS ITS WHOLE WALK (architect 2026-11-29): a key
  * stands on its row exactly while the KEYS section says it is seated in the
- * view that stands, so the view's stand-ins (Revert and Load in Place after
- * Render, in the seats of Undo, Redo and Render; Cumulative and Session
- * History after Flatten, in the seats of the iteration keys; Older and
- * Newer in Left's and Right's seats) take the seats of the keys the view
- * hides, and a key gone leaves no gap: the top row's run closes up toward
- * its start, the bottom row's toward its end. Only the rows relay for it;
- * the canvas never does (main.xml's head).
+ * view that stands, so the view's stand-ins (Revert Selection and Load in
+ * Place after Render, in the seats of Undo, Redo and Render; Cumulative
+ * and Session History after Flatten, in the seats of the iteration keys;
+ * Older and Newer in Left's and Right's seats) take the seats of the keys
+ * the view hides, and a key gone leaves no gap: the top row's run closes up
+ * toward its start, the bottom row's toward its end; History, past the top
+ * row's spare room, stands still. Only the rows relay for it; the canvas
+ * never does (main.xml's head).
  *
  * <p>NOTHING OF THE SCORE VIEWER STANDS ON THE MAIN PAGE (architect
  * 2026-12-06, the score a page): it is a full-screen page of its own

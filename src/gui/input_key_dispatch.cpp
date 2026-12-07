@@ -1889,9 +1889,9 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
         // THE FACE FOLLOWS THE KEY: the Toggle History View button greys while
         // the lamp stands (iteration_lock_greys, app_state.h), and the grey is
         // all it says — the sentence is this press's, a hover name reporting
-        // no state. The view's OWN buttons — Load in place, Revert and
-        // the walk's four — need nothing: they are dead outside the view by
-        // their own resting term, and the view cannot open under a lit
+        // no state. The view's OWN buttons — Load in place, Revert Selection
+        // and the walk's four — need nothing: they are dead outside the view
+        // by their own resting term, and the view cannot open under a lit
         // lamp for them to light in.
         if (app.iteration_mode_enabled) {
             notifications.notify(AppState::NotificationClass::Normal,
@@ -2492,20 +2492,20 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 //                             (history_revert_actionable, app_state.h — the
 //                             subject AND the lock, 2026-08-30,
 //                             whose one code reader is this line). THE FACE
-//                             MIRRORS IT: the Revert button greys from this
-//                             same line — one decision for the chord and the
-//                             glyph, the cleanest shape the enabled predicate
-//                             has — though the bit MOVES DURING A VISIT (every
-//                             click that selects or clears changes it), by
-//                             the truthful-buttons ruling ("Any time a button
-//                             would be a no-op, grey it", 2026-08-30); the
-//                             rule is at the history companions'
-//                             arm in redesign_button_enabled, app_state.h.
-//                             IT IS NOT DISPATCHED FROM HERE, and not from a
-//                             mode arm either: admitting it lets the press fall
-//                             through to on_key's ordinary body, which is what
-//                             puts it BELOW the read-only gate — a backstop,
-//                             this admission refusing a
+//                             MIRRORS IT: the Revert Selection button greys
+//                             from this same line — one decision for the chord
+//                             and the glyph, the cleanest shape the enabled
+//                             predicate has — though the bit MOVES DURING A
+//                             VISIT (every click that selects or clears
+//                             changes it), by the truthful-buttons ruling
+//                             ("Any time a button would be a no-op, grey it",
+//                             2026-08-30); the rule is at the history
+//                             companions' arm in redesign_button_enabled,
+//                             app_state.h. IT IS NOT DISPATCHED FROM HERE, and
+//                             not from a mode arm either: admitting it lets
+//                             the press fall through to on_key's ordinary
+//                             body, which is what puts it BELOW the read-only
+//                             gate — a backstop, this admission refusing a
 //                             locked tab first (the lock
 //                             means hands off the piece's authored state, and
 //                             this act writes it; Save-and-Commit, which
@@ -2643,13 +2643,13 @@ static bool history_mode_allowlist_refuses(GuiKey key, GuiInputState mods,
     // and its other session-conditional admission: BARE `v` is admitted only
     // while there is a subject to revert — a selected diff flag, or the
     // focused one — so with nothing selected the key drops here as a consumed
-    // no-op. THE REVERT BUTTON TAKES ITS ROW'S DISABLED FACE FROM THIS SAME
-    // LINE — one decision for the chord and the glyph, through
+    // no-op. THE REVERT SELECTION BUTTON TAKES ITS ROW'S DISABLED FACE FROM
+    // THIS SAME LINE — one decision for the chord and the glyph, through
     // history_mode_disables_button's walk of the chord (the truthful-buttons
     // ruling, 2026-08-30). THE TERM IS history_revert_actionable: the subject
-    // AND the lock composed once, so a locked tab's Revert greys from this
-    // line too rather than lighting a button whose chord the read-only gate
-    // below would drop. Unlike
+    // AND the lock composed once, so a locked tab's Revert Selection greys
+    // from this line too rather than lighting a button whose chord the
+    // read-only gate below would drop. Unlike
     // the two mutators above it, this key is NOT dispatched from a mode arm:
     // it falls through to on_key's ordinary body, below the read-only gate,
     // which is a backstop for it rather than its first refusal.
@@ -3601,7 +3601,7 @@ void apply_history_revert_column(GuiMarkerStore<GuiM>&               proposed,
 // allowlist having admitted the chord — which it does only while a subject
 // stands on a WRITABLE tab (history_revert_actionable, app_state.h, whose
 // ONE code reader is that key gate; the lock joins the subject there,
-// 2026-08-30). The Revert BUTTON'S grey reads the same decision
+// 2026-08-30). The Revert Selection BUTTON'S grey reads the same decision
 // through the derived `h` partition (the truthful-buttons ruling,
 // 2026-08-30), so the button greys with no subject and a click on
 // it is the dead face's consumed nothing. The rule is at the history companions'
@@ -3749,8 +3749,10 @@ void GuiInputHandler::run_history_revert() {
             // WHOLE, and this seam is one of the four that append it.
             const std::string reason = lowercase_initial(*defect);
             std::fprintf(stderr,
-                "warptempo_gui: Revert refused: %s\n", reason.c_str());
-            notifications.notify(AppState::NotificationClass::Normal, "Revert refused: " + reason);
+                "warptempo_gui: Revert Selection refused: %s\n",
+                reason.c_str());
+            notifications.notify(AppState::NotificationClass::Normal,
+                                 "Revert Selection refused: " + reason);
             return;
         }
     }
@@ -3830,8 +3832,8 @@ void GuiInputHandler::run_history_revert() {
                     // One line, then on to the next flag — there is nothing
                     // to repair and nothing partial to undo.
                     std::fprintf(stderr,
-                        "warptempo_gui: Revert skipped a warp line the parser "
-                        "refused: '%s'\n", line.c_str());
+                        "warptempo_gui: Revert Selection skipped a warp line "
+                        "the parser refused: '%s'\n", line.c_str());
                     return std::nullopt;
                 }
                 // A FRESH GuiWarpMarker, not a patch of any occupant: the

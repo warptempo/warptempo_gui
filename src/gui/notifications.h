@@ -127,10 +127,11 @@
 //     with no row lit, "No preset is selected" (architect 2026-11-27,
 //     trim_presets_button_enabled; Delete's stale face too, beside its
 //     "There is no preset to delete"); the `h` view's `'` and revert
-//     refusals (`Load in place refused: …`, `Revert refused: …`, the
-//     duplicate-label grammar's `Revert refused: label '<l>' is already
-//     defined at another marker`); the Open project picker's three refusals
-//     and Revert's three, the same words for the same reasons.
+//     refusals (`Load in place refused: …`, `Revert Selection refused: …`,
+//     the duplicate-label grammar's `Revert Selection refused: label '<l>'
+//     is already defined at another marker`); the Open project picker's
+//     three refusals and Revert's three, the same words for the same
+//     reasons.
 //   * THE RENDER ROAD: "Target render failed" (a cancelled preview says
 //     nothing); the archival road's "Render failed: <reason>" (GuiFailure's
 //     display clause through lowercase_initial) and a sweep's "Rendered N of
@@ -773,7 +774,8 @@ inline constexpr const char* kHistoryViewMovesNoMarkersCard =
 // ITS FIRST FAMILY IS THE ONE THAT IS BOTH — the past-EOF wall
 // defects (first_past_eof_wall_defect, src/parser/marker_store_validate.cpp),
 // which are used WHOLE by the picker's dry-run card and by the CLI's stderr
-// and APPENDED by four GUI seams: "Revert refused: ", the render entry load's
+// and APPENDED by four GUI seams: "Revert Selection refused: " (the `h`
+// view's revert of the selected diff items), the render entry load's
 // own `refuse`, the `h` view's "Load in place refused: " and the loader's
 // "Source load aborted: ". The producer is under the parser's
 // PERMANENT HARD FREEZE, so the case moves at the APPENDING seams instead of

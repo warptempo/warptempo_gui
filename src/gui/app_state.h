@@ -966,7 +966,7 @@ struct RegionDragState {
     // view's EFFECTIVE selection and focus, a focus standing alone counting
     // as a set of one (history_mode_selection_as_set) — so a sweep there that
     // spans nothing new writes the set {A} with focus A over a tap's lone
-    // focus A, the same look and the same Revert subject.
+    // focus A, the same look and the same Revert Selection subject.
     std::set<int> prior_members;
     int           prior_focus  = -1;
     // The focus the last update seated FROM THE SWEPT SPAN — a swept member
@@ -1514,10 +1514,10 @@ struct DoubleClickCandidate {
 // 2026-12-05): the top row's block first — OPEN
 // PROJECT leading it (2026-10-07), the HISTORY OPENER, ITS WALK LAMP and
 // ITS FOUR COMPANIONS with LOAD IN PLACE at their tail (the walk lamp,
-// Cumulative, Revert and Load in Place standing only in the `h` view,
-// kIconRowHistoryStandIns; the walk's OLDER / NEWER standing on the bottom
-// row though the enum keeps them here), and THE THREE PAIRS' SIX, the two
-// view pairs and the tab pair (architect 2026-11-24) — then the bottom
+// Cumulative, Revert Selection and Load in Place standing only in the `h`
+// view, kIconRowHistoryStandIns; the walk's OLDER / NEWER standing on the
+// bottom row though the enum keeps them here), and THE THREE PAIRS' SIX, the
+// two view pairs and the tab pair (architect 2026-11-24) — then the bottom
 // row's TWENTY: the transport's one, the two skips, the eight marker verbs,
 // the COPY / PASTE duo (Copy Phase Resets and Paste Phase Resets), the
 // marker-walk three (Previous Marker, Next Marker and Center) and the four
@@ -1924,13 +1924,13 @@ enum class RedesignButton {
     // The OPENER leads them: bare
     // `h` (2026-08-04), lit while the mode stands, its chord a toggle so the
     // same click that opened the view closes it. THEY ARE SEVEN (the opener,
-    // the walk lamp, Cumulative, Revert, Older, Newer and the LOAD IN
-    // PLACE at the tail, 2026-09-01 — its own entry, below
+    // the walk lamp, Cumulative, Revert Selection, Older, Newer and the LOAD
+    // IN PLACE at the tail, 2026-09-01 — its own entry, below
     // the companions): everything the `h` view can be driven by.
     // ONLY THE OPENER STANDS IN EVERY STATE (architect 2026-10-05): the
     // six behind it stand only in the view — Cumulative and the walk lamp
-    // in the iteration keys' seats, Revert and Load in Place in Undo's
-    // group's, both refused whole in the view (kIconRowHistoryStandIns,
+    // in the iteration keys' seats, Revert Selection and Load in Place in
+    // Undo's group's, both refused whole in the view (kIconRowHistoryStandIns,
     // the swap's one owner), Older and Newer in the bottom row's Left /
     // Right seats (kTransportHistoryStandIns). This enum keeps the keys'
     // order; where they stand is the chrome's (MainPageSurface.java).
@@ -1965,7 +1965,7 @@ enum class RedesignButton {
     // THE TWO STEPS ARE THE BOTTOM ROW'S (architect 2026-10-11): in the
     // `h` view they stand in the Left / Right arrows' seats, "reserved for
     // the most used action" (kTransportHistoryStandIns); Cumulative and
-    // Revert are the top row's stand-ins.
+    // Revert Selection are the top row's stand-ins.
     //
     // THEY ANSWER DEAD OUTSIDE THE `h` VIEW AND LIVE INSIDE IT (2026-08-18):
     // their keys are bound in one place in the product and it is inside the
@@ -1975,10 +1975,11 @@ enum class RedesignButton {
     // which owner it uses and why it stays.
     //
     // INSIDE THE VIEW THEY ARE TRUTHFUL (architect 2026-08-30: "Any
-    // time a button would be a no-op, grey it"): REVERT greys with no subject
-    // — the mode admits bare `v` only while a diff flag stands — and OLDER /
-    // NEWER grey at the walk's two walls (history_walk_older_actionable /
-    // history_walk_newer_actionable, the `,` / `.` arm's own wall check).
+    // time a button would be a no-op, grey it"): REVERT SELECTION greys with
+    // no subject — the mode admits bare `v` only while a diff flag stands —
+    // and OLDER / NEWER grey at the walk's two walls
+    // (history_walk_older_actionable / history_walk_newer_actionable, the
+    // `,` / `.` arm's own wall check).
     // CUMULATIVE never greys in the view: the reading flips on any walk.
     HistoryCumulative, HistoryRevert, HistoryOlder, HistoryNewer,
     // THE LOAD IN PLACE CLOSES THE HISTORY KEYS (architect 2026-09-01): the
@@ -5793,11 +5794,11 @@ struct AppState {
     //   it shows: a piece whose every checkpoint refuses the strict load opens
     //   the view on an empty window (a blank lane), and that key is
     //   the one greyed there.
-    //   REVERT IS NOT A THIRD (architect 2026-08-15): its key is admitted
-    //   only with a diff flag selected, so this partition answers DEAD on an
-    //   empty subject, but no face reads that answer — a grey tracking the
-    //   diff-flag SELECTION would blink at interaction cadence, so
-    //   redesign_button_enabled lifts the four history companions over this
+    //   REVERT SELECTION IS NOT A THIRD (architect 2026-08-15): its key is
+    //   admitted only with a diff flag selected, so this partition answers
+    //   DEAD on an empty subject, but no face reads that answer — a grey
+    //   tracking the diff-flag SELECTION would blink at interaction cadence,
+    //   so redesign_button_enabled lifts the four history companions over this
     //   partition entirely. The key is live with an empty subject and the
     //   tap is a consumed no-op, the roster's standing shape for a refusal.
     // The partition is
@@ -12001,7 +12002,7 @@ inline bool history_step_button_actionable(
 // what it spans — where it spans nothing new, THE DOWN'S EFFECTIVE SELECTION:
 // the set seeded from history_mode_selection_as_set, so a focus that stood
 // alone with an empty set (a plain tap on A) comes back as the set {A} with
-// focus A, the same look and the same Revert subject
+// focus A, the same look and the same Revert Selection subject
 // (GuiInputHandler::apply_selection_sweep_to).
 //
 // It RETURNS WHETHER ANYTHING WAS STANDING, because some of those sites damage
@@ -12051,9 +12052,9 @@ inline void clear_audition_sequence(AppState& a) {
 // word (architect 2026-08-05): the selected diff flags, else the focused one
 // alone. Empty means bare `v` is a consumed no-op. ONE CODE READER:
 // history_revert_actionable just below, which composes it with the lock and
-// is what history_mode_key_blocked's admission reads. The Revert BUTTON'S
-// in-view face reads the same decision THROUGH that gate rather than through
-// a second call: history_mode_disables_button walks the button's chord
+// is what history_mode_key_blocked's admission reads. The Revert Selection
+// BUTTON'S in-view face reads the same decision THROUGH that gate rather than
+// through a second call: history_mode_disables_button walks the button's chord
 // through the allowlist, and redesign_button_enabled greys on its answer, so
 // the chord's refusal and the glyph are one decision — the cleanest shape
 // this roster has had.
@@ -12077,8 +12078,8 @@ inline bool history_mode_revert_subject_standing(
 // it then dropped. TWO READERS: history_mode_key_blocked's
 // bare-`v` term (the key — so on a locked tab the key is refused at the
 // view's gate, ahead of the read-only gate) and,
-// through that same walk, the Revert button's face. No enum arm spells the
-// lock a second time.
+// through that same walk, the Revert Selection button's face. No enum arm
+// spells the lock a second time.
 inline bool history_revert_actionable(const AppState& a) {
     return history_mode_revert_subject_standing(a.history_mode) &&
            !active_view_state(a).read_only;
@@ -12769,11 +12770,11 @@ bool history_view_hides_button(RedesignButton b);
 // walk, its stand-ins in the seats of the keys it hides) — which keys stand
 // on the Material rows in each view; the chrome's layout owns where
 // (MainPageSurface.java). THE VIEW'S TWO SWAPS, each table its one owner:
-//   kIconRowHistoryStandIns — THE TOP ROW'S: Revert and Load in Place stand
-//     where Undo, Redo and Render stand outside the view, Cumulative and the
-//     session walk's lamp where the iteration keys do (architect 2026-10-05).
-//     They stand in the view alone; the keys they replace are among the ones
-//     the view hides (history_view_hides_button).
+//   kIconRowHistoryStandIns — THE TOP ROW'S: Revert Selection and Load in
+//     Place stand where Undo, Redo and Render stand outside the view,
+//     Cumulative and the session walk's lamp where the iteration keys do
+//     (architect 2026-10-05). They stand in the view alone; the keys they
+//     replace are among the ones the view hides (history_view_hides_button).
 //   kTransportHistoryStandIns — THE BOTTOM ROW'S, A PER-SEAT SWAP (architect
 //     2026-10-11: "Older / Newer in the arrows' seat"): in the view Older
 //     stands in Left's seat and Newer in Right's — the row's most-used
@@ -13055,13 +13056,13 @@ inline bool playback_launch_playable(const AppState& a,
 //     selection stands — a per-selection answer; their arms mirror the lock,
 //     Up/Down as hand-listed members, Left/Right through the gate's own owner
 //     horizontal_arrow_step_lock_admits, beside their SELECTION terms at the
-//     transport block), Revert, whose bare `v` the lock really does eat but
-//     whose face the `h` partition and the companions' own arm decide, and THE
-//     LOAD IN PLACE beside it — the gate's answer for bare `'` depends on the
-//     MODE (it blocks inside the view and admits outside it, where the chord
-//     opens the render player), so the walk would light that button on every
-//     locked tab outside the view, which is exactly where the mode greys it. A
-//     derivation would therefore need an override list on top
+//     transport block), Revert Selection, whose bare `v` the lock really does
+//     eat but whose face the `h` partition and the companions' own arm decide,
+//     and THE LOAD IN PLACE beside it — the gate's answer for bare `'` depends
+//     on the MODE (it blocks inside the view and admits outside it, where the
+//     chord opens the render player), so the walk would light that button on
+//     every locked tab outside the view, which is exactly where the mode greys
+//     it. A derivation would therefore need an override list on top
 //     of it, which is strictly worse than a list that says what it means and
 //     names its owner.
 // THE MODAL GATE IS THE BODY'S FIRST ARM (architect 2026-11-20):
@@ -13493,14 +13494,14 @@ inline bool redesign_button_enabled(const AppState& a,
     // false in EVERY session does not stand in the view at all (2026-10-07;
     // history_view_hides_button, the same walk; the KEYS section's `seated`)
     // — its false still published, on a key no row shows — so the grey
-    // this line publishes is the BY-STATE kind: Revert with no subject, Load
-    // in Place over an empty walk.
+    // this line publishes is the BY-STATE kind: Revert Selection with no
+    // subject, Load in Place over an empty walk.
     //
     // IT HAS NO EXCEPTION (the truthful-buttons ruling, 2026-08-30: "Any
     // time a button would be a no-op, grey it"): three of the four HISTORY
     // COMPANIONS the partition answers LIVE for free (the mode owns bare
-    // `u`, `,` and `.`), and REVERT, whose `v` the mode admits only while a
-    // diff flag stands, greys with no subject from this line and the
+    // `u`, `,` and `.`), and REVERT SELECTION, whose `v` the mode admits only
+    // while a diff flag stands, greys with no subject from this line and the
     // allowlist's own admission, one decision for the chord and the glyph.
     //
     // THE FOUR ARE GREY OUTSIDE THE VIEW and this line is not what says so
@@ -14488,11 +14489,11 @@ inline bool redesign_button_enabled(const AppState& a,
         // time a button would be a no-op, grey it"), and the two in-view
         // greys have TWO OWNERS because the partition can see one and not the
         // other:
-        //   * REVERT'S is the DERIVED partition's, at the top of this body: the
-        //     view admits bare `v` only while a diff flag stands
-        //     (history_mode_revert_subject_standing), so one decision refuses
-        //     the chord and greys the button, and this arm has no Revert term
-        //     of its own to add.
+        //   * REVERT SELECTION'S is the DERIVED partition's, at the top of
+        //     this body: the view admits bare `v` only while a diff flag
+        //     stands (history_mode_revert_subject_standing), so one decision
+        //     refuses the chord and greys the button, and this arm has no
+        //     Revert Selection term of its own to add.
         //   * OLDER'S AND NEWER'S ARE THIS ARM'S: the walk's WALLS
         //     (history_walk_older_actionable / history_walk_newer_actionable,
         //     the `,` / `.` arm's own wall check), which the partition cannot
@@ -14946,11 +14947,11 @@ inline bool redesign_button_selected(const AppState& a, int64_t total_frames,
         // collapse, and the marker's own flag is where the result shows.
         case RedesignButton::IconFlatten:
         case RedesignButton::IconLoadInPlace:
-        // THE REVERT BUTTON IS MOMENTARY TOO, and more plainly than the arrows:
-        // it is an ACT, not a mode — it runs once and closes the view — so
-        // there is no bit for a lamp to read. Its ENABLED face greys with no
-        // subject (2026-08-30, the truthful-buttons ruling; the record is at
-        // the history companions' arm in redesign_button_enabled).
+        // THE REVERT SELECTION BUTTON IS MOMENTARY TOO, and more plainly than
+        // the arrows: it is an ACT, not a mode — it runs once and closes the
+        // view — so there is no bit for a lamp to read. Its ENABLED face greys
+        // with no subject (2026-08-30, the truthful-buttons ruling; the record
+        // is at the history companions' arm in redesign_button_enabled).
         case RedesignButton::HistoryRevert:
         // THE WALK'S TWO STEPS ARE MOMENTARY like copy and paste, not toggles
         // like iteration: each is a step that completes, with no
@@ -15603,13 +15604,18 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
             return {"Older", "Hold for oldest"};
         case RedesignButton::HistoryNewer:
             return {"Newer", "Hold for newest"};
-        // THE REVERT ACT, one line: the key has no twin. It is
+        // THE REVERT ACT, one line: the key has no twin. ITS NAME IS "REVERT
+        // SELECTION" (architect 2026-12-06, "1, agree"): it reverts the
+        // selected diff items, and the reopen, Open Project's hold, keeps
+        // the bare word "Revert" (its "Hold to revert" above), so no two acts
+        // share a name. It is
         // GREYED inside the view whenever nothing is selected (2026-08-30, the
         // truthful-buttons ruling) and shows this hint there too, per the same
         // ruling. The disabled ruling reaches it OUTSIDE the view too, on the
         // companions' resting grey — a different fact, owned at a different
         // arm.
-        case RedesignButton::HistoryRevert: return {"Revert", nullptr};
+        case RedesignButton::HistoryRevert:
+            return {"Revert Selection", nullptr};
         // THE HISTORY GROUP'S LAST, one line: the key admits no modifier.
         // THE WORDS ARE TRUE IN EVERY STATE THE FACE IS LIT (architect
         // 2026-09-01): the press raises "Load '<member>' in place?" on the
@@ -16730,7 +16736,8 @@ inline void hold_flag_move(AppState& app, const CueKey& key) {
 //           frame a rewrite (its label's change the pass's resize);
 //       (b) THE UNTOUCHED: rows equal in every field, frame by frame;
 //       (c) A HINT-LESS MOVE, on an entry that carries no hint on either side
-//           (an edit's commit that types a position, Revert, Load in Place):
+//           (an edit's commit that types a position, Revert Selection,
+//           Load in Place):
 //           a left-over row of `before` and one of `after` equal in every
 //           field but the frame, one for one in the lane's order, A MOVE;
 //       (d) A REWRITE IN PLACE: left-over rows of the two sides on ONE frame,

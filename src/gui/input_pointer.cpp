@@ -303,10 +303,11 @@ constexpr ToolbarChord kToolbarChords[] = {
     // `'` raises the confirmation on the viewed member, which is this button's
     // whole act, and outside it the tap never reaches dispatch at all, the
     // key being absent there (ui_key_tap's as-published gate) exactly as
-    // the companions above. Momentary like Revert and the two steps.
-    // It is the group's second entry whose chord is not the mode's own
+    // the companions above. Momentary like Revert Selection and the two
+    // steps. It is the group's second entry whose chord is not the mode's own
     // vocabulary — `'` is an ALLOWLIST admission, so a locked tab's tap is
-    // refused below the mode gate exactly as the key is, Revert's own shape.
+    // refused below the mode gate exactly as the key is, Revert Selection's
+    // own shape.
     {RedesignButton::IconLoadInPlace,
      GuiKeys::Apostrophe, false, false, false},  // bare '
     // THE VIEW PAIRS, at the top row's right end (architect 2026-10-14):
@@ -774,15 +775,15 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 // through history_checkpoint_actionable (app_state.h) — the GitHub status
 // and the in-flight bit, the act's own predicate. The allowlist admits BARE
 // `v` only while a diff flag is selected on a writable tab
-// (history_revert_actionable), so this walk answers DEAD for REVERT with an
-// empty subject or a locked tab — AN ANSWER THE KEY'S GREY READS (2026-08-30, the
-// truthful-buttons ruling; the companions' arm in redesign_button_enabled,
-// app_state.h, and the note below on the revert act say the same where the
-// entry is spelled); and bare `'` only while THE ACTIVE WALK CARRIES A
-// MEMBER — one term for both walks (2026-08-09: the empty Remote walk is a
-// legal standing state) — so the load-in-place button greys over a blank
-// lane, which the Remote tab reaches whenever a piece has no eligible
-// checkpoint and a live Local tab cannot reach at all. The derivation
+// (history_revert_actionable), so this walk answers DEAD for REVERT SELECTION
+// with an empty subject or a locked tab — AN ANSWER THE KEY'S GREY READS
+// (2026-08-30, the truthful-buttons ruling; the companions' arm in
+// redesign_button_enabled, app_state.h, and the note below on the revert act
+// say the same where the entry is spelled); and bare `'` only while THE ACTIVE
+// WALK CARRIES A MEMBER — one term for both walks (2026-08-09: the empty
+// Remote walk is a legal standing state) — so the load-in-place button greys
+// over a blank lane, which the Remote tab reaches whenever a piece has no
+// eligible checkpoint and a live Local tab cannot reach at all. The derivation
 // carries all of it for free — this function restates no term of any of
 // them. They differ in cadence and that is the honest difference: the
 // active walk's count grows as the prefetch streams and the revert subject
@@ -823,11 +824,11 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 //   chord's refusal on an empty subject and the button's grey are one
 //   decision, this walk's (the truthful-buttons ruling, "Any time a button
 //   would be a no-op, grey it"). The walk lamp, the two steps, Cumulative
-//   and Revert are the roster's RESTING-DISABLED family: their own arm in
-//   redesign_button_enabled answers the RESTING grey this partition cannot
-//   reach and the walk's two WALLS for Older / Newer (which this partition
-//   cannot see either, both chords being the mode's own vocabulary). Ctrl+O
-//   and Ctrl+Alt+O stay admitted.
+//   and Revert Selection are the roster's RESTING-DISABLED family: their own
+//   arm in redesign_button_enabled answers the RESTING grey this partition
+//   cannot reach and the walk's two WALLS for Older / Newer (which this
+//   partition cannot see either, both chords being the mode's own vocabulary).
+//   Ctrl+O and Ctrl+Alt+O stay admitted.
 //   DEAD — Undo (Ctrl+Z) and Redo (Ctrl+Shift+Z); RENDER (Ctrl+Alt+R, off
 //   the allowlist with its shifted twin — so the key is unseated in the
 //   view, and the walk says so with nothing hand-listed); the BPM opener (Ctrl+B), iteration mode (bare
@@ -863,13 +864,13 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 // from both rows while the view stands (history_view_hides_button,
 // below, the same walk asked about every state, read by roster_key_seated),
 // and a button it answers
-// dead only for THIS session (Revert, Load in Place — the two conditional
-// admissions) stands greyed. ONE SWAP STANDS beside it (architect
+// dead only for THIS session (Revert Selection, Load in Place — the two
+// conditional admissions) stands greyed. ONE SWAP STANDS beside it (architect
 // 2026-10-05): in the `h` view the history companions stand in the top
-// row's seats of the two groups THIS WALK answers DEAD whole — Revert and
-// Load in Place in Undo's (Undo, Redo and Render), Cumulative and the walk
-// lamp in the iteration group's (BPM, Grid, Flatten) — and outside it
-// they do not stand (kIconRowHistoryStandIns, which
+// row's seats of the two groups THIS WALK answers DEAD whole — Revert
+// Selection and Load in Place in Undo's (Undo, Redo and Render), Cumulative
+// and the walk lamp in the iteration group's (BPM, Grid, Flatten) — and
+// outside it they do not stand (kIconRowHistoryStandIns, which
 // names this walk as the membership's derivation). A change here that
 // answers one of those six LIVE in the view is a change to that table
 // too.

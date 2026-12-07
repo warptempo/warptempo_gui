@@ -93,7 +93,7 @@ timer                       lit       Phase Reset
 ## History view
 cloud_off                   lit       Session History
 functions                   lit       Cumulative
-restore_page                filled    Revert
+restore_page                filled    Revert Selection
 navigate_before             filled    Older
 navigate_next               filled    Newer
 check                       filled    Load in Place

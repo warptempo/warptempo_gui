@@ -1868,8 +1868,9 @@ struct FlagCornerMorphs {
 //     player's leaving page, and FROM THE HISTORY VIEW brought onto the
 //     live lane on the lane's motion as the view's items leave,
 //     GuiInputHandler::apply_recipe_in_place's declaration); the
-//     history view's Revert writes its markers at once, and the view's exit
-//     it ends with brings them onto the live lane on the lane's motion.
+//     history view's Revert Selection writes its markers at once, and the
+//     view's exit it ends with brings them onto the live lane on the lane's
+//     motion.
 //     Each of these motions lands at once where its own act's camera flies
 //     (THE LARGER MOTION, below; canvas_scroll.h's THE LADDER).
 //   AN ENTER is a record keyed by the flag's CueKey, its spring the SHARE s

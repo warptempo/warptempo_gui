@@ -1533,9 +1533,9 @@ void Undo::do_redo() {
 //     and the one its last entry restores, asked at the head while the pass
 //     is still the one last painted (each step's selection rebuilds it) and
 //     with no identity hints (the walk's two ends are no one entry's: the
-//     hint-less road, Revert's and Load in Place's) — BUT A WALK OF ONE STEP,
-//     the single press's own act, with that entry's hints as the single step
-//     takes them (the head's ask) —, its records held out of
+//     hint-less road, Revert Selection's and Load in Place's) — BUT A WALK
+//     OF ONE STEP, the single press's own act, with that entry's hints as
+//     the single step takes them (the head's ask) —, its records held out of
 //     the lane while the steps run and seated back at the last step whole
 //     (WalkRecord: no intermediate pass spends, erases or lands them), its
 //     Moves going where the walk changed the map (the last step's seat); where the walk ends
