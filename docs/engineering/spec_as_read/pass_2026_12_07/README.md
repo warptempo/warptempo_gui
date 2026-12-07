@@ -59,35 +59,50 @@ glass.
 LEG A, the main page:
 
 1. The dot's seat: BUILT, `58c8549e` (Keys 05).
-2. No accessibility label on any key, pair member or the badge: OPEN WITH HIM (one question for the whole chrome,
-   with B 12, B 13, C 9).
+2. No accessibility label on any key, pair member or the badge: BUILT, `831a3ac9` (Keys 06: every key, pair member
+   and foot key labeled by its act's name, set with its hover name in one call, `UiKeys.name`; one question for the
+   whole chrome with B 12, B 13, B 16, C 9, his "5 agree"). The badge's own label LET BE: the library's road for a
+   plain view attaches none, and a delegate of ours was not built.
 3. The platform's tooltip against Material's plain tooltip, seven properties: RECORDED.
 4. The pairs do not span the row: RECORDED.
 5. Icon grade: BUILT, `330d13ea` (Icons 01).
-6. The timestamp's digits not asked to be tabular: OPEN WITH HIM (the small list).
+6. The timestamp's digits not asked to be tabular: BUILT, `831a3ac9` (Keys 06; the small list).
 7. The dot's use: RECORDED.
-8. A disabled pair member's container, 0.12 against 0.10: OPEN WITH HIM (the small list).
-9. A key greyed under the hovering pen keeps its hover layer: OPEN WITH HIM (the small list).
+8. A disabled pair member's container, 0.12 against 0.10: BUILT, `831a3ac9` (Keys 06; the small list).
+9. A key greyed under the hovering pen keeps its hover layer: BUILT, `831a3ac9` (Keys 06: a control greyed under
+   the pen drops its layer by the layer's own exit; the small list).
 10. The letter members carry a label and a tooltip: LET BE (the tooltip names the act, the letter does not).
 
 LEG B, the dialogs, notices and fields:
 
-1. A value list commits at the tap with Cancel alone: OPEN WITH HIM.
+1. A value list commits at the tap with Cancel alone: CLOSED BY HIM, THE TAP KEPT, RECORDED (architect
+   2026-12-07: shown two mocks, Cancel alone and Cancel and OK, he picked "spec_12", the mock with Cancel and OK;
+   then, before anything of it was built: "On second thought, this may be a deviation from the way the player
+   works. For example, right, like the player immediately plays on first tap. What do you think?"; asked "Keep the
+   tap (my recommendation now), or go ahead with Cancel and OK?": "yes"; `stock_deviations.md`, A value list's
+   commit; `closed_questions.md`, Round 30).
 2. The progress dialog's one action is Cancel: RECORDED.
 3. A dialog's width: SETTLED, no difference (470 and 532 dp on the glass, inside the spec's 280 to 560 dp; the item
    TO CHECK of `ruled_not_built.md` closes).
 4. The space above and below a dialog's buttons, 18 against 24 dp: RECORDED (the library's stands).
-5. The checked radio secondary, not primary: OPEN WITH HIM (mock pushed).
-6. The field's focused outline, 2 against 3 dp: OPEN WITH HIM (mock pushed).
+5. The checked radio secondary, not primary: BUILT, `2d08f187` (Dialogs 01; the corrections below).
+6. The field's focused outline, 2 against 3 dp: BUILT, `2d08f187` (Dialogs 01).
 7. The snackbar's enter and exit: RECORDED.
 8. A seven-row value list scrolls by 4 dp: LET BE (stock's own scroll; told to him).
-9. The value list's row text on-surface-variant: OPEN WITH HIM (the small list).
+9. The value list's row text on-surface-variant: BUILT, `2d08f187` (Dialogs 01; the small list).
 10. The divider at a scrolling dialog list: RECORDED (the library's stands).
 11. A snackbar raised while a dialog stands (inferred, not captured): OWED A CAPTURE.
-12. and 13. No accessibility label on the progress indicator and the titleless dialogs: OPEN WITH HIM (with A 2).
+12. No accessibility label on the progress indicator: BUILT, `831a3ac9` (Keys 06: the dialog's message is the
+    bar's label; with A 2).
+13. No accessibility label on the titleless dialogs: READ, LET BE (the coder's reading in Keys 06: a titleless
+    dialog carries no window title and no accessibility title, `Dialog`'s constructor, `PhoneWindow.setTitle`,
+    AppCompat's `AlertParams.apply`; nothing built).
 14. A refusal's error line moves the editor's layout: LET BE (the library's behavior; told to him).
-15. A disabled text button's container, 0.12 against 0.10: OPEN WITH HIM (the small list).
-16. The error line's announcement: OPEN WITH HIM (with A 2).
+15. A disabled text button's container, 0.12 against 0.10: BUILT, ONE LIST OF OURS
+    (`apk/res/color/button_container_color_selector.xml`, the library's list item for item with the spec's 0.1):
+    `2d08f187` for the value list's buttons, `676c0020` for Render, `831a3ac9` for the pairs (the small list).
+16. The error line's announcement: BUILT, `831a3ac9` (Keys 06: an assertive live region, the nearest the library's
+    own road reaches to the spec's "alert"; with A 2).
 17. The dialog's enter and exit: CLOSED (as the leg says).
 
 LEG C, the pages, lists, feet and scrubs:
@@ -95,21 +110,37 @@ LEG C, the pages, lists, feet and scrubs:
 1. The presets' and the BPM form's foot ends, 4 dp against the toolbar's 16: RECORDED.
 2. The foot rows' keys abut: RECORDED.
 3. Two disabled word keys show touching grey pills; the word keys wear the theme's text button and not the
-   toolbar's: OPEN WITH HIM (mocks pushed).
+   toolbar's: BUILT, `676c0020` (Pages 07: the toolbar's text button, no container greyed; his "1, 2, and 3
+   agree").
 4. The scrub seeks at the drop: RECORDED.
 5. A lit row told by color alone: RECORDED.
 6. Rows that act stay lit: RECORDED.
-7. The slider's gap, 4 against 6 dp: OPEN WITH HIM (the small list).
+7. The slider's gap, 4 against 6 dp: BUILT, `676c0020` (Pages 07; the small list).
 8. The pages' motion, 450 ms both ways: CLOSED (his "re: transition, good, keep.").
-9. No accessibility label on the feet's glyph keys and the scrub: OPEN WITH HIM (with A 2).
+9. No accessibility label on the feet's glyph keys and the scrub: BUILT, `831a3ac9` (Keys 06; with A 2).
 10. Page actions in a docked band: RECORDED.
-11. Render a text button: OPEN WITH HIM (a mock pushed: Render the one filled button).
+11. Render a text button: BUILT, `676c0020` (Pages 07: Render the one filled button).
 12. The page scrub's ticks (inferred): OWED A CAPTURE.
-13. A disabled word key's container, 0.12: OPEN WITH HIM (with C 3).
-14. A lit row's icon under hover: OPEN WITH HIM (the small list).
-15. The back arrow's tint: OPEN WITH HIM (the small list).
-16. A selected and disabled row's container: OPEN WITH HIM (the small list).
+13. A disabled word key's container, 0.12: BUILT, `676c0020` (Pages 07, with C 3: a greyed word shows no
+    container).
+14. A lit row's icon under hover: BUILT, `676c0020` (Pages 07: the lit row's hovered, focused and pressed items
+    on-surface; its selected-and-disabled item left at the library's, as C 16; the small list).
+15. The back arrow's tint: BUILT, `676c0020` (Pages 07: on-surface; the small list).
+16. A selected and disabled row's container: LET BE (no model was found that lights a disabled row; the small
+    list).
 17. Reduced motion: LET BE (the platform's own switch).
+
+## Corrections
+
+- LEG B, FINDING 5, AND ITS ROWS (the value list's Row and Radio colors, the Check motion row, the stale line on the
+  ledger's section 4): the value list's radio is NOT AppCompat's bitmap radio (`abc_btn_radio_material`) and its
+  check is not "no animation". Read by the coder of Dialogs 01 (`apk/res/values/dialogs.xml`'s comment on
+  `ThemeOverlay.Warptempo.ValueList` has the chain): from API 25 AppCompat's light theme stands on the platform's
+  `Theme.Material.Light` and neither AppCompat nor the library sets `listChoiceIndicatorSingle` there, so the radio
+  is THE PLATFORM'S `btn_radio_material_anim`, two vectors tinted `control_checkable_material`, animated at the
+  check. Its tint still runs `colorControlActivated` → `colorAccent` → `colorSecondary`, so the finding (the
+  checked radio secondary, not primary) stands, and Dialogs 01 sets `colorControlActivated` to primary. The legs'
+  files are left as their agents wrote them.
 
 ## The captures not taken (the three legs' Not read / not settled sections, merged)
 
