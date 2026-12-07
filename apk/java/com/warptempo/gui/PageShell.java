@@ -95,6 +95,35 @@ import java.util.List;
  *     colorSurface (values/themes.xml's windowBackground), show as the rows
  *     fade to the same ground; the surface itself is never touched, neither
  *     resized nor given up, and the native side paints on.
+ *   <li>EACH SCREEN CARRIES ITS BANDS' GROUNDS; THE SYSTEM'S OWN CONTENT OF
+ *     THE BARS STAYS (architect 2026-12-06, of the strip of the main
+ *     page's band standing at the left of the bars as a page came: "there is
+ *     an asymmetry there"; and the ruling: "Basically leave the clock and
+ *     the taskbar where they are, but move the background since we're the
+ *     ones setting that", after a stock Google app on his phone, where "the
+ *     clock stays where it is. The background just moves out from under
+ *     it": his word of that app, the nearest analog, level 5, not read). A
+ *     window's status bar and navigation bar (on the tablet, the taskbar's
+ *     area) are grounds its decor draws as two views of its own beside the
+ *     content, android.R.id.statusBarBackground and
+ *     navigationBarBackground (DecorView's mStatusColorViewState and
+ *     mNavigationColorViewState, made and colored by updateColorViewInt;
+ *     AOSP android-15.0.0_r1, read). THE PAGE'S WINDOW'S two go with its
+ *     window's animation. THE MAIN WINDOW'S two stand outside main_page,
+ *     so mainPageHalf runs the same slide and fade through on each beside
+ *     main_page, in the same set, and they fade to the same ground: the
+ *     decor's own background, the window background, colorSurface, which
+ *     spans the bars' areas too (DecorView.updateBackgroundDrawable insets
+ *     it only for a window that does not draw its bars' backgrounds, read).
+ *     THE DECOR NEVER FIGHTS THE TWO HALVES (read): it writes a strip's
+ *     alpha only where the strip's visibility changes
+ *     (updateColorViewInt: its own fade, or alpha 1), which follows the
+ *     bar's inset and the theme's fixed bar color, not a page coming or
+ *     going; and its translation only on Y (updateColorViewTranslations,
+ *     the root's pan, which adjustNothing never makes), never on X. A strip
+ *     the decor never made, a bar with no inset, is no part of the set. The
+ *     clock, the icons and the taskbar are the system's windows above the
+ *     app's and nothing of ours touches them.
  *   </ul>
  *   THE TWO HALVES SHARE A START. THE FORWARD HALF STARTS AT THE PAGE'S
  *   WINDOW'S FIRST FRAME (ViewTreeObserver.registerFrameCommitCallback on
@@ -115,8 +144,8 @@ import java.util.List;
  *   pending start and runs no backward half: nothing moved, and the page's
  *   window never showed.
  *   BOTH ENDS EXACT: the providers' own end restores the rest values (alpha
- *   1, translation 0), so under a standing page main_page stands at rest
- *   beneath an opaque window, and the leave's half starts from alpha 0 and
+ *   1, translation 0), so under a standing page main_page and the main
+ *   window's two strips stand at rest beneath an opaque window, and the leave's half starts from alpha 0 and
  *   the slide distance, as the glass shows it, the page over everything. A
  *   motion still running when the next starts (a page left within the
  *   duration of its open) is cancelled first, its end restoring the rest
@@ -310,17 +339,20 @@ final class PageShell {
 
     /**
      * THE MAIN PAGE'S HALF OF THE MOTION (the class comment's THE MOTION):
-     * forward, main_page and the canvas leave as MaterialSharedAxis(X,
-     * forward) takes a disappearing view out; backward, they return as
+     * forward, main_page, the main window's two bar strips (the class
+     * comment's EACH SCREEN CARRIES ITS BANDS' GROUNDS) and the canvas leave
+     * as MaterialSharedAxis(X, forward) takes a disappearing view out;
+     * backward, they return as
      * MaterialSharedAxis(X, backward) brings an appearing one in. Built as
      * MaterialVisibility.createAnimator builds it (Material Components
      * 1.14.0, read): the slide's provider and the fade through's, played
      * together by AnimatorSetCompat.playTogether, the set given the theme's
      * duration and easing the way TransitionUtils.maybeApplyThemeDuration and
      * maybeApplyThemeInterpolator resolve them (MotionUtils), the fallbacks
-     * the very resources the theme's two attributes name; the fade through's
-     * provider builds one animator for main_page and one for the canvas
-     * view, which run on the set's one clock. The motion standing is
+     * the very resources the theme's two attributes name; the slide's
+     * provider builds one animator for main_page and one for each strip,
+     * the fade through's the same and one for the canvas view, all on the
+     * set's one clock. The motion standing is
      * cancelled first, its end restoring the rest values the new half is
      * built from; the new half is seated in mainPageMotion and handed back
      * unstarted (the caller starts it, the class comment's THE TWO HALVES
@@ -331,21 +363,30 @@ final class PageShell {
         mainPageMotion = null;
         if (!ValueAnimator.areAnimatorsEnabled()) return null;
         final ViewGroup root = hub.root();
-        final View page = root.findViewById(R.id.main_page);
+        final View decor = hub.activity().getWindow().getDecorView();
+        final List<View> grounds = new ArrayList<>();
+        grounds.add(root.findViewById(R.id.main_page));
+        for (int strip : new int[] {android.R.id.statusBarBackground,
+                                    android.R.id.navigationBarBackground}) {
+            final View view = decor.findViewById(strip);
+            if (view != null) grounds.add(view);
+        }
         final View canvas = root.findViewById(R.id.canvas);
         final SlideDistanceProvider slide =
                 new SlideDistanceProvider(forward ? Gravity.END : Gravity.START);
         final FadeThroughProvider fade = new FadeThroughProvider();
         final List<Animator> parts = new ArrayList<>();
-        if (forward) {
-            parts.add(slide.createDisappear(root, page));
-            parts.add(fade.createDisappear(root, page));
-            parts.add(fade.createDisappear(root, canvas));
-        } else {
-            parts.add(slide.createAppear(root, page));
-            parts.add(fade.createAppear(root, page));
-            parts.add(fade.createAppear(root, canvas));
+        for (View ground : grounds) {
+            if (forward) {
+                parts.add(slide.createDisappear(root, ground));
+                parts.add(fade.createDisappear(root, ground));
+            } else {
+                parts.add(slide.createAppear(root, ground));
+                parts.add(fade.createAppear(root, ground));
+            }
         }
+        parts.add(forward ? fade.createDisappear(root, canvas)
+                          : fade.createAppear(root, canvas));
         final AnimatorSet set = new AnimatorSet();
         AnimatorSetCompat.playTogether(set, parts);
         final Context context = hub.activity();

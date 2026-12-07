@@ -22,9 +22,10 @@
      (src/gui/platform_android.cpp's GuiPlatform::adopt_window). THE
      ROOT (UiHub's root) holds the page (main_page, the two rows and the
      canvas, top to bottom). As a full-screen page comes and goes, main_page
-     slides and fades beside the page's window and the canvas fades on its
-     own alpha with it, never hidden and never relaid (PageShell's THE
-     MOTION).
+     slides and fades beside the page's window, the grounds of the
+     window's two system bars with it, the system's own content of the bars
+     standing, and the canvas fades on its own alpha with it, never hidden
+     and never relaid (PageShell's THE MOTION).
 
      THE KEYS wear Widget.Warptempo.Key (values/styles.xml: the docked
      toolbar's 40 dp icon button with the touch padding off, a lit key in the

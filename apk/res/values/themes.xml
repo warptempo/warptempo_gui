@@ -229,6 +229,14 @@
                child, ThemeOverlay.Warptempo.Page.NoFoot).
              - The alert dialogs and the one-field editors float and draw no
                bar.
+             WHAT MOVES AS A PAGE COMES AND GOES: each window's two bar
+             grounds, its decor's own views, go with their screen, the
+             page's with its window's animation, the main page's with
+             main_page's slide and fade; the clock, the icons and the
+             taskbar, the system's own content of the bars, stand
+             (architect 2026-12-06: "leave the clock and the taskbar where
+             they are, but move the background since we're the ones setting
+             that"; PageShell's THE MOTION owns the rule).
              HOW A PAGE'S WINDOW TAKES ITS BARS: Dialog wraps its context in
              a ContextThemeWrapper whose theme is a copy of the activity's,
              the page's overlay applied over it (Dialog's constructor;
