@@ -67,7 +67,9 @@ import java.nio.charset.StandardCharsets;
  * <p>THE CLASSES BESIDE THIS ONE: CanvasView, the surface's view, whose head
  * says what it forwards; CanvasScheme, the canvas's colors' one sender; and
  * the chrome's own (UiHub, UiModels, UiCommands, UiKeys, UiSurface, HoverLayer
- * and one class a surface, PresetsBpmRows beside its own). The MediaSession.Callback and
+ * and one class a surface, PresetsBpmRows beside its own; PageShell, the
+ * pages' one shell, with PageBarLift, and ScrubFoot, the scrub's foot row,
+ * beside the pages). The MediaSession.Callback and
  * the focus listener stay inner classes here, each its framework's own
  * listener shape. onDestroy's last act still ENDS THE PROCESS, so every launch
  * is cold (the reason at that act), and onCreate still asks for UNBUFFERED
@@ -263,6 +265,7 @@ public class MainActivity extends AppCompatActivity {
             new ModalSurface(),
             new PickerSettingsSurface(),
             new PlayerSurface(),
+            new ScoreSurface(),
             new EditorSurface(),
             new PresetsBpmSurface(),
         };

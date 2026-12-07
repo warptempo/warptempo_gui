@@ -223,8 +223,8 @@
                App bars specs' tokens, read: "App bar container color"
                #FEF7FF, the baseline's light surface); the navigation bar the
                bands' role, these items' own, beside the page's foot row of
-               keys, a band (the render player's, the trim presets', the BPM
-               form's), and surface on a page with no foot row (the settings
+               keys, a band (the render player's, the score's, the trim
+               presets', the BPM form's), and surface on a page with no foot row (the settings
                page; the overlay's child, ThemeOverlay.Warptempo.Page.NoFoot).
              - The alert dialogs and the one-field editors float and draw no
                bar.

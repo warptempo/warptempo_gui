@@ -25,28 +25,36 @@
 //
 // WHAT IT IS AND WHERE IT STANDS: an OVERLAY of the interface class — its
 // opener key (the SCORE key, bare `m`) sits lit and closes it, and it stands
-// under its own question (RESET's) — its page painted on the canvas in THE
-// SCORE VIEWER'S BOX (modal_box.h, the geometry's one owner: the canvas
-// column less the overhang of the viewer's row, which stands over its foot):
-// the box's interior is the page, SCALED TO FIT by the
-// smaller of the two ratios and centered on both axes, the rest the field
-// ground — THE SCORE VIEWER'S PANE, `score_pane_face` (the canvas's ground,
-// colorSurface, the canvas's one ground; gui_theme.h; architect 2026-11-01,
-// the one ground 2026-12-04) — the GPU's
-// (score_viewer_publish_gpu_page). Its keys and its scrub are the Material
-// chrome's, in a row standing taller than the bottom row, over the page's
-// foot (MainPageSurface.java; modal_box.h's kScoreRowU), off the
-// OVERLAY and SCRUB sections (overlay_buttons.h, ui_snapshot.cpp's
-// write_scrub). It is an overlay owner of the OVERLAY section, ranked with
+// under its own question (RESET's) — SHOWN AS A FULL-SCREEN PAGE LIKE EVERY
+// OTHER (architect 2026-12-06: "I don't need GPU painting for the score. I
+// mean, it's basically a slideshow"; ScoreSurface.java, on the pages' one
+// shell, PageShell.java): its top bar, THE PAGE'S PICTURE in a stock image
+// view, SCALED TO FIT by the smaller of the two ratios and centered on both
+// axes, the rest the page's own ground, and its keys and its scrub in the
+// page's foot row, the render player's, off the OVERLAY, SCRUB and SCORE
+// PAGE sections (overlay_buttons.h, ui_snapshot.cpp's write_scrub and
+// write_score_page); the page's back arrow and the system's Back send the
+// SCORE key's tap. Under the page's window, unseen, the canvas paints the
+// page in THE SCORE VIEWER'S BOX (modal_box.h, the geometry's one owner: the
+// canvas column less the overhang of the main page's score row, which
+// stands over its foot, MainPageSurface.java; modal_box.h's kScoreRowU),
+// the same picture over the field ground — THE SCORE VIEWER'S PANE,
+// `score_pane_face` (the canvas's ground, colorSurface, the canvas's one
+// ground; gui_theme.h; architect 2026-11-01, the one ground 2026-12-04) —
+// the GPU's (score_viewer_publish_gpu_page). It is an overlay owner of the
+// OVERLAY section, ranked with
 // the player and the picker, and NO TAB SWITCH HAPPENS UNDER IT ("just like
 // with other modals"): its veil admits one key of the roster, the SCORE key
 // (overlay_admits_button) and its router that key's chord alone,
 // so the active tab is the viewer's for its whole life. Its state is AppState::ScoreViewer and the
 // piece's range keys (app_state.h); this struct owns the acts.
 //
-// HOW IT COMES AND GOES — A FADE-THROUGH, BOTH WAYS, NOT A SHEET RISING FROM
-// THE BOTTOM (architect 2026-12-06, the transitions' design, agreed): the
-// open and the close are at once, and their presentation is Material's
+// HOW IT COMES AND GOES: THE PAGE AS EVERY PAGE DOES (PageShell's window,
+// the library's dialog animation, values/page_shell.xml). UNDER ITS WINDOW,
+// unseen but where the window animates, A FADE-THROUGH, BOTH WAYS, NOT A
+// SHEET RISING FROM THE BOTTOM (architect 2026-12-06, the transitions'
+// design, agreed): the open and the close are at once, and their
+// presentation is Material's
 // fade-through, the canvas's on the theme's slow effects spring and the
 // rows' on the library's own transition, not one clock. ON THE CANVAS
 // (canvas_scroll.h's THE FADE, the rule's one statement): at the open the
@@ -69,7 +77,9 @@
 //     player's row's sides, architect 2026-11-10; in the row's order RESET,
 //     START and END, the scrub, the time label or the page cell, the
 //     transport — NO CLOSE (architect 2026-11-11): the lit
-//     SCORE key is the way out, its hover name Close there): BACK, PLAY / PAUSE and FWD
+//     SCORE key is the way out, its hover name Close there, the page's back
+//     arrow and the system's Back sending its tap, ScoreSurface.java): BACK,
+//     PLAY / PAUSE and FWD
 //     flush right, a deck's order (the render player's transport seats, PLAY
 //     its key and its glyph — score_viewer_play_face — in the second as the
 //     player's stands between its two skips), THE SKIPS (architect
@@ -252,6 +262,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 // THE VIEWING RANGE, RESOLVED: page INDICES into `score->pages`, `first` to
 // `last` inclusive, never crossing. A stored 0 is the edge (the first page,
@@ -528,6 +539,15 @@ inline const char* score_viewer_button_shift_hint(
 inline bool score_viewer_page_stands(const AppState& a) {
     return a.score_viewer.active && a.score.has_value();
 }
+
+// THE PAGES TO HOLD READY (the SCORE PAGE section, ui_snapshot.cpp's
+// write_score_page; architect 2026-12-06, the score a page): THE NEAR REACH
+// — the shown page and up to kNearReach either side of it inside the range
+// (score_viewer.cpp) — in THE LIKELY ORDER (likely_order), the shown page
+// first: the feed's own first pass (feed_decoder), so the page's picture
+// cache (ScoreSurface.java) holds the pages the gray store asks first.
+// Precondition: the page stands (score_viewer_page_stands).
+std::vector<int> score_viewer_near_pages(const AppState& app);
 
 // THE GPU PAGE'S REQUEST (2026-10-27; GuiCanvasPage's
 // rule, canvas_sink.h), written at every frame's first damage rect

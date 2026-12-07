@@ -14,7 +14,7 @@ import java.util.List;
  * from its bytes. THE BYTE LAYOUTS ARE NOT STATED HERE: each is stated once,
  * at its writer in src/gui/ui_snapshot.cpp (write_roster, write_keys,
  * write_bar, write_overlay, write_modal, write_editor, write_notices,
- * write_scrub, write_timestamp), and each decoder below reads its writer field for field, in
+ * write_scrub, write_timestamp, write_score_page), and each decoder below reads its writer field for field, in
  * order. A FIELD ADDED TO A SECTION IS ADDED AT THE END OF ITS WRITER AND OF
  * ITS DECODER IN ONE ACT (nothing compiles this file against the native
  * side). The section numbers are src/gui/ui_snapshot.h's kUiSection*, the
@@ -41,12 +41,14 @@ final class UiModels {
     static final int SECTION_NOTICES = 6;
     static final int SECTION_SCRUB   = 7;
     static final int SECTION_TIMESTAMP = 8;
-    static final int SECTION_COUNT   = 9;
+    static final int SECTION_SCORE_PAGE = 9;
+    static final int SECTION_COUNT   = 10;
 
     /** Each section's model class, by section number. */
     private static final Class<?>[] MODEL_CLASSES = {
         Roster.class, Keys.class, Bar.class, Overlay.class, Modal.class,
         Editor.class, Notices.class, Scrub.class, Timestamp.class,
+        ScorePage.class,
     };
 
     /** The section a model class is decoded from. */
@@ -70,6 +72,7 @@ final class UiModels {
             case SECTION_NOTICES: return new Notices(b);
             case SECTION_SCRUB:   return new Scrub(b);
             case SECTION_TIMESTAMP: return new Timestamp(b);
+            case SECTION_SCORE_PAGE: return new ScorePage(b);
             default:
                 throw new IllegalArgumentException("snapshot section " + section);
         }
@@ -556,6 +559,30 @@ final class UiModels {
 
         Timestamp(ByteBuffer b) {
             text = string(b);
+        }
+    }
+
+    /**
+     * SECTION 9, SCORE PAGE (write_score_page): the score viewer's page to
+     * show and the pages to hold ready, by their files; empty unless the
+     * viewer stands with a score loaded. The native side decides which page:
+     * the score page shows `shown` and decodes `ready` ahead.
+     */
+    static final class ScorePage {
+        /** The viewer's session; 0 with none. */
+        final long session;
+        /** The shown page's file, a path to open; empty with none. */
+        final String shown;
+        /** The pages to hold ready, most likely first, `shown` not among them. */
+        final List<String> ready;
+
+        ScorePage(ByteBuffer b) {
+            session = b.getLong();
+            shown   = string(b);
+            final int count = b.getInt();
+            final List<String> list = new ArrayList<>(count);
+            for (int i = 0; i < count; ++i) list.add(string(b));
+            ready = Collections.unmodifiableList(list);
         }
     }
 }

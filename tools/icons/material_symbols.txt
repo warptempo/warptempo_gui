@@ -137,6 +137,7 @@ folder_open                 filled    Play, face on a folder row: Open Folder
 fast_forward                filled    Skip Forward
 
 ## Score viewer
+arrow_back                  filled    The page's top bar: the viewer's lit opener
 settings_backup_restore     filled    Reset Range (nearest)
 bookmark_add                filled    Set as Start
 bookmark_remove             filled    Set as End

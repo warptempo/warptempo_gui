@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE SCORE PAGE'S TOP APP BAR TITLE (ScoreSurface; architect 2026-12-06:
+     "it should also take the same type of header that the presets and the
+     player take"): the page's name, Title Case. -->
+<resources>
+    <string name="score_surface_title">Score</string>
+</resources>

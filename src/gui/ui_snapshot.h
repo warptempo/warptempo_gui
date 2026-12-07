@@ -7,14 +7,14 @@
 // into a model and hands it to the surfaces that show it. The way back down
 // is the commands' (ui_command.h; GuiInputHandler::on_ui_command).
 //
-// NINE SECTIONS, each a little-endian byte block (ints, length-prefixed
+// TEN SECTIONS, each a little-endian byte block (ints, length-prefixed
 // UTF-8 bytes; bytes, never a jstring, the rule recorded at
 // MainActivity.clipboardGet), each PUBLISHED ALONE AND ONLY WHEN ITS BYTES
 // DIFFER from the last published copy, a tick's changed sections closed by
 // the burst's end (kUiBurstEnd). EACH LAYOUT IS STATED ONCE, AT ITS
 // WRITER in ui_snapshot.cpp (write_roster, write_keys, write_bar,
 // write_overlay, write_modal, write_editor, write_notices, write_scrub,
-// write_timestamp),
+// write_timestamp, write_score_page),
 // which is the Java decoder's contract (UiModels.java reads them field for
 // field). A surface that needs one more field of its section adds it at the
 // end of that writer and of its decoder, in one act.
@@ -38,7 +38,11 @@
 //            it;
 //   TIMESTAMP the main page's timestamp, the bottom left's words: a section
 //            of its own for the scrub's reason, its words moving with every
-//            tick of a play.
+//            tick of a play;
+//   SCORE PAGE the score viewer's page to show and the pages to hold ready,
+//            by their files (the score page, ScoreSurface.java): a section of
+//            its own because it moves at a page change alone, and the
+//            overlay's buttons must not be republished with it.
 // NO STANDING LINE IS PUBLISHED (architect 2026-11-29: "Selection count,
 // gone. The process line, gone. The history walk, none of that stuff is
 // really that important."). The update's indicator in the BAR section is
@@ -67,7 +71,8 @@ inline constexpr int32_t kUiSectionEditor  = 5;
 inline constexpr int32_t kUiSectionNotices = 6;
 inline constexpr int32_t kUiSectionScrub   = 7;
 inline constexpr int32_t kUiSectionTimestamp = 8;
-inline constexpr int32_t kUiSectionCount   = 9;
+inline constexpr int32_t kUiSectionScorePage = 9;
+inline constexpr int32_t kUiSectionCount   = 10;
 // THE BURST'S END (architect 2026-11-30: a burst is one pass): no section,
 // publish's `section` -1 with no bytes, sent once after the tick's last
 // changed section and never on a tick that changed none. The hub posts its

@@ -2,8 +2,8 @@
 <!-- THE PAGES' WINDOW (PageShell's class comment owns the page's shared rules;
      architect 2026-12-06: "Any subpage that is one click away from the main
      page has a unified look"): ONE OVERLAY FOR EVERY FULL-SCREEN PAGE, the
-     projects page, the settings page, the render player's, the trim
-     presets' and the BPM form's.
+     projects page, the settings page, the render player's, the score's, the
+     trim presets' and the BPM form's.
 
      A FULL-SCREEN DIALOG. Material Components 1.14.0 ships no full-screen
      dialog of its own (docs/components/Dialog.md: "There is no specific

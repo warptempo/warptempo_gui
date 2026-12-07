@@ -20,8 +20,9 @@ namespace {
 constexpr const char* kNoScoreCard = "This piece has no score";
 
 // HOW FAR THE NEAR REACH GOES either side of the shown page, inside the range:
-// the pages the feed asks first (feed_decoder) and the GPU page's wanted list
-// orders first (feed_order), seven at most.
+// the pages the feed asks first (feed_decoder), the GPU page's wanted list
+// orders first (feed_order) and the score page holds ready
+// (score_viewer_near_pages), seven at most.
 constexpr int kNearReach = 3;
 
 // THE LIKELY ORDER (the feed's, and the GPU page's uploads in the same
@@ -64,6 +65,20 @@ std::vector<int> feed_order(const AppState& app) {
     for (const int i : likely_order(p, app.score->count(), ahead)) take(i);
     return out;
 }
+
+}  // namespace
+
+std::vector<int> score_viewer_near_pages(const AppState& app) {
+    const AppState::ScoreViewer& sv = app.score_viewer;
+    const ScoreViewerRange r = score_viewer_range(app);
+    const bool ahead = sv.transport == Transport::Live || sv.forward;
+    std::vector<int> out;
+    for (const int i : likely_order(sv.page, kNearReach, ahead))
+        if (i >= r.first && i <= r.last) out.push_back(i);
+    return out;
+}
+
+namespace {
 
 // THE GRAY STORE'S SERIALS (GuiScoreGrayPage::serial): the main thread's
 // counter, never reset, so a serial is unique for the process's life.

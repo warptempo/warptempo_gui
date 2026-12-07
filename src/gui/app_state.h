@@ -5061,7 +5061,8 @@ struct AppState {
     // the six left-cluster keys Repeat One, Highlight Next, Highlight
     // Previous, Up a Folder, Load in Place and Delete, then the transport's
     // three, Skip Back, Play / Pause and Skip Forward, the Material page
-    // laying the scrub and its time between (PlayerSurface.java).
+    // laying the scrub and its time between (PlayerSurface.java, its foot row
+    // ScrubFoot.java).
     //
     // NO STOP (architect 2026-09-01): the row's transport is three keys, and
     // a stop would be superfluous: Play reads the highlight first (2026-08-31),
@@ -5144,7 +5145,9 @@ struct AppState {
     // CLOSE (architect 2026-11-11, the player's ruling above):
     // the lit SCORE key is the way out — the top row's Score key, checked
     // while the viewer stands — its tap bare `m`
-    // (route_score_viewer_key), its hover name Close there.
+    // (route_score_viewer_key), its hover name Close there; the score
+    // page's back arrow and the system's Back send that tap
+    // (ScoreSurface.java), the arrow named by that hover name.
     enum class ScoreButtonAct {
         None, PrevPage, NextPage, SkipBack, PlayPause, SkipForward, Reset,
         SetStart, SetEnd
@@ -7391,7 +7394,7 @@ struct AppState {
     //              two writers reset it with the item (the invariant at
     //              `transport` above), and nothing reads it there. OFF LIVE
     //              IT IS THE POSITION (render_player_position);
-    //   THE SCRUB is the Material page's slider (PlayerSurface.java), its
+    //   THE SCRUB is the Material page's slider (ScrubFoot.java), its
     //              gesture the Scrub door's (GuiInputHandler::on_ui_command):
     //              THE SOUND PAUSES WHILE THE KNOB IS HELD, the drop seeking
     //              and a transport the gesture paused playing on from the
@@ -7758,8 +7761,8 @@ inline bool is_overlay_opener(const AppState& a, RedesignButton b) {
 // doesn't hurt to have a close button and certainly looks better, I think,
 // than having an empty row"): the
 // RENDER PLAYER and the SCORE VIEWER (both its roads) carry no Close, their
-// lit opener the way out (the player's back arrow and the system's Back
-// tapping it, PlayerSurface.java); the SETTINGS PAGE's Leave is its one
+// lit opener the way out (each page's back arrow and the system's Back
+// tapping it, PlayerSurface.java, ScoreSurface.java); the SETTINGS PAGE's Leave is its one
 // Close and THE TRIM PRESETS LIST's buttons end on one
 // (TrimPresetsButtonAct::Close), each shown as its page's back arrow, the
 // system's Back sending it too (PickerSettingsSurface.java,

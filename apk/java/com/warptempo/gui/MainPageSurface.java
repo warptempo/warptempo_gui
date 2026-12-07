@@ -418,7 +418,7 @@ final class MainPageSurface implements UiSurface {
     // ITS OWN LEAVE, the tap its user would make on the key that opened it,
     // the Score key for the viewer and the History key for the view (each
     // tap the page's close, which asks nothing), the glyph the key wears now
-    // carried as every key tap carries it (UiKeys' tap, PlayerSurface.leave).
+    // carried as every key tap carries it (UiKeys' tap, PageShell.tapOpener).
     // The viewer is asked first: it is the page in front wherever it stands.
     // THE CALLBACK IS ENABLED EXACTLY WHILE that key is live, so where its tap
     // would be refused (a question, an editor or the progress page in front,
@@ -606,7 +606,7 @@ final class MainPageSurface implements UiSurface {
         scoreSlider.setLabelFormatter(value -> scrub == null
                 ? "" : scrub.positionWords(position(value)));
         scoreSlider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
-            // ONE BEGIN A TOUCH (PlayerSurface's scrub says why): a start while
+            // ONE BEGIN A TOUCH (ScrubFoot's start callback says why): a start while
             // the slider is held is the library's second call and sends
             // nothing.
             @Override
@@ -617,7 +617,7 @@ final class MainPageSurface implements UiSurface {
                 UiCommands.scrubBegin(scrub.session);
             }
 
-            // The End, then the knob as the player's is (PlayerSurface's
+            // The End, then the knob as the player's is (ScrubFoot's
             // stop callback says why): left where it was dropped after a
             // Move, back on the model's place after none.
             @Override

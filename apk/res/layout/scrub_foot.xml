@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE SCRUB'S FOOT ROW, the content of a page's foot (PageShell inflates it
      into the band; the band, its 64 dp and its 4 dp ends are PageShell's
-     rule): the render player's (PlayerSurface fills it), one layout for the
+     rule): the render player's page's and the score's, one layout for the
      rows that are one row (architect 2026-12-06: "the player has the same
-     scrub as the score, and so this would bring them both into alignment").
-     ITEM FOR ITEM THE SCORE VIEWER'S ROW (layout/main.xml's bottom_score):
-     the lead keys, 8 dp, THE STOCK SLIDER taking the room the rest leaves, 8
-     dp, THE LABEL, 8 dp, the trailing keys; the 8 dp gaps hold the slider's
+     scrub as the score, and so this would bring them both into alignment"),
+     filled by its one owner, ScrubFoot, whose class comment states its
+     rules. ITEM FOR ITEM THE MAIN PAGE'S SCORE ROW (layout/main.xml's
+     bottom_score): the lead keys, 8 dp, THE STOCK SLIDER taking the room the
+     rest leaves, 8 dp, THE LABEL, 8 dp, the trailing keys; the 8 dp gaps hold the slider's
      track and the label off the keys. The slider stands whole at its own
      48 dp (mtrl_slider_widget_height, the room its 44 dp handle asks), the
      keys at their 40 dp (each key's layout is its surface's), all centered.

@@ -177,7 +177,7 @@ final class PresetsBpmSurface implements UiSurface {
 
         Page(UiModels.Overlay model, String leaveName, int title, boolean isForm) {
             this.leaveName = leaveName;
-            shell = new PageShell(hub, title, true, R.layout.presets_bpm_foot,
+            shell = new PageShell(hub, title, PageShell.LIST, R.layout.presets_bpm_foot,
                     () -> act(leaveName, false));
             final RecyclerView list = shell.list();
             list.setLayoutManager(new LinearLayoutManager(list.getContext()));

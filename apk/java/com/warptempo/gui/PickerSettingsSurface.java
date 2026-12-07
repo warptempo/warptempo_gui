@@ -229,7 +229,7 @@ final class PickerSettingsSurface implements UiSurface {
         if (fresh) {
             if (leave == null) return;
             projects = new PageShell(hub, R.string.picker_settings_projects_title,
-                                     true, 0, this::leaveProjects);
+                                     PageShell.LIST, 0, this::leaveProjects);
             final RecyclerView list = projects.list();
             list.setLayoutManager(new LinearLayoutManager(list.getContext()));
             projectRows = new PlayerSurface.Rows(UiCommands::rowTap);
@@ -360,7 +360,7 @@ final class PickerSettingsSurface implements UiSurface {
     }
 
     private void buildPage() {
-        page = new PageShell(hub, R.string.picker_settings_page_title, true, 0,
+        page = new PageShell(hub, R.string.picker_settings_page_title, PageShell.LIST, 0,
                 this::leavePage);
         pageList = page.list();
         pageList.setLayoutManager(new LinearLayoutManager(pageList.getContext()));

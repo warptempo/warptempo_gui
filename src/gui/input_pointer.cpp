@@ -2818,7 +2818,8 @@ void GuiInputHandler::on_window_close() {
 
 // -- THE SCORE VIEWER'S SCRUB (2026-10-26), ON ITS TWO FACES (score_viewer.h's
 //    head), THE SCRUBS' ONE RULE: the chrome's Material Slider (the SCRUB
-//    section, MainPageSurface), its gesture brought back as Scrub commands
+//    section, the score page's foot row, ScrubFoot.java), its gesture
+//    brought back as Scrub commands
 //    and run by the Scrub door (GuiInputHandler::on_ui_command,
 //    input_ui_commands.cpp), on a position rather than a pixel.
 //    THE PICTURE FOLLOWS THE THUMB, THE SOUND WAITS FOR THE LIFT (architect
@@ -2922,7 +2923,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
     // trim presets list, the BPM form — and the score viewer): each is the
     // Material chrome's, with its own rows, buttons and scrub
     // (PlayerSurface.java, PickerSettingsSurface.java, PresetsBpmSurface.java,
-    // MainPageSurface.java's score row; their commands' doors at
+    // ScoreSurface.java; their commands' doors at
     // on_ui_command), and EVERY PRESS THAT REACHES THE CANVAS WHILE ONE
     // STANDS IS CONSUMED — the score viewer's page among them, which takes
     // no gesture. The whole rule is stated at render_player_active and

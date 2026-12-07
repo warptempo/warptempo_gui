@@ -975,6 +975,42 @@ void write_timestamp(std::vector<std::byte>& out, const AppState& app,
     put_str(out, timestamp_text(app, audio));
 }
 
+// SECTION 9, SCORE PAGE: the score viewer's page as the score page shows it
+// (ScoreSurface.java; architect 2026-12-06, the score a page, "it's
+// basically a slideshow"). THE LAYOUT:
+//   u64 session      the viewer's session (AppState::ScoreViewer::session);
+//                    0 with none
+//   str shown        THE SHOWN PAGE'S FILE (AppState::ScoreViewer::page, the
+//                    page under a held scrub's knob among its roads:
+//                    GuiScorePages::page_file), the path as the native side
+//                    opens it, UTF-8; empty with none
+//   u32 ready_count
+//   then per page to hold ready, most likely first:
+//     str file       its file, as `shown`: THE NEAR REACH in the likely
+//                    order, the shown page left out (score_viewer_near_pages:
+//                    up to kNearReach either side inside the range, six at
+//                    most)
+// EMPTY (0, an empty string, no pages) unless the viewer stands with a score
+// loaded (score_viewer_page_stands). THE BRAIN DECIDES WHICH PAGE: the
+// surface shows the newest model and decides nothing. It changes at a page
+// change, a range change and a turn of the likely order's direction alone,
+// never at a tick, so it crosses on change.
+void write_score_page(std::vector<std::byte>& out, const AppState& app) {
+    if (!score_viewer_page_stands(app)) {
+        put_u64(out, 0);
+        put_str(out, {});
+        put_u32(out, 0);
+        return;
+    }
+    const int shown = app.score_viewer.page;
+    std::vector<int> ready = score_viewer_near_pages(app);
+    std::erase(ready, shown);
+    put_u64(out, app.score_viewer.session);
+    put_str(out, app.score->page_file(shown).string());
+    put_u32(out, static_cast<uint32_t>(ready.size()));
+    for (const int i : ready) put_str(out, app.score->page_file(i).string());
+}
+
 // CLOCK_MONOTONIC in ns (steady_clock is CLOCK_MONOTONIC on this platform,
 // monotonic_ms's note, app_state.h): the clock the beat's spacing is read
 // on here.
@@ -1107,6 +1143,10 @@ void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
     write_timestamp(bytes, app, audio);
     sent |= publish_if_changed(gui, kUiSectionTimestamp, bytes,
                                app.playhead_scanner_active, now);
+
+    bytes.clear();
+    write_score_page(bytes, app);
+    sent |= publish_if_changed(gui, kUiSectionScorePage, bytes);
 
     if (sent) gui.publish_ui(kUiBurstEnd, {});
 }

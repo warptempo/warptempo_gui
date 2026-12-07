@@ -16,9 +16,15 @@
        Widget.Warptempo.PageBar.Navigation), the stock 4 dp titleMargin, so
        the arrow's icon is centered 28 dp from the bar's start and the title
        starts at 56 dp.
-     - THE LIST, a RecyclerView with the library's stock scroll and fling,
-       taking the room the bar and the foot row leave; a page with no list
-       has it taken out (PageShell).
+     - THE CONTENT, taking the room the bar and the foot row leave, one of
+       two, the other taken out (PageShell): THE LIST, a RecyclerView with
+       the library's stock scroll and fling; or THE PICTURE (the score's
+       page, ScoreSurface), a stock ImageView, its drawing DRAWN ONE TO ONE
+       AND CENTERED ON WHOLE PIXELS (scaleType center: ImageView's
+       configureBounds translates the drawable by the rounded half of each
+       leftover and scales nothing; AOSP android-15.0.0_r1, read), the page
+       handing it a picture already at its fit size; no ground of its own,
+       the window's colorSurface round the picture.
      - THE FOOT ROW, a band, empty until the page fills it (PageShell; its
        rule there), gone on a page that has none.
 
@@ -47,7 +53,14 @@
      so a scroll the surface makes itself and rows that leave reach the bar
      too. A list too short to scroll never lifts. The bar keeps no scroll
      flag (noScroll, the default): it stands while the list scrolls under
-     it. -->
+     it. THE PICTURE TAKES THE SAME PLACE IN THE SAME ARRANGEMENT and the
+     bar NEVER LIFTS over it: the behavior lays it under the bar at the
+     height the bar leaves (HeaderScrollingViewBehavior.onMeasureChild: the
+     parent's height less the bar's, the bar having no scroll range), and
+     the lift's one judge finds no scrolling child to ask
+     (AppBarLayout.BaseBehavior.findFirstScrollingChild takes a
+     NestedScrollingChild, an AbsListView or a ScrollView alone; shouldLift
+     of none is false; Material Components 1.14.0, read). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -76,6 +89,13 @@
             android:id="@+id/page_shell_list"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+
+        <ImageView
+            android:id="@+id/page_shell_picture"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="center"
             app:layout_behavior="@string/appbar_scrolling_view_behavior" />
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 

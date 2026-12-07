@@ -30,7 +30,8 @@ import java.util.List;
  * Keys (every roster key's face), Bar (the page, the update), Overlay
  * (the standing overlay's rows and buttons), Modal (the question or the
  * progress page), Editor (the standing editor), Notices (every card), Scrub
- * (the overlay's scrub), Timestamp (the main page's timestamp). Each class's
+ * (the overlay's scrub), Timestamp (the main page's timestamp), ScorePage
+ * (the score viewer's page by its file). Each class's
  * comment says what its fields are.
  *
  * <p>THE LISTENER'S RULES:
@@ -81,8 +82,8 @@ import java.util.List;
  *   surface's own (a question, an editor, a page): THE FRONT
  *   WINDOW's registry, which NoticeSurface raises a timed card in (the
  *   registry's comment below); hub.inFront(dialog, foot) for a page with
- *   a foot row (PageShell.show: the render player, the trim presets, the
- *   BPM form), whose timed cards stand above that foot. hub.anchorNotices(view) seats the timed cards
+ *   a foot row (PageShell.show: the render player, the score, the trim
+ *   presets, the BPM form), whose timed cards stand above that foot. hub.anchorNotices(view) seats the timed cards
  *   above a view of the activity's window that stands over the page's foot
  *   (the score viewer's row), and
  *   hub.anchorNotices(null) when it goes (the notices then let go of a timed
