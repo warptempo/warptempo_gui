@@ -51,7 +51,12 @@ struct GuiUiCommand {
         // act code (the OVERLAY section's per-button `act`: the act and the
         // word it was shown with, so a button whose word has since changed
         // matches nothing; ui_snapshot.cpp's overlay_button_id), `flags`
-        // kHeld for the long click.
+        // kHeld for the long click. OR `a` kOverlayLeave (below), THE PAGE'S
+        // LEAVE where its plan carries no leave button: the render player's
+        // and the score viewer's, which leave by their lit opener alone
+        // (app_state.h's THE LEAVE WORDS); the door runs that opener's act
+        // under the page's session (architect 2026-12-07: a page's leave
+        // pressed twice meets silence the second time, never a reopen).
         OverlayAct = 2,
         // A LIST ROW'S TAP. `session` the listing's id (the OVERLAY
         // section's `listing`), `a` the row's index.
@@ -80,6 +85,9 @@ struct GuiUiCommand {
 
     // KeyTap's and OverlayAct's flag bit.
     static constexpr uint32_t kHeld   = 1u << 0;
+    // OverlayAct's leave code: family 0, value 255, a code no plan button
+    // wears (every button's family is 1 to 5, overlay_button_id's head).
+    static constexpr int64_t kOverlayLeave = 0xFF;
     // Scrub's `flags`: the knob taken, moved, dropped, and the gesture lost
     // (a cancel commits nothing).
     static constexpr uint32_t kScrubBegin  = 0;

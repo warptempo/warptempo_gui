@@ -177,8 +177,8 @@ void key_kept_bars(WaveformKeptBars& kept, bool is_target, uint64_t hash) {
 // on the live map's target and on screen, the columns each piece's span
 // holds, its line, its local step and there the zoom's own rung, fade band
 // and weight, and the bars each of its rows' rungs must hold — then THE
-// ROWS, one a run of consecutive pieces on a rung a band, each the union
-// of its pieces' ranges, asked of
+// ROWS, one a run of consecutive pieces on a rung whose ranges meet a band,
+// each the union of its pieces' ranges, asked of
 // the kept store under the live map's key exactly as the rest road asks its
 // rows (the picture's store, or in the magnification's flight both,
 // mixed), or with no store of the producer whole. The bands are stored
@@ -223,9 +223,12 @@ void render_blended_plate(GuiPlateColumns& dest, int area_w, int area_h,
             std::ceil(edge - 0.5), 0.0, static_cast<double>(area_w)));
     };
     // A RUNG'S ROW: the union of the ranges a run of its pieces asks —
-    // consecutive standing pieces on one rung share a row, a piece after
-    // another rung's starts the rung's next run. `last` the standing piece
-    // that last asked each row.
+    // consecutive standing pieces on one rung whose ranges meet or overlap
+    // share a row; a piece after another rung's, or whose range stands off
+    // the row's by a bar or more (a piece between them held no column, its
+    // live span unread), starts the rung's next run, so the row is
+    // contiguous and holds only bars its pieces read. `last` the standing
+    // piece that last asked each row.
     std::vector<std::size_t> last;
     const auto rung_of = [&](double b, long long lo, long long hi) {
         const std::size_t piece = dest.pieces.size();
@@ -236,6 +239,7 @@ void render_blended_plate(GuiPlateColumns& dest, int area_w, int area_h,
             ++runs;
             if (last[i] + 1 != piece) continue;
             const long long r_hi = r.k_first + r.n - 1;
+            if (lo > r_hi + 1 || hi + 1 < r.k_first) continue;
             r.k_first = std::min(r.k_first, lo);
             r.n = static_cast<int>(std::max(r_hi, hi) - r.k_first + 1);
             last[i] = piece;

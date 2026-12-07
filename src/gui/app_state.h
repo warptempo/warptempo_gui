@@ -7787,7 +7787,8 @@ inline bool is_overlay_opener(const AppState& a, RedesignButton b) {
 // than having an empty row"): the
 // RENDER PLAYER and the SCORE VIEWER (both its roads) carry no Close, their
 // lit opener the way out (each page's back arrow and the system's Back
-// tapping it, PlayerSurface.java, ScoreSurface.java); the SETTINGS PAGE's Leave is its one
+// sending the page's leave under its session, which runs the opener's act:
+// GuiUiCommand::kOverlayLeave, PlayerSurface.java, ScoreSurface.java); the SETTINGS PAGE's Leave is its one
 // Close and THE TRIM PRESETS LIST's buttons end on one
 // (TrimPresetsButtonAct::Close), each shown as its page's back arrow, the
 // system's Back sending it too (PickerSettingsSurface.java,
@@ -16767,11 +16768,13 @@ inline void ask_flag_exits(AppState& app, const MarkerVec& before,
 // position_nudge.cpp) and the restore's (ask_flag_restore below). `rows` the
 // moved markers, each its frame before (`from_frame`; `from_rank` its rank
 // on it, the nudge's twins' own read before their write) and its key after
-// (`to`); `basis` the displayed map the place before is painted through
-// (the flag pass's, displayed_or_live_target_map) and the map the committed
-// place is painted through where the act changed it (`to_map`: the live
-// map, an undo's or a redo's re-warp, whose Moves run in unison with the
-// map's blend, canvas_scroll.h's THE MAP'S BLEND; null, the same map), the
+// (`to`); `basis` the map the place before is painted through (the map as
+// painted, act_painted_target_map: the flag pass's, or the map's blend's
+// seat where the act met a running blend) and the map the committed place
+// is painted through (`to_map`: the live map, an undo's or a redo's
+// re-warp, whose Moves run in unison with the map's blend, canvas_scroll.h's
+// THE MAP'S BLEND, and the decisions' map, displayed_or_live_target_map,
+// at the nudge and the walk's head; null, the same map), the
 // at-rest test
 // (a quarter of a device px in displayed frames at the zoom standing) and
 // the painted basis the flag's painted x is read on; `running` the Moves as
@@ -17275,6 +17278,22 @@ MarkerCell hit_test_flag_cell(const AppState& app, const GuiAudio& audio,
 // item_viewport_basis, same as every other aimed gesture on this surface.
 const std::vector<WarpFrameMapSegment>&
 displayed_or_live_target_map(const AppState& app, const GuiAudio& audio);
+
+// act_painted_target_map: THE MAP AS PAINTED, the one start of every motion
+// an act asks from the picture on screen (architect 2026-12-07;
+// canvas_scroll.h's THE MAP'S BLEND, WHAT LANDS IT AT ONCE). Where the act's
+// entry landed a running blend (GuiMapBlend's seat, seat_map_blend) and the
+// blend's picture still stands (target view, its tab, its history bit), the
+// map the screen showed at that entry, the seat's; otherwise
+// displayed_or_live_target_map. Its readers, the one enumeration: the
+// blend's start (start_map_blend's `from`) and the Moves' start
+// (FlagMoveBasis::map at each asker — the restore, the walk's head, the
+// nudge's tail — and the nudge's held column, finish_position_nudge), so a
+// Move's flag and the plate the act's end starts again leave from one
+// picture and no flag moves twice. The act's DECISIONS read
+// displayed_or_live_target_map, which inside an act reads live.
+const std::vector<WarpFrameMapSegment>&
+act_painted_target_map(const AppState& app, const GuiAudio& audio);
 
 // displayed_basis_frozen: THE DISPLAYED-BASIS FREEZE'S MEMBERSHIP — the ONE
 // owner (2026-08-22) of which pointer states freeze the waveform worker's

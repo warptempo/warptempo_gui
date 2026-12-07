@@ -896,9 +896,13 @@ void GuiInputHandler::run_iter_tie_toggle() {
 // included, so the view leaves it exactly where the review left it and each A/B
 // tab keeps whatever band it had. THE THREE LOAD-IN-PLACES all route through
 // apply_recipe_in_place (2026-08-24), which writes the two marker columns
-// and the engine block and NOTHING ELSE — no tab band, no view bits, no clamps
-// — so there is no restore under or
-// over any of them. AppState::HistoryMode's field block owns the ruling.
+// and the engine block and then lands them as a redo of its own entry lands
+// (Undo::land_load_in_place, architect 2026-12-06: the playhead carried to
+// its instant and clamped into the domain the load left, the rows it
+// changed selected, the camera brought onto them) — the load's own act on
+// the window standing, writing no tab band and no view bit — so there is no
+// restore of the view's window under or over any of them.
+// AppState::HistoryMode's field block owns the ruling.
 //
 // THE EXIT MOVES THE LANE WHERE THE PICTURE STANDS (architect 2026-12-04;
 // render.h's THE COLUMN'S SWITCH; republish_history_lane_now asks it):

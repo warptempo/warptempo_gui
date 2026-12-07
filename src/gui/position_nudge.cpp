@@ -262,10 +262,17 @@ CueKey ask_flag_move(AppState& app, const GuiAudio& audio, int64_t prior,
     const std::vector<FlagWidthMotions::Move> running = m.moves;
     m.land_flags_on(listing, prior);
     m.land_flags_on(listing, committed);
+    // THE MOVE'S TWO MAPS: from the map as painted (act_painted_target_map,
+    // the map's blend's own start) to the map the act's decisions read
+    // (displayed_or_live_target_map: live inside an act); one map but where
+    // the act met a running blend.
+    const std::vector<WarpFrameMapSegment>& pmap =
+        act_painted_target_map(app, audio);
     const std::vector<WarpFrameMapSegment>& dmap =
         displayed_or_live_target_map(app, audio);
     FlagMoveBasis basis;
-    basis.map      = dmap.empty() ? nullptr : &dmap;
+    basis.map      = pmap.empty() ? nullptr : &pmap;
+    basis.to_map   = dmap.empty() ? nullptr : &dmap;
     basis.change   = painted.spp / 4.0;
     basis.vp_start = painted.vp_start;
     basis.spp      = painted.spp;
@@ -310,9 +317,12 @@ void finish_position_nudge(
     // (e) playhead follows the nudged marker's committed frame through the
     // movement owner. THE SUBJECT'S PRIOR PLACE is captured first, for (f):
     // THE EXACT PLACE THE FOCUSED MARKER PAINTED AT before the write, on the
-    // painted basis — the
-    // displayed map and its twin item_viewport_basis (architect 2026-09-24,
-    // strictly as painted) — so the hold answers the pixels the user saw even
+    // painted basis — the map as painted (act_painted_target_map: the
+    // displayed map, or the map's blend's seat where the act met a running
+    // blend, the Move's own start below) and the displayed map's twin
+    // item_viewport_basis (architect 2026-09-24, strictly as painted;
+    // 2026-12-07, the blend's seat) — so the hold answers the pixels the
+    // user saw even
     // while a viewport job (a resize re-clamp, a target-map publish) has moved
     // the live viewport or map ahead of them. (A target-view nudge exists only
     // on the P column, which is no map input, so the mutation leaves the map
@@ -328,7 +338,7 @@ void finish_position_nudge(
     const ItemViewportBasis basis = item_viewport_basis(app, audio);
     double prior_subject_x = painted_x_of_source_frame_on_basis(
         app, audio, static_cast<double>(prior_focused_frame),
-        displayed_or_live_target_map(app, audio), basis.vp_start, basis.spp,
+        act_painted_target_map(app, audio), basis.vp_start, basis.spp,
         basis.lattice_origin);
     if (const FlagWidthMotions::Move* running = app.flag_widths.find_move(
             CueKey{marker_lane_listing(app), prior_focused_frame,

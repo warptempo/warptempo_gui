@@ -1384,9 +1384,14 @@ void land_canvas_fade(Viewport& viewport);
 // ONE ENUMERATION:
 //   * EVERY ACT'S ENTRY (begin_camera_act's seat_map_blend): inside an act
 //     the displayed map reads live, so no act decides on or authors against
-//     a mid-blend map (the nudge's millisecond, the Moves' basis, the trim's
-//     framing), the map as shown and the velocity kept for the act's end to
-//     start again from (above);
+//     a mid-blend map (the nudge's millisecond, the Moves' committed places,
+//     the trim's framing), the map as shown and the velocity kept for the
+//     act's end to start again from (above). THE MAP AS SHOWN IS ONE MAP
+//     INSIDE THE ACT (act_painted_target_map, app_state.h, its readers'
+//     one enumeration): the blend's start and every Move's start read it,
+//     so a Move asked meanwhile leaves from where its flag stood on screen
+//     and the plate from the picture around it — no flag ahead of the
+//     picture, none moving twice;
 //   * A CONTACT ON THE CANVAS (catch_canvas_scroll): landed at the down and,
 //     on the rows that scroll with the song, the contact swallowed as a
 //     fling's catch is — no press aims through a moving picture, ON SCREEN
@@ -1456,9 +1461,10 @@ struct GuiMapBlend {
     bool      line       = false;
     int64_t   line_frame = 0;
     int64_t   cursor     = 0;
-    // THE ACT'S SEAT (seat_map_blend, read and cleared by the act's end):
-    // whether the entry landed a running blend, the map as painted then and
-    // the share's velocity it had.
+    // THE ACT'S SEAT (seat_map_blend, read through act_painted_target_map
+    // inside the act and cleared by the act's end): whether the entry landed
+    // a running blend, the map as painted then and the share's velocity it
+    // had.
     bool      seated          = false;
     double    seated_velocity = 0.0;
     std::vector<WarpFrameMapSegment> seated_painted;

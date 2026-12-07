@@ -312,7 +312,11 @@ bool markers_differ_from_last_commit(const AppState& app,
 //                          (roster_key_seated, app_state.h: the history
 //                          view's stand-ins and the keys whose seats they
 //                          take); a key not seated is no part of that view's
-//                          rows
+//                          rows. THE SEAT'S BIT, AS `present` ABOVE IS: the
+//                          two fields carry one answer, the chrome reading
+//                          `present` for the tap (UiModels.Key.live) and
+//                          this for the key's place on its row
+//                          (MainPageSurface.onKeys)
 // A KEY TAKES A TAP ONLY WHERE present AND enabled ARE BOTH 1 (the gate at
 // GuiInputHandler::ui_key_tap, read off `live` below as last published), and
 // a pair member only where it is not lit (`lit` below, the same gate).

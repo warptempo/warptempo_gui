@@ -254,8 +254,12 @@ void GuiInputHandler::note_fling_offer(const GuiFlingOffer& offer) {
 // CANVAS COLUMN, THE LANE AMONG THEM (canvas_scroll_rect): a caught
 // press there acts on nothing, as a caught press on the ruler places no
 // playhead (the Material chrome's touches never
-// reach here at all). Nothing on screen changes at the catch, so it
-// declares no damage: a held spring simply stops being stepped.
+// reach here at all). THE HOLD ITSELF CHANGES NOTHING ON SCREEN and
+// declares no damage: a held spring, a stopped fling and a stopped flight
+// simply stop being stepped. WHAT THE DOWN LANDS CHANGES THE PICTURE TO ITS
+// LANDING, each landing owing its own frame: a slide's (land_canvas_slide),
+// a fade's (land_canvas_fade) and the map's blend's, the live map shown
+// (land_map_blend).
 void GuiInputHandler::catch_canvas_scroll(const GuiPointerPlace& at) {
     GuiCanvasScroll& cs = app.canvas_scroll;
     cs.offered = false;
@@ -1668,8 +1672,9 @@ void GuiInputHandler::settle_map_blend(const GuiCameraAct& a, uint64_t act,
 }
 
 // THE START'S ONE BODY (the rule's WHERE IT STARTS): from the map as painted
-// — the seat's, where the act's entry landed a running blend, else the
-// displayed map — to the live map, where every term the rule names holds;
+// (act_painted_target_map, app_state.h: the seat's, where the act's entry
+// landed a running blend, else the displayed map; the Moves' start reads the
+// same) to the live map, where every term the rule names holds;
 // false, and nothing written, otherwise. Its two callers are settle_map_blend
 // and lift_value_drag.
 bool GuiInputHandler::start_map_blend() {
@@ -1680,7 +1685,7 @@ bool GuiInputHandler::start_map_blend() {
         !gui_animators_enabled())
         return false;
     const std::vector<WarpFrameMapSegment>& painted =
-        b.seated ? b.seated_painted : app.displayed_target_warp_frame_map;
+        act_painted_target_map(app, audio);
     const TargetWarpFrameMapCache& live = target_view_warp_frame_map_cached(
         app, audio.sample_rate(), static_cast<long>(audio.total_frames()));
     if (painted.empty() || live.warp_frame_map.empty() ||

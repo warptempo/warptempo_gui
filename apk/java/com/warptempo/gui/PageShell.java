@@ -162,9 +162,14 @@ import java.util.List;
  *   OnBackPressedDispatcher (ComponentDialog.onBackPressed hands every Back
  *   to the dispatcher, whose fallback, the dialog's cancel, runs only where
  *   no enabled callback stands; androidx.activity 1.8.0, read), so THE
- *   DIALOG NEVER CLOSES ITSELF: the leave sends the page's command and the
- *   next model closes the page (UiHub's class comment: a surface never
- *   closes a page by itself). A page has no outside to tap.
+ *   DIALOG NEVER CLOSES ITSELF: the leave sends the page's command, under
+ *   the session of the model the page shows, and the next model closes the
+ *   page (UiHub's class comment: a surface never closes a page by itself),
+ *   so a leave sent again before that model arrives meets a session that no
+ *   longer stands (UiCommands' class comment). Every page's leave is an
+ *   OverlayAct: its plan's leave button's act, or, where its plan carries
+ *   none (the render player, the score viewer), UiCommands.overlayLeave.
+ *   A page has no outside to tap.
  * <li>THE TOP BAR (layout/page_shell.xml: the library's documented
  *   arrangement, the lift's account, the spec's geometry): the back arrow,
  *   ic_arrow_back_filled, and the page's title; the bar follows the list
@@ -256,24 +261,6 @@ final class PageShell {
     /** The top bar: the page names its arrow (the leave's word). */
     MaterialToolbar bar() {
         return bar;
-    }
-
-    /**
-     * THE WAY OUT OF A PAGE WHOSE OVERLAY HAS A SCRUB, the render player's
-     * and the score's (src/gui/app_state.h's THE LEAVE WORDS: an overlay
-     * with a scrub leaves by its lit opener alone, architect 2026-11-11): the
-     * tap of the roster key named `opener`, the glyph it wears carried as
-     * every key tap carries it (the native side refuses it where the opener
-     * is not live, under a question). The page hands it to the shell as its
-     * leave.
-     */
-    static void tapOpener(UiHub hub, String opener) {
-        final UiModels.Roster roster = hub.latest(UiModels.Roster.class);
-        final UiModels.Keys faces = hub.latest(UiModels.Keys.class);
-        if (roster == null || faces == null) return;
-        final int index = roster.indexOf(opener);
-        if (index < 0 || index >= faces.keys.size()) return;
-        UiCommands.keyTap(index, false, faces.keys.get(index).glyph);
     }
 
     /**

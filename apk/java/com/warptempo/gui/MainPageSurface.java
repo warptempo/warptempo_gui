@@ -377,7 +377,8 @@ final class MainPageSurface implements UiSurface {
     // ITS OWN LEAVE, the tap its user would make on the key that opened it,
     // the History key (its tap the view's close, which asks nothing), the
     // glyph the key wears now carried as every key tap carries it (UiKeys'
-    // tap, PageShell.tapOpener).
+    // tap). The view is the main page's, which carries no session (the key
+    // tap's door judges the key as last published, ui_command.h's head).
     // THE CALLBACK IS ENABLED EXACTLY WHILE that key is live, so where its tap
     // would be refused (a question, an editor or the progress page in front,
     // the whole roster published disabled) Back passes on, and with the view

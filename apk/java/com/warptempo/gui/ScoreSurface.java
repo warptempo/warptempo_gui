@@ -34,10 +34,11 @@ import java.util.concurrent.Executors;
  * what every page shares: its window, its top bar, Back, its foot row):
  * <ul>
  * <li>THE TOP BAR titled "Score" (values/score_surface_strings.xml). THE WAY
- *   OUT, the bar's back arrow and the system's Back alike, taps the SCORE
- *   key, the lit opener (roster "IconScore"), the one way out of an overlay
- *   with a scrub (the viewer has no leave button of its own;
- *   PageShell.tapOpener, the render player's road). The arrow's name is the
+ *   OUT, the bar's back arrow and the system's Back alike, is the page's
+ *   leave under the session of the model it shows (UiCommands.overlayLeave,
+ *   the render player's road), which runs the SCORE key's act, the lit
+ *   opener (roster "IconScore"), the one way out of an overlay with a scrub
+ *   (the viewer has no leave button of its own). The arrow's name is the
  *   opener's own tooltip, the leave word.
  * <li>THE CONTENT, THE PAGE'S PICTURE (PageShell.PICTURE, a stock ImageView
  *   under the bar): the shown page SCALED TO FIT BY THE SMALLER OF THE TWO
@@ -115,8 +116,10 @@ final class ScoreSurface implements UiSurface {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService decoder = Executors.newSingleThreadExecutor();
 
-    // The page while it stands; null otherwise.
+    // The page while it stands; null otherwise. The session of the model it
+    // shows, its leave's (UiCommands.overlayLeave).
     private PageShell page;
+    private long pageSession;
     private ImageView picture;
     private ScrubFoot foot;
 
@@ -163,6 +166,7 @@ final class ScoreSurface implements UiSurface {
             return;
         }
         open();
+        pageSession = overlay.session;
         foot.showKeys(overlay);
     }
 
@@ -178,7 +182,7 @@ final class ScoreSurface implements UiSurface {
     private void open() {
         if (page != null) return;
         page = new PageShell(hub, R.string.score_surface_title, PageShell.PICTURE,
-                R.layout.scrub_foot, () -> PageShell.tapOpener(hub, OPENER));
+                R.layout.scrub_foot, () -> UiCommands.overlayLeave(pageSession));
         picture = page.picture();
         picture.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
                 takeBox(r - l, b - t));
@@ -192,6 +196,7 @@ final class ScoreSurface implements UiSurface {
         if (page == null) return;
         page.close();
         page = null;
+        pageSession = 0;
         picture = null;
         foot = null;
         boxW = 0;

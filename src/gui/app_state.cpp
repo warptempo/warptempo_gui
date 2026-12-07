@@ -85,6 +85,17 @@ displayed_or_live_target_map(const AppState& app, const GuiAudio& audio) {
     return *ctx.warp_frame_map;
 }
 
+// The map as painted inside an act (the contract at the declaration).
+const std::vector<WarpFrameMapSegment>&
+act_painted_target_map(const AppState& app, const GuiAudio& audio) {
+    const GuiMapBlend& b = app.map_blend;
+    if (b.seated && app.active_audio_view == 'T' &&
+        app.active_tab_view == b.tab_view &&
+        app.history_mode.active == b.history && !b.seated_painted.empty())
+        return b.seated_painted;
+    return displayed_or_live_target_map(app, audio);
+}
+
 // The viewport twin of displayed_or_live_target_map (full rationale at the
 // declaration): the vp_start/vp_end/area_w the flag item cache was painted
 // with on the last committed frame, so the trim's scrim and the gestures ride

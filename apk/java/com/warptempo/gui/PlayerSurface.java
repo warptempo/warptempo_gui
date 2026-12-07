@@ -30,10 +30,11 @@ import java.util.List;
  * <li>THE TOP BAR titled with the page's name, "Renders" (architect
  *   2026-11-30: titles where Material's own components carry one;
  *   values/player_surface_strings.xml). THE WAY OUT, the bar's back arrow
- *   and the system's Back alike, taps the PLAYER key, the lit opener (roster
- *   "IconListen"), the one way out of an overlay with a scrub (the player has
- *   no leave button of its own; PageShell.tapOpener). The arrow's name is the
- *   opener's own tooltip, the leave word.
+ *   and the system's Back alike, is the page's leave under the session of
+ *   the model it shows (UiCommands.overlayLeave), which runs the PLAYER
+ *   key's act, the lit opener (roster "IconListen"), the one way out of an
+ *   overlay with a scrub (the player has no leave button of its own). The
+ *   arrow's name is the opener's own tooltip, the leave word.
  * <li>THE LIST, a stock RecyclerView of the model's rows in Material's list
  *   item (layout/player_surface_row.xml; Rows, the projects page's rows
  *   too): a folder row the folder, a render row the audio file; THE
@@ -80,8 +81,10 @@ final class PlayerSurface implements UiSurface {
 
     private UiHub hub;
 
-    // The page while it stands; null otherwise.
+    // The page while it stands; null otherwise. The session of the model it
+    // shows, its leave's (UiCommands.overlayLeave).
     private PageShell page;
+    private long pageSession;
     private RecyclerView list;
     private LinearLayoutManager layout;
     private ScrubFoot foot;
@@ -116,6 +119,7 @@ final class PlayerSurface implements UiSurface {
             return;
         }
         open();
+        pageSession = model.session;
         showRows(model);
         foot.showKeys(model);
     }
@@ -127,7 +131,7 @@ final class PlayerSurface implements UiSurface {
     private void open() {
         if (page != null) return;
         page = new PageShell(hub, R.string.player_surface_title, PageShell.LIST,
-                R.layout.scrub_foot, () -> PageShell.tapOpener(hub, OPENER));
+                R.layout.scrub_foot, () -> UiCommands.overlayLeave(pageSession));
 
         list = page.list();
         layout = new LinearLayoutManager(list.getContext());
@@ -151,6 +155,7 @@ final class PlayerSurface implements UiSurface {
         // list stays observed and alive.
         list.setAdapter(null);
         page = null;
+        pageSession = 0;
         list = null;
         layout = null;
         foot = null;

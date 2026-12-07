@@ -2236,9 +2236,10 @@ struct FlagCornerMorphs {
 //     held one's on the camera as it stood, `shown_place`). A MOVE UNDER A
 //     MAP CHANGE (architect 2026-12-07; canvas_scroll.h's THE MAP'S BLEND):
 //     a restore that changes the map the lane is painted through asks its
-//     Moves from the places painted on the map as painted to the committed
-//     places on the live map (FlagMoveBasis::to_map; a walk's re-aimed at
-//     its last step), and they run in unison with the map's blend, which
+//     Moves from the places painted on the map as painted (the blend's own
+//     start, act_painted_target_map) to the committed places on the live
+//     map (FlagMoveBasis::to_map; a walk's re-aimed at its last step), and
+//     they run in unison with the map's blend, which
 //     lays every other flag — A MOVE is the blend's one-mark case, and the
 //     pass lays a moving flag at its Move's place alone, so none moves
 //     twice; where the blend does not run (the act's camera moved, a slide,
@@ -3180,9 +3181,11 @@ inline WaveformFadeBand waveform_fade_band(double q, int64_t column) {
 // the leftmost subcolumn centre its grow can read through the upper bracket
 // of the rightmost (waveform_bar_geometry's, the halo's reach), clamped at
 // bar 0 — and A ROW IS THE UNION OF THE RANGES OF A RUN OF CONSECUTIVE
-// PIECES ON ONE RUNG, one contiguous row a run a band (a piece after
-// another rung's starts its rung's next run, so no row spans a stretch of
-// the window its rung does not draw: a row is at most the bars its run's
+// PIECES ON ONE RUNG WHOSE RANGES MEET, one contiguous row a run a band (a
+// piece after another rung's starts its rung's next run, and so does one
+// whose range stands a bar or more off the row's — a piece between them
+// held no column, its live span read by none — so no row spans a stretch
+// of the window its rung does not draw: a row is at most the bars its run's
 // columns show at a pitch over 1/2 px and their reach, the rest row's
 // bound); each piece's record reads its rungs' whole rows, their
 // transforms its line's at each row's first bar's centre, the pitch the
@@ -3717,7 +3720,8 @@ struct WaveformBandColumns {
 // compared exactly (b a double, by ==), holding the entries of the
 // contiguous global bars [k_lo, k_lo + cols.size()); THE RUN is 0 at rest,
 // and under THE MAP'S BLEND a row's order among the rows of its rung, one a
-// run of consecutive pieces standing on it (GuiPlateColumns::pieces below;
+// run of consecutive pieces standing on it whose ranges meet
+// (GuiPlateColumns::pieces below;
 // render.h's THE PLATE'S BARS UNDER THE MAP'S BLEND). A CHANNEL HOLDS AS
 // MANY ROWS AS THE MOST ONE RENDER HAS ASKED OF IT: two at rest, what the
 // fade band asks every frame, the main rung's row and the fine rung's; under
@@ -3954,7 +3958,8 @@ void mix_magnified_rows(const std::vector<WaveformColumnRows>& raw,
 // UNDER THE MAP'S BLEND (architect 2026-12-07; THE PLATE'S BARS UNDER THE
 // MAP'S BLEND above owns every number) `pieces` is not empty and the plate
 // is drawn by its pieces alone: `rungs` the rows they stand on, one a run
-// of consecutive pieces on a rung, each its rung's width, its run (its
+// of consecutive pieces on a rung whose ranges meet, each its rung's
+// width, its run (its
 // order among its rung's rows), its first global bar and count, and each
 // band's `rung_rows` those rows as the producer gave them, in `rungs`'
 // order, the band

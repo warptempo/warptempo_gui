@@ -120,7 +120,10 @@ final class UiModels {
 
     /** One roster key's face (SECTION 1's per-key fields). */
     static final class Key {
-        /** The key stands on the page now. */
+        /**
+         * The key stands on the page now: the seat's bit, `seated`'s twin
+         * (write_keys), read for the tap (live()).
+         */
         final boolean present;
         /** Its press acts. */
         final boolean enabled;
@@ -138,7 +141,11 @@ final class UiModels {
         final String tooltipHold;
         /** It wears the one dirty dot (Save alone; write_keys says which). */
         final boolean badge;
-        /** It stands on its row in the view that stands (main or history). */
+        /**
+         * It stands on its row in the view that stands (main or history):
+         * the seat's bit, `present`'s twin, read for the key's place on its
+         * row (MainPageSurface.onKeys).
+         */
         final boolean seated;
 
         Key(ByteBuffer b) {

@@ -867,8 +867,9 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // writes, whose generations it records, and ahead of the column's and
     // the selection's writes below, whose rebuild replaces the pass an exit
     // is captured from. The hints are the entry's store's (op_mode), the
-    // column shown under the gate. The Moves' basis: the displayed map the
-    // flags are painted through and the item basis read at this body's head,
+    // column shown under the gate. The Moves' basis: the map the flags are
+    // painted through (act_painted_target_map) and the item basis read at
+    // this body's head,
     // the pixels the user saw (head.painted), and the live map their
     // committed places are painted through (A MOVE UNDER A MAP CHANGE,
     // below). Where the step's
@@ -888,8 +889,9 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // stores' writes, the motions take the stores' generations the walk
     // left, its enters are asked again of the pass the selection's writes
     // below rebuild, and WHERE THE WALK CHANGED THE MAP the lane is painted
-    // through, its Moves — asked at the head through the map as painted for
-    // both their places — are RE-AIMED at their committed places on the map
+    // through, its Moves — asked at the head from the map as painted to the
+    // map the head's decisions read (walk_history's THE MOVES' TWO MAPS) —
+    // are RE-AIMED at their committed places on the map
     // the walk lands on (frame_to_paint_sample on the live map, the end the
     // single step's to_map gives), so they run in unison with the map's
     // blend as the single step's do, or land with it at the act's end where
@@ -930,12 +932,14 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
         const std::vector<int>& hint_after =
             own ? entry.touched_snapshot : kNoHint;
         const std::vector<WarpFrameMapSegment>& dmap =
-            displayed_or_live_target_map(app, viewport.audio);
+            act_painted_target_map(app, viewport.audio);
         FlagMoveBasis basis;
         // A MOVE UNDER A MAP CHANGE (canvas_scroll.h's THE MAP'S BLEND): where
         // the step changes the map the lane is painted through (target view:
         // a warp row's place or tempo, the scale), a moved row runs from its
-        // place on the map as painted (`map`) to its committed place on the
+        // place on the map as painted (`map`, act_painted_target_map: the
+        // blend's own start, so where the act met a running blend the flag
+        // and the plate leave from one picture) to its committed place on the
         // live map (`to_map`), in unison with the map's blend, which lays
         // every other flag, the enters' and the exits' records among them;
         // where the blend does not run the act's end lands the Moves with it
@@ -1709,10 +1713,18 @@ void Undo::walk_history(bool redo) {
             own_hints ? last_entry.touched_live : kNoHint;
         const std::vector<int>& hint_after =
             own_hints ? last_entry.touched_snapshot : kNoHint;
+        // THE MOVES' TWO MAPS AT THE HEAD: from the map as painted
+        // (act_painted_target_map, the blend's own start) to the map the
+        // act's decisions read (displayed_or_live_target_map: live inside an
+        // act); one map but where the act met a running blend. The last
+        // step re-aims them where the walk moved the map.
+        const std::vector<WarpFrameMapSegment>& pmap =
+            act_painted_target_map(app, viewport.audio);
         const std::vector<WarpFrameMapSegment>& dmap =
             displayed_or_live_target_map(app, viewport.audio);
-        FlagMoveBasis basis;   // the last step re-aims them where the map moved
-        basis.map      = dmap.empty() ? nullptr : &dmap;
+        FlagMoveBasis basis;
+        basis.map      = pmap.empty() ? nullptr : &pmap;
+        basis.to_map   = dmap.empty() ? nullptr : &dmap;
         basis.change   = painted0.spp / 4.0;
         basis.vp_start = painted0.vp_start;
         basis.spp      = painted0.spp;
