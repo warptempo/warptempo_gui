@@ -1277,8 +1277,9 @@ GuiRect GuiPaintHandler::lane_handle_box(int col) const {
 // mirrored) and that
 // frame re-synthesizes its window verbatim — the seed grain, centred on the
 // seed centre C, ending at C + N/2 — with propagation resuming past it. So:
-//   LEFT EDGE  = the marker's own column (its flag's square corner), the
-//                authored event;
+//   LEFT EDGE  = the marker's exact place, the authored event (where it
+//                stands against the flag and the stem: render.h's THE
+//                PHASE-RESET LEAD-IN BAND);
 //   RIGHT EDGE = the seed centre's target image + N/2, i.e. m·kRs +
 //                kPhaseResetLeadInSamples in output samples — where the
 //                verbatim grain ends and the map-placed, fully re-phased
@@ -1650,8 +1651,9 @@ bool GuiPaintHandler::lead_in_band_moving() const {
 // palette's `lead_in_band` — the theme's text highlight — at the row's
 // `lead_in_band_percent`, the highlight's own alpha (gui_theme.h says how
 // both cross; CanvasScheme.java what the theme resolves them to). No
-// outline and no line at either end: its left edge is the reset's place,
-// where the flag's square corner stands, and ITS RIGHT EDGE IS WHAT MARKS
+// outline and no line at either end: its left edge is the reset's exact
+// place (where that stands against the flag and the stem is the rule's
+// own statement), and ITS RIGHT EDGE IS WHAT MARKS
 // THE FULL ONSET. Each cell an edge crosses is tinted by its coverage's
 // share of the percent (the tint's own rule), so both edges stand at their
 // exact places (the no-grid rule, render.h's hull).

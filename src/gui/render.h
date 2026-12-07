@@ -609,8 +609,13 @@ uint64_t palette_generation();
 // one tint over every row of the waveform, both channels, edge to edge in
 // height, FROM THE RESET'S EXACT PLACE TO THE SEED GRAIN'S END at its exact
 // place (the derivation at GuiPaintHandler::phase_reset_overlay_band), no
-// outline and no line at either end — its left edge is the reset's place,
-// where the flag's square corner stands, and ITS RIGHT EDGE IS WHAT MARKS
+// outline and no line at either end — its left edge is the reset's exact
+// place, the center of that marker's stem (waveform_line_px: the stem is
+// centered on the place), so it stands half the stem right of the flag's left
+// edge (A MARKER IS A FLAG: the flag's left edge is the place less half the
+// stem); where the playhead rests on the reset, its line, which is that
+// flag's stem, covers the band's first half stem (the lines stand over the
+// band: build_canvas_list's order). ITS RIGHT EDGE IS WHAT MARKS
 // THE FULL ONSET. Its tone is THE THEME'S TEXT HIGHLIGHT, COLOR AND ALPHA
 // BOTH THE THEME'S (the palette's `lead_in_band` at the row's
 // `lead_in_band_percent`): android:textColorHighlight, Material's and
