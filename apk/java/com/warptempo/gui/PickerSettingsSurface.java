@@ -56,7 +56,11 @@ import java.util.function.Consumer;
  * Grow"; the page stands under the list, and only its row opens one); the
  * model's rows in the model's order, the checked row the model's lit row
  * (the key's value), its one button the overlay's Leave button, whose word
- * the model gives (Cancel). A row's tap is RowTap: the value list commits
+ * the model gives (Cancel). Its checked radio is primary, its rows' text
+ * on-surface and a disabled button's container on-surface at 0.1, Material's
+ * written spec over the library's defaults (architect 2026-12-07), by an
+ * overlay of its own (values/dialogs.xml's ThemeOverlay.Warptempo.ValueList).
+ * A row's tap is RowTap: the value list commits
  * the value at once and the settings page comes back. THE CHECKED ROW IS THE
  * MODEL'S: the radio moves at the tap as a stock single-choice list's does,
  * which is the model's row too: the brain lights the tapped row and commits
@@ -298,7 +302,11 @@ final class PickerSettingsSurface implements UiSurface {
         final int act = leave.act;
         final CharSequence[] names = new CharSequence[model.rows.size()];
         for (int i = 0; i < names.length; ++i) names[i] = model.rows.get(i).name;
-        choice = new MaterialAlertDialogBuilder(hub.activity())
+        // THE SPEC'S RADIO, ROW TEXT AND DISABLED BUTTON CONTAINER, the
+        // value list's own overlay over the library's dialog theme
+        // (values/dialogs.xml's ThemeOverlay.Warptempo.ValueList says each).
+        choice = new MaterialAlertDialogBuilder(hub.activity(),
+                                                R.style.ThemeOverlay_Warptempo_ValueList)
                 .setTitle(tappedName)
                 .setSingleChoiceItems(names, model.highlight,
                         (dialog, row) -> UiCommands.rowTap(listing, row))

@@ -32,7 +32,10 @@
      (m3_icon_button_icon_color_selector, material_emphasis_disabled) but
      0.12 for the container (m3_filled_icon_button_container_color_selector,
      material_emphasis_disabled_background): the spec's 0.1 stands where
-     they differ.
+     they differ. The chrome reads disabled_container_opacity too, where a
+     button's container list writes the library's 0.12 against the spec's
+     0.1: ../color/button_container_color_selector.xml (a dialog's text
+     button, values/dialogs.xml).
 
      The library's state dimens are not read: values-v21 and values-v28 set
      the hover's, the press's and the drag's again for RippleDrawable, which

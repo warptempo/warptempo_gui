@@ -16,8 +16,13 @@
      MaterialAlertDialog.Material3.Title.Panel), on the top too since the
      dialog carries no title above it (the label is the field's, inside its
      layout); the button bar below brings its own. No end icon: nothing
-     completes (architect 2026-12-03). -->
+     completes (architect 2026-12-03). ITS FOCUSED OUTLINE IS THE SPEC'S
+     3 dp (architect 2026-12-07) where the library gives 2 dp, the field's
+     one item away from the library's defaults: boxStrokeWidthFocused,
+     @dimen/text_field_focus_outline_width (values/dialogs.xml says the
+     spec's token and what else the width moves). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:paddingStart="?attr/dialogPreferredPadding"
@@ -27,7 +32,8 @@
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/editor_surface_dialog_layout"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        app:boxStrokeWidthFocused="@dimen/text_field_focus_outline_width">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/editor_surface_dialog_field"

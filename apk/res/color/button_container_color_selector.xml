@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A BUTTON'S CONTAINER WITH THE SPEC'S DISABLED OPACITY (architect
+     2026-12-07: "I haven't seen it, but I agree"): Material Components
+     1.14.0's m3_button_background_color_selector (res/color, read), the
+     container list every Material 3 button wears through
+     Widget.Material3.Button's backgroundTint, ITEM FOR ITEM, its four items
+     in its order and on its attributes, which each button's own theme
+     overlay sets (a text button's colorContainer transparent,
+     ThemeOverlay.Material3.Button.TextButton), but for the disabled item's
+     alpha: the library writes 0.12 (material_emphasis_disabled_background),
+     the spec 0.1 (Buttons, Specs, tokens, Button - Color - Text, read:
+     "Button text disabled container color" #1D1B20, on-surface, "Button text
+     disabled container opacity 0.1"), the app's
+     @dimen/disabled_container_opacity (values/canvas.xml). Worn by
+     values/dialogs.xml's Widget.Warptempo.DialogButton. The way back: that
+     style's backgroundTint item deleted. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false"
+        android:alpha="@dimen/disabled_container_opacity" android:color="?attr/colorOnSurface" />
+    <item android:state_checkable="true" android:state_checked="true" android:color="?attr/colorContainerChecked" />
+    <item android:state_checkable="true" android:color="?attr/colorContainerUnchecked" />
+    <item android:color="?attr/colorContainer" />
+</selector>

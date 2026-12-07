@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE DIALOGS' ITEMS OF MATERIAL'S WRITTEN SPEC (architect 2026-12-07, each
+     on a pair of full-frame mocks against the spec's: "1, 2, and 3 agree"; of
+     the disabled dialog button's container: "I haven't seen it, but I
+     agree"): where the library's defaults (Material Components 1.14.0 over
+     AppCompat 1.7.0) give another number or role than the spec's, the spec's,
+     set by the library's own means (a theme attribute, a style, a view
+     attribute), nothing restated but the one item. Every other item of the
+     dialogs stays the library's. -->
+<resources>
+
+    <!-- THE VALUE LIST'S OVERLAY (PickerSettingsSurface's value list, the
+         one single-choice dialog; MaterialAlertDialogBuilder(context, this)
+         lays it over the theme's materialAlertDialogTheme,
+         ThemeOverlay.Material3Expressive.MaterialAlertDialog, which the
+         builder's own themed context already wears
+         (MaterialAlertDialogBuilder.createMaterialAlertDialogThemedContext;
+         the override takes the place of only the second, AlertDialog's own,
+         application of it: Material Components 1.14.0, read). Scoped to the
+         value list alone: the editors, the questions and the notices keep the
+         library's dialog theme whole.
+
+         THE CHECKED RADIO IS PRIMARY, THE UNCHECKED RING ON-SURFACE-VARIANT
+         (Radio button, Specs, read: "Radio button icon selected color"
+         #6750A4, the baseline's primary; "Radio button icon unselected color"
+         #49454F, on-surface-variant; "Radio button color roles ... 1 Primary,
+         2 On surface variant"). THE CHAIN AS THE DIALOG GETS IT, read link by
+         link: the row is the library's mtrl_alert_select_dialog_singlechoice
+         (MaterialAlertDialog.MaterialComponents' singleChoiceItemLayout), a
+         CheckedTextView inflated as AppCompat's, its start drawable
+         ?android:attr/listChoiceIndicatorSingle; from API 25 AppCompat's
+         light theme stands on the platform's Theme.Material.Light
+         (Platform.V25.AppCompat.Light) and neither AppCompat nor the library
+         sets that attribute there, so the radio is THE PLATFORM'S
+         btn_radio_material_anim, two vectors tinted
+         @color/control_checkable_material: checked
+         ?android:attr/colorControlActivated, else
+         ?android:attr/colorControlNormal (AOSP android-15.0.0_r1, read).
+         AppCompat maps the platform's two onto its own
+         (Base.V21.Theme.AppCompat.Light, and Platform.ThemeOverlay.AppCompat
+         under the dialog's overlay); its colorControlActivated is
+         ?attr/colorAccent (Base.V7.Theme.AppCompat.Light), which the library
+         sets to ?attr/colorSecondary (Base.V14.Theme.MaterialComponents.Light;
+         the dark twins alike), so the stock radio is secondary;
+         colorControlNormal is ?android:attr/textColorSecondary, the library's
+         on-surface-variant list (m3_default_color_secondary_text, and
+         m3_dynamic_default_color_secondary_text under the tablet's palette),
+         the spec's already. So colorControlActivated is set to primary, the
+         narrowest attribute the tint reads (colorAccent feeds the platform's
+         colorAccent too), as the library itself sets it for its own text
+         fields' overlays (ThemeOverlay.MaterialComponents.TextInputEditText).
+         WHAT ELSE READS IT IN THIS DIALOG, read: the list's selector
+         (the platform's list_choice_background_material, its
+         list_highlight_material) only in the activated state, which a list
+         of Checkable rows never takes (ListView.setupChild checks the row
+         instead); the platform's fast-scroll thumb, which the list does not
+         enable; AppCompat's tint lists of its edit text, spinner, seek bar
+         and switch, none of which this dialog holds; the library's Cancel
+         (MaterialButton: its text, ripple and container lists) reads none.
+         So the radio alone moves.
+
+         THE ROW'S TEXT IS ON-SURFACE (Radio button, Specs, read: "Use the
+         color role on surface for adjacent text labels"): the row's style,
+         below, through android:checkedTextViewStyle, which only the rows
+         read.
+
+         THE DISABLED BUTTON'S CONTAINER (Widget.Warptempo.DialogButton
+         below): the value list's Cancel while its leave is refused; set on
+         the positive button's style too, the other text button the
+         library's overlay gives, so that any action this dialog shows wears
+         it. -->
+    <style name="ThemeOverlay.Warptempo.ValueList" parent="">
+        <item name="colorControlActivated">?attr/colorPrimary</item>
+        <item name="android:checkedTextViewStyle">@style/Widget.Warptempo.ValueListRow</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.Warptempo.DialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.Warptempo.DialogButton</item>
+    </style>
+
+    <!-- A VALUE LIST'S ROW: the library's Widget.Material3.CheckedTextView
+         (Body Large on colorOnSurfaceVariant, Material Components 1.14.0,
+         read) with its text on-surface, the spec's (the overlay above says
+         why); its type role the library's. -->
+    <style name="Widget.Warptempo.ValueListRow" parent="Widget.Material3.CheckedTextView">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <!-- A DIALOG'S TEXT BUTTON WITH THE SPEC'S DISABLED CONTAINER: the
+         library's Widget.Material3Expressive.Button.TextButton.Dialog, its
+         container list ../color/button_container_color_selector.xml, the
+         library's m3_button_background_color_selector item for item with the
+         spec's disabled opacity (that file says why). -->
+    <style name="Widget.Warptempo.DialogButton" parent="Widget.Material3Expressive.Button.TextButton.Dialog">
+        <item name="backgroundTint">@color/button_container_color_selector</item>
+    </style>
+
+    <!-- THE EDITORS' FIELD'S FOCUSED OUTLINE, 3 dp (Text fields, Specs,
+         tokens, Outlined, Focused / Outline, read: "Outlined text field focus
+         outline width 3dp"; the resting, hovered and disabled outlines 1 dp,
+         and no width of the error states' own): the outlined TextInputLayout's
+         boxStrokeWidthFocused (layout/editor_surface_dialog.xml). The library
+         gives 2 dp (mtrl_textinput_box_stroke_width_focused,
+         m3_comp_outlined_text_field_focus_outline_width, Material Components
+         1.14.0, read); its resting width, boxStrokeWidth 1 dp, the spec's,
+         stays the library's. TextInputLayout.updateTextInputBoxState wears
+         the focused width whenever the field is focused and enabled, a
+         refusal's error outline among them, and the resting width otherwise,
+         hovered included; the width moves the label's cutout by the
+         difference (TextInputLayout.openCutout's offset) and nothing of the field's
+         layout or padding (Material Components 1.14.0, read). -->
+    <dimen name="text_field_focus_outline_width">3dp</dimen>
+</resources>
