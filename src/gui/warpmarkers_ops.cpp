@@ -510,15 +510,14 @@ void GuiWarpMarkersOps::toggle_inherits() {
     // (2026-11-19): the act hands the marker lane no new focus — the
     // membership and the focus stand as they were — and the site that hands
     // the lane a new focus is the site that owes it a land (the rule at
-    // land_playhead_on_marker, input_pointer.cpp). The playhead ordinarily
-    // stands on the focus: the routes that seat a focus land on it, and the
-    // live page's playhead moves clear the selection. THE ONE ROAD THAT
-    // PARTS THEM is the `h` view's own playhead moves — its waveform tap,
-    // its Home / End, its LEFT / RIGHT — which clear the view's focus alone
-    // and leave a live selection standing under the view, its exit landing
-    // nothing (close_history_mode); after such a visit this verb, like
-    // DISABLE, leaves the playhead where it stands in source view
-    // (architect 2026-11-20: agreed). In
+    // land_playhead_on_marker, input_pointer.cpp). The playhead stands on
+    // the focus: the routes that seat a focus land on it, the live page's
+    // playhead moves clear the selection, and the `h` view's own playhead
+    // moves — its waveform tap, its Home / End, its LEFT / RIGHT — which
+    // leave a live selection standing under the view, end it at the view's
+    // exit where they left its focus (close_history_mode; architect
+    // 2026-12-07). So this verb, like DISABLE, leaves the playhead where it
+    // stands in source view (architect 2026-11-20: agreed). In
     // target view the focus's IMAGE moves with the map, and the tail below
     // re-lands it.
     const auto& mv_const = app.warpmarkers.markers();

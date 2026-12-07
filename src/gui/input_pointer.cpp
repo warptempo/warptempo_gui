@@ -1009,8 +1009,9 @@ bool history_view_hides_button(RedesignButton b) {
 // RESEAT (reseat_playhead_on_marker, below: a translation and a provable
 // no-op, neither a movement); the `p` swap, the `h` history view's exit and
 // the tab switch land nothing (the swap empties the selection; the exit
-// restores no navigation state; the tab switch restores its tab's stored
-// cursor VERBATIM,
+// restores no navigation state, a live selection the playhead left ending
+// there, its only land the auto-select's; the tab switch restores its tab's
+// stored cursor VERBATIM,
 // its only land the auto-select's); the MAP CHANGERS (the settings
 // engine-commit, the settings-only 'S' undo/redo arm) CLEAR THE SELECTION at
 // their own tails, and the map-change re-land lives entirely off this entry
@@ -1093,9 +1094,9 @@ void land_playhead_on_marker(AppState& app, const GuiAudio& audio,
 //   * THE COINCIDENCE AUTO-SELECT (auto_select_marker_at_playhead, below), whose
 //     land is a PROVABLE NO-OP — its selection predicate IS the frame half's
 //     equality test — so there is no movement to answer for. Its callers (the
-//     inventory at its declaration, input_handler.h) are the entries and the
-//     restore visual tail's empty arm, which are loads, restores and
-//     switches, not movements.
+//     inventory at its declaration, input_handler.h) are the entries, the
+//     `h` view's exit and the restore visual tail's empty arm, which are
+//     loads, restores and switches, not movements.
 // Named rather than spelled as a flag on the land: a parameter meaning "skip the
 // rule this time" is the hand-listed inventory in disguise.
 void reseat_playhead_on_marker(AppState& app, const GuiAudio& audio,
@@ -1198,7 +1199,10 @@ static void seat_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
 // NO MOVEMENT, AND THAT IS A RULING RATHER THAN AN OBSERVATION (2026-08-19):
 // the callers are ENTRIES — the A/B tab switch, the `p` column swap, the
 // source load — and an entry is a restore or a switch, neither of which moves
-// the playhead in the music; and A RESTORE WHOSE OWN SELECTION IS EMPTY (an
+// the playhead in the music; THE `h` VIEW'S EXIT, a switch of the lane back
+// to the live column, where the playhead has left the live selection's
+// focus (close_history_mode; architect 2026-12-07); and A RESTORE WHOSE OWN
+// SELECTION IS EMPTY (an
 // undo's or a redo's step, a walk's last, a Load in Place: the restore visual
 // tail's empty arm, Undo::restore_visual_tail, undo.cpp; architect
 // 2026-12-06, 2026-12-07), which re-acquires by coincidence as an entry
@@ -1228,9 +1232,9 @@ void auto_select_marker_at_playhead(AppState& app, const GuiAudio& audio,
     if (hit < 0) return;
     selection.set_single_selection(hit);
     // THROUGH THE RESEAT, NOT THE LAND (2026-08-19): the land ENDS AN A/B
-    // AUDITION and this route must not, its callers being the ENTRIES and the
-    // restore visual tail's empty arm — loads, restores and switches, not
-    // movements (the audition's own two tab switches among them). The exemption is free of judgement here: this
+    // AUDITION and this route must not, its callers being the ENTRIES, the
+    // `h` view's exit and the restore visual tail's empty arm — loads,
+    // restores and switches, not movements (the audition's own two tab switches among them). The exemption is free of judgement here: this
     // land is a PROVABLE NO-OP (the predicate that selected the marker IS the
     // write's own equality test), so there is no movement for the rule to
     // answer. The rule is at Viewport::move_playhead_to (viewport.cpp), the

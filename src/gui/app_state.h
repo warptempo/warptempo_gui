@@ -2899,7 +2899,8 @@ inline TrimState full_trim_window(int64_t total_frames) {
 // selection would be an index held across commands, silently
 // re-pointed at other rows by the other tab's ordinary editing. The
 // selection lives in AppState alone, follows the `t` audio-view
-// switch, and is CLEARED by the `p` column switch and by the tab switch — each of
+// switch, and is CLEARED by the `p` column switch, by the tab switch and,
+// where the playhead has left its focus, by the `h` view's exit — each of
 // which then auto-selects a marker whose land value is exactly the RESTING
 // playhead, as the source load does and a restore whose own selection is
 // empty — an undo, a redo, a Load in Place (the call-site inventory at
@@ -4281,7 +4282,9 @@ struct AppState {
     // the `t` audio-view switch (which translates domains, not columns) and is
     // CLEARED OUTRIGHT by the `p` column switch and by the tab switch, both of which
     // then re-acquire by coincidence (auto_select_marker_at_playhead,
-    // input_pointer.cpp). The rule and its rationale are stated at ViewState.
+    // input_pointer.cpp), as the `h` view's exit does where the playhead has
+    // left its focus (close_history_mode; architect 2026-12-07). The rule and
+    // its rationale are stated at ViewState.
     std::set<int> selected_markers;
     int           last_selected_marker = -1;
 
@@ -4960,8 +4963,12 @@ struct AppState {
     //     ITS EXIT where no live marker is selected or focused: at the exit
     //     the live markers' selection returns to the screen, and a marker
     //     selection ends a trim flag's, so one standing there ends it
-    //     (close_history_mode, every exit's one owner). THE TRIM SETTERS'
-    //     DESELECT LEAVES IT (Selection::clear_marker_selection: a
+    //     (close_history_mode, every exit's one owner). THAT IS DECIDED
+    //     AFTER THE EXIT HAS ENDED A LIVE SELECTION THE PLAYHEAD LEFT
+    //     (architect 2026-12-07) by the markers' clear alone, so a flag the
+    //     view's tap selected, the playhead resting on it, stands where the
+    //     exit's coincidence auto-select then selects no marker. THE TRIM
+    //     SETTERS' DESELECT LEAVES IT (Selection::clear_marker_selection: a
     //     sweep's press and its writes, a preset's apply): a trim write by
     //     another road leaves the flag selected and the playhead where it is,
     //     and the line turns to the playhead's own tone where the flag's
@@ -11310,6 +11317,19 @@ int marker_walk_current_stop(const AppState& a, const GuiAudio& audio,
 // the entry's auto-select will seat. Defined in app_state.cpp.
 int coincident_marker_at(const AppState& a, const GuiAudio& audio,
                          int64_t playhead);
+
+// DOES THE PLAYHEAD STAND ON THE FOCUS — the coincidence scan's equality
+// asked of the focus alone: a focus stands (marker_focus_standing) and its
+// landed image, the very term coincident_marker_at compares, IS the resting
+// cursor, so a land on the focus (land_playhead_on_marker) would leave the
+// playhead unmoved. Exact, as the scan is, with no disabled term; a member
+// of a coincident stack is asked by its own index, so a focus that is not
+// the stack's first still stands on the cursor. It reads the active column
+// in the live domain, so it is asked with the `h` view down. ONE READER:
+// the view's exit (GuiInputHandler::close_history_mode), which ends a live
+// selection the playhead has left (architect 2026-12-07). Defined in
+// app_state.cpp.
+bool playhead_coincides_with_focus(const AppState& a, const GuiAudio& audio);
 
 // THE FLAG UNDER THE PLAYHEAD — THE ONE PREDICATE (architect 2026-12-03:
 // "the only stems ever on screen should be 1 playhead stem (or focused

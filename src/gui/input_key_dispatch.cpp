@@ -954,11 +954,51 @@ void GuiInputHandler::close_history_mode(bool lane_moves) {
     // THE VIEW OWNS NO NAVIGATION STATE — the window is the
     // user's across both edges, which is what lets one A/B tab stand framed
     // wide while the other stands zoomed — so there is nothing to read out,
-    // nothing to translate and nothing to put back. The field block at
-    // AppState::HistoryMode owns the ruling.)
+    // nothing to translate and nothing to put back; a live selection the
+    // playhead has left ends below, and nothing comes back in its place. The
+    // field block at AppState::HistoryMode owns the ruling.)
     app.history_mode = AppState::HistoryMode{};
     app.history_mode.generation = generation;
     drop_lane_stash_across_history_edge();
+    // A LIVE SELECTION THE PLAYHEAD HAS LEFT ENDS HERE, AND THE COINCIDENCE
+    // AUTO-SELECT RUNS (architect 2026-12-07, of a phase reset left selected
+    // after the exit with the playhead elsewhere: "the phase reset overlay is
+    // present but not the stem"; to the recommendation, "I agree"): the view
+    // writes none of the live markers' selection, while its own playhead
+    // moves (a tap, an item's landing, its walk, its skips, its step) leave
+    // the cursor where the page's would have ended that selection, so the
+    // exit ends it as a view switch ends one (switch_active_tab_view_to) and
+    // re-acquires by coincidence: the marker of the live column standing
+    // exactly on the playhead, if any, selected, no camera and no playhead
+    // move (auto_select_marker_at_playhead). WHERE THE PLAYHEAD STILL STANDS
+    // ON THE FOCUS (playhead_coincides_with_focus, the land's own equality)
+    // NOTHING CHANGES, a group standing whole with its focus. No entry-time
+    // state is kept, because the main page cannot hold a selection off the
+    // playhead: every road that seats a focus lands the playhead on it, and
+    // every road that moves the playhead off it clears the selection.
+    // AFTER THE RESET, so the scan reads the live column with the mode down
+    // (the cursor is a frame of the live domain on both sides, the view
+    // landing its items through the live map:
+    // history_diff_flag_landing_domain_frame), and AHEAD OF THE TRIM FLAG'S
+    // ARM BELOW, which reads the selection this leaves, and of the republish,
+    // which lays the live lane with it. THE MARKERS' CLEAR ALONE
+    // (Selection::clear_marker_selection): a trim flag the view selected is
+    // the arm's to decide, so one the playhead rests on stands where no
+    // marker is selected after this. THE CORNERS SEAT (render.h's
+    // FlagCornerMorphs: the history view's exit lands them at once): the
+    // clear's and the select's publishes each rebuild the live lane, and a
+    // flag the second selects would otherwise morph from the first's layout.
+    // The lane's motion is asked after these writes (the ask in
+    // republish_history_lane_now), as a restore asks it after its selection.
+    // A LOAD IN PLACE'S CLOSE runs this too, harmlessly: its apply clears the
+    // selection and seats the corners again before anything reads them
+    // (apply_recipe_in_place).
+    if (marker_selection_standing(app) &&
+        !playhead_coincides_with_focus(app, audio)) {
+        app.flag_corners.seat_all();
+        selection.clear_marker_selection();
+        auto_select_marker_at_playhead(app, audio, selection, viewport);
+    }
     // A TRIM FLAG'S SELECTION AT THE EXIT (AppState::trim_flag_selected's IT
     // ENDS; architect 2026-12-04): the live markers' selection returns to
     // the screen here, and a marker selection ends a trim flag's (a trim
@@ -976,8 +1016,10 @@ void GuiInputHandler::close_history_mode(bool lane_moves) {
     // arm and publishes the session's own markers, their hit rects and their
     // stem record — exactly what the leaving view owes the editor.
     //
-    // IT IS THE EXIT'S ONLY REBUILD: the exit writes no viewport at all, so
-    // there is nothing above it to order it against.
+    // IT IS THE EXIT'S ONLY PLATE RENDER: the exit writes no viewport at
+    // all, so there is nothing above it to order it against (a selection the
+    // playhead left, ended above, rebuilds the flags alone, through its
+    // publishes, ahead of this).
     //
     // THE LOAD-IN-PLACE CLOSERS PAY A REDUNDANT REBUILD HERE and are
     // deliberately not special-cased: each calls this closer on the first line

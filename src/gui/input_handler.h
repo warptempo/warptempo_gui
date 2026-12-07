@@ -450,10 +450,14 @@ void land_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
 // order and SINGLE-SELECTS the first marker whose land value is EXACTLY the
 // resting playhead. Definition in input_pointer.cpp, beside the land whose
 // formula it reuses; that comment states the rule, the exactness, and the
-// first-in-store tie-break. FOUR CALL SITES,
+// first-in-store tie-break. FIVE CALL SITES,
 // each stating only its own class and pointing there: the source load's tail
 // (file_loader.cpp), the column entry (select_active_markers_view) and the
 // tab switch's entry (switch_active_tab_view_to), both in active_views.cpp,
+// THE `h` VIEW'S EXIT where the playhead has left the live selection's focus
+// (GuiInputHandler::close_history_mode, input_key_dispatch.cpp; architect
+// 2026-12-07: the selection ends there, as at a view switch, and this
+// re-acquires one, no camera moving),
 // and A RESTORE WHOSE OWN SELECTION IS EMPTY, the restore visual tail's empty
 // arm (Undo::restore_visual_tail, undo.cpp; architect 2026-12-06 for a Load
 // in Place, 2026-12-07 for an undo's and a redo's step), ONE BODY for the

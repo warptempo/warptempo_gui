@@ -606,19 +606,31 @@ int marker_walk_current_stop(const AppState& a, const GuiAudio& audio,
                : -1;
 }
 
+// A MARKER'S LANDED IMAGE: marker `i` of the active store at the cursor a
+// land on it seats (land_playhead_on_marker's two helpers), the one term
+// the coincidence scan and the focus's test below compare.
+static int64_t landed_image(const AppState& a, const GuiAudio& audio,
+                            int i) {
+    return clamp_playhead_to_live_domain(
+        source_frame_to_active_domain(a, audio, active_marker_time_frame(a, i)),
+        a, audio);
+}
+
 // THE COINCIDENCE SCAN — contract at the declaration (app_state.h); the rule
 // at auto_select_marker_at_playhead (input_pointer.cpp).
 int coincident_marker_at(const AppState& a, const GuiAudio& audio,
                          int64_t playhead) {
     const int n = active_marker_count(a);
-    for (int i = 0; i < n; ++i) {
-        const int64_t sample = clamp_playhead_to_live_domain(
-            source_frame_to_active_domain(a, audio,
-                                          active_marker_time_frame(a, i)),
-            a, audio);
-        if (sample == playhead) return i;
-    }
+    for (int i = 0; i < n; ++i)
+        if (landed_image(a, audio, i) == playhead) return i;
     return -1;
+}
+
+// THE PLAYHEAD ON THE FOCUS — contract at the declaration (app_state.h).
+bool playhead_coincides_with_focus(const AppState& a, const GuiAudio& audio) {
+    const int focus = a.last_selected_marker;
+    return marker_focus_standing(a) && focus < active_marker_count(a) &&
+           landed_image(a, audio, focus) == a.playhead_cursor_sample;
 }
 
 // THE LANE'S FLAGS UNDER THE PLAYHEAD — contract at the declaration
