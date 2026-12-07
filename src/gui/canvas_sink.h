@@ -3,14 +3,13 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <memory>
 #include <span>
 #include <vector>
 
 // THE CANVAS SINK (2026-10-13, the GPU canvas's second milestone; the design
 // record is docs/engineering/gpu_canvas_2026_10.md). Every pixel the program
-// puts inside the canvas's interior — waveform_area, the canvas's paint area
-// waveform_paint_area within it — goes through ONE sink,
+// puts inside the canvas's interior — waveform_area, the canvas's paint
+// area — goes through ONE sink,
 // and every canvas painter is written once against it: render_canvas (the
 // ground), the plate (paint_waveform_plate), THE PHASE-RESET LEAD-IN BAND
 // (paint_phase_reset_lead_in_band, architect 2026-12-03: the theme's text
@@ -97,19 +96,8 @@
 // from the list shows). No pass may leave a partial alpha there: the
 // texture's draw is unblended (GuiGlCanvas::present_frame,
 // kCanvasFragmentShader), so a partial texel would show opaque.
-// THE HOLE IS ONE RECT, ITS TENANT THE CANVAS OR THE PAGE (architect
-// 2026-10-27, "1 a", the GPU page; design record §3.13): the list's clip is
-// the canvas paint area, or — while the score viewer's page stands
-// (score_viewer_page_stands), the score viewer's box having emptied the
-// canvas paint area — THE BOX'S INTERIOR, which the GPU draws whole (the
-// field ground and the page, GuiCanvasPage below) and which on_redraw's
-// page hole CLEARS at every rect that meets it, after every pass that
-// paints under the box (the lanes paint their exposure under it and the
-// clear empties them, on_redraw's paint-order block step 9). The invariant
-// is the same inside it: alpha 0 (a question over the viewer is the
-// chrome's own dialog, the page standing under it). The two
-// tenants never stand together, so the scissor and the rect every upload
-// leaves out are one rule for both.
+// THE HOLE IS ONE RECT, the canvas paint area: the list's clip, the GL
+// draw's scissor and the rect every upload leaves out.
 //
 // WHAT EACH RECORD WRITES, the rules the GPU's draw keeps: a rect writes its
 // word on its cells; the plate writes, per cell, the
@@ -234,11 +222,9 @@ struct GuiCanvasPrimitive {
 
 // THE FRAME'S CANVAS (2026-10-13): the records in paint order, the plate
 // bands' columns behind them, and what the platform needs to place them —
-// the clip (waveform_area ∩ waveform_paint_area: the GL draw's scissor and
-// the rect every upload leaves out; the score viewer's box instead while
-// the score viewer's page stands, `page` below, 2026-10-27; its box
-// empties the canvas paint area, waveform_paint_area), and a clip that
-// moved makes the platform's next walk whole. THE PROCESS'S ONE OBJECT
+// the clip (waveform_area, the canvas paint area: the GL draw's scissor and
+// the rect every upload leaves out), and a clip that moved makes the
+// platform's next walk whole. THE PROCESS'S ONE OBJECT
 // (gui_canvas_frame below), because the platform reads it at present and
 // outlives every project set (platform.h's loop contract). `generation`
 // moves at every rebuild of the records, so the platform re-reads the
@@ -254,79 +240,6 @@ struct GuiCanvasPrimitive {
 // and its bar count, a fade-band record's two rows two spans — moved
 // (GuiGlCanvas::upload_list). The transform is no part
 // of that payload: it rides the records, rebuilt with them every frame.
-// THE GPU PAGE (architect 2026-10-27, "1 a": THE PICTURE FOLLOWS THE THUMB,
-// THE SOUND WAITS FOR THE LIFT; design record §3.13). The score viewer's page
-// is not painted into the backbuffer: the box's interior is the frame's hole
-// (the list's clip) and the GPU draws it at every swap while it stands,
-// every frame presenting whatever its damage (change_undescribed) — THE FIELD
-// GROUND (`field`, argb32_opaque_word of the authored color, the sink's word for
-// the score viewer's pane, modal_box.h's `score_pane_face`) and over it THE
-// PAGE, one R8 texture of THE GRAY STORE's
-// bytes (GuiScoreGrayPage, score_page_worker.h), texelFetched at integer
-// coordinates and written (g, g, g, 1) at gui_page_place's rect, centered.
-// NO COLOR TABLE: nothing converts (render.h's palette block), so the gray
-// byte is the window's byte.
-// TWO HALVES, the GUI's and the GL owner's:
-//   * THE REQUEST — written by the GUI at every frame's first damage rect
-//     (score_viewer_publish_gpu_page, score_viewer.cpp): whether the page
-//     stands (the clip is then the interior), the viewer's session, the
-//     field word, THE SHOWN PAGE (its index, its store entry's serial — 0
-//     where the store lacks it — and whether its decode failed), THE LAST
-//     PAINTED PAGE (ScoreViewer::painted_page, the page on screen, by its
-//     index and serial; -1 and 0 where it is the shown page, is none, or the
-//     store lacks it or holds it failed), and
-//     THE WANTED TEXTURES: the store's pages at the interior's box, failed
-//     ones aside, in THE FEED'S ORDER (the shown page, its neighbors in the
-//     cache's order, then the rest of the range), each named by its serial
-//     (GuiScoreGrayPage::serial, unique for the process's life) with its
-//     size and its shared, immutable bytes — no copy — UNTIL THE TEXTURE IS
-//     HELD (architect 2026-10-27, the memory fix): once the report lists a
-//     serial the viewer's feed lets the store's bytes go and this record's
-//     with them (GuiScoreViewer::settle_gray_on_gpu, which writes the
-//     request's bytes in the tick), so a held page's record carries no
-//     bytes and the reconciliation, which uploads only an unheld page,
-//     never needs them.
-//   * THE REPORT — written by GuiGlCanvas::present_frame: the serials it
-//     holds as textures, ascending, and, at each present that drew the page,
-//     the session it drew for and the page it put on screen (-1 the field
-//     ground alone). THE TEXTURES MIRROR THE WANTED LIST, so the store's
-//     scope (the range, the box, the score, the project) is theirs, and a
-//     texture that goes while its released store entry stands takes the
-//     entry with it at the viewer's next feed (settle_gray_on_gpu); the
-//     page's draw is THE SHOWN PAGE'S TEXTURE WHERE IT IS HELD, ELSE THE
-//     LAST PAINTED PAGE'S, ELSE THE FIELD GROUND — and the field alone for a
-//     shown page whose decode failed (it is then the page on screen).
-struct GuiCanvasPageTexture {
-    uint64_t serial = 0;
-    int      page   = -1;
-    int      w      = 0;
-    int      h      = 0;
-    std::shared_ptr<const std::vector<uint8_t>> bytes;
-};
-struct GuiCanvasPage {
-    // The request.
-    bool     stands       = false;
-    uint64_t session      = 0;
-    uint32_t field        = 0;
-    int      shown_page   = -1;
-    uint64_t shown_serial = 0;
-    bool     shown_failed = false;
-    int      last_page    = -1;
-    uint64_t last_serial  = 0;
-    std::vector<GuiCanvasPageTexture> want;
-    // The report.
-    std::vector<uint64_t> held;
-    uint64_t drawn_session = 0;
-    int      drawn_page    = -1;
-};
-
-// THE PAGE'S PLACE IN THE BOX (the score viewer's, score_viewer.h's head):
-// a w x h page centered on both axes at whole device px, the integer
-// halves of the slack — the GPU page's draw reads this one arithmetic.
-inline GuiRect gui_page_place(const GuiRect& box, int w, int h) {
-    return GuiRect{box.x + (box.w - w) / 2, box.y + (box.h - h) / 2, w, h};
-}
-
 struct GuiCanvasDrawList {
     GuiRect  clip{};
     uint64_t generation = 0;
@@ -370,9 +283,6 @@ struct GuiCanvasDrawList {
     } scrim;
     std::vector<GuiCanvasPrimitive>  prims;
     std::vector<WaveformColumnRows>  columns;
-    // THE GPU PAGE (above): while `page.stands` the clip is the box's
-    // interior and the page draws there in the records' stead.
-    GuiCanvasPage page;
     // THE FRAME'S STRETCH (architect 2026-11-29: the waveform stretches at
     // the song's ends like a stock Android list; the physics
     // scroll_physics.h's, the state and its feed canvas_scroll.h's, the
@@ -446,14 +356,8 @@ struct GuiCanvasDrawList {
     // THE FRAME'S FADE (architect 2026-12-06; the rule at canvas_scroll.h's
     // THE FADE): `active` whether the frame is a fading one; `rect` the
     // canvas column in surface px (canvas_scroll_rect); `alpha` the incoming
-    // picture's, in [0, 1); `still_alpha` the outgoing picture's, in [0, 1],
-    // over the outgoing half of a whole fade-through and 0 everywhere else
-    // (never both above 0: one picture alone over the ground), and
-    // `still_id` the still that picture is — the fade-through's serial with
-    // a low byte of 0, by which the GL canvas knows whether the still it
-    // holds is this one or must be the last frame drawn, drawn again (the
-    // slide's road; 0, no still, on an open's fade); and the plain grounds
-    // it fades through, the empty page's own and the slide's gap's along x,
+    // picture's, in [0, 1); and the plain ground
+    // it fades in over, the empty page's own and the slide's gap's along x,
     // each argb32_opaque_word of its palette tone — the lane's word over the
     // surface rows above `lane_end_row` (the waveform's first row, surface
     // px) and the waveform's ground's from it down. WRITTEN BY THE PRE-PAINT
@@ -466,8 +370,6 @@ struct GuiCanvasDrawList {
         bool     active       = false;
         GuiRect  rect{};
         float    alpha        = 0.0f;
-        float    still_alpha  = 0.0f;
-        uint64_t still_id     = 0;
         uint32_t lane_word    = 0;
         uint32_t ground_word  = 0;
         int      lane_end_row = 0;

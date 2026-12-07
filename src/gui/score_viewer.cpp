@@ -1,14 +1,10 @@
 #include "score_viewer.h"
 
-#include "canvas_sink.h"        // the GPU page: GuiCanvasPage
-#include "modal_box.h"          // the box's rects; the page's field is palette().score_pane_face
 #include "notifications.h"
 #include "score_viewer_file.h"  // the write-through
 #include "text_editor.h"   // next_session_id (the one modal counter)
 
 #include <algorithm>
-#include <chrono>
-#include <cstdio>
 #include <vector>
 
 using Transport = AppState::ScoreViewer::Transport;
@@ -20,14 +16,13 @@ namespace {
 constexpr const char* kNoScoreCard = "This piece has no score";
 
 // HOW FAR THE NEAR REACH GOES either side of the shown page, inside the range:
-// the pages the feed asks first (feed_decoder), the GPU page's wanted list
-// orders first (feed_order) and the score page holds ready
-// (score_viewer_near_pages), seven at most.
+// the pages the score page holds ready (score_viewer_near_pages), seven at
+// most.
 constexpr int kNearReach = 3;
 
-// THE LIKELY ORDER (the feed's, and the GPU page's uploads in the same
-// order): `p` first, then forward first while `ahead` (the soundtrack
-// sounds, or after NEXT), both ways otherwise, `reach` pages each side.
+// THE LIKELY ORDER (the near reach's): `p` first, then forward first while
+// `ahead` (the soundtrack sounds, or after NEXT), both ways otherwise,
+// `reach` pages each side.
 std::vector<int> likely_order(int p, int reach, bool ahead) {
     std::vector<int> order{p};
     if (ahead) {
@@ -42,30 +37,6 @@ std::vector<int> likely_order(int p, int reach, bool ahead) {
     return order;
 }
 
-// THE FEED'S WHOLE ORDER over the range (feed_decoder's two passes, the GPU
-// page's wanted list): the near reach in the likely order, then the rest
-// of the range in it, each page once — the second pass reaching the whole
-// score, so a shown page left outside a range typed while the viewer was
-// closed still orders every page of it.
-std::vector<int> feed_order(const AppState& app) {
-    const AppState::ScoreViewer& sv = app.score_viewer;
-    const ScoreViewerRange r = score_viewer_range(app);
-    const int  p     = sv.page;
-    const bool ahead = sv.transport == Transport::Live || sv.forward;
-    std::vector<int>  out;
-    std::vector<char> seen(static_cast<std::size_t>(app.score->count()), 0);
-    const auto take = [&](int i) {
-        if (i < r.first || i > r.last) return;
-        char& s = seen[static_cast<std::size_t>(i)];
-        if (s) return;
-        s = 1;
-        out.push_back(i);
-    };
-    for (const int i : likely_order(p, kNearReach, ahead)) take(i);
-    for (const int i : likely_order(p, app.score->count(), ahead)) take(i);
-    return out;
-}
-
 }  // namespace
 
 std::vector<int> score_viewer_near_pages(const AppState& app) {
@@ -78,71 +49,7 @@ std::vector<int> score_viewer_near_pages(const AppState& app) {
     return out;
 }
 
-namespace {
-
-// THE GRAY STORE'S SERIALS (GuiScoreGrayPage::serial): the main thread's
-// counter, never reset, so a serial is unique for the process's life.
-uint64_t next_gray_serial() {
-    static uint64_t serial = 0;
-    return ++serial;
-}
-
-}  // namespace
-
-void score_viewer_publish_gpu_page(const AppState& app, GuiCanvasPage& out) {
-    const AppState::ScoreViewer& sv = app.score_viewer;
-    out.stands       = score_viewer_page_stands(app);
-    out.session      = sv.session;
-    // THE FIELD ROUND THE PAGE IS THE SCORE VIEWER'S PANE, the palette's
-    // `score_pane_face` (its line of canvas_tones_from_scheme, gui_theme.h;
-    // modal_box.h's head, the one exception to the box's pane).
-    out.field        = argb32_opaque_word(palette().score_pane_face);
-    out.shown_page   = sv.page;
-    out.shown_serial = 0;
-    out.shown_failed = false;
-    out.last_page    = -1;
-    out.last_serial  = 0;
-    out.want.clear();
-    if (!app.score) return;
-    // THE STORE AT THE INTERIOR'S BOX, or nothing (the declaration).
-    const GuiRect box = modal_box_rect(app);
-    if (box.w <= 0 || box.h <= 0 || box.w != sv.gray_box_w ||
-        box.h != sv.gray_box_h)
-        return;
-    const std::size_t n = static_cast<std::size_t>(app.score->count());
-    std::vector<const GuiScoreGrayPage*> gray_at(n, nullptr);
-    for (const GuiScoreGrayPage& g : sv.gray)
-        if (g.page >= 0 && static_cast<std::size_t>(g.page) < n)
-            gray_at[static_cast<std::size_t>(g.page)] = &g;
-    const auto at = [&](int page) -> const GuiScoreGrayPage* {
-        if (page < 0 || static_cast<std::size_t>(page) >= n) return nullptr;
-        return gray_at[static_cast<std::size_t>(page)];
-    };
-    if (const GuiScoreGrayPage* g = at(sv.page)) {
-        if (g->failed()) out.shown_failed = true;
-        else             out.shown_serial = g->serial;
-    }
-    if (sv.painted_page != sv.page) {
-        if (const GuiScoreGrayPage* g = at(sv.painted_page);
-            g != nullptr && !g->failed()) {
-            out.last_page   = sv.painted_page;
-            out.last_serial = g->serial;
-        }
-    }
-    for (const int i : feed_order(app)) {
-        const GuiScoreGrayPage* g = at(i);
-        if (g == nullptr || g->failed()) continue;
-        out.want.push_back(
-            GuiCanvasPageTexture{g->serial, g->page, g->w, g->h, g->bytes});
-    }
-}
-
 void score_folder_changed(AppState& app) {
-    AppState::ScoreViewer& sv = app.score_viewer;
-    sv.decoder.reset();
-    sv.gray.clear();
-    sv.gray_asked_at.reset();
-    sv.asked.clear();
     if (app.score) {
         app.score_audio.start(app.score->folder, app.score->rate);
     } else {
@@ -161,11 +68,8 @@ bool GuiScoreViewer::open() {
     playback_lifecycle.stop_playback_for_modal_open();
     sv.active         = true;
     sv.session        = text_editor::next_session_id();
-    sv.painted_page   = -1;
     sv.transport      = Transport::Idle;
-    sv.position_owed  = false;
     sv.forward        = false;
-    sv.asked.clear();
     // THE OPEN LANDS, IT DOES NOT CHANGE A PAGE: the remembered position is
     // read (a position inside a page names that page already) and, under the
     // soundtrack, clamped into the range — the cursor the media player rests
@@ -177,7 +81,8 @@ bool GuiScoreViewer::open() {
         (void)bind_soundtrack();
     }
     sv.page = score_page_for_position(app, rest);
-    feed_decoder();
+    // THE OPEN DAMAGES THE WHOLE CANVAS, as the render player's open does:
+    // the canvas repaints whole under the page.
     viewport.invalidate_all();
     return true;
 }
@@ -195,7 +100,6 @@ void GuiScoreViewer::close() {
     const bool held = sv.transport != Transport::Idle;
     if (held) playback_lifecycle.stop_playback_if_playing();
     sv.transport     = Transport::Idle;
-    sv.position_owed = false;
     // THE CURSOR'S FRAME AT THE CLOSE (the head's THE REMEMBERED POSITION);
     // the page road wrote at its last committed page change (a scrub held
     // through the close commits nothing, its drop lost).
@@ -227,7 +131,6 @@ bool GuiScoreViewer::display_page(int index) {
     index = std::clamp(index, r.first, r.last);
     if (index == sv.page) return false;
     sv.page = index;
-    damage_interior();
     return true;
 }
 
@@ -407,7 +310,6 @@ bool GuiScoreViewer::follow_cursor(int64_t pos) {
     const int p = score_page_for_position(app, pos);
     if (p == sv.page) return false;
     sv.page = p;
-    damage_interior();
     return true;
 }
 
@@ -431,8 +333,6 @@ void GuiScoreViewer::set_end() {
 
 void GuiScoreViewer::range_changed() {
     AppState::ScoreViewer& sv = app.score_viewer;
-    // THE GRAY STORE NEEDS NOTHING HERE: the next tick's drain and feed scope
-    // it to the new range (scope_gray_to_range, the one owner).
     if (!score_viewer_has_soundtrack(app)) return;
     // THE RANGE EXCLUDES EVERYTHING OUTSIDE IT (the head): the range narrows
     // around the shown page, which holds the cursor, so the cursor stays
@@ -472,7 +372,6 @@ void GuiScoreViewer::confirm_reset() {
     app.score_last_page  = 0;
     range_changed();
     write_score_viewer_file(app);
-    damage_interior();
 }
 
 void GuiScoreViewer::on_natural_end() {
@@ -492,9 +391,7 @@ void GuiScoreViewer::on_natural_end() {
 
 void GuiScoreViewer::tick() {
     AppState::ScoreViewer& sv = app.score_viewer;
-    drain_decoder();
     if (!sv.active || !app.score) return;
-    take_gpu_page_report();
 
     if (sv.transport == Transport::Live) {
         // THE PLAYING BIT IS SAMPLED FIRST, THE DEVICE READ AFTER IT
@@ -515,250 +412,16 @@ void GuiScoreViewer::tick() {
         } else if (!playing) {
             on_natural_end();
         } else {
-            // THE PAGE FOLLOWS THE CURSOR, the turn's position owed until the
-            // turn is on screen. (The scrub and its label are the chrome's:
-            // the SCRUB section carries the live position, ui_snapshot.cpp.)
-            if (follow_cursor(playback.cursor())) sv.position_owed = true;
-        }
-    }
-
-    // A PAGE TURN UNDER PLAYBACK WRITES THE CURSOR'S FRAME (the head), once
-    // the turn has been painted, so the write never stands between the tick
-    // and the turn's frame.
-    if (sv.position_owed && sv.painted_page == sv.page) {
-        sv.position_owed = false;
-        if (sv.transport == Transport::Live)
-            active_view_state(app).score_position = playback.cursor();
-        write_score_viewer_file(app);
-    }
-
-    feed_decoder();
-}
-
-void GuiScoreViewer::drain_decoder() {
-    AppState::ScoreViewer& sv = app.score_viewer;
-    bool gray_landed = false;
-    for (GuiScorePageResult& r : sv.decoder.drain()) {
-        const GuiScorePageKey& k = r.work.key;
-        // THE GRAY BYTES into the store, under its box and inside the range
-        // as they stand (a result made for another box or a page the range
-        // has since dropped is let go); a failed decode stands as an entry
-        // with no bytes.
-        if (app.score && k.box_w == sv.gray_box_w &&
-            k.box_h == sv.gray_box_h) {
-            const ScoreViewerRange range = score_viewer_range(app);
-            if (k.page >= range.first && k.page <= range.last) {
-                GuiScoreGrayPage g = std::move(r.gray);
-                if (g.failed())
-                    g = GuiScoreGrayPage{k.page, k.box_w, k.box_h, 0, 0, {}};
-                g.serial = next_gray_serial();
-                std::erase_if(sv.gray, [&](const GuiScoreGrayPage& e) {
-                    return e.page == k.page;
-                });
-                sv.gray.push_back(std::move(g));
-                gray_landed = true;
+            // THE PAGE FOLLOWS THE CURSOR, and A PAGE TURN UNDER PLAYBACK
+            // WRITES THE CURSOR'S FRAME AT THE TURN (the head's THE
+            // REMEMBERED POSITION), the cursor read once for both. (The scrub
+            // and its label are the chrome's: the SCRUB section carries the
+            // live position, ui_snapshot.cpp.)
+            const int64_t at = playback.cursor();
+            if (follow_cursor(at)) {
+                active_view_state(app).score_position = at;
+                write_score_viewer_file(app);
             }
-        }
-    }
-    if (gray_landed) {
-        scope_gray_to_range();
-        note_gray_complete();
-    }
-}
-
-void GuiScoreViewer::scope_gray_to_range() {
-    AppState::ScoreViewer& sv = app.score_viewer;
-    if (!app.score) return;
-    // THE RANGE SCOPES THE GRAY STORE (score_viewer.h's head, architect
-    // 2026-10-27): every page outside the range as it stands now goes, so
-    // every road that moves a bound — START, END, RESET's confirm — is
-    // covered without being named. Two ints against a vector of at most the score's pages.
-    const ScoreViewerRange r = score_viewer_range(app);
-    std::erase_if(sv.gray, [&](const GuiScoreGrayPage& g) {
-        return g.page < r.first || g.page > r.last;
-    });
-}
-
-void GuiScoreViewer::settle_gray_on_gpu() {
-    AppState::ScoreViewer& sv = app.score_viewer;
-    GuiCanvasPage& gp = gui_canvas_frame().page;
-    // THE REPORT'S HELD SERIALS (ascending, GuiGlCanvas::reconcile_pages) are
-    // the textures as the last present left them: a serial leaves the list
-    // only when that present deleted its texture, so a released entry absent
-    // from it has no picture anywhere.
-    const auto held = [&](uint64_t serial) {
-        return std::binary_search(gp.held.begin(), gp.held.end(), serial);
-    };
-    // THE ENTRY AND THE TEXTURE LEAVE TOGETHER (the head's TWO HOLDINGS): a
-    // released entry whose texture went — the request stopped naming it
-    // while the store stood: the interior left the store's box and came
-    // back with no feed clearing the store between, the viewer closed or
-    // the interior empty (the feed's early return) — goes, and the feed
-    // asks its page from the file again.
-    std::erase_if(sv.gray, [&](const GuiScoreGrayPage& g) {
-        return g.released && !held(g.serial);
-    });
-    // THE BYTES GO ONCE THE TEXTURE IS HELD: the store's copy and the
-    // request's, the two owners left (no job carries the bytes: every job
-    // reads the file), so the buffer is freed here; the request's next publish carries the entry with no bytes,
-    // which the reconciliation skips, the texture being held.
-    for (GuiScoreGrayPage& g : sv.gray) {
-        if (!g.bytes || !held(g.serial)) continue;
-        for (GuiCanvasPageTexture& w : gp.want)
-            if (w.serial == g.serial) w.bytes.reset();
-        g.bytes.reset();
-        g.released = true;
-    }
-}
-
-void GuiScoreViewer::note_gray_complete() {
-    AppState::ScoreViewer& sv = app.score_viewer;
-    if (!app.score || sv.gray_box_w <= 0 || sv.gray_box_h <= 0) return;
-    // THE STORE HOLDS ONLY THE RANGE'S PAGES AT ITS BOX, one entry a page
-    // (the drain's rule, the feed's box rule, and scope_gray_to_range ahead
-    // of both of this body's callers), so it is whole exactly when it counts
-    // the range.
-    const bool whole =
-        static_cast<int>(sv.gray.size()) == score_viewer_range(app).count();
-    const auto now = std::chrono::steady_clock::now();
-    if (!whole) {
-        if (!sv.gray_asked_at) sv.gray_asked_at = now;
-        return;
-    }
-    if (!sv.gray_asked_at) return;
-    // THE COMPLETION'S TIMING LINE (architect 2026-10-26): the pages
-    // held (a failed decode holds none), their bytes in decimal megabytes —
-    // w x h a page, the gray page's size wherever it is held, so a page the
-    // store has released to its texture (settle_gray_on_gpu)
-    // still counts — the seconds since the store found itself short.
-    int         held  = 0;
-    std::size_t bytes = 0;
-    for (const GuiScoreGrayPage& g : sv.gray) {
-        if (g.failed()) continue;
-        ++held;
-        bytes += static_cast<std::size_t>(g.w) * static_cast<std::size_t>(g.h);
-    }
-    std::fprintf(stderr,
-                 "warptempo_gui: score pages %d held as gray, %.1f MB, %.1f s "
-                 "since asked\n",
-                 held, static_cast<double>(bytes) / 1e6,
-                 std::chrono::duration<double>(now - *sv.gray_asked_at).count());
-    sv.gray_asked_at.reset();
-}
-
-void GuiScoreViewer::feed_decoder() {
-    AppState::ScoreViewer& sv = app.score_viewer;
-    if (!sv.active || !app.score) return;
-    const GuiRect box = modal_box_rect(app);
-    if (box.w <= 0 || box.h <= 0) return;
-    // THE BOX PRINTED (architect 2026-10-26): the fit box every page job
-    // carries, ONE stderr line per geometry (the tablet's logcat
-    // warptempo:I), again only when the pair changes. It is
-    // the figure tools/score_extract.py's --fit W:H takes to pre-size the
-    // pages for this device's screen and density: the box is the program's
-    // layout (modal_box_rect: the canvas column less the viewer's row's
-    // overhang), which no tool
-    // recomputes. The main
-    // thread's alone, as this body is.
-    static int printed_w = 0;
-    static int printed_h = 0;
-    if (box.w != printed_w || box.h != printed_h) {
-        printed_w = box.w;
-        printed_h = box.h;
-        std::fprintf(stderr, "warptempo_gui: score page box %dx%d\n", box.w,
-                     box.h);
-    }
-    const ScoreViewerRange r = score_viewer_range(app);
-    const int p = sv.page;
-    const auto in_reach = [&](int i) {
-        return i >= r.first && i <= r.last && i >= p - kNearReach &&
-               i <= p + kNearReach;
-    };
-    // THE GRAY STORE'S SCOPE (score_viewer.h's head), enforced at every
-    // feed: a box change drops the store whole, and the pages outside the
-    // range go.
-    if (box.w != sv.gray_box_w || box.h != sv.gray_box_h) {
-        sv.gray.clear();
-        sv.gray_box_w = box.w;
-        sv.gray_box_h = box.h;
-        sv.gray_asked_at.reset();
-    }
-    scope_gray_to_range();
-    settle_gray_on_gpu();
-    note_gray_complete();
-    // THE LIKELY ORDER (likely_order): the shown page, then forward first
-    // while the soundtrack sounds or after NEXT, both ways otherwise.
-    const bool ahead = sv.transport == Transport::Live || sv.forward;
-    // The store by page (one entry a page, at the store's box: the head).
-    const std::size_t n = static_cast<std::size_t>(app.score->count());
-    std::vector<const GuiScoreGrayPage*> gray_at(n, nullptr);
-    for (const GuiScoreGrayPage& g : sv.gray)
-        if (g.page >= 0 && static_cast<std::size_t>(g.page) < n)
-            gray_at[static_cast<std::size_t>(g.page)] = &g;
-    std::vector<GuiScorePageWork> works;
-    std::vector<char>             queued(n, 0);
-    // THE NEAR REACH FIRST: the shown page and up to kNearReach either side
-    // of it in the range, in the likely order, each the store lacks; a page
-    // whose store entry failed is never asked for again (the entry stands).
-    for (const int i : likely_order(p, kNearReach, ahead)) {
-        if (!in_reach(i)) continue;
-        if (gray_at[static_cast<std::size_t>(i)] != nullptr) continue;
-        queued[static_cast<std::size_t>(i)] = 1;
-        works.push_back(
-            GuiScorePageWork{GuiScorePageKey{i, box.w, box.h}});
-    }
-    // THEN THE REST OF THE RANGE: every page the store lacks, in the same
-    // likely order reaching the whole range.
-    for (const int i : likely_order(p, r.count(), ahead)) {
-        if (i < r.first || i > r.last) continue;
-        const std::size_t at = static_cast<std::size_t>(i);
-        if (queued[at] || gray_at[at] != nullptr) continue;
-        works.push_back(GuiScorePageWork{GuiScorePageKey{i, box.w, box.h}});
-    }
-    if (works == sv.asked) return;
-    // The jobs made only for a changed order, each the page's path.
-    std::vector<GuiScorePageJob> jobs;
-    jobs.reserve(works.size());
-    for (const GuiScorePageWork& w : works) {
-        GuiScorePageJob job;
-        job.work = w;
-        job.file = app.score->page_file(w.key.page);
-        jobs.push_back(std::move(job));
-    }
-    sv.asked = std::move(works);
-    sv.decoder.request(std::move(jobs));
-}
-
-void GuiScoreViewer::damage_interior() {
-    if (score_viewer_page_stands(app)) {
-        request_frame();
-        return;
-    }
-    viewport.invalidate_rect(modal_box_rect(app));
-}
-
-void GuiScoreViewer::request_frame() {
-    const GuiRect box = modal_box_rect(app);
-    if (box.w <= 0 || box.h <= 0) return;
-    viewport.invalidate_rect(GuiRect{box.x, box.y, 1, 1});
-}
-
-void GuiScoreViewer::take_gpu_page_report() {
-    AppState::ScoreViewer& sv = app.score_viewer;
-    const GuiCanvasPage& gp = gui_canvas_frame().page;
-    // THE PAGE ON SCREEN (the head's THE GPU PAGE): the last present's
-    // for this session; a report from before the open is another session's.
-    if (gp.drawn_session == sv.session) sv.painted_page = gp.drawn_page;
-    if (!score_viewer_page_stands(app)) return;
-    const GuiRect box = modal_box_rect(app);
-    if (box.w != sv.gray_box_w || box.h != sv.gray_box_h) return;
-    // Only an entry with bytes can be uploaded: a failed one has none, and a
-    // released one is held (settle_gray_on_gpu).
-    for (const GuiScoreGrayPage& g : sv.gray) {
-        if (!g.bytes) continue;
-        if (!std::binary_search(gp.held.begin(), gp.held.end(), g.serial)) {
-            request_frame();
-            return;
         }
     }
 }

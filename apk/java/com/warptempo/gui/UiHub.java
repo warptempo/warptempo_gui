@@ -83,11 +83,7 @@ import java.util.List;
  *   WINDOW's registry, which NoticeSurface raises a timed card in (the
  *   registry's comment below); hub.inFront(dialog, foot) for a page with
  *   a foot row (PageShell.show: the render player, the score, the trim
- *   presets, the BPM form), whose timed cards stand above that foot. hub.anchorNotices(view) seats the timed cards
- *   above a view of the activity's window that stands over the page's foot
- *   (the score viewer's row), and
- *   hub.anchorNotices(null) when it goes (the notices then let go of a timed
- *   card seated above it: hub.onNoticeAnchorGone, NoticeSurface's).
+ *   presets, the BPM form), whose timed cards stand above that foot.
  * </ul>
  * Nothing may resize, hide or reorder the layout's fixed parts (main.xml's
  * head says why). A pointer that goes down on the canvas belongs to the
@@ -178,7 +174,6 @@ final class UiHub {
     }
 
     private final List<Front> fronts = new ArrayList<>();
-    private View noticeAnchor;
 
     /** `dialog`, just shown, is the window in front while it shows. */
     void inFront(Dialog dialog) {
@@ -196,31 +191,6 @@ final class UiHub {
     void inFront(Dialog dialog, View foot) {
         fronts.removeIf(f -> f.dialog == dialog || !f.dialog.isShowing());
         fronts.add(new Front(dialog, foot));
-    }
-
-    // The notices' road for an anchor that goes (NoticeSurface.attach).
-    private Listener<View> noticeAnchorGone;
-
-    /**
-     * The view the timed cards stand above in the activity's window, a view
-     * standing over the page's foot (the score viewer's row); null when it
-     * goes (the bottom row then). The view it replaces is
-     * handed to the listener onNoticeAnchorGone set.
-     */
-    void anchorNotices(View anchor) {
-        final View gone = noticeAnchor;
-        noticeAnchor = anchor;
-        if (gone != null && gone != anchor && noticeAnchorGone != null) {
-            noticeAnchorGone.onModel(gone);
-        }
-    }
-
-    /**
-     * `listener` is handed every view anchorNotices ceases to name,
-     * at once (the one listener: NoticeSurface's).
-     */
-    void onNoticeAnchorGone(Listener<View> listener) {
-        noticeAnchorGone = listener;
     }
 
     // The newest dialog still showing, null with none.
@@ -248,14 +218,13 @@ final class UiHub {
      * window noticeParent names (the library measures the anchor's top
      * against its parent's bottom on the screen, BaseTransientBottomBar
      * .calculateBottomMarginForAnchorView): in the activity's window the
-     * view anchorNotices named, else the main page's bottom row; in
-     * a dialog's window the foot its inFront named, else none, the window's
-     * foot.
+     * main page's bottom row; in a dialog's window the foot its inFront
+     * named, else none, the window's foot.
      */
     View noticeAnchor() {
         final Front f = front();
         if (f != null) return f.foot;
-        return noticeAnchor != null ? noticeAnchor : root.findViewById(R.id.bottom_row);
+        return root.findViewById(R.id.bottom_row);
     }
 
     /**

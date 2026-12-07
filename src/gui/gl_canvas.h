@@ -6,15 +6,13 @@
 #include <vector>
 
 struct GuiCanvasDrawList;
-struct GuiCanvasPage;
 
 // THE GL CANVAS'S OWNER (2026-10-14; the design record is
 // docs/engineering/gpu_canvas_2026_10.md): everything of the GPU canvas that
 // is GLES 3.0 and neither EGL nor a window — the programs and their
 // shaders, the backbuffer's texture, the canvas list's instance buffer, the
-// plate's bounds texture and the score viewer's page textures, the
-// offscreen frames' two targets (the stretch pass's, the slide pass's and the
-// fade pass's), the upload
+// plate's bounds texture, the offscreen frames' two targets (the stretch
+// pass's, the slide pass's and the fade pass's), the upload
 // walk and the frame's draw — in ONE platform-neutral object the
 // platform's present drives (the one canvas road, architect 2026-10-30).
 // THE PLATFORM KEEPS
@@ -59,17 +57,15 @@ public:
     // program and the core program (2026-12-03), at the plate's default grow,
     // the source being specialized per grow (build_list_program below) —
     // with their vertex array, their instance buffer and the plate's bounds
-    // texture, the GPU page's (2026-10-27), the stretch pass's (architect
-    // 2026-11-29), the slide pass's (architect 2026-12-03) and the fade
-    // pass's (architect 2026-12-06).
+    // texture, the stretch pass's (architect 2026-11-29), the slide pass's
+    // (architect 2026-12-03) and the fade pass's (architect 2026-12-06).
     void ensure_programs();
     // THE CANVAS TEXTURE FOLLOWS THE BACKBUFFER (the definition): remade at
     // a size of w x h it does not have.
     void ensure_texture(int w, int h);
     // THE FRAME (the definition): the upload walk of `damage` out of `back`
-    // into the texture, less the canvas clip; the page textures reconciled
-    // with the list's request; the clear; the list's draw — or the page's,
-    // while it stands — under the scissor; the texture's draw over it,
+    // into the texture, less the canvas clip; the clear; the list's draw
+    // under the scissor; the texture's draw over it,
     // unblended; and ON A FRAME THE LIST MARKS STRETCHED
     // (GuiCanvasDrawList::stretch, architect 2026-11-29: a pan's stretch at a
     // wall or a zoom's give at a limit, 2026-12-03) all of that drawn
@@ -79,12 +75,10 @@ public:
     // live target and shown beside the still the other target holds (THE
     // SLIDE PASS at the definition), or ON A FRAME THE LIST MARKS FADING
     // (GuiCanvasDrawList::fade, architect 2026-12-06) drawn into the live
-    // target and shown over the plain grounds by the frame's incoming alpha,
-    // or the still the other target holds shown over them by its outgoing
-    // alpha (a whole fade-through's; THE FADE PASS at the definition).
+    // target and shown over the plain grounds by the frame's incoming alpha
+    // (THE FADE PASS at the definition).
     // `list` the GUI's canvas frame (its px the surface's, the canvas
-    // column's), null before the first, its page's
-    // REPORT written here (GuiCanvasPage, canvas_sink.h); `surface_w` x
+    // column's), null before the first; `surface_w` x
     // `surface_h` the surface's size, the viewport — the platform hands its
     // BACKBUFFER'S size, which is the whole surface's (each present's comment
     // says why not EGL's own answer). FALSE, with no GL call made, when there
@@ -101,8 +95,8 @@ public:
     bool ready(cairo_surface_t* back) const;
     // THE UNDESCRIBED CHANGE (the definition): true when this frame's
     // change is not described by its damage — no walk yet on this texture,
-    // the canvas clip moved, the score viewer's page stands or stood last
-    // frame, the grow's program is to be rebuilt — so the frame must
+    // the canvas clip moved, the grow's program is to be rebuilt — so the
+    // frame must
     // present whatever its damage covers (GuiPlatform::present's NOTHING
     // VISIBLE CHANGED rule).
     bool change_undescribed(const GuiCanvasDrawList* list) const;
@@ -123,25 +117,18 @@ private:
     // programs deleted — before a draw whose list carries another grow.
     void build_list_program(int grow);
     void upload_list(const GuiCanvasDrawList& list);
-    void reconcile_pages(GuiCanvasPage& page);
     static void frame_clip(const GuiCanvasDrawList* list, int clip[4]);
-    // THE FRAME'S DRAW, KEPT (present_frame's THE SLIDE'S STILL, the fade's
-    // still alike): what the last frame drew into its target — nothing yet
-    // (a texture with no frame on it), the texture alone (no list or an
-    // empty one), the list under the texture, or the score viewer's page
-    // under the texture — and every parameter of that draw: the clip and the
+    // THE FRAME'S DRAW, KEPT (present_frame's THE SLIDE'S STILL): what the
+    // last frame drew into its target — nothing yet (a texture with no frame
+    // on it), the texture alone (no list or an empty one), or the list under
+    // the texture — and every parameter of that draw: the clip and the
     // viewport's size; for the list, the program (the core's or the list's)
-    // and the scrim's two uniforms; FOR THE PAGE (architect 2026-12-06, the
-    // score viewer's close fades through from its still), what the page's
-    // draw read: the field's word, the page texture drawn (its GL name, 0
-    // where the field stands alone) and its place in surface px (x, y, w,
-    // h; all 0 with no texture). The list's instances and its bounds texture
-    // stand beside it until the next frame's upload_list, the page textures
-    // until the next reconcile_pages, the backbuffer's texture until the
-    // next upload walk, so draw_list, draw_page_picture and draw_texture
-    // over it are that frame's own draw.
+    // and the scrim's two uniforms. The list's instances and its bounds
+    // texture stand beside it until the next frame's upload_list, the
+    // backbuffer's texture until the next upload walk, so draw_list and
+    // draw_texture over it are that frame's own draw.
     struct FrameDraw {
-        enum class Kind : uint8_t { None, Texture, List, Page };
+        enum class Kind : uint8_t { None, Texture, List };
         Kind  kind = Kind::None;
         int   clip[4]         = {0, 0, 0, 0};
         bool  core            = false;
@@ -149,16 +136,7 @@ private:
         int   surface_h       = 0;
         float scrim_places[4] = {0.0f, 0.0f, 0.0f, 0.0f};
         float scrim[4]        = {0.0f, 0.0f, 0.0f, 0.0f};
-        uint32_t     page_field   = 0;
-        unsigned int page_texture = 0;
-        int          page_place[4] = {0, 0, 0, 0};
     };
-    // THE PAGE'S DRAW (the definition): the page on screen chosen from the
-    // request and the held textures, kept in `d` (its field, its texture,
-    // its place), drawn by draw_page_picture, and the report's session and
-    // page written.
-    void draw_page(GuiCanvasPage& page, FrameDraw& d);
-    void draw_page_picture(const FrameDraw& d);
     void draw_list(const FrameDraw& d);
     void draw_texture();
     bool redraw_last_frame(unsigned int fbo);
@@ -221,45 +199,11 @@ private:
     bool         columns_core_        = false;
     uint64_t     columns_revision_    = 0;
     std::vector<std::pair<int, int>> columns_spans_;
-    // THE GPU PAGE'S OBJECTS (architect 2026-10-27; the request and
-    // the report at GuiCanvasPage, canvas_sink.h; the draw at present_frame):
-    // the page program and its uniforms, made with the other two, and
-    // THE PAGE TEXTURES — one immutable R8 texture a wanted page, on unit 2,
-    // named by the store entry's serial with its size. THEIR LIFETIME IS THE
-    // REQUEST'S WANTED LIST: at every present a texture whose serial the
-    // list no longer names is deleted, and while the page stands the first
-    // wanted page not yet held is uploaded, AT MOST kPageUploadsPerPresent a
-    // present (one page, ~2.2 MB at the tablet's box), so no frame pays a
-    // burst and a scrub over a resident range uploads nothing. The list is
-    // the gray store's, so the textures go with the store's pages — the
-    // range, the box, the score folder, the project — and survive the
-    // viewer's close as the store does. A HELD TEXTURE IS THE PAGE'S ONE
-    // PICTURE (architect 2026-10-27, the memory fix): the store lets its RAM
-    // bytes go once the report lists the serial, and the request then
-    // carries the page with no bytes, so an upload's source lives only until
-    // the upload. No upload runs while the page does
-    // not stand (the waveform's frames never pay one). forget() forgets the
-    // names; the context's destruction frees the textures.
-    struct PageTexture {
-        uint64_t     serial = 0;
-        unsigned int name   = 0;
-        int          page   = -1;
-        int          w      = 0;
-        int          h      = 0;
-    };
-    unsigned int             page_program_        = 0;
-    int                      page_height_uniform_ = -1;
-    int                      page_rect_uniform_   = -1;
-    int                      page_field_uniform_  = -1;
-    std::vector<PageTexture> pages_;
     // THE LAST UPLOAD WALK'S CANVAS (present_frame's upload rule): its clip
     // in surface px, and whether the texture has had a walk since it was
     // made (ensure_texture clears it).
     int          upload_clip_[4]      = {0, 0, 0, 0};
     bool         upload_seeded_       = false;
-    // Whether the last frame drew the score viewer's page
-    // (change_undescribed: the page's leaving presents too).
-    bool         page_stood_          = false;
     // THE STRETCH PASS'S OBJECTS (architect 2026-11-29; the pass at
     // present_frame's THE STRETCH PASS, the mapping stretch_mapping.h's):
     // the program and its uniforms, made with the others. THE SLIDE PASS'S
@@ -274,16 +218,13 @@ private:
     // none and no plain frame touches one: THE LIVE TARGET (live_target_),
     // into which a stretched, a sliding or a fading frame is drawn whole,
     // sampled on unit 3, and
-    // the other, THE STILL'S, made at the first slide or the first whole
-    // fade-through, sampled on unit 4 (a fade and a slide are never one
-    // frame, so they share it and never meet). A
+    // the other, THE STILL'S, made at the first slide, sampled on unit 4. A
     // turn of a slide trades their roles (live_target_ flips). WHAT THEY
-    // HOLD, by the slide's panel ids (GuiCanvasDrawList::Slide) and the
-    // fade's still id (GuiCanvasDrawList::Fade): the live
+    // HOLD, by the slide's panel ids (GuiCanvasDrawList::Slide): the live
     // target the live panel `live_target_id_` where the last frame drawn was
-    // a sliding one (0 otherwise), the still's target the panel or the
-    // fade's still `still_id_` (0 where none), `still_ok_` whether its
-    // capture drew anything.
+    // a sliding one (0 otherwise), the still's target the panel
+    // `still_id_` (0 where none), `still_ok_` whether its capture drew
+    // anything.
     // forget() forgets the names; the context's destruction frees the
     // objects.
     struct FrameTarget {
@@ -318,7 +259,6 @@ private:
     unsigned int fade_program_          = 0;
     int          fade_rect_uniform_     = -1;
     int          fade_alpha_uniform_    = -1;
-    int          fade_still_alpha_uniform_ = -1;
     int          fade_height_uniform_   = -1;
     int          fade_lane_end_uniform_ = -1;
     int          fade_lane_uniform_     = -1;

@@ -86,8 +86,8 @@
 // rebuild (paint_handler.cpp, render.cpp, waveform_cache.cpp's
 // maybe_rebuild_flag_cache — on_redraw, the pre-paint hook and the tick). No
 // worker reaches it — the waveform worker, the async renderer, the history
-// workers, the score page worker (which decodes pages, never text), the
-// audio thread include neither text_shape.h nor a painter.
+// workers, the score's soundtrack worker, the audio thread include
+// neither text_shape.h nor a painter.
 
 #include <cairo/cairo.h>
 

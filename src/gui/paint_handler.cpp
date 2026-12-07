@@ -5,9 +5,7 @@
 #include "cool_edit_paint.h"
 
 #include "gui_font.h"
-#include "modal_box.h"
 #include "render.h"
-#include "score_viewer.h"
 #include "text_editor.h"
 #include "text_shape.h"
 #include "time_format.h"
@@ -17,7 +15,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cassert>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -2537,43 +2534,26 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
 
     // THE CANVAS IS THE GPU'S (2026-10-13; canvas_sink.h's head owns the
     // rule; the one road, 2026-10-30): the canvas's paint area — the
-    // waveform area, or nothing while the score viewer's page stands
-    // (waveform_paint_area), `canvas_paint` — is left to the GPU: the
+    // waveform area, `canvas_paint` — is left to the GPU: the
     // surface's ground skips it, one CLEAR empties it, no canvas pass paints
     // on the CPU, and the frame's draw list is built instead — ONCE PER
     // FRAME, by the first damage rect that meets that area, WHOLE (never cut
     // to the rect) from the state every pass reads, the later rects of the
     // frame skipping it (the flags reset at the pre-paint hook,
     // begin_canvas_frame). The list's clip is written on the frame's first
-    // rect whatever it meets, so the platform's scissor and upload rule
-    // follow a paint area that emptied under no canvas damage (the score
-    // viewer's page standing).
-    // THE SAME FIRST RECT PUBLISHES THE GPU PAGE'S REQUEST (architect
-    // 2026-10-27, "1 a"; GuiCanvasPage, canvas_sink.h) and, while the score
-    // viewer's page stands, makes THE PAGE'S BOX the clip (modal_box_rect,
-    // the surface less the viewer's row's overhang): the canvas paint area
-    // is empty then, the GPU draws
-    // the box whole, and this body clears it — after the lanes that paint
-    // under it — so the known-clear record below stays the canvas's alone.
+    // rect whatever it meets.
     const GuiRect exposed_rect{x, y, w, h};
-    const GuiRect canvas_paint = waveform_paint_area(app);
+    const GuiRect canvas_paint = waveform_area(app);
     const bool canvas_paint_whole = canvas_paint.w > 0 && canvas_paint.h > 0;
     const bool plate_branch = audio.total_frames() > 0 && !app.loading;
     {
         GuiCanvasDrawList& frame = gui_canvas_frame();
         if (!canvas_frame_seen) {
             canvas_frame_seen = true;
-            // THE GPU PAGE'S REQUEST (architect 2026-10-27, "1 a";
-            // GuiCanvasPage, canvas_sink.h), and with it THE HOLE'S TENANT:
-            // the canvas paint area, or — while the score viewer's page
-            // stands, the canvas paint area empty — the page's box, which
-            // the GPU draws whole and this body clears (canvas_sink.h's THE
-            // HOLE IS ONE RECT).
-            score_viewer_publish_gpu_page(app, frame.page);
-            const GuiRect page_hole =
-                frame.page.stands ? modal_box_rect(app) : GuiRect{0, 0, 0, 0};
-            assert(!(canvas_paint_whole && frame.page.stands));
-            frame.clip = canvas_paint_whole ? canvas_paint : page_hole;
+            // THE HOLE (canvas_sink.h's THE HOLE IS ONE RECT): the canvas
+            // paint area, or nothing where it has no room.
+            frame.clip = canvas_paint_whole ? canvas_paint
+                                            : GuiRect{0, 0, 0, 0};
             // THE KNOWN-CLEAR RECORD'S FOLD AND THE FRAME'S DECISION (the
             // rule at the CLEAR below): the last painted frame's summary
             // becomes the record, and this frame skips its clears only on a
@@ -2630,13 +2610,12 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     //     FRAME WRITES INSIDE THE AREA, re-derived from the passes below
     //     (2026-11-29): the erase skips it, and every other pass keeps to
     //     the lane (the ruler's pass and the flag blit, both in the top
-    //     strip); the score viewer's page
-    //     empties the area (nothing is cleared or skipped under it). Nothing
+    //     strip). Nothing
     //     writes the backbuffer between frames (the platform paints only
     //     through this pass).
     //   * UNKNOWN — the frame clears the area under every rect — when the
-    //     area differs from the last painted frame's (the score viewer's
-    //     page came or went), at the first frame (a project set's paint
+    //     area differs from the last painted frame's, at the first frame (a
+    //     project set's paint
     //     handler starts unknown, the backbuffer being the process's), and
     //     after any on_resize (on_resize forgets the record): the backbuffer
     //     is remade only at a size it does not have, the platform firing the
@@ -2737,16 +2716,6 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      2026-11-12; while a TRIM or ADD SEL sweep's pointer is down
         //      only), the canvas list's LAST record: a state layer over
         //      everything steps 2 through 8 put in the waveform area.
-        //   9. THE SCORE VIEWER'S PAGE HOLE (below): while the page stands
-        //      its box (modal_box_rect) is CLEARED, and the GPU draws
-        //      the page's field and the page there (2026-10-27). The
-        //      waveform passes do not paint under it at all: the list's clip
-        //      is the waveform's PAINTED rect (waveform_paint_area), which
-        //      the page reduces to a ZERO-HEIGHT rect. THE LANE IS NOT
-        //      SPARED THAT WAY and deliberately so: its passes paint their
-        //      exposure and the clear then empties them, because their
-        //      painters publish as-painted records (the playhead's bar, the
-        //      trim's flags) that a skipped run would strand.
         // Two structural rulings live in this sequence:
         //   THE RECOLOR MODEL (architect 2026-07-26) — a highlight REPLACES
         //     colors, it never washes over them — WITH FOUR EXCEPTIONS, THE
@@ -2804,21 +2773,6 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         // exposure as the plate branch's ruler is (the lane stands in the
         // strip alone).
         paint_ruler_row(cr, /*content=*/false);
-    }
-
-    // THE SCORE VIEWER'S PAGE HOLE (step 9 of the paint order above;
-    // canvas_sink.h's TRANSPARENCY INVARIANT): while the page stands the
-    // frame's clip is its box, and every CPU pixel inside it is CLEARED to
-    // alpha 0, erasing what the lanes painted there, so the GPU's field and
-    // page show (score_viewer.h's THE GPU PAGE).
-    if (const GuiCanvasDrawList& frame = gui_canvas_frame();
-        frame.page.stands && frame.clip.w > 0 && frame.clip.h > 0) {
-        cairo_save(cr);
-        cairo_set_operator(cr, CAIRO_OPERATOR_CLEAR);
-        cairo_rectangle(cr, frame.clip.x, frame.clip.y, frame.clip.w,
-                        frame.clip.h);
-        cairo_fill(cr);
-        cairo_restore(cr);
     }
 
     cairo_restore(cr);

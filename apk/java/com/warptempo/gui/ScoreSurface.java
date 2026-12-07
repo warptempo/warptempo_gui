@@ -61,8 +61,8 @@ import java.util.concurrent.Executors;
  * <li>DECODED OFF THE UI THREAD BY THE PLATFORM'S OWN DECODER, ImageDecoder,
  *   one page at a time on one thread of this surface's, AT THE SIZE IT IS
  *   SHOWN: in the header's callback the page's fit size is taken (the
- *   smaller of the content box's two ratios, each side rounded to the
- *   nearest pixel, the native decoder's fit, score_page_worker.cpp), and
+ *   page scaled uniformly by the smaller of the content box's two ratios,
+ *   each side rounded to the nearest pixel, at least one), and
  *   where it differs from the file's size
  *   the decoder is asked for it (ImageDecoder.setTargetSize), so the view
  *   draws the bitmap one to one (layout/page_shell.xml's picture: scaleType
@@ -92,13 +92,12 @@ import java.util.concurrent.Executors;
  *   an eighth, each 4 bytes a pixel of the box's fit size.
  * <li>A PAGE WHOSE DECODE FAILS shows the ground and is one log line (tag
  *   warptempo), and is not asked for again while the page stands at that
- *   box (the native decoder's rule, score_page_worker.h).
+ *   box.
  * <li>THE BOX'S LINE: when the content is laid out at a size the process
  *   has not logged, one log line (tag warptempo, info), `score page box WxH`
  *   in device px, the pair the extraction tool's --fit takes
- *   (tools/score_extract.py's head), once a geometry as the native line is
- *   (score_viewer.cpp's feed_decoder); a change of the box lets every held
- *   page go.
+ *   (tools/score_extract.py's head), once a geometry; a change of the box
+ *   lets every held page go.
  * </ul>
  *
  * <p>A QUESTION OVER THE PAGE (Reset's) is the questions' surface: it stands
@@ -130,7 +129,7 @@ final class ScoreSurface implements UiSurface {
     // whether a decode is in flight, and the generation a decode's result
     // must still match (moved at a box change and at the close, so an older
     // result is let go). The box last logged is the process's: the line
-    // stands once per geometry, as the native side's does.
+    // stands once per geometry.
     private int boxW;
     private int boxH;
     private final Map<String, Bitmap> held = new HashMap<>();

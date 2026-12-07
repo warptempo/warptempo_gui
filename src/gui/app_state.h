@@ -17,7 +17,6 @@
 #include "phaseresetmarkers.h"
 #include "platform_gestures.h"  // the platform's gesture numbers (the gates, the double tap)
 #include "score_audio.h"     // the score's soundtrack (AppState::score_audio)
-#include "score_page_worker.h"  // the page decoder (ScoreViewer::decoder)
 #include "score_pages.h"     // the score folder's table (AppState::score)
 #include "scroll_physics.h"  // gui_animators_enabled (FaceFades::Record::retarget)
 #include "spring_physics.h"  // GuiSpring (AppState::magnify_spring)
@@ -2450,54 +2449,6 @@ inline constexpr int redesign_button_index(RedesignButton b) {
     return i;
 }
 
-// WHICH KEYS ARE THE BOTTOM ROW'S — TWENTY-TWO: the transport's
-// one (Play / Stop), GO TO START and GO TO END, the FOUR SINGLE-MARKER VERBS
-// (2026-08-18), JUMP TO DEFINING MARKER (2026-09-29), OPEN TEXT EDITOR
-// (2026-10-09), ADD TO SELECTION, TOGGLE VALUE DRAG (2026-10-11), COPY
-// PHASE RESETS (2026-11-07) and PASTE PHASE RESETS (2026-11-08, the duo),
-// the MARKER-WALK GROUP's three (2026-09-29 — Previous Marker, Next Marker
-// and Center; grouped with the arrows 2026-10-18), the four cardinal
-// arrows, and THE WALK'S OLDER / NEWER, standing in the Left / Right seats
-// in the `h` view alone (architect 2026-10-11,
-// kTransportHistoryStandIns). Named once because its one consumer is about
-// the ROW rather than about any one key: WHILE THE SCORE VIEWER STANDS THE
-// BOTTOM ROW IS ITS CONTROLS', so roster_key_present (below) answers absent
-// for every key this names.
-// A membership predicate, deliberately NOT the
-// exhaustive-switch shape: redesign_button_enabled is the roster's
-// classification chokepoint (a new key fails to compile there until its
-// answer is stated), and one chokepoint is enough.
-inline constexpr bool redesign_button_in_transport_row(RedesignButton b) {
-    switch (b) {
-        case RedesignButton::TransportSkipBack:
-        case RedesignButton::TransportSkipForward:
-        case RedesignButton::TransportPlayStop:
-        case RedesignButton::IconMarkerDrop:
-        case RedesignButton::IconMarkerDelete:
-        case RedesignButton::IconMarkerDisable:
-        case RedesignButton::IconMarkerInherit:
-        case RedesignButton::IconJumpToDefiningMarker:
-        case RedesignButton::IconOpenTextEditor:
-        case RedesignButton::IconAddToSelection:
-        case RedesignButton::IconValueDrag:
-        case RedesignButton::IconCopyPhaseResets:
-        case RedesignButton::IconPastePhaseResets:
-        case RedesignButton::TransportWalkPrevious:
-        case RedesignButton::TransportWalk:
-        case RedesignButton::IconZoomOriginal:
-        case RedesignButton::TransportDown:
-        case RedesignButton::TransportUp:
-        case RedesignButton::TransportLeft:
-        case RedesignButton::TransportRight:
-        case RedesignButton::HistoryOlder:
-        case RedesignButton::HistoryNewer:
-            return true;
-        default:
-            return false;
-    }
-}
-
-
 // THE DOUBLE TAP — ITS WINDOW AND ITS SLACK, AND THE RULE'S OWNER (architect
 // 2026-11-21: "One is
 // double tap the flag to open it." — and the empty marker lane's create; the
@@ -4819,13 +4770,11 @@ struct AppState {
     GuiCanvasSlide canvas_slide;
 
     // THE FADE — AT AN OPEN THE FINISHED PICTURE FADES IN OVER THE EMPTY
-    // PAGE, AND THE SCORE VIEWER FADES THROUGH BOTH WAYS (architect
-    // 2026-12-06; the rule, the state's members and its lifetime at
-    // canvas_scroll.h's THE FADE): whether it lives, its share on the
-    // theme's slow effects spring, and whether it is a whole fade-through
-    // with its still's serial. Presentation alone: nothing of the
-    // deciding half reads it but the canvas's hover gate. Its own bodies
-    // start and end it (GuiInputHandler's, canvas_scroll.cpp).
+    // PAGE (architect 2026-12-06; the rule, the state's members and its
+    // lifetime at canvas_scroll.h's THE FADE): whether it lives and its
+    // share on the theme's slow effects spring. Presentation alone: nothing
+    // of the deciding half reads it but the canvas's hover gate. Its own
+    // bodies start and end it (GuiInputHandler's, canvas_scroll.cpp).
     GuiCanvasFade canvas_fade;
 
 
@@ -7516,14 +7465,6 @@ struct AppState {
     //              cursor decides it under the media player's face
     //              (GuiScoreViewer::follow_cursor) but while a held scrub
     //              shows the page under the thumb (display_page, 2026-10-27);
-    //   `painted_page` the page the last present put on screen, the GL
-    //              canvas's report read at every tick
-    //              (GuiScoreViewer::take_gpu_page_report, 2026-10-27); -1 at
-    //              the open; a shown page whose texture the GPU does not
-    //              hold yet leaves it naming the page drawn in its stead
-    //              (score_viewer.h's head).
-    //              The tick owes a page turn's position write until the turn
-    //              is on screen (`position_owed`);
     //   `transport` THE SOUNDTRACK'S TRANSPORT (the media player's face
     //              alone): IDLE the engine not bound to the soundtrack (the
     //              page road, the soundtrack still loading, or a render run
@@ -7534,43 +7475,16 @@ struct AppState {
     //              parks a LIVE transport at PAUSED; the resting cursor is the
     //              active tab's remembered position (ViewState::
     //              score_position), the one the file keeps;
-    //   `position_owed` a page turn under playback whose position write
-    //              waits for its paint (GuiScoreViewer::tick);
-    //   `forward`  the decoder's bias: the last page step was forward (NEXT)
-    //              or the transport sounds, so the neighbors ahead come first;
-    //   `gray`     THE GRAY STORE (score_viewer.h's head, THE GRAY STORE):
-    //              every page of the viewing range at `gray_box_w` x
-    //              `gray_box_h`, one byte a pixel, shared with the page
-    //              textures' uploads (GuiCanvasPage::want, canvas_sink.h)
-    //              until the texture is held, the RAM bytes then released
-    //              (GuiScoreGrayPage; architect 2026-10-27, the memory fix),
-    //              each entry named by its serial — kept across the close,
-    //              dropped outside a new range at once, whole at a box
-    //              change, a score folder change and with the AppState;
-    //   `gray_box_w`, `gray_box_h` the fit box the store is filled for (the
-    //              feed's, the interior's), 0 before the first open;
-    //   `gray_asked_at` when the store last found itself short of the range
-    //              (the feed), cleared when it completes — the completion's
-    //              timing line (GuiScoreViewer::note_gray_complete);
-    //   `asked`    the work last handed to the decoder (the tick's change
-    //              test);
-    //   `decoder`  the page decoder (score_page_worker.h), the one thread
-    //              that decodes and scales a page;
+    //   `forward`  the near reach's bias: the last page step was forward
+    //              (NEXT) or the transport sounds, so the pages ahead are held
+    //              ready first (score_viewer_near_pages).
     struct ScoreViewer {
         enum class Transport { Idle, Paused, Live };
         bool                         active  = false;
         uint64_t                     session = 0;
         int                          page    = 0;
-        int                          painted_page = -1;
         Transport                    transport      = Transport::Idle;
-        bool                         position_owed  = false;
         bool                         forward        = true;
-        std::vector<GuiScoreGrayPage> gray;
-        int                           gray_box_w = 0;
-        int                           gray_box_h = 0;
-        std::optional<std::chrono::steady_clock::time_point> gray_asked_at;
-        std::vector<GuiScorePageWork> asked;
-        GuiScorePageWorker           decoder;
     };
     ScoreViewer score_viewer;
 };
@@ -7694,9 +7608,10 @@ inline AppState::FolderOverlay::Owner roster_face_page_owner(
 // DOES THE SCORE VIEWER STAND? (architect 2026-10-26, score_viewer.h) — THE
 // ONE PREDICATE, the mode bit; an OVERLAY of the interface class beside the
 // folder overlay's contents (its opener key lit and its closer, standing under
-// its own question — RESET's), not one of that panel's contents: its page is
-// the GPU's, in the score viewer's box (modal_box.h), its keys and scrub the
-// bottom row's.
+// its own question — RESET's), not one of that panel's contents: a
+// full-screen page of the chrome (ScoreSurface.java), its picture, its keys
+// and its scrub the page's own, the canvas under it the main page's picture,
+// as under the render player's page.
 inline bool score_viewer_stands(const AppState& a) {
     return a.score_viewer.active;
 }
@@ -12880,22 +12795,10 @@ inline bool roster_key_seated(RedesignButton b, bool history) {
     }
     return !history || !history_view_hides_button(b);
 }
-// IS ROSTER KEY `b` ON THE PAGE NOW? The KEYS section's `present`: seated in
-// the view that stands, and not yielded — WHILE THE SCORE VIEWER STANDS THE
-// BOTTOM ROW IS ITS OWN KEYS' AND ITS SCRUB'S (the OVERLAY section's buttons,
-// overlay_buttons.h), so no bottom-row key of the roster is on the page.
-// Every other surface over the page (a question, the progress page, the
-// render player, the picker's contents, an editor) leaves the rows standing
-// under it, their keys dead by the roster's own grey (redesign_button_enabled).
-inline bool roster_key_present(const AppState& a, RedesignButton b) {
-    return roster_key_seated(b, a.history_mode.active) &&
-           !(a.score_viewer.active && redesign_button_in_transport_row(b));
-}
 
 // WHAT HIDES IS THE `h` VIEW ALONE: the top row's history stand-ins
 // (2026-10-05, kIconRowHistoryStandIns) and, on both rows, the keys the view
-// refuses in every session (2026-10-07, history_view_hides_button) — beside
-// the score viewer's yield of the bottom row (roster_key_present).
+// refuses in every session (2026-10-07, history_view_hides_button).
 // Everything else a mode refuses is published disabled (architect
 // 2026-08-14), the history companions at rest among them (their arm at
 // redesign_button_enabled).
@@ -13518,9 +13421,9 @@ inline bool redesign_button_enabled(const AppState& a,
     // above the `h` partition, so an overlay standing over any state greys
     // everything that partition would have lit.
     //
-    // THE ROWS STAND UNDER EVERY OVERLAY (the render player and the picker's
-    // contents each a Material dialog over the app, the score viewer's page
-    // on the canvas with its own bottom row), every roster key dead while a
+    // THE ROWS STAND UNDER EVERY OVERLAY (the render player, the score
+    // viewer and the picker's contents each a Material dialog or page over
+    // the app), every roster key dead while a
     // content stands (architect 2026-09-03: "everything else like what we do
     // with history"), the view pairs' four included, and the veil drops
     // every tap on them.
@@ -15953,7 +15856,7 @@ inline constexpr icons::Icon redesign_button_icon(RedesignButton b) {
         case RedesignButton::HistoryRevert:             return Icon::DocumentRevert;
         // OLDER / NEWER wear the score viewer's page keys' drawings, the
         // chrome's navigate-before / navigate-next (MainPageSurface's ICONS
-        // and its score row), Newer's the mirror (architect 2026-11-27: "I was
+        // and ScoreSurface's drawings), Newer's the mirror (architect 2026-11-27: "I was
         // thinking of having the left and right arrows for the history. Also
         // use the same arrows that the score viewer uses for PDFs. The arrows
         // that we created by removing the stems from the papyrus arrow."; the

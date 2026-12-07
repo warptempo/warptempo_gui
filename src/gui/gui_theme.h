@@ -21,8 +21,8 @@
 // (canvas_tones_from_scheme's lines own the reasons); the rows of keys
 // above and below it stand in the chrome's two bands, the bands' role,
 // surface container under `material` and surface container highest under
-// `system` (architect 2026-12-06; the same file's window items own them). The canvas column (the lane, its ruler and its flags, the waveform, the score
-// viewer's page) paints in the roles of the activity's theme, read
+// `system` (architect 2026-12-06; the same file's window items own them). The canvas column (the lane, its ruler and its flags, the waveform)
+// paints in the roles of the activity's theme, read
 // once by Java at the start, after the palette is laid over the theme
 // (apk/java/com/warptempo/gui/CanvasScheme.java)
 // and handed down before the loop thread exists (android_bridge_glue.cpp's JNI CONTRACT,
@@ -153,8 +153,8 @@ void set_canvas_scheme(const GuiCanvasScheme& scheme);
 // flag's corners' (GuiInputHandler::step_flag_corners) and its enter's,
 // exit's, resize's and the lane's switch's (GuiInputHandler::step_flag_widths);
 // THE FADE-THROUGH'S THRESHOLD AND THE SLOW EFFECTS PAIR have one reader,
-// the canvas's fade (GuiInputHandler::start_canvas_fade,
-// start_canvas_fade_through and step_canvas_fade).
+// the canvas's fade (GuiInputHandler::start_canvas_fade and
+// step_canvas_fade).
 const GuiCanvasScheme& canvas_scheme();
 
 // The canvas's row of tones: every sRGB word the canvas paints (0xRRGGBB),
@@ -165,7 +165,6 @@ struct GuiThemeTones {
     uint32_t ruler_dot;
     uint32_t ruler_text;
     uint32_t lane_face;
-    uint32_t score_pane_face;
     uint32_t waveform_canvas;
     uint32_t waveform_ink;
     uint32_t waveform_core;
@@ -272,12 +271,9 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // TONE. What the erase lays is what stands under the lane's rows:
         // on_redraw runs it over the exposed rect less the canvas's paint
         // area, which is the lane's rows, whose own ground (paint_ruler_row)
-        // covers it on every frame class — and, while the score viewer's
-        // page stands (the paint area empty), the whole surface, whose box
-        // the page's hole then clears (lane and waveform rows alike) and
-        // whose foot below the box the viewer's opaque row covers
-        // (modal_box.h). So no erased pixel shows in the waveform's rows, and
-        // a lane pixel the erase leaves bare wears the lane's own ground.
+        // covers it on every frame class. So no erased pixel shows in the
+        // waveform's rows, and a lane pixel the erase leaves bare wears the
+        // lane's own ground.
         .body_face = lane,
         // THE RULER'S DOTS, the slider's stop indicators borrowed for the
         // ruler's minors (render.h's kRulerDotU): colorOutline (architect
@@ -302,10 +298,6 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // and the waveform's (`waveform_canvas` below) stay two members of
         // one role, each what it paints.
         .lane_face = lane,
-        // THE SCORE VIEWER'S FIELD round the page, over the lane's rows and
-        // the waveform's alike (modal_box.h's box): colorSurface, the
-        // canvas's ground.
-        .score_pane_face = s[R::Surface],
         // THE WAVEFORM'S GROUND: colorSurface, the canvas's ground — the
         // waveform is the page's body, not a container laid on it
         // (architect 2026-12-04, the page "that is most maerial spec"; no

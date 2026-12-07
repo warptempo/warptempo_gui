@@ -650,15 +650,14 @@ bool point_on_playhead_handle(const AppState& app, double x, double y) {
 // waveform is inert — every one pans, taps and sweeps.
 //
 // AND ONLY WHERE THE WAVEFORM IS PAINTED (2026-10-10, ON SCREEN IS AS
-// PAINTED): the extent is the waveform's painted rect,
-// waveform_paint_area — waveform_area less the score viewer's box (nothing
-// at all while the box stands, modal_box.h). Those rows answer nothing: what lies under a surface is covered. ONE RECT
-// FOR
-// THE PIXELS AND THE PRESS, rather than a press rect of its
-// own beside the paint rect: the press then cannot answer where the waveform
-// is not painted, whatever later stands over it. The COORDINATES stay
-// waveform_area's (every column conversion reads it, the half split
-// included) — this rect is only where the surface ends.
+// PAINTED): the extent is the canvas's paint area, waveform_area itself
+// (on_redraw's canvas block paints the list there), ONE RECT FOR THE PIXELS
+// AND THE PRESS, rather than a press rect of its own beside the paint rect:
+// the press then cannot answer where the waveform is not painted. Every
+// surface of the chrome over the canvas is a window or a view of its own,
+// which takes its own touches. The COORDINATES are waveform_area's too
+// (every column conversion reads it, the half split included) — this
+// owner is only where the surface ends.
 //
 // ITS READERS: the press router (its
 // `inside_waveform`, the waveform arm at the router's foot, which arms the
@@ -670,7 +669,7 @@ bool point_on_playhead_handle(const AppState& app, double x, double y) {
 // resolves to the pointer translation, where a tap places and a drag does
 // nothing).
 bool point_on_nav_surface(const AppState& app, int x, int y) {
-    return rect_contains(waveform_paint_area(app), x, y);
+    return rect_contains(waveform_area(app), x, y);
 }
 
 // THE CLICK FAMILY'S ONE CONVERSION: the active-domain playhead frame UNDER
@@ -2070,15 +2069,6 @@ bool GuiInputHandler::touch_point_in_pan_zone(
     // veil. A question, the progress page, the cards and the Material
     // overlays stand in the chrome's own windows and views, over which the
     // canvas takes no touch.)
-    // AND UNDER THE SCORE VIEWER'S PANEL (2026-10-26): the page covers the
-    // waveform to the viewer's row, which covers the rest and takes the pen
-    // itself (modal_box.h's kScoreRowU), and the page takes no gesture, so a
-    // finger there resolves to the
-    // pointer translation, whose press the viewer's veil consumes, rather
-    // than to a pan or an armed sweep the viewer refuses.
-    if (score_viewer_stands(app) &&
-        rect_contains(modal_box_rect(app), x, y))
-        return false;
     return point_on_nav_surface(app, x, y);
 }
 
@@ -2925,9 +2915,8 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
     // (PlayerSurface.java, PickerSettingsSurface.java, PresetsBpmSurface.java,
     // ScoreSurface.java; their commands' doors at
     // on_ui_command), and EVERY PRESS THAT REACHES THE CANVAS WHILE ONE
-    // STANDS IS CONSUMED — the score viewer's page among them, which takes
-    // no gesture. The whole rule is stated at render_player_active and
-    // picker_active (input_handler.h).
+    // STANDS IS CONSUMED. The whole rule is stated at render_player_active
+    // and picker_active (input_handler.h).
     if (app.render_player.active || app.picker.active ||
         app.score_viewer.active)
         return;

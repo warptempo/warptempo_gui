@@ -34,15 +34,10 @@
 // page's foot row, the render player's, off the OVERLAY, SCRUB and SCORE
 // PAGE sections (overlay_buttons.h, ui_snapshot.cpp's write_scrub and
 // write_score_page); the page's back arrow and the system's Back send the
-// SCORE key's tap. Under the page's window, unseen, the canvas paints the
-// page in THE SCORE VIEWER'S BOX (modal_box.h, the geometry's one owner: the
-// canvas column less the overhang of the main page's score row, which
-// stands over its foot, MainPageSurface.java; modal_box.h's kScoreRowU),
-// the same picture over the field ground — THE SCORE VIEWER'S PANE,
-// `score_pane_face` (the canvas's ground, colorSurface, the canvas's one
-// ground; gui_theme.h; architect 2026-11-01, the one ground 2026-12-04) —
-// the GPU's (score_viewer_publish_gpu_page). It is an overlay owner of the
-// OVERLAY section, ranked with
+// SCORE key's tap. NOTHING OF IT IS ON THE CANVAS OR ON THE MAIN PAGE'S
+// ROWS: under its page's window the canvas is the main page's picture, as
+// under the render player's page. It is an overlay owner of the OVERLAY
+// section, ranked with
 // the player and the picker, and NO TAB SWITCH HAPPENS UNDER IT ("just like
 // with other modals"): its veil admits one key of the roster, the SCORE key
 // (overlay_admits_button) and its router that key's chord alone,
@@ -50,21 +45,8 @@
 // piece's range keys (app_state.h); this struct owns the acts.
 //
 // HOW IT COMES AND GOES: THE PAGE AS EVERY PAGE DOES (PageShell's window,
-// the library's dialog animation, values/page_shell.xml). UNDER ITS WINDOW,
-// unseen but where the window animates, A FADE-THROUGH, BOTH WAYS, NOT A
-// SHEET RISING FROM THE BOTTOM (architect 2026-12-06, the transitions'
-// design, agreed): the open and the close are at once, and their
-// presentation is Material's
-// fade-through, the canvas's on the theme's slow effects spring and the
-// rows' on the library's own transition, not one clock. ON THE CANVAS
-// (canvas_scroll.h's THE FADE, the rule's one statement): at the open the
-// main page's picture fades out and the page fades in, its incoming half
-// waiting at the threshold, on the plain field, until the shown page is the
-// page on screen; the close the mirror, the page out and the main page in.
-// IN THE ROWS (MainPageSurface.ROWS_FADE_THROUGH): the bottom row's keys fade
-// out and the viewer's taller row fades in, the mirror at the close; the
-// top row changes at once, as published. Under the system's "Remove
-// animations" the switch is at once.
+// the library's dialog animation, values/page_shell.xml); the open and the
+// close themselves are at once.
 //
 // TWO FACES OF THE VIEWER'S ROW, decided by whether the soundtrack is present
 // (loaded or loading, GuiScoreAudio::present; architect 2026-10-26:
@@ -187,79 +169,27 @@
 // (architect: "it remembers based on frames. The pages are themselves aliases
 // to frames: begin is an alias to the first frame of a page, end to the
 // last"), written at every seek, pause, natural end and close and at a page
-// turn under playback (the turn's write waits for its paint, so the turn is
-// never late for it). The open shows the page that holds it, clamped into the
+// turn under playback, at the turn itself (the tick that shows the new
+// page). The open shows the page that holds it, clamped into the
 // range (score_page_for_position).
 //
-// THE PAGES ARE DECODED OFF THE MAIN THREAD (architect 2026-10-26: "if
-// there's going to be an additional visual lag on the page turning on top of
-// the Bluetooth lag, that's not going to work"): the page decoder
-// (score_page_worker.h) decodes a page and scales it ONCE to the box's fit
-// size — NEVER A SYNCHRONOUS DECODE, the open's included; the main thread
-// never decodes or scales. THE GPU PAGE PAINTS IT (architect 2026-10-27:
-// THE PICTURE FOLLOWS THE THUMB, THE SOUND WAITS FOR THE LIFT; the
-// measurement and the design at docs/engineering/gpu_canvas_2026_10.md
-// §3.13): the box's interior is the frame's hole, cleared on the CPU, and
-// the GPU draws the field ground and the page there at every swap from THE
-// GRAY STORE'S BYTES, one R8 texture a page (GuiCanvasPage, canvas_sink.h;
-// the textures' lifetime at gl_canvas.h): no blit and no canvas upload, so a
-// page change costs a frame and nothing more once the range is resident.
-// THE GRAY STORE (AppState::ScoreViewer::gray; architect 2026-10-26:
-// every page of the viewing range "decoded once", held as 8-bit gray —
-// about 2.3 MB a page fit to a 2036 x 1145 box (measured 2026-11-03; the
-// box is modal_box_rect, its size the `score page box` stderr
-// line, feed_decoder),
-// about 330 MB for all of K.550, about 85 MB for a delineated movement):
-// each page of the range at the fit box, one byte a pixel, keyed by page and
-// box (the bytes are the authored sRGB page and the window's bytes alike,
-// nothing converting between them, score_page_worker.h's head). ITS RAM BYTES LIVE ONLY UNTIL THE PAGE'S
-// TEXTURE IS HELD (architect 2026-10-27, the memory fix): once the GL
-// canvas's report lists an entry's serial, the entry lets its bytes go and
-// stands on, released (GuiScoreGrayPage; settle_gray_on_gpu), so the RAM
-// price is the pages decoded and not yet uploaded — while the page stands
-// about one upload's worth, the uploads (one a present) outrunning the
-// decoder; the pages decoded while it does not stand, which nothing uploads,
-// until it stands again — and the GPU's the range's. An entry whose texture
-// goes leaves the store with it, and the feed decodes that page again.
-// From the open, and whenever it lacks a page of the range, the feed queues
-// the missing pages, THE NEAR REACH FIRST (the shown page and up to three
-// either side of it in the range) and then the rest, in the likely order
-// reaching the whole range: forward first while the soundtrack sounds or
-// after NEXT, both ways otherwise. THE RANGE SCOPES IT ("start and end reset
-// that cache and drop anything that's outside of it", so the full price is
-// paid only until the movement is delineated), AND THE FEED IS THE SCOPE'S
-// OWNER (architect 2026-10-27): every feed, and the drain ahead of its
-// completion measure, drops every page outside the range as it stands
-// (scope_gray_to_range), so START, END, RESET's confirm and SETUP's typed
-// bounds are all covered with none of them named. It survives the close, so
-// a reopen is instant, goes whole at a box change and with the
-// score folder and the project. No backstop for memory: a failed allocation
-// is std::bad_alloc, the rare non-silent fault.
-// A SHOWN PAGE NOT YET DELIVERED SHOWS THE LAST PAINTED PAGE in its stead
-// (architect 2026-10-26: "a little flash to black … is not helpful"): the
-// GPU draws the shown page's texture where it is held, else the last painted
-// page's, else the field ground, the field alone for a failed page
-// (GuiGlCanvas's draw); with nothing painted yet — the open's first frame, a
-// score change — the interior is the field ground. A page whose decode fails
-// is one stderr line, the interior the field ground, and that page is not
-// asked for again under the same box. painted_page is THE PAGE THE LAST
-// PRESENT PUT ON SCREEN, read off the GL canvas's report at every tick
-// (take_gpu_page_report) — so the owed position write's gate (painted_page
-// == page) waits for the page's own swap; while the store holds the bytes of
-// a page the GPU does not, the tick asks a frame (the uploads go one a
-// present).
-
-// Every job prints its timing line and the store's completion one more
-// (score_page_worker.h's THE TIMING LINE, note_gray_complete).
+// THE PAGES' PICTURES ARE THE CHROME'S (architect 2026-12-06, the score a
+// page; 2026-10-26: "if there's going to be an additional visual lag on the
+// page turning on top of the Bluetooth lag, that's not going to work"): the
+// brain decides WHICH PAGE shows and WHICH PAGES TO HOLD READY (the SCORE
+// PAGE section: the shown page's file and score_viewer_near_pages), and the
+// score's page decodes them off the UI thread and shows them, the page on
+// screen standing until the next is ready (ScoreSurface.java's THE PICTURE'S
+// ROAD); the native side decodes no page.
 
 #include "app_state.h"
 #include "audio.h"
-#include "modal_box.h"
 #include "playback.h"
 #include "playback_lifecycle.h"
 #include "target_render.h"
 #include "viewport.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -533,9 +463,8 @@ inline const char* score_viewer_button_shift_hint(
 
 // THE PAGE STANDS: the viewer stands with a score loaded — under a question
 // too (RESET's Material dialog stands over the viewer as it stands,
-// architect 2026-11-29): the page's box is then the frame's hole and the GPU
-// draws the page (GuiCanvasPage::stands, canvas_sink.h; on_redraw's page
-// hole, paint_handler.cpp).
+// architect 2026-11-29): the SCORE PAGE section then names a page to show
+// (write_score_page, ui_snapshot.cpp).
 inline bool score_viewer_page_stands(const AppState& a) {
     return a.score_viewer.active && a.score.has_value();
 }
@@ -544,27 +473,13 @@ inline bool score_viewer_page_stands(const AppState& a) {
 // write_score_page; architect 2026-12-06, the score a page): THE NEAR REACH
 // — the shown page and up to kNearReach either side of it inside the range
 // (score_viewer.cpp) — in THE LIKELY ORDER (likely_order), the shown page
-// first: the feed's own first pass (feed_decoder), so the page's picture
-// cache (ScoreSurface.java) holds the pages the gray store asks first.
+// first, so the page's picture cache (ScoreSurface.java) decodes the likely
+// next page first.
 // Precondition: the page stands (score_viewer_page_stands).
 std::vector<int> score_viewer_near_pages(const AppState& app);
 
-// THE GPU PAGE'S REQUEST (2026-10-27; GuiCanvasPage's
-// rule, canvas_sink.h), written at every frame's first damage rect
-// (on_redraw's canvas block) from the viewer's state as it stands: whether
-// the page stands, the session, the field word, the shown page and the last
-// painted page by their store entries' serials, and the store's pages at the
-// interior's box in THE FEED'S ORDER (feed_decoder's) as the wanted
-// textures, a released entry's with no bytes (it is held:
-// settle_gray_on_gpu) — none while the store's box is not the interior's (a
-// resize the feed has not caught up with), so the textures go with the
-// store.
-struct GuiCanvasPage;
-void score_viewer_publish_gpu_page(const AppState& app, GuiCanvasPage& out);
-
 // THE SCORE FOLDER CHANGED (the project load, a typed `score_path=` commit —
-// the two writers of AppState::score): the gray store dropped and the decoder
-// reset (the head's THE PAGES ARE DECODED), and the soundtrack's load restarted
+// the two writers of AppState::score): the soundtrack's load restarted
 // for the new folder (GuiScoreAudio::start) or stopped with no score. Never
 // while the viewer stands: neither caller runs under it.
 void score_folder_changed(AppState& app);
@@ -600,16 +515,15 @@ struct GuiScoreViewer {
     // picker's own mutual exclusion, input_key_dispatch.cpp's
     // open_project_picker). Takes the modal-open stop, mints the session,
     // lands on the active tab's remembered position (the soundtrack bound,
-    // PAUSED, where it can be: the head's THE OPEN), asks the decoder for
-    // what the gray store lacks and damages the canvas whole.
+    // PAUSED, where it can be: the head's THE OPEN) and damages the canvas
+    // whole, as the render player's open does.
     bool open();
     // THE ONE CLOSER — the SCORE key (its tap, bare `m`; the row has no
     // Close, architect 2026-11-11), and the exit
     // road's teardown (GuiPrompt::request_close): the render player's close
     // road where the engine was the viewer's (the head's THE CLOSE), the
-    // cursor's frame written through, the gray store KEPT, the whole canvas
-    // damaged (the waveform column comes back from under the page box whole,
-    // so the canvas is the honest rect).
+    // cursor's frame written through, the whole canvas damaged, as the render
+    // player's close damages it.
     void close();
 
     // -- The page road --------------------------------------------------------
@@ -621,7 +535,7 @@ struct GuiScoreViewer {
     // "the picture follows the thumb, the sound waits for the lift" — the
     // Scrub command's door, GuiInputHandler::on_ui_command): display_page
     // clamps `index` into the viewing range and, where it differs, makes it
-    // the shown page and damages the interior, returning whether it changed,
+    // the shown page, returning whether it changed,
     // nothing written, nothing seeked — the held scrub's on BOTH FACES, under
     // the soundtrack the page holding the frame under the knob, the cursor
     // untouched (the time label shows the drop's time off the knob's carried
@@ -631,7 +545,7 @@ struct GuiScoreViewer {
     bool display_page(int index);
     void write_page_position();
     // PREV / NEXT: one page, walled at the range's edges; NEXT biases the
-    // decoder forward.
+    // near reach forward.
     void step(int delta);
 
     // -- The media player's face ---------------------------------------------
@@ -693,15 +607,12 @@ struct GuiScoreViewer {
     void raise_reset();
     void confirm_reset();
 
-    // THE RUN LOOP'S TICK (main.cpp's on_tick, every tick, the viewer standing
-    // or not): the decoder's results drained, the gray bytes into the gray
-    // store, which outlives the viewer's close; and while the viewer stands,
-    // the GL canvas's page report taken (take_gpu_page_report),
-    // the LIVE transport's dead device, natural end and page follow (the
+    // THE RUN LOOP'S TICK (main.cpp's on_tick, every tick while the viewer
+    // stands, as the render player's tick runs while the player stands): the
+    // LIVE transport's dead device, natural end and page follow (the
     // render player's tick's shape; the scrub and its time label are the
-    // SCRUB section's), a page turn's owed
-    // position written once the turn is painted, and the decoder asked for
-    // the missing pages.
+    // SCRUB section's), a page turn under playback writing the cursor's
+    // frame at the turn.
     void tick();
 
 private:
@@ -709,12 +620,11 @@ private:
     // behind the stop body's fence. False where it cannot be (not loaded, a
     // render run standing).
     bool bind_soundtrack();
-    // The page holding `pos` shown where it differs; the interior damaged.
-    // Returns whether the page changed.
+    // The page holding `pos` shown where it differs. Returns whether the
+    // page changed.
     bool follow_cursor(int64_t pos);
     // After START / END / RESET: the cursor clamped into the new range and,
-    // LIVE, PLAY's window republished at the cursor to the new end (the gray
-    // store's scope is the feed's, scope_gray_to_range).
+    // LIVE, PLAY's window republished at the cursor to the new end.
     void range_changed();
     // THE RESUME ROAD'S ONE LAUNCH: the soundtrack LIVE from `from` to the
     // range's end, the page following. Its two callers have
@@ -729,46 +639,4 @@ private:
     // The natural end: the fence through the one stop body, the rest at the
     // range's end, written.
     void on_natural_end();
-    // The decoder's results into the gray store; the shown page's arrival
-    // damages the interior.
-    void drain_decoder();
-    // THE GL CANVAS'S PAGE REPORT (GuiCanvasPage, canvas_sink.h): painted_page
-    // set to the page the last present put on screen
-    // for this session, and, while the page stands, a frame asked
-    // (request_frame) while the store at the interior's box holds the bytes
-    // of a page the GPU does not — each present uploads at most one, so the
-    // asks run until the range is resident.
-    void take_gpu_page_report();
-    // ONE FRAME ASKED with no CPU pixel to repaint: one device px of the
-    // interior, the GL canvas's hole while the page stands (the CPU clears it
-    // and the upload leaves it out), so the frame costs the CPU one clipped
-    // pass and the GPU its swap.
-    void request_frame();
-    // The gray store at the interior's box (dropped whole at a change),
-    // inside the range (scope_gray_to_range) and settled against the GPU
-    // (settle_gray_on_gpu), and the decoder handed the work: the near
-    // reach's missing pages in order, then the rest of the range's.
-    void feed_decoder();
-    // THE GRAY STORE'S RANGE SCOPE: every entry outside the range as it
-    // stands dropped. Its callers are the feed, every time, and the drain
-    // ahead of its completion measure (the head's THE GRAY STORE).
-    void scope_gray_to_range();
-    // THE GRAY STORE AGAINST THE GPU (the head's THE GRAY STORE, architect
-    // 2026-10-27, the memory fix), read off the GL
-    // canvas's report: an entry whose serial is held lets go of its RAM
-    // bytes — the store's copy and the request's (GuiCanvasPage::want) —
-    // and stays, RELEASED (GuiScoreGrayPage); a released entry whose texture
-    // is no longer held leaves the store, so the feed decodes it again from
-    // the file. Its caller is the feed, every time, after the range scope.
-    void settle_gray_on_gpu();
-    // The gray store measured against the range: short, the asking time
-    // stamped where unstamped; whole with a stamp, the completion's timing
-    // line printed and the stamp cleared.
-    void note_gray_complete();
-    // THE PAGE'S DAMAGE. WHILE THE PAGE STANDS IT IS A FRAME (request_frame):
-    // the box's pixels are the GPU's, redrawn whole at every swap from the
-    // state the frame publishes, and the CPU's share of them is alpha 0, so
-    // a page change owes the CPU nothing; with no page (no score decoded)
-    // the box's rect.
-    void damage_interior();
 };

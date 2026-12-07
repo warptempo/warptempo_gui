@@ -161,10 +161,9 @@ wt_say "VERIFY 4/6 -- DT_NEEDED is exactly the NDK stable-ABI set (nothing that 
 # (ANativeWindow_setFrameRate lives there, not in libandroid); the git stack
 # adds nothing, zlib being libgit2's bundled copy; libEGL.so and libGLESv3.so
 # are the GL canvas's two NDK stable-ABI libraries (CMakeLists.txt's link
-# line); libjnigraphics.so is the NDK stable-ABI home of AImageDecoder, the
-# score viewer's page decoder (score_page_worker.h). Ten.
+# line). Nine.
 DT_SET=(libc.so libdl.so libm.so libaaudio.so libandroid.so libnativewindow.so
-        liblog.so libEGL.so libGLESv3.so libjnigraphics.so)
+        liblog.so libEGL.so libGLESv3.so)
 wt_check_dt_needed "$STAGING/lib/$WT_ABI/$LIBNAME" "${DT_SET[@]}" \
     || wt_die "DT_NEEDED of $LIBNAME is not the allowlist (above)"
 "$READELF" -d "$STAGING/lib/$WT_ABI/$LIBNAME" | grep -E "SONAME" || true

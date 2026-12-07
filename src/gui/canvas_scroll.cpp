@@ -6,7 +6,6 @@
 #include "gui_theme.h"            // canvas_scheme, the camera's spring
 #include "input_handler.h"
 #include "platform.h"
-#include "score_viewer.h"         // score_viewer_page_stands, the fade's wait
 #include "stretch_mapping.h"      // gui_stretch_frame_empty, the slide's yield to a stretched frame
 #include "viewport.h"
 #include "warp_frame_map_view.h"  // painter_samples_per_pixel, nearest_viewport_grid_point
@@ -218,14 +217,9 @@ GuiRect canvas_scroll_rect(const AppState& app) {
 
 bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
                           bool editor) {
-    return score_viewer_stands(app) || canvas_fade_veiled(app, audio, editor);
-}
-
-bool canvas_fade_veiled(const AppState& app, const GuiAudio& audio,
-                        bool editor) {
     return app.prompt.active || app.batch_progress.active ||
-           folder_overlay_stands(app) || editor || app.loading ||
-           audio.total_frames() <= 0;
+           folder_overlay_stands(app) || score_viewer_stands(app) || editor ||
+           app.loading || audio.total_frames() <= 0;
 }
 
 // THE OFFER, STORED (the platform's hook; canvas_scroll.h's THE OFFER): it
@@ -1485,28 +1479,6 @@ int64_t fade_commit_frame_ns(int64_t frame_ns, int64_t now_ns) {
     return now_ns - (jitter % interval + interval);
 }
 
-// THE STILL'S ID FOR THE GL CANVAS (GuiCanvasDrawList::Fade's still_id): the
-// fade-through's serial in the high bits and 0 in the low byte, where a
-// slide's ids carry a panel's letter (slide_panel_id), so no fade's still is
-// named as a slide's panel; never 0, the serial being raised before its
-// first use.
-uint64_t fade_still_id(uint64_t serial) {
-    return serial << 8;
-}
-
-// THE INCOMING HALF WAITS FOR ITS PICTURE — THE PREDICATE'S ONE STATEMENT
-// (the rule at canvas_scroll.h's THE FADE, THE INCOMING HALF WAITS): the
-// score viewer's page stands and the GL canvas's last report
-// (GuiCanvasPage's drawn_session and drawn_page, the page the last present
-// put on screen) does not name the shown page for this session. Off the
-// viewer it never waits.
-bool fade_incoming_waits(const AppState& app) {
-    if (!score_viewer_page_stands(app)) return false;
-    const GuiCanvasPage& report = gui_canvas_frame().page;
-    return !(report.drawn_session == app.score_viewer.session &&
-             report.drawn_page == app.score_viewer.page);
-}
-
 } // namespace
 
 // THE FADE LANDED AT ONCE (the declaration, canvas_scroll.h).
@@ -1521,55 +1493,28 @@ void land_canvas_fade(Viewport& viewport) {
 // AN OPEN'S FADE STARTED (the declaration, input_handler.h; the rule's WHICH
 // ROADS FADE and ITS FIRST FRAME): AT ONCE where the rule says so — "Remove
 // animations", no room, a page over the lanes, no audio or a load — nothing
-// started; else the incoming half alone, no still, its share started at the
+// started; else the incoming half, its share started at the
 // threshold at rest (its first frame stepped records the time), and the
 // canvas column damaged.
 void GuiInputHandler::start_canvas_fade() {
     GuiCanvasFade& f = app.canvas_fade;
     const GuiRect rect = canvas_scroll_rect(app);
     if (!gui_animators_enabled() || !(rect.w > 0 && rect.h > 0) ||
-        canvas_fade_veiled(app, audio, keyboard_modal_editor_active())) {
+        canvas_scroll_veiled(app, audio, keyboard_modal_editor_active())) {
         land_canvas_fade(viewport);
         return;
     }
     const GuiCanvasScheme& theme = canvas_scheme();
     f.live        = true;
-    f.still       = false;
     f.commit_owed = true;
     f.spring.start_from(1.0, theme.fade_through_threshold, 0.0,
                         fade_min_visible_change(theme));
     viewport.invalidate_waveform_area();
 }
 
-// THE SCORE VIEWER'S FADE-THROUGH STARTED (the declaration, input_handler.h;
-// the rule's WHICH ROADS FADE, THE SCORE VIEWER'S OPEN AND ITS CLOSE): A
-// STANDING FADE LANDED FIRST, AT ONCE (the rule's THE OTHER WAY ASKED
-// MID-FADE), and A STANDING SLIDE (a fading frame and a sliding frame are
-// never one frame; start_canvas_slide lands the fade the same way); then AT
-// ONCE where the rule says so — "Remove animations", no room, a page of the
-// chrome over the lanes but the viewer, no audio or a load — nothing
-// started; else the whole fade-through, its share started at 0 at rest (its
-// first frame stepped records the time), its serial raised (a new still:
-// the last frame drawn, drawn again), and the canvas column damaged.
-void GuiInputHandler::start_canvas_fade_through() {
-    land_canvas_fade(viewport);
-    land_canvas_slide(viewport);
-    GuiCanvasFade& f = app.canvas_fade;
-    const GuiRect rect = canvas_scroll_rect(app);
-    if (!gui_animators_enabled() || !(rect.w > 0 && rect.h > 0) ||
-        canvas_fade_veiled(app, audio, keyboard_modal_editor_active()))
-        return;
-    f.live        = true;
-    f.still       = true;
-    f.commit_owed = true;
-    ++f.serial;
-    f.spring.start_from(1.0, 0.0, 0.0, fade_min_visible_change(canvas_scheme()));
-    viewport.invalidate_waveform_area();
-}
-
 // THE TICK'S HALF (the declaration, input_handler.h): the landings the tick
-// sees — the system's animations off, no room, a page over the lanes but the
-// score viewer, no audio or a load — then THE START'S COMMIT, paid at the
+// sees — the system's animations off, no room, a page over the lanes, no
+// audio or a load — then THE START'S COMMIT, paid at the
 // first tick after the start's first frame has been painted (the rule's ITS
 // FIRST FRAME: the frame's pre-paint step recorded the time, and the whole
 // paint and its present run inside that one paint call, ahead of this
@@ -1581,7 +1526,7 @@ void GuiInputHandler::tick_canvas_fade() {
     if (!f.live) return;
     const GuiRect rect = canvas_scroll_rect(app);
     if (!gui_animators_enabled() || !(rect.w > 0 && rect.h > 0) ||
-        canvas_fade_veiled(app, audio, keyboard_modal_editor_active())) {
+        canvas_scroll_veiled(app, audio, keyboard_modal_editor_active())) {
         land_canvas_fade(viewport);
         return;
     }
@@ -1599,17 +1544,10 @@ void GuiInputHandler::tick_canvas_fade() {
 // before) lands it; else the share stepped to the frame's own time on the
 // slow effects pair — the first frame of a start records the time and moves
 // nothing, and the start's commit (tick_canvas_fade) is dropped once a frame
-// has stepped it — and THE WAIT: where the share stands at or past the
-// threshold and the incoming picture is not yet complete
-// (fade_incoming_waits), the share re-seated at the threshold at rest, a
-// fresh start owing no commit, so it stands there, the plain ground
-// showing, until the first frame that finds the picture complete records
-// the restart's time; else the fade landed where the spring came to rest
-// (the rule's THE MOTION); then the outgoing alpha 1 − s / threshold before
-// the threshold (a whole fade-through's alone, its still's) and the
-// incoming alpha (s − threshold) / (1 − threshold) after it; and the frame's
-// fade written for the GL canvas (GuiCanvasDrawList::Fade), `active` false
-// on every frame with none.
+// has stepped it — or the fade landed where the spring came to rest (the
+// rule's THE MOTION); then the incoming alpha (s − threshold) /
+// (1 − threshold); and the frame's fade written for the GL canvas
+// (GuiCanvasDrawList::Fade), `active` false on every frame with none.
 void GuiInputHandler::step_canvas_fade(int64_t frame_ns) {
     GuiCanvasDrawList& frame = gui_canvas_frame();
     GuiCanvasDrawList::Fade& shown = frame.fade;
@@ -1618,7 +1556,7 @@ void GuiInputHandler::step_canvas_fade(int64_t frame_ns) {
     if (!f.live) return;
     const GuiRect rect = canvas_scroll_rect(app);
     if (!gui_animators_enabled() || !(rect.w > 0 && rect.h > 0) ||
-        canvas_fade_veiled(app, audio, keyboard_modal_editor_active()) ||
+        canvas_scroll_veiled(app, audio, keyboard_modal_editor_active()) ||
         !gui_stretch_frame_empty(frame.stretch.vector, frame.stretch.give)) {
         land_canvas_fade(viewport);
         return;
@@ -1627,10 +1565,6 @@ void GuiInputHandler::step_canvas_fade(int64_t frame_ns) {
     const double th = theme.fade_through_threshold;
     if (f.spring.do_frame(camera_now_ns(frame_ns), fade_spring_params(theme)))
         f.commit_owed = false;
-    if (f.spring.value >= th && fade_incoming_waits(app)) {
-        f.commit_owed = false;
-        f.spring.start_from(1.0, th, 0.0, fade_min_visible_change(theme));
-    }
     if (!f.spring.running) {
         land_canvas_fade(viewport);
         return;
@@ -1640,10 +1574,6 @@ void GuiInputHandler::step_canvas_fade(int64_t frame_ns) {
     shown.active       = true;
     shown.rect         = rect;
     shown.alpha        = static_cast<float>(alpha);
-    shown.still_alpha  = f.still ? static_cast<float>(
-                                       std::clamp(1.0 - share / th, 0.0, 1.0))
-                                 : 0.0f;
-    shown.still_id     = f.still ? fade_still_id(f.serial) : 0;
     shown.lane_word    = argb32_opaque_word(palette().lane_face);
     shown.ground_word  = argb32_opaque_word(palette().waveform_canvas);
     shown.lane_end_row = waveform_area(app).y;

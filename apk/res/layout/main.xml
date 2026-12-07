@@ -7,22 +7,21 @@
      TWO BANDS, below), no state line, no title bar, no name of the piece.
      MainPageSurface binds every key and owns the rows' behavior; its class
      comment is the rows' statement (which key stands where, the dot, the
-     history view's seats, the score viewer's row).
+     history view's seats).
 
      THE PAGE NEVER RELAYS THE CANVAS: the two rows are fixed heights, 40 dp
      each, the keys' own (the 40 dp key is ruled, architect 2026-11-29), so
      nothing the rows show or hide inside themselves moves the surface
-     (snackbars float over the page in the content frame, the score
-     viewer's row over the page's foot, the editors are dialogs of their
-     own, and the soft keyboard is the manifest's adjustNothing). THE
+     (snackbars float over the page in the content frame, the editors and
+     the pages are windows of their own, and the soft keyboard is the
+     manifest's adjustNothing). THE
      SYSTEM MOVES IT FOR A MOMENT AT A WAKE (architect 2026-12-05): the
      taskbar is absent from the window as the screen wakes and the canvas
      grows by its height, then shrinks back. The canvas wears its view's
      size, and the frame after each resize is painted whole at it
      (src/gui/platform_android.cpp's GuiPlatform::adopt_window). THE
-     ROOT IS A FRAME around the page (main_page, the two rows and the
-     canvas, top to bottom) so that the score viewer's row can stand over
-     the page's foot.
+     ROOT (UiHub's root) holds the page (main_page, the two rows and the
+     canvas, top to bottom).
 
      THE KEYS wear Widget.Warptempo.Key (values/styles.xml: the docked
      toolbar's 40 dp icon button with the touch padding off, a lit key in the
@@ -116,8 +115,8 @@
      THE TWO BANDS (architect 2026-12-06): each row that holds keys is a
      toolbar and wears the bands' role itself, the app's bandColor (surface
      container, the docked toolbar's standard container, under `material`;
-     surface container highest under `system`), the top row, the bottom row
-     and the score viewer's row alike, the system's bar beside each row
+     surface container highest under `system`), the top row and the bottom
+     row alike, the system's bar beside each row
      wearing the same role (values/themes.xml's Base.Theme.Warptempo.Window
      owns the rule and its reasons); the canvas between them stands on the
      window's surface.
@@ -126,35 +125,7 @@
 
      THE BOTTOM ROW (bottom_row), 40 dp, holds the main page's row
      (bottom_main). It is the snackbar's anchor while the activity's window
-     is in front and the score viewer's row does not stand
-     (UiHub.noticeAnchor).
-
-     THE SCORE VIEWER'S ROW (bottom_score; architect 2026-12-01, the scrubs
-     get their room), shown over the bottom row while the score viewer is
-     the overlay, the main page's row (bottom_main) gone under it
-     (MainPageSurface fills it from the model; the two come and go by the
-     library's MaterialFadeThrough, architect 2026-12-06,
-     MainPageSurface.ROWS_FADE_THROUGH, the bottom row's band standing
-     throughout): its
-     keys, the stock Slider and the label, STANDING TALLER THAN THE BOTTOM
-     ROW, OVER THE PAGE'S FOOT: the root's last child, at its foot, Material's
-     docked toolbar's height, 64 dp (by reference,
-     m3_comp_toolbar_docked_container_height, the minHeight of Material
-     Components 1.14.0's Base.Widget.Material3.DockedToolbar; the render
-     player's foot row wears the same, layout/scrub_foot.xml in every page's
-     foot, PageShell), so the slider
-     stands whole at its own 48 dp (mtrl_slider_widget_height, the room its
-     44 dp handle asks) and the keys at their 40 dp, all centered. It covers
-     the 40 dp bottom row and the canvas's last 24 dp above it, OPAQUE IN THE
-     BOTTOM ROW'S BAND, bandColor (THE TWO BANDS, above), and
-     taking the pen there, its
-     touches and its hover (MainPageSurface.attachScoreRow); the canvas's
-     surface keeps its size and THE SCORE PAGE'S BOX IS DRAWN SHORTER BY THAT
-     OVERHANG on the native side (src/gui/modal_box.h's modal_box_rect, whose
-     kScoreRowU and kBottomRowU are this row's 64 dp and the bottom row's 40
-     dp), so nothing of the page stands under the row. The snackbar stands
-     above it while it shows (MainPageSurface hands it to
-     UiHub.anchorNotices).
+     is in front (UiHub.noticeAnchor).
 
      MOTION-EVENT SPLITTING IS OFF ON THE ROOT AND ON THE PAGE
      (splitMotionEvents): every further pointer of a gesture goes to the view
@@ -691,47 +662,4 @@
         </LinearLayout>
     </FrameLayout>
   </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/bottom_score"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/m3_comp_toolbar_docked_container_height"
-        android:layout_gravity="bottom"
-        android:background="?attr/bandColor"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="4dp"
-        android:paddingEnd="4dp"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:id="@+id/score_lead"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:orientation="horizontal" />
-
-        <com.google.android.material.slider.Slider
-            android:id="@+id/score_slider"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="8dp"
-            android:valueFrom="0"
-            android:valueTo="1" />
-
-        <TextView
-            android:id="@+id/score_label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:maxLines="1"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-        <LinearLayout
-            android:id="@+id/score_trail"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:layout_marginStart="8dp"
-            android:orientation="horizontal" />
-    </LinearLayout>
 </FrameLayout>

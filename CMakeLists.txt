@@ -204,13 +204,12 @@ set(WARPTEMPO_GUI_SOURCES
     src/gui/render_player.cpp
     # THE SCORE (2026-10-26): the score folder's table and its reader, the
     # score viewer's own file (score/viewer.txt, the five keys), the
-    # soundtrack's reader and the page decoder (two worker threads, the
-    # 2026-10-26 night player), and the built-in page viewer over them.
+    # soundtrack's reader (a worker thread, the 2026-10-26 night player), and
+    # the viewer's acts over them (its page the chrome's, ScoreSurface.java).
     # GUI-only: the CLI reads no score.
     src/gui/score_pages.cpp
     src/gui/score_viewer_file.cpp
     src/gui/score_audio.cpp
-    src/gui/score_page_worker.cpp
     src/gui/score_viewer.cpp
     # THE TRIM PRESETS (2026-10-28 night): the piece's named trim windows in
     # a GUI-owned device-local file (trim/presets.txt), the Presets key's list.
@@ -349,10 +348,6 @@ if(ANDROID)
         # DT_NEEDED (build_apk.sh's allowlist).
         EGL
         GLESv3
-        # THE SCORE'S PAGE DECODER (score_page_worker.h): the NDK's
-        # AImageDecoder (API 30) lives in libjnigraphics, an NDK stable-ABI
-        # library, the one it adds to DT_NEEDED (build_apk.sh's allowlist).
-        jnigraphics
         log
         m
         dl

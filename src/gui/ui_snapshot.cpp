@@ -246,10 +246,11 @@ bool markers_differ_from_last_commit(const AppState& app,
 // SECTION 1, KEYS. THE LAYOUT:
 //   u32 count              the roster's size
 //   then per key, in roster order:
-//     u8  present          1 when the key is on the page now
-//                          (roster_key_present, app_state.h: seated in the
-//                          view that stands and not yielded to the score
-//                          viewer's row)
+//     u8  present          1 when the key is on the page now: seated in the
+//                          view that stands (roster_key_seated, app_state.h,
+//                          the same answer as `seated` below; every surface
+//                          over the page leaves the rows standing under it,
+//                          their keys dead by the roster's own grey)
 //     u8  enabled          1 when its press acts (redesign_button_enabled);
 //                          0 ON EVERY KEY UNDER THE OPEN'S HOLD (2026-11-30;
 //                          `open_held`, GuiPlatform::presentation_held: the
@@ -329,7 +330,7 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
     const int64_t total_frames = audio.total_frames();
     for (int i = 0; i < kRedesignButtonCount; ++i) {
         const RedesignButton id = static_cast<RedesignButton>(i);
-        const bool present = roster_key_present(app, id);
+        const bool present = roster_key_seated(id, app.history_mode.active);
         const bool enabled = !open_held && redesign_button_enabled(
             app, audio, total_frames, playback, target_render, id);
         const RedesignTooltipText tip =

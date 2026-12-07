@@ -1821,8 +1821,8 @@ GuiPlatform::PresentOutcome GuiPlatform::present() {
     // false), draws nothing, stamps nothing and swaps nothing; it answers
     // NothingVisible, and paint_one_frame consumes its damage as a presented
     // frame's (its tail). The last present's clock does not move. A change
-    // the damage does not describe (a moved clip, the score viewer's page,
-    // the grow's program, no walk yet) presents whatever its damage.
+    // the damage does not describe (a moved clip, the grow's program, no
+    // walk yet) presents whatever its damage.
     //
     // A FAILED SWAP: a lost context is a rare non-silent fault and is fatal
     // (no recovery code); any other failure is one line and Kept, the

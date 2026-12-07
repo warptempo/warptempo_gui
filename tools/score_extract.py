@@ -331,18 +331,18 @@ FADE_FLOOR = 16.0
 DIFF_W, DIFF_H = 480, 270
 # THE DEFAULT FIT BOX (--fit's default): the score viewer's fit box on the Galaxy Tab S10 FE (2304 x 1440 px at its
 # density 2.0) as the viewer printed it under the tablet's earlier, painted layout. THE TABLET'S BOX AS IT STANDS is the
-# canvas surface's less the overhang of the viewer's own row (modal_box_rect, src/gui/modal_box.h: the panel's width,
-# from the lane's first row, the surface's first, to the row above the viewer's row), which the Material chrome's rows and the system's
-# bars size; no tool recomputes it, and the
-# viewer prints it at its open (score_viewer.cpp's feed_decoder, `warptempo_gui: score page box WxH`), the pair --fit
-# takes. The viewer fits a page to its live box whatever box the pages on file were fitted to (score_viewer.h), so a
-# page fitted at this default is shown scaled, and a rerun at the printed pair re-fits the folder to the box.
+# score page's picture (apk/java/com/warptempo/gui/ScoreSurface.java: the content of the page's window, the panel's
+# width, under the page's top bar and above its foot row), which the Material chrome and the system's bars size; no
+# tool recomputes it, and the page logs it when it is laid out (ScoreSurface.takeBox, logcat tag warptempo, `score
+# page box WxH`), the pair --fit takes. The viewer fits a page to its live box whatever box the pages on file were
+# fitted to (ScoreSurface.java's THE PICTURE'S ROAD), so a page fitted at this default is shown scaled, and a rerun at
+# the logged pair re-fits the folder to the box.
 PAGE_FIT = (2304, 1166)
 # THE PAGE FILE: GRAYSCALE JPEG at this quality, Huffman-optimized (architect 2026-10-26: "grayscale ok", quality 92).
 # A score page is black ink on paper, so one channel loses nothing a reader sees; ffmpeg's mjpeg encoder writes no
 # gray JPEG (its pixel formats are yuvj420p, 422p and 444p alone), so the grab pipes ffmpeg's gray rawvideo to Pillow,
-# which writes the one-channel file (grab_page). The viewer decodes it through the platform's AImageDecoder as gray,
-# its one channel one byte a pixel (score_page_worker.h).
+# which writes the one-channel file (grab_page). The viewer decodes it through the platform's ImageDecoder
+# (ScoreSurface.java's THE PICTURE'S ROAD).
 PAGE_JPEG_QUALITY = 92
 # THE PAGE GRABS are one ffmpeg per page seeking to the page's midpoint frame, GRAB_WORKERS at a time. Measured on a
 # 2-minute slice of the K.550 rip (15 pages): one decode pass selecting every midpoint took 9.56 s (the whole video
@@ -970,13 +970,14 @@ def stale_pages(outdir, count):
 
 
 def fit_size(width, height, box):
-    """The page's (width, height) in the box: THE VIEWER'S OWN FIT (score_page_worker.cpp's decode_fit_page) — the
-    smaller of the box's two ratios, each side rounded at the element (Python's round and the worker's std::nearbyint
-    both round half to even, on the same doubles) — ONE RULE, DOWN OR UP (planner's ruling 2026-10-26: a page is a
-    picture to fit the box, nothing more; a narrower rip enlarged by a few percent loses nothing). The tool computes
-    the pair itself rather than leave it to ffmpeg's force_original_aspect_ratio (whose av_rescale rounds half away
-    from zero), because the gray pipe needs the size, and so that EVERY page made for a box is exactly the size the
-    viewer would scale it to there: its scale pass then never runs (the worker's identity short-circuit). This is THE
+    """The page's (width, height) in the box: THE VIEWER'S OWN FIT (apk/java/com/warptempo/gui/ScoreSurface.java's
+    decode: the smaller of the box's two ratios, each side rounded at the element) — ONE RULE, DOWN OR UP (planner's
+    ruling 2026-10-26: a page is a picture to fit the box, nothing more; a narrower rip enlarged by a few percent loses
+    nothing). Python's round halves to even where the viewer's Math.round halves up, so the two agree on every side
+    that is not an exact half. The tool computes the pair itself rather than leave it to ffmpeg's
+    force_original_aspect_ratio (whose av_rescale rounds half away from zero), because the gray pipe needs the size,
+    and so that EVERY page made for a box is the size the viewer would scale it to there: the viewer then asks its
+    decoder for no other size (ScoreSurface.java: a fit size equal to the file's sets no target size). This is THE
     PICTURE's size; the FILE may carry one column or row more (center_pad)."""
     k = min(box[0] / width, box[1] / height)
     return round(width * k), round(height * k)
@@ -986,12 +987,12 @@ def center_pad(size, box):
     """THE CENTERING PAD (architect 2026-11-15: "the score should have no upscaling or downscaling. It should be 100%"
     and the tool pads so the page centers exactly on whole pixels): (columns, rows) to add to a page of `size` made
     for `box`, each 0 or 1 — ONE where that side is under the box by an ODD number of pixels, so the page takes the
-    box's parity on that axis and the viewer's centering (gui_page_place, src/gui/canvas_sink.h: half the leftover
-    each side, in whole pixels) splits an even leftover exactly; none where the side fills the box or the leftover is
-    even, so a padded page is never larger than the box. THE VIEWER STILL SHOWS IT UNSCALED: the side that fills the
-    box is the box's own length, so the worker's fit ratio (decode_fit_page, src/gui/score_page_worker.cpp: the
-    smaller of box / page on the two axes) is exactly 1 with the other side still inside the box, and both sides
-    round to themselves — its identity arm. A page made by fit_size fills the box on one axis, so at most one axis
+    box's parity on that axis and the viewer's centering (ScoreSurface.java's picture, a stock ImageView at scaleType
+    center: ImageView.configureBounds translates by Math.round of half the leftover, AOSP android-15.0.0_r1) splits an
+    even leftover exactly; none where the side fills the box or the leftover is even, so a padded page is never larger
+    than the box. THE VIEWER STILL SHOWS IT UNSCALED: the side that fills the box is the box's own length, so the
+    viewer's fit ratio (ScoreSurface.java's decode: the smaller of box / page on the two axes) is exactly 1 with the
+    other side still inside the box, and both sides round to themselves — it sets no target size. A page made by fit_size fills the box on one axis, so at most one axis
     is ever padded; a PDF's slice fills its height."""
     return tuple(1 if box[i] > size[i] and (box[i] - size[i]) % 2 else 0 for i in (0, 1))
 

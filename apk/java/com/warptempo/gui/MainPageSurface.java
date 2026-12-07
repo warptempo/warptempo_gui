@@ -1,22 +1,16 @@
 package com.warptempo.gui;
 
 import android.text.TextPaint;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.transition.TransitionManager;
 import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.badge.BadgeUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.loadingindicator.LoadingIndicator;
-import com.google.android.material.slider.Slider;
-import com.google.android.material.transition.MaterialFadeThrough;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -123,27 +117,10 @@ import java.util.Set;
  * its start, the bottom row's toward its end. Only the rows relay for it;
  * the canvas never does (main.xml's head).
  *
- * <p>THE SCORE VIEWER'S ROW: while the score viewer is the overlay
- * (UiModels.Overlay.OWNER_SCORE), its own row shows its buttons where the
- * main page's bottom row stands, as keys in the model's order (Reset, Set as Start and
- * Set as End before Material's Slider, the rest after its label), each the
- * overlay act of the session it was built from, held where its hold line
- * stands; THE SLIDER is the SCRUB section's (Scrub commands, a time scrub
- * on its fraction of the length, a page scrub on its page index), its stock
- * floating value label, shown while the knob is held, worded as the place
- * the drop goes to (the time, or the page's number: Scrub.positionWords),
- * and THE LABEL beside it the scrub's clock or its page cell, as the model
- * spells them. The page
- * itself stays on the canvas. THE ROW STANDS TALLER THAN THE BOTTOM ROW, OVER
- * THE PAGE'S FOOT (architect 2026-12-01, the scrubs get their room;
- * res/layout/main.xml's head gives its height and the score page's box that
- * stands shorter for it): it takes the pen wherever it stands, and the timed
- * cards stand above it while it shows (attachScoreRow, onOverlay). IT COMES
- * AND GOES BY THE LIBRARY'S FADE-THROUGH (architect 2026-12-06;
- * ROWS_FADE_THROUGH): at the viewer's open the bottom row's keys fade out
- * over the row's band and the viewer's row fades in, the mirror at its
- * close, as the canvas fades through between the main page's picture and the
- * page (src/gui/canvas_scroll.h's THE FADE); the top row changes at once.
+ * <p>NOTHING OF THE SCORE VIEWER STANDS ON THE MAIN PAGE (architect
+ * 2026-12-06, the score a page): it is a full-screen page of its own
+ * (ScoreSurface), and the main page's rows stand under its window as under
+ * every page's.
  */
 final class MainPageSurface implements UiSurface {
 
@@ -266,35 +243,11 @@ final class MainPageSurface implements UiSurface {
     // THE KEYS THAT WEAR NO DRAWING, their faces their layout's letters.
     private static final Set<String> LETTERED = Set.of("ViewTabA", "ViewTabB");
 
-    // The score viewer's buttons before its slider (the leading three of
-    // score_buttons' order, src/gui/overlay_buttons.cpp); the rest follow
-    // its label.
-    private static final String[] SCORE_LEAD = {"Reset", "SetStart", "SetEnd"};
-
     private UiHub hub;
     private UiModels.Roster roster;
     private final Map<Integer, String> keyNames = new HashMap<>();
     private BadgeDrawable saveBadge;
 
-    // THE SCORE ROW, built from the session and the button names of the
-    // OVERLAY model it shows; `scoreTracking` while the slider is held, when
-    // the model's position is not applied under the pen; `scoreMoved` when
-    // the touch that holds it sent a Move; `scoreAtDrop` from a drop that
-    // sent one until the next SCRUB model, the knob left where it was dropped
-    // (the stop callback says why).
-    private long scoreSession;
-    private List<String> scoreNames = new ArrayList<>();
-    private final Map<String, MaterialButton> scoreKeys = new HashMap<>();
-    private final Map<String, UiModels.Button> scoreFaces = new HashMap<>();
-    private UiModels.Scrub scrub;
-    private boolean scoreTracking;
-    private boolean scoreMoved;
-    private boolean scoreAtDrop;
-    // The row's slider and label, held; and whether the score viewer is the
-    // overlay that stands (the SCRUB section is another overlay's otherwise).
-    private Slider scoreSlider;
-    private TextView scoreLabel;
-    private boolean scoreStands;
     // Whether the history view stands (the BAR section's page).
     private boolean historyStands;
     // The BAR section's update bit as last applied to the indicator.
@@ -332,7 +285,7 @@ final class MainPageSurface implements UiSurface {
                         LETTERED.contains(KEY_NAMES[i]) ? null : ICONS);
         }
         // The page's hover, every key and pair member of both rows
-        // (HoverLayer.seat; the score row's keys as it lays them out).
+        // (HoverLayer.seat).
         HoverLayer.seat(root);
         saveBadge = badge(root.findViewById(R.id.key_save));
 
@@ -342,7 +295,6 @@ final class MainPageSurface implements UiSurface {
             if (keys != null) onKeys(keys);
         });
         hub.subscribe(UiModels.Keys.class, this::onKeys);
-        attachScoreRow(root);
         attachBack();
     }
 
@@ -411,19 +363,17 @@ final class MainPageSurface implements UiSurface {
     // PLATFORM'S (architect 2026-11-30: stock Android as Google writes it;
     // "stock back"). Every surface that is
     // a window of its own takes Back in that window (the dialogs, the editors
-    // among them, the pages, the keyboard);
-    // THE TWO STANDING PAGES THAT ARE NO WINDOW, the score viewer (its page
-    // the canvas's, its keys its own row) and the history view (these
-    // rows with their stand-ins), take it here: while one stands Back sends
+    // among them, the pages, the score's among them, the keyboard);
+    // THE ONE STANDING PAGE THAT IS NO WINDOW, the history view (these
+    // rows with their stand-ins), takes it here: while it stands Back sends
     // ITS OWN LEAVE, the tap its user would make on the key that opened it,
-    // the Score key for the viewer and the History key for the view (each
-    // tap the page's close, which asks nothing), the glyph the key wears now
-    // carried as every key tap carries it (UiKeys' tap, PageShell.tapOpener).
-    // The viewer is asked first: it is the page in front wherever it stands.
+    // the History key (its tap the view's close, which asks nothing), the
+    // glyph the key wears now carried as every key tap carries it (UiKeys'
+    // tap, PageShell.tapOpener).
     // THE CALLBACK IS ENABLED EXACTLY WHILE that key is live, so where its tap
     // would be refused (a question, an editor or the progress page in front,
-    // the whole roster published disabled) Back passes on, and with neither
-    // page standing no callback is enabled and Back is the framework's own
+    // the whole roster published disabled) Back passes on, and with the view
+    // not standing no callback is enabled and Back is the framework's own
     // (MainActivity.finishAfterTransition says what it does).
     private final OnBackPressedCallback back = new OnBackPressedCallback(false) {
         @Override
@@ -453,9 +403,7 @@ final class MainPageSurface implements UiSurface {
 
     /** The roster key whose tap leaves the page that stands; null for none. */
     private String backLeaveKey() {
-        if (scoreStands) return "IconScore";
-        if (historyStands) return "IconHistory";
-        return null;
+        return historyStands ? "IconHistory" : null;
     }
 
     private void syncBack() {
@@ -508,276 +456,5 @@ final class MainPageSurface implements UiSurface {
             }
         });
         return dot;
-    }
-
-    // ---- THE SCORE VIEWER'S ROW -------------------------------------------
-
-    // THE ROWS FADE THROUGH AT THE SCORE VIEWER'S COMING AND GOING (architect
-    // 2026-12-06, the transitions' design, agreed: "I agree with your design
-    // for the transitions."; his question it answers, "how would the icons
-    // change without fading?"): the main page's bottom row's keys fade out
-    // and the viewer's taller row fades in, and the mirror at its close, by
-    // the library's own transition, while the canvas fades through between
-    // the two pictures on the theme's slow effects spring
-    // (src/gui/canvas_scroll.h's THE FADE); the top row changes at once, as
-    // published.
-    // MaterialFadeThrough AT ITS DEFAULTS (Material Components 1.14.0, read):
-    // its duration motionDurationLong1 and its easing
-    // motionEasingEmphasizedInterpolator, applied off the scene root's
-    // context, the activity, by MaterialVisibility.maybeApplyThemeValues
-    // through TransitionUtils. THE LIBRARY'S OWN CLOCK STANDS (architect
-    // 2026-12-06): the chrome's component transitions are stock's own, as a
-    // dialog's and a snackbar's are, where stock has a default it being
-    // taken; the canvas's half rides the theme's slow effects spring instead
-    // (src/gui/canvas_scroll.h's THE FADE), so THE TWO HALVES ARE NOT ONE
-    // CLOCK: both turn at the fade-through's threshold, each on its own
-    // progress. Its primary provider,
-    // FadeThroughProvider: the leaving row's alpha 1 to 0 over the eased
-    // progress [0, 0.35], the entering row's 0 to 1 over [0.35, 1]
-    // (FADE_THROUGH_THRESHOLD; createFadeThroughAnimator's lerp), never a
-    // cross fade. ONE KNOWING DEPARTURE, a line of stock_deviations.md: ITS
-    // SECONDARY PROVIDER, THE ENTERING ROW'S GROW FROM 92 % (ScaleProvider,
-    // DEFAULT_START_SCALE 0.92), IS SET TO NONE
-    // (MaterialVisibility.setSecondaryAnimatorProvider, which takes null and
-    // whose createAnimator then adds no animator for it): the spec's words
-    // name the fades alone (Transitions, Clean fades, read: "Fully fade out
-    // content before fading new content in") and its Stable layouts says
-    // "Avoid content shifting positions or instantly popping in as it
-    // loads"; the canvas does not take the grow either. The way back: drop
-    // the setSecondaryAnimatorProvider call.
-    // THE TARGETS ARE THE TWO ROWS ALONE (Transition.addTarget by id:
-    // bottom_main and bottom_score), so nothing else of the page animates
-    // with them. THE SCENE ROOT IS THE PAGE'S ROOT (R.id.root), the nearest
-    // view holding both: bottom_main stands inside bottom_row inside
-    // main_page, and bottom_score is the root's last child; the
-    // TransitionManager captures the start values under the root it is
-    // handed and the end values there at the next pre-draw
-    // (beginDelayedTransition; androidx.transition 1.5.0, the closure's).
-    // HOW A ROW GOES (androidx.transition's Visibility.onDisappear, read): a
-    // view turning GONE that stays in its parent is kept in place, in no
-    // overlay, visible to drawing and to touch until its animator ends
-    // (View.setTransitionVisibility; DisappearListener sets it GONE then), its
-    // parent's layout suppressed meanwhile (bottom_row's at the open, the
-    // root's at the close: a layout asked in there runs at the transition's
-    // end). So THE BOTTOM 40 dp NEVER LOSES ITS BAND: bottom_row stays shown
-    // and wears the band itself, the main page's keys fade over it, and the
-    // viewer's row carries the band itself and fades whole, its upper 24 dp
-    // over the canvas's foot. NOTHING RELAYS THE CANVAS: both rows are fixed
-    // heights and the transition animates alpha alone. A SECOND SWITCH
-    // WHILE ONE RUNS IS THE LIBRARY'S: a call while one is pending on the
-    // root is ignored (TransitionManager.beginDelayedTransition's
-    // sPendingTransitions); while one runs it is paused for the new start
-    // values and the new one cancels its animators of the same rows
-    // (Transition.playTransition), FadeThroughProvider's end restoring each
-    // row's alpha, and fades them from there. A ROW AT PARTIAL ALPHA TAKES
-    // A TAP: alpha gates no touch (View.canReceivePointerEvents reads the
-    // visibility alone), and the viewer's row, the root's last child,
-    // stands over the bottom row taking every touch and hover in its 64 dp
-    // while shown or fading out (attachScoreRow) — at the close its keys
-    // send the closed viewer's session, which meets silence (the contract's
-    // stale command), until its animator ends. Under the system's "Remove
-    // animations" the library's own answer: every animator's duration is
-    // scaled to 0 (ValueAnimator.getScaledDuration) and ends at its first
-    // animation frame, so the new row stands one display frame after the
-    // swap's.
-    private static final MaterialFadeThrough ROWS_FADE_THROUGH = rowsFadeThrough();
-
-    private static MaterialFadeThrough rowsFadeThrough() {
-        final MaterialFadeThrough t = new MaterialFadeThrough();
-        t.setSecondaryAnimatorProvider(null);
-        t.addTarget(R.id.bottom_main);
-        t.addTarget(R.id.bottom_score);
-        return t;
-    }
-
-    private void attachScoreRow(ViewGroup root) {
-        // THE ROW TAKES THE PEN WHERE IT STANDS: a touch or a hover on its
-        // ground, which no key, slider or label takes (a ViewGroup hands each
-        // to its children first, ViewGroup.dispatchTouchEvent /
-        // dispatchHoverEvent), is the row's, never the canvas's under its
-        // overhang (main.xml's head).
-        final View row = root.findViewById(R.id.bottom_score);
-        row.setOnTouchListener((v, event) -> true);
-        row.setOnHoverListener((v, event) -> true);
-        scoreSlider = root.findViewById(R.id.score_slider);
-        scoreLabel = root.findViewById(R.id.score_label);
-        // The stock floating value label, worded as the place the drop
-        // goes to: the time, or the page's number (Scrub.positionWords).
-        scoreSlider.setLabelFormatter(value -> scrub == null
-                ? "" : scrub.positionWords(position(value)));
-        scoreSlider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
-            // ONE BEGIN A TOUCH (ScrubFoot's start callback says why): a start while
-            // the slider is held is the library's second call and sends
-            // nothing.
-            @Override
-            public void onStartTrackingTouch(Slider s) {
-                if (scoreTracking || scrub == null) return;
-                scoreTracking = true;
-                scoreMoved = false;
-                UiCommands.scrubBegin(scrub.session);
-            }
-
-            // The End, then the knob as the player's is (ScrubFoot's
-            // stop callback says why): left where it was dropped after a
-            // Move, back on the model's place after none.
-            @Override
-            public void onStopTrackingTouch(Slider s) {
-                if (!scoreTracking) return;
-                scoreTracking = false;
-                if (scrub != null) UiCommands.scrubEnd(scrub.session, position(s.getValue()));
-                if (scoreMoved) scoreAtDrop = true;
-                scoreMoved = false;
-                showScoreScrub();
-            }
-        });
-        scoreSlider.addOnChangeListener((s, value, fromUser) -> {
-            if (fromUser && scoreTracking && scrub != null) {
-                scoreMoved = true;
-                UiCommands.scrubMove(scrub.session, position(value));
-            }
-        });
-        hub.subscribe(UiModels.Overlay.class, this::onOverlay);
-        hub.subscribe(UiModels.Scrub.class, this::onScrub);
-    }
-
-    private void onOverlay(UiModels.Overlay overlay) {
-        final ViewGroup root = hub.root();
-        final boolean score = overlay.owner == UiModels.Overlay.OWNER_SCORE;
-        // THE ROWS FADE THROUGH at the viewer's coming and going alone
-        // (ROWS_FADE_THROUGH says how), asked before the swap it animates.
-        if (score != scoreStands) {
-            TransitionManager.beginDelayedTransition(root, ROWS_FADE_THROUGH);
-        }
-        setShown(root.findViewById(R.id.bottom_main), !score);
-        setShown(root.findViewById(R.id.bottom_score), score);
-        // The timed cards above the row while it stands, at its coming and
-        // its going alone (UiHub.anchorNotices).
-        if (score != scoreStands) {
-            hub.anchorNotices(score ? root.findViewById(R.id.bottom_score) : null);
-        }
-        scoreStands = score;
-        syncBack();
-        if (!score) return;
-        final List<String> names = new ArrayList<>();
-        for (UiModels.Button b : overlay.buttons) names.add(b.name);
-        if (overlay.session != scoreSession || !names.equals(scoreNames)) {
-            buildScoreKeys(root, overlay.session, names);
-        }
-        for (UiModels.Button b : overlay.buttons) {
-            scoreFaces.put(b.name, b);
-            final MaterialButton key = scoreKeys.get(b.name);
-            key.setEnabled(b.enabled);
-            key.setIconResource(scoreIcon(b));
-            key.setTooltipText(b.hold.isEmpty() ? b.word : b.word + "\n" + b.hold);
-            key.setLongClickable(!b.hold.isEmpty());
-        }
-        // The newest SCRUB model onto the row: it may have come while the
-        // row did not stand (the hub hands the OVERLAY over before it).
-        showScoreScrub();
-    }
-
-    private void buildScoreKeys(ViewGroup root, long session, List<String> names) {
-        final ViewGroup lead = root.findViewById(R.id.score_lead);
-        final ViewGroup trail = root.findViewById(R.id.score_trail);
-        lead.removeAllViews();
-        trail.removeAllViews();
-        scoreKeys.clear();
-        scoreFaces.clear();
-        scoreSession = session;
-        scoreNames = names;
-        final LayoutInflater inflater = LayoutInflater.from(root.getContext());
-        for (String name : names) {
-            final boolean leads = java.util.Arrays.asList(SCORE_LEAD).contains(name);
-            final ViewGroup parent = leads ? lead : trail;
-            final MaterialButton key = (MaterialButton) inflater.inflate(
-                    R.layout.main_page_score_key, parent, false);
-            key.setOnClickListener(v -> act(session, name, false));
-            key.setOnLongClickListener(v -> {
-                final UiModels.Button b = scoreFaces.get(name);
-                if (b == null || b.hold.isEmpty()) return false;
-                act(session, name, true);
-                return true;
-            });
-            parent.addView(key);
-            HoverLayer.seat(key);
-            scoreKeys.put(name, key);
-        }
-    }
-
-    private void act(long session, String name, boolean held) {
-        final UiModels.Button b = scoreFaces.get(name);
-        if (b != null) UiCommands.overlayAct(session, b.act, held);
-    }
-
-    // A score button's drawing, by its act's name (the overlay's buttons
-    // carry none; tools/icons/material_symbols.txt's score viewer lines), the
-    // play key's off the word its next press says.
-    private static int scoreIcon(UiModels.Button b) {
-        switch (b.name) {
-            case "PrevPage":    return R.drawable.ic_navigate_before_filled;
-            case "NextPage":    return R.drawable.ic_navigate_next_filled;
-            case "SkipBack":    return R.drawable.ic_fast_rewind_filled;
-            case "SkipForward": return R.drawable.ic_fast_forward_filled;
-            case "Reset":       return R.drawable.ic_settings_backup_restore_filled;
-            case "SetStart":    return R.drawable.ic_bookmark_add_filled;
-            case "SetEnd":      return R.drawable.ic_bookmark_remove_filled;
-            case "PlayPause":
-                return "Pause".equals(b.word) ? R.drawable.ic_pause_filled
-                                              : R.drawable.ic_play_arrow_filled;
-            default:            return R.drawable.ic_play_arrow_filled;
-        }
-    }
-
-    // THE SCRUB SECTION IS THE ROW'S ONLY WHILE THE SCORE VIEWER STANDS (the
-    // render player's scrub is the same section): the model is kept, and
-    // shown only then.
-    private void onScrub(UiModels.Scrub model) {
-        scrub = model.kind == UiModels.Scrub.KIND_NONE ? null : model;
-        scoreAtDrop = false;
-        if (scoreStands) showScoreScrub();
-    }
-
-    // THE MODEL ONTO THE ROW, DOING NO WORK THAT SHOWS NOTHING: the section
-    // changes at every tick of a play, so the label's text is set only where
-    // its words differ from what it shows (a set text asks the window for a
-    // layout, the label's width wrapping its words) and each of the slider's
-    // setters runs only for a value that changed.
-    private void showScoreScrub() {
-        if (scrub == null) {
-            if (scoreSlider.isEnabled()) scoreSlider.setEnabled(false);
-            showScoreLabel("");
-            return;
-        }
-        showScoreLabel(scrub.kind == UiModels.Scrub.KIND_TIME ? scrub.label : scrub.pages);
-        final boolean live = scrub.live && scrub.length > 0;
-        if (scoreSlider.isEnabled() != live) scoreSlider.setEnabled(live);
-        if (scoreTracking || scoreAtDrop) return;
-        if (scrub.kind == UiModels.Scrub.KIND_PAGES) {
-            final float last = Math.max(1, scrub.length);
-            seatSlider(0f, last, 1f, Math.min(last, Math.max(0, scrub.position)));
-        } else {
-            seatSlider(0f, 1f, 0f, scrub.length > 0
-                    ? Math.min(1f, Math.max(0f, (float) scrub.position / scrub.length))
-                    : 0f);
-        }
-    }
-
-    private void showScoreLabel(String words) {
-        if (!words.contentEquals(scoreLabel.getText())) scoreLabel.setText(words);
-    }
-
-    // The slider's range, step and value, each set only where it changed.
-    private void seatSlider(float from, float to, float step, float value) {
-        if (scoreSlider.getValueFrom() != from) scoreSlider.setValueFrom(from);
-        if (scoreSlider.getValueTo() != to) scoreSlider.setValueTo(to);
-        if (scoreSlider.getStepSize() != step) scoreSlider.setStepSize(step);
-        if (scoreSlider.getValue() != value) scoreSlider.setValue(value);
-    }
-
-    // A slider value as the scrub's position, in the model's units.
-    private long position(float value) {
-        if (scrub == null) return 0L;
-        if (scrub.kind == UiModels.Scrub.KIND_PAGES) return Math.round(value);
-        return Math.round((double) value * scrub.length);
     }
 }

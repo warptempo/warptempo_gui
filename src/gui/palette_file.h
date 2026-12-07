@@ -20,7 +20,7 @@
 //
 // GuiPalette (render.h) holds the canvas column's tones in one struct — THE
 // LANE'S first (the body tone, the ruler's dots and digits, the lane's
-// ground, the score's pane; materials.h's head), THE PROGRAM'S after them
+// ground; materials.h's head), THE PROGRAM'S after them
 // (the canvas, the markers' flags in their four looks — each its fill, its
 // hovered, pressed and dragged fills and its text, a stem wearing its flag's
 // fill — the lead-in band,
@@ -33,8 +33,8 @@
 // A ROLE STANDS IFF A PAINTER READS IT (the plate's two inks are no
 // GuiColor at all — the plate takes the row's words, waveform_plate_inks,
 // render.h). TWO ROLES MAY SHARE A TONE: a role is what it paints, not its
-// value (the body tone, the lane's ground, the waveform's and the score's
-// pane are all colorSurface). THE DISABLED MARKER
+// value (the body tone, the lane's ground and the waveform's are all
+// colorSurface). THE DISABLED MARKER
 // (architect 2026-12-03): its flag `flag_disabled_fill`, its label and
 // strike bar `flag_disabled_text`, Material's disabled state; SELECTED
 // (architect 2026-12-04), `flag_selected_disabled_fill` and
@@ -59,7 +59,6 @@ inline constexpr GuiPaletteFill kGuiPaletteFill[] = {
     {&GuiPalette::ruler_dot,       &GuiThemeTones::ruler_dot},
     {&GuiPalette::ruler_text,      &GuiThemeTones::ruler_text},
     {&GuiPalette::lane_face,       &GuiThemeTones::lane_face},
-    {&GuiPalette::score_pane_face, &GuiThemeTones::score_pane_face},
     // THE PROGRAM.
     {&GuiPalette::waveform_canvas, &GuiThemeTones::waveform_canvas},
     {&GuiPalette::flag_fill,       &GuiThemeTones::flag_fill},

@@ -1,7 +1,6 @@
 package com.warptempo.gui;
 
 import android.content.DialogInterface;
-import android.view.View;
 import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
@@ -23,15 +22,12 @@ import java.util.List;
  * WINDOW IN FRONT (architect 2026-11-30: a notice is raised in the window the
  * user is looking at; UiHub.noticeParent, the registry's owner): a dialog's
  * or a page's content frame where one stands, at that window's foot, above
- * the page's foot row of keys where it has one (the render player, the trim
- * presets, the BPM form; UiHub.inFront's foot), so a list's
+ * the page's foot row of keys where it has one (the render player, the
+ * score, the trim presets, the BPM form; UiHub.inFront's foot), so a list's
  * "No render is selected" shows over the window that raised it and leaves
  * the page's own controls clear; else the activity's content frame,
- * anchored above the score viewer's row where it stands (over the page's
- * foot), a snackbar seated there going when the row goes (anchorGone), and
- * above the main
- * page's bottom row otherwise
- * (UiHub.noticeAnchor; setAnchorView). Snackbar.make seats it in the content
+ * anchored above the main page's bottom row (UiHub.noticeAnchor;
+ * setAnchorView). Snackbar.make seats it in the content
  * frame it is handed. A NOTICE IS RAISED AFTER THE PASS THAT BROUGHT IT
  * (one apply posted behind the hub's pass, which reads the newest section):
  * the list surfaces settle their own windows by a reconcile posted from the
@@ -130,17 +126,6 @@ final class NoticeSurface implements UiSurface {
     public void attach(UiHub hub) {
         this.hub = hub;
         hub.subscribe(UiModels.Notices.class, this::onNotices);
-        hub.onNoticeAnchorGone(this::anchorGone);
-    }
-
-    // A SNACKBAR SEATED ABOVE THE SCORE VIEWER'S ROW GOES WITH THE ROW: the library
-    // computes its height above the anchor once, at its show (BaseTransient
-    // BottomBar's anchor margin; its layout listener is off by default), so
-    // a row's leaving would strand it at the row's old height. It is
-    // dismissed the stock way, a manual dismissal, which sends nothing
-    // (timedOut) and leaves its card to the native side's clock.
-    private void anchorGone(View gone) {
-        if (snackbar != null && snackbar.getAnchorView() == gone) snackbar.dismiss();
     }
 
     private void onNotices(UiModels.Notices notices) {

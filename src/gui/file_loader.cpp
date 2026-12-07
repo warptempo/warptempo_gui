@@ -647,7 +647,7 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
                          score->advisory.c_str());
         }
     }
-    // THE SOUNDTRACK AND THE PAGE CACHE FOLLOW THE TABLE (score_viewer.h's
+    // THE SOUNDTRACK FOLLOWS THE TABLE (score_viewer.h's
     // score_folder_changed): the soundtrack's load starts on its worker for a
     // loaded score — a separate outcome, its own one stderr line where it
     // does not play (score_audio.h) — and never holds this load up.

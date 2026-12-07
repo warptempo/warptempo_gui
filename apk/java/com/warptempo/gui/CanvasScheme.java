@@ -30,12 +30,10 @@ import com.google.android.material.transition.FadeThroughProvider;
  * both the Standard scheme's (architect 2026-12-04, send below), the
  * text highlight's alpha (architect 2026-12-03: the phase reset's lead-in
  * band, src/gui/paint_handler.cpp's paint_phase_reset_lead_in_band), and the
- * canvas's fade's two (architect 2026-12-06: the fade at an open and the
- * score viewer's fade-through, src/gui/canvas_scroll.h's THE FADE): the
- * fade-through's threshold, read off the library's FadeThroughProvider, and
- * the theme's slow effects spring, the Standard scheme's too, the fade's
- * clock (the bottom row's transition is MaterialFadeThrough itself on the
- * library's own clock, MainPageSurface.ROWS_FADE_THROUGH; send below), handed
+ * canvas's fade's two (architect 2026-12-06: the fade at an open,
+ * src/gui/canvas_scroll.h's THE FADE): the fade-through's threshold, read
+ * off the library's FadeThroughProvider, and the theme's slow effects
+ * spring, the Standard scheme's too, the fade's clock (send below), handed
  * down in one call to MainActivity.nativeCanvasScheme before nativeCreate
  * (the JNI contract, src/gui/android_bridge_glue.cpp's head). Nothing is
  * sent after the start,

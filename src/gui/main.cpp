@@ -145,9 +145,9 @@ namespace {
 // length rounded at the element (scaled_px). THE WAVEFORM IS THE LANE'S
 // LEFTOVER, NOTHING ELSE (architect 2026-10-07: no maximum height): every
 // row under the lane to the surface's foot, across the surface's whole
-// width (waveform_area's x 0). NO TENANT MOVES A STRIP: the score viewer's
-// page stands over the surface, its row over the surface's foot
-// (modal_box.h), and every strip here keeps its rows under them.
+// width (waveform_area's x 0). NO TENANT MOVES A STRIP: every surface of the
+// chrome stands over the canvas column in a window or a view of its own,
+// and every strip here keeps its rows under it.
 //
 // THE STACK, THE ONE RECORD (read off the lane table; the device rows the
 // tablet's at 200 %). Every strip is its own rounded length (scaled_px's
@@ -950,8 +950,8 @@ GuiRect playhead_invalidate_rect(const GuiRect& area,
 // the ceil of its right (GuiCanvasSink::blended_rect), the hull's own, and
 // render_playhead's cull, on the whole column, drops only a line whose span
 // is empty (its reach is wider than the line: the bar's, ceil(t / 2) + 1,
-// more than its half width and half a px). The list's clip (the waveform's painted rect,
-// waveform_paint_area) only cuts the line shorter. THE SPAN'S EMPTINESS IS THE RECT'S: a
+// more than its half width and half a px). The list's clip (the canvas's
+// paint area, waveform_area) only cuts the line shorter. THE SPAN'S EMPTINESS IS THE RECT'S: a
 // line with no part inside the strip — the scanner off screen — is an
 // empty rect (w 0), and so is an area with no rows.
 // TWO CONSUMERS: Viewport::
@@ -2128,16 +2128,16 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             render_player.tick();
             return;
         }
-        // THE SCORE VIEWER'S TICK (2026-10-26), the player's fork: on EVERY tick it drains the page
-        // decoder, the gray bytes into the gray store, which outlives the
-        // viewer's close
-        // (GuiScoreViewer::tick); while the viewer stands the engine plays
+        // THE SCORE VIEWER'S TICK (2026-10-26), the player's fork
+        // (GuiScoreViewer::tick): while the viewer stands the engine plays
         // the score's soundtrack or nothing — the project's audio stopped at
         // its open, the scanner never running — so its tick takes the
         // natural end and the page follow (its position reaching the chrome
         // through the SCRUB section), and nothing below this line applies.
-        score_viewer.tick();
-        if (score_viewer_stands(app)) return;
+        if (score_viewer_stands(app)) {
+            score_viewer.tick();
+            return;
+        }
 
         // THE A/B AUDITION'S REST DEADLINE AND ITS DEVICE WATCH, sampled here
         // and ABOVE the playing-only guard below — a rest has nothing playing
@@ -2860,12 +2860,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // The prefetch abandons its scan at the next candidate boundary rather than
     // being waited out: it writes nothing anywhere.
     history_prefetch.shutdown();
-    // THE SCORE'S TWO WORKERS (2026-10-26) join beside it: the
+    // THE SCORE'S WORKER (2026-10-26) joins beside it: the
     // soundtrack's load stops at its next chunk and frees its samples — the
-    // engine shut down above holds no pointer into them — and the page
-    // decoder finishes the page in hand and frees every undrained one.
+    // engine shut down above holds no pointer into them.
     app.score_audio.shutdown();
-    app.score_viewer.decoder.shutdown();
     // Everything else — the caches, the handlers, the callbacks' captured
     // objects — dies with this frame, in reverse construction order; the
     // window keeps the callbacks' std::function shells until the next session

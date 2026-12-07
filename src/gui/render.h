@@ -84,8 +84,8 @@ struct GuiRectF {
 //     and GuiRect / GuiGlRect as the type of those: they say
 //     which pixels are touched, and a pixel is whole. An exact thing's
 //     damage is its hull.
-//   THE LAYOUT'S BOXES — the lanes, the waveform area, the well's columns
-//     and the score viewer's box: every box
+//   THE LAYOUT'S BOXES — the lanes, the waveform area and the well's
+//     columns: every box
 //     another thing is laid out against. Their sizes are whole U through
 //     scaled_px (rounded at the element, its own rule, below) or the
 //     whole-px hull of a font metric; the rule governs what is painted
@@ -98,16 +98,12 @@ struct GuiRectF {
 //   THE AUDIO'S LATTICE — the plate's bars and columns,
 //     painter_quantized_spp, the sixteenth-frame grid, authored frames (whole
 //     by their grammar) and the viewport's start (a whole frame).
-//   THE SCORE PAGE — whole pixels at 100 % ("the score should have no
-//     upscaling or downscaling. It should be 100%. And if that's required,
-//     if that requires whole pixels, then so be it.").
 //   THE CANVAS'S HOLE — the canvas is the GPU's, and the backbuffer over
 //     it holds alpha 0 or alpha 255 (canvas_sink.h's THE TRANSPARENCY
 //     INVARIANT: the texture's draw is unblended), so an edge at a fraction
 //     there would leave a partly covered pixel nothing composites: the
-//     hole's own rect — the waveform's painted rect or the score viewer's
-//     box (waveform_paint_area, modal_box_rect) — is whole pixels. What the
-//     GPU draws IN it — the plate, its lines, the page — is its own.
+//     hole's own rect — the canvas's paint area (waveform_area) — is whole
+//     pixels. What the GPU draws IN it — the plate, its lines — is its own.
 // ONE RULED DEPARTURE FROM THE RULE ITSELF (architect 2026-11-29, on the
 // waveform stretching at the song's ends as a stock Android list does: "I
 // don't care that it's a distortion. I think that's the point of the
@@ -178,7 +174,7 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 // ground's not (paint_trim_scrim).
 // EVERY COLOR A PAINTER HANDS CAIRO is one of GuiPalette's fields through
 // the one accessor palette() (the flags' tones, the lane's tones — its
-// ground, the ruler's digits and dots — and the score's pane).
+// ground, the ruler's digits and dots).
 // EVERY MARK PLACED BY TIME stands at exact
 // coverage (THE COVERAGE STAMP, cool_edit_paint.h), and THE WAVEFORM
 // PLATE'S EDGE is
@@ -271,7 +267,6 @@ struct GuiPalette {
     GuiColor ruler_dot;       // the ruler's dots
     GuiColor ruler_text;      // the ruler's digits
     GuiColor lane_face;       // THE LANE'S GROUND, both its strips
-    GuiColor score_pane_face; // the score viewer's pane, the page's mat
     // THE PROGRAM'S OWN ELEMENTS — THE PALETTE (palette_file.h's rule). The
     // plate's ink and core are no field: the plate takes the row's two
     // words (waveform_plate_inks below).

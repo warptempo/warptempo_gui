@@ -178,7 +178,7 @@
              (the same style runs its container under the navigation bar,
              fitsSystemWindows true). THE BAND'S COLOR IS ONE ATTRIBUTE OF
              OURS, bandColor, read by both bar items here, by every band
-             (layout/main.xml's top_row, bottom_row and bottom_score, and
+             (layout/main.xml's top_row and bottom_row, and
              every page's foot row, layout/page_shell.xml's page_shell_foot) and
              by the keys' resting container (values/styles.xml's
              Widget.Warptempo.Key), ONE ROLE PER PALETTE:

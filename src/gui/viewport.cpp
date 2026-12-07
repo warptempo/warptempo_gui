@@ -1,7 +1,6 @@
 #include "viewport.h"
 
 #include "audio.h"
-#include "modal_box.h"   // the modal's damage
 #include "playback.h"
 #include "render.h"
 #include "text_editor.h"

@@ -149,10 +149,7 @@
 // calls it on the first damage rect of every frame,
 // after which the backend reads the list at that frame's present and at
 // every later one until the next call — GuiGlCanvas's frame (gl_canvas.h),
-// the one canvas road (architect 2026-10-30): the records — or the score
-// viewer's page while it stands (2026-10-27) — drawn under a scissor to the
-// clip, the clip left out of every upload, and
-// the page's report written back into the list (GuiCanvasPage,
-// canvas_sink.h). The list outlives every project set (it is the process's),
+// the one canvas road (architect 2026-10-30): the records drawn under a
+// scissor to the clip, the clip left out of every upload. The list outlives every project set (it is the process's),
 // so a run stop strands no pointer.
 #include "platform_android.h"

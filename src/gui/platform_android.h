@@ -216,12 +216,9 @@ public:
     // the close road is set_on_close's below.
 
     // THE GL CANVAS'S FRAME (2026-10-13; the seam's contract at platform.h's
-    // head): present() reads the list it names — its records, or the score
-    // viewer's page while it stands, drawn under a scissor to its clip, its
-    // clip left out of every upload but where a floater's hull meets it —
-    // and writes its
-    // page's report (GuiCanvasPage, canvas_sink.h), until the next call names
-    // another.
+    // head): present() reads the list it names — its records, drawn under a
+    // scissor to its clip, its clip left out of every upload but where a
+    // floater's hull meets it — until the next call names another.
     void set_canvas_frame(GuiCanvasDrawList* frame);
 
     void set_on_redraw(RedrawCallback cb);
@@ -231,8 +228,8 @@ public:
     void set_on_motion(MotionCallback cb);
     // THE CLOSE HOOK'S PRODUCER HERE IS STOCK BACK'S FINISH (architect
     // 2026-08-29; 2026-11-30, "stock back"): a Back nothing in front takes
-    // (a window of its own, the score viewer or the history view each leave
-    // first; MainPageSurface's THE SYSTEM'S BACK) is
+    // (a window of its own, the score viewer's page among them, or the
+    // history view, each leave first; MainPageSurface's THE SYSTEM'S BACK) is
     // the framework's, which on a launch from the home screen moves the task
     // to the back, the app running on behind as after Home and this hook
     // never fired, and on any other launch asks the activity to finish;

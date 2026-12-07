@@ -259,7 +259,7 @@ bool GuiSettingsEditor::commit_gui_setting(const std::string& key,
                                  "No score at '" +
                                      shown_project_path(folder) + "'");
         }
-        // The soundtrack and the page cache follow the folder
+        // The soundtrack follows the folder
         // (score_folder_changed: the old load joined, the new one
         // started on its worker).
         score_folder_changed(app);
