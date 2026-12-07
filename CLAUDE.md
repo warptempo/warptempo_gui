@@ -108,7 +108,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - A QUESTION IS MATERIAL'S ALERT DIALOG AT ITS DEFAULTS: no title, TWO ACTIONS, the affirmative at the right; CANCEL IS EVERY QUESTION'S DISMISSAL; NO BUTTON DISMISSES ITS OWN DIALOG (`ModalSurface`; `PromptState`). THE PROGRESS PAGE is the same dialog (`AppState::BatchProgress`).
 - THE NOTICES, ONE STYLE: a timed notice is the stock snackbar; a failure to be acknowledged is one alert dialog with OK; nothing of a notice is on the canvas (`notifications.h`'s head, THE STRUCK NOTICE and THE GITHUB NOTICE with it; `NoticeSurface`).
 - THE LISTS ARE MATERIAL'S; THEIR MODEL IS THE BRAIN'S: A LIST WITH KEYS OF ITS OWN IS A FULL-SCREEN PAGE, AND THE PROJECT CHOOSER BY HIS WORD; A VALUE LIST IS A DIALOG (folder_overlay.h's head). A ROW IS LIT ONLY WHERE IT REFLECTS SOMETHING; none after a delete (`seat_target`).
-- ONE PAGE SHELL FOR EVERY FULL-SCREEN PAGE: back arrow, title, content, a 64 dp foot row where it has keys; each enters and leaves as a Material dialog; the arrow and Back run its leave, the model closes it (`PageShell`).
+- ONE PAGE SHELL FOR EVERY FULL-SCREEN PAGE: back arrow, title, content, a 64 dp foot row where it has keys; each ENTERS FORWARD AND LEAVES BACKWARD, the main page with it; the arrow and Back run its leave, the model closes it (`PageShell`).
 - THE PAGES' TOP BARS AND ROWS ARE THE SPEC'S: the small app bar's figure (4, 48, 4 dp), `AppBarLayout` at its defaults (`PageBarLift`), the Expressive list item, 8 dp at its sides.
 - NOTHING MOVES FOR THE KEYBOARD: every page's window is `adjustNothing`; an editor's dialog alone seats itself above it (`values/page_shell.xml`'s head).
 - THE PROJECT PICKER IS THE PROJECTS PAGE, the player's folder rows, the open one lit; A VALUE LIST IS A STOCK SINGLE-CHOICE DIALOG over THE SETTINGS PAGE (`PickerSettingsSurface`; settings_editor.h).
@@ -177,7 +177,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE WALLS STRETCH, the whole canvas as one picture: A PAN'S WALL STRETCHES AT THE WALL; A ZOOM'S LIMIT GIVES ABOUT THE STEM (canvas_scroll.h's THE WALLS; `gui_give_scale`, `give_pivot`; `present_frame`'s THE STRETCH PASS).
 - A KEY'S CAMERA MOVE FLIES TO ITS LANDING ON THE THEME'S DEFAULT SPATIAL SPRING: THE BRAIN DECIDES ON THE LANDING; the overshoot at a song wall is that wall's stretch, at a zoom limit its give; a contact stops it; WHERE AN ACT'S MOTIONS CONFLICT THE LARGER SHOWS (canvas_scroll.h's THE CAMERA IN FLIGHT, THE LADDER; `AppState::camera_flight`, `camera_flight_deciding_basis`).
 - THE TWO SWITCHES BETWEEN WHOLE PICTURES SLIDE THE CANVAS COLUMN, by any road: A left of B, Source above Target; THE ACT IS AT ONCE AND THE SLIDE IS PRESENTATION ALONE (canvas_scroll.h's THE SLIDE; `AppState::canvas_slide`).
-- THE FADE: an open's picture fades in on the empty page, on the slow effects spring; LOAD IN PLACE AT ONCE (canvas_scroll.h's THE FADE).
+- THE FADE: an open's picture fades in on the empty page, a Load in Place's in place, on the slow effects spring (canvas_scroll.h's THE FADE).
 
 ### The tones, the icons, text
 
@@ -217,7 +217,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list; Round 25, the subpages, is built; the pages' motion is open; THE ASTRA REVIEW last, at his word.
+`docs/engineering/ruled_not_built.md` is the whole list; the subpages and their motion are built; THE ASTRA REVIEW last, at his word.
 
 ## Never re-propose without his word
 
