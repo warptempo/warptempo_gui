@@ -910,22 +910,31 @@ void GuiInputHandler::run_iter_tie_toggle() {
 // `lane_moves` true, the view's items collapse as the live column's flags
 // expand — bare `h`, the scan's failure, the commit act's close on its save
 // and Revert (whose store write the live lane then shows, on the one
-// motion). FALSE, AT ONCE, where the close is part of a load or a pull
-// (architect 2026-12-04: "For now, leave that instant"): the three
-// load-in-places, whose apply lands every record in any case
-// (apply_recipe_in_place), and the pull's two closes, the walk replaced under
-// the view.
+// motion). FALSE, THE CLOSE ASKING NOTHING, where the close is part of a
+// load in place or a pull: the history view's two load-in-places
+// (load_history_commit_in_place, load_history_local_entry_in_place), whose
+// motion is the same one asked after their store writes — each captures
+// the view's lane ahead of this close and the apply asks it, the view's
+// items collapsing as the LOADED flags expand (architect 2026-12-06: a Load
+// in Place "should be like a mass undo event", and his "shouldn't it slide
+// in?"; apply_recipe_in_place's declaration, IT MOVES AS A RESTORE), an ask
+// here starting it over the live flags the load replaces; the render
+// player's, at once under the page's leaving (the same declaration); and the
+// pull's two closes, the walk replaced under the view, at once (architect
+// 2026-12-04: "For now, leave that instant").
 void GuiInputHandler::close_history_mode(bool lane_moves) {
     if (!app.history_mode.active) return;
     // THE OUTGOING LANE, AHEAD OF THE RESET (capture_flag_lane): the view's
     // items as the last pass painted them, in the listing the exit leaves.
     const std::shared_ptr<FlagLaneInk> outgoing =
         lane_moves ? capture_flag_lane(app) : nullptr;
-    // A CLOSE AT ONCE LANDS EVERY RECORD (render.h's FlagWidthMotions): a lane
-    // motion or a flag's own record the view started (its walk, its column
-    // switch) must not outlive the view over the live flags. The loads land
-    // them again at their own apply (apply_recipe_in_place, a load's first
-    // pass); the pull's closes have no load behind them, and this is theirs.
+    // A CLOSE THAT ASKS NOTHING LANDS EVERY RECORD (render.h's
+    // FlagWidthMotions): a lane motion or a flag's own record the view
+    // started (its walk, its column switch) must not outlive the view over
+    // the live flags. The load-in-places land them again at their own apply
+    // (apply_recipe_in_place), whose history roads then ask the lane's
+    // motion from the lane they captured ahead of this close; the pull's
+    // closes have no load behind them, and this is theirs.
     if (!lane_moves) app.flag_widths.land_all();
     // (NO OVERLAY HIDE, architect 2026-08-19, here or at the walk step or the
     // reading switch — THE MODE'S THREE OWN EDGES as one
@@ -1155,10 +1164,11 @@ void GuiInputHandler::drop_lane_stash_across_history_edge() {
 // edge's state write, so it names the listing the edge leaves), and the ask
 // runs HERE, after every write the edge makes and ahead of the kick, so the
 // rebuild below lays the incoming flags at the motion's first share. Null
-// where the edge moves nothing (a close that is part of a load, Load in
-// Place or a pull): the ask's own first term. The ask's other terms decide
-// the rest ("Remove animations", a slide in flight, the same listing,
-// nothing on either side).
+// where the close asks nothing (a close that is part of a Load in Place,
+// whose history roads ask the motion after their store writes, or of a
+// pull: close_history_mode's `lane_moves`): the ask's own first term. The
+// ask's other terms decide the rest ("Remove animations", a slide in
+// flight, the same listing, nothing on either side).
 void GuiInputHandler::republish_history_lane_now(
         const std::shared_ptr<FlagLaneInk>& outgoing) {
     ask_flag_lane(app, outgoing);
@@ -4912,13 +4922,15 @@ std::optional<std::string> GuiInputHandler::in_place_load_wall_defect(
 void GuiInputHandler::apply_recipe_in_place(
         std::vector<GuiWarpMarker> warp,
         std::vector<GuiPhaseResetMarker> phase_resets,
-        const EngineSettings& engine) {
+        const EngineSettings& engine,
+        const std::shared_ptr<FlagLaneInk>& lane_outgoing) {
     // A LOAD SEATS THE CORNERS (render.h's FlagCornerMorphs): the loaded
     // flags come onto the lane in their state, every corner landing at once
     // this frame, whatever layout a rebuild on the way here made (the
-    // history view's close republishes the outgoing lane), and every flag
-    // entering, exiting or resizing with them (FlagWidthMotions). THE
-    // RESTORE'S PAIRING IS NOT ASKED: no road reaches this body with the
+    // history view's close republishes the live lane this body replaces),
+    // and every flag record standing lands with them (FlagWidthMotions),
+    // ahead of the lane's motion the tail asks where a caller hands one.
+    // THE RESTORE'S PAIRING IS NOT ASKED: no road reaches this body with the
     // live lane on the glass, so its motions would start from a picture
     // never shown (the declaration's IT MOVES AS A RESTORE).
     app.flag_corners.seat_all();
@@ -5029,6 +5041,13 @@ void GuiInputHandler::apply_recipe_in_place(
     // damage is superseded by the kick below and by the caller's full-window
     // invalidate.
     auto_select_marker_at_playhead(app, audio, selection, viewport);
+    // THE LANE'S MOTION, where the caller captured the lane the glass shows
+    // (the declaration's IT MOVES AS A RESTORE: the history view's two
+    // roads): asked here, after every write of this body — the stores, the
+    // selection, the seat and the land above, the camera's clamp — and
+    // ahead of the kick, whose rebuild lays the loaded flags at the
+    // motion's first share (ask_flag_lane, app_state.h). Null asks nothing.
+    ask_flag_lane(app, lane_outgoing);
     viewport.kick_waveform_sync();
     viewport.invalidate_waveform_area();
 
@@ -5260,8 +5279,10 @@ bool GuiInputHandler::load_render_entry_in_place(
     // mode's own two loads.
     close_history_mode(/*lane_moves=*/false);
 
+    // NO LANE IS HANDED: the page's leaving is this act's one motion (the
+    // declaration's IT MOVES AS A RESTORE).
     apply_recipe_in_place(std::move(src_warp), std::move(src_phase_resets),
-                          settings->engine);
+                          settings->engine, nullptr);
 
     const std::filesystem::path batch_root =
         project_batch_root(app.source_audio_path);
@@ -5443,10 +5464,15 @@ bool GuiInputHandler::load_history_commit_in_place(std::size_t member) {
     // reason (see the
     // paragraph at the head of this function). It also clears the session this
     // function read its base name from, which is why that read is at the top.
+    // THE VIEW'S LANE IS CAPTURED AHEAD OF IT (capture_flag_lane) and handed
+    // to the apply, which asks the lane's motion after its writes: the
+    // view's items collapse as the loaded flags expand (the declaration's IT
+    // MOVES AS A RESTORE). The close itself asks nothing.
+    const std::shared_ptr<FlagLaneInk> lane_outgoing = capture_flag_lane(app);
     close_history_mode(/*lane_moves=*/false);
 
     apply_recipe_in_place(std::move(src_warp), std::move(src_phase_resets),
-                          settings.engine);
+                          settings.engine, lane_outgoing);
 
     // NO tmp/ WIPE. That step is the render-entry load-in-place's cleanup
     // of the folder it
@@ -5575,7 +5601,9 @@ bool GuiInputHandler::load_history_local_entry_in_place(std::size_t member) {
     // state was read out of, which is why the copies are above it, AND it is
     // what keeps this act inside the walk's frozen-timeline premise: the push
     // below happens with no visit standing, so the entry it adds is not one any
-    // walk had captured.
+    // walk had captured. THE VIEW'S LANE IS CAPTURED AHEAD OF IT and handed to
+    // the apply below, the commit sibling's line and for its reason.
+    const std::shared_ptr<FlagLaneInk> lane_outgoing = capture_flag_lane(app);
     close_history_mode(/*lane_moves=*/false);
 
     // THE APPLY IS THE ONE OWNER'S (apply_recipe_in_place), the same body both
@@ -5585,8 +5613,9 @@ bool GuiInputHandler::load_history_local_entry_in_place(std::size_t member) {
     // snapshot's own iteration brackets ride in untouched, as a restore's do,
     // and neither sweep-mode bit moves — the record at the body), the engine
     // block, the displayed target basis reset, the live playhead and viewport
-    // clamps, and the auto-select / sync / invalidate / trigger tail. What is
-    // left below is this act's own.
+    // clamps, the auto-select, the lane's motion from the lane handed in, and
+    // the sync / invalidate / trigger tail. What is left below is this act's
+    // own.
     //
     // THE SHARED BODY'S TWO CLAMP STEPS ARE CORRECT FOR THIS ACT TOO, not a
     // cost of sharing: a wholesale store replace can move the ACTIVE domain's total
@@ -5594,7 +5623,7 @@ bool GuiInputHandler::load_history_local_entry_in_place(std::size_t member) {
     // playhead's clamp and the cold displayed target basis belong to every
     // recipe apply — a timeline state's included.
     apply_recipe_in_place(std::move(src_warp), std::move(src_phase_resets),
-                          src_engine);
+                          src_engine, lane_outgoing);
 
     // NO tmp/ WIPE and NO DISK WRITE of any kind: this act moved state that
     // was already in memory from one place in memory to another.

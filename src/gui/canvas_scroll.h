@@ -1105,9 +1105,14 @@ void land_canvas_slide(Viewport& viewport);
 // load (THE ACT IS NEVER DELAYED). A LOAD IN PLACE FADES NOTHING: it is a
 // restore of a state of the same piece, not an open (architect 2026-12-06:
 // "load in place should be like a mass undo event. In other words, no
-// fade, just the normal undo redo type of action"; what moves at each of
-// its roads is GuiInputHandler::apply_recipe_in_place's declaration,
-// input_handler.h). THE RECT is the canvas column (canvas_scroll_rect).
+// fade, just the normal undo redo type of action"): from the history view
+// its markers come onto the live lane on the lane's motion as the view's
+// items leave, the standing view unchanged ("shouldn't it slide in? also,
+// remember that revert changes the standing view, while load in place
+// should not"), and under the render player's page they stand at once, the
+// page's leaving its one motion (GuiInputHandler::apply_recipe_in_place's
+// declaration, input_handler.h). THE RECT is the canvas column
+// (canvas_scroll_rect).
 //
 // ITS FIRST FRAME IS THE RELEASE'S FRAME: started once a set
 // where main.cpp's THE OPEN'S RELEASE asks release_presentation (asked every

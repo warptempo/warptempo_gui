@@ -3156,9 +3156,12 @@ private:
     // IT — the step's rows paired (ask_flag_restore, app_state.h), each flag
     // entering, exiting, resizing or moving from where it was last painted —
     // AND NO ROAD REACHES THIS BODY WITH THE LIVE LANE ON THE GLASS, so the
-    // body asks none: it seats the corners and lands every flag record, and
-    // the loaded flags stand in their state on the first frame that shows the
-    // lane. ONE ANIMATION AN ACT, CALLER BY CALLER:
+    // body asks no flag's own record: it seats the corners and lands every
+    // flag record at its head, and the loaded flags stand in their state,
+    // whole or on the lane's motion where a caller hands the lane the glass
+    // shows (`lane_outgoing`, asked at the tail after every write and ahead
+    // of the kick: ask_flag_lane, app_state.h; null asks nothing). ONE
+    // ANIMATION AN ACT, CALLER BY CALLER:
     //   * THE RENDER PLAYER'S (load_render_entry_in_place) runs under its
     //     page, over the lanes (canvas_scroll_veiled), and the page's leaving
     //     right after the act (confirm_load_in_place's player arm,
@@ -3167,14 +3170,40 @@ private:
     //     main page it brings back shows the loaded lane at rest. The veil
     //     lifts inside the act (the close), so a flag motion asked here would
     //     run under the page's leaving at the next frame rather than land:
-    //     the landings are what keep it one motion.
+    //     the landings are what keep it one motion, and it hands no lane.
     //   * THE HISTORY VIEW'S TWO (load_history_commit_in_place,
     //     load_history_local_entry_in_place) find the view's diff lane on the
-    //     glass, not the live one, and close the view at once ahead of the
-    //     body (close_history_mode's `lane_moves` false, architect
-    //     2026-12-04: "For now, leave that instant"): the loaded live lane
-    //     stands at once in the view's place, the question's dialog leaving
-    //     by its own stock exit.
+    //     glass, not the live one, and their lane MOVES AS THE VIEW'S LANE
+    //     MOVES AT ITS PLAIN EXIT (architect 2026-12-06: "shouldn't it slide
+    //     in? also, remember that revert changes the standing view, while
+    //     load in place should not, so they are diff."; render.h's THE
+    //     COLUMN'S SWITCH, the history view's edges): the view's items
+    //     collapse as the loaded flags expand, on the lane's one motion,
+    //     asked once. Each captures the view's lane (capture_flag_lane)
+    //     after its last refusal and ahead of the view's close, which asks
+    //     nothing and lands every record (close_history_mode's `lane_moves`
+    //     false: an ask there would start the motion over the live flags the
+    //     load replaces and this body's land would end it); this body lands
+    //     every record again with the corners' seat, and asks the motion from
+    //     the captured lane at its tail, so the loaded markers are the live
+    //     column's when it starts and nothing it owns is landed after it.
+    //     THE CORNERS SEAT as at the plain exit, where the listing changes
+    //     and no key matches: the loaded flags in their state at once, the
+    //     selection the auto-select's. AT ONCE, asking nothing, where the
+    //     ask's own terms say so ("Remove animations", no flag on either
+    //     side); a page of the chrome over the lanes or no audio lands it at
+    //     the next frame (GuiInputHandler::step_flag_widths); no slide
+    //     flies at the answer (the question's page over the lanes landed it,
+    //     GuiInputHandler::tick_canvas_slide). The question's dialog leaves
+    //     by its own stock exit over the motion, its model closed ahead of
+    //     the act (GuiPrompt::activate_response). THE STANDING VIEW DOES NOT
+    //     CHANGE on these roads, and here it differs from Revert, a reopen
+    //     with the open's fade: the tab, the audio view and the Warp / Phase
+    //     Reset column are the view's own as the glass showed them (the
+    //     view owns no navigation state, AppState::HistoryMode; neither the
+    //     close nor this body writes them), and the camera and the zoom
+    //     stand, the camera's one write the at-once clamp into a domain the
+    //     load changed (below).
     // THE CAMERA AND THE SELECTION ARE THIS ACT'S OWN, NOT A REDO'S: the
     // camera stays where the user left it, an at-once clamp at most (the
     // rule above; canvas_scroll.h's THE CAMERA IN FLIGHT names this act's
@@ -3196,14 +3225,16 @@ private:
     // under a lit lamp at all, the lock refusing it; the reasoning is at the
     // body),
     // assign the engine block, take the store-change basis reset, clamp
-    // the live playhead and viewport into the possibly-changed domain, and run
-    // the coincidence auto-select and the sync/invalidate/trigger tail. Each
+    // the live playhead and viewport into the possibly-changed domain, run
+    // the coincidence auto-select, ask the lane's motion from
+    // `lane_outgoing`, and run the sync/invalidate/trigger tail. Each
     // caller keeps its own tail after it (the tmp/ wipe, the
     // stderr line, the full-window invalidate).
     void apply_recipe_in_place(
         std::vector<GuiWarpMarker> warp,
         std::vector<GuiPhaseResetMarker> phase_resets,
-        const EngineSettings& engine);
+        const EngineSettings& engine,
+        const std::shared_ptr<FlagLaneInk>& lane_outgoing);
 
     // THE PROMOTE ROADS' PAST-EOF WALL GUARD (2026-08-29), the ONE owner for
     // the three roads that install a marker set the LIVE stores did not
@@ -3950,8 +3981,9 @@ private:
     //     counter, the view-local REGION clear, the lane-stash drop and the
     //     LIVE lane's republication, the full-window damage, and the deferred
     //     prefetch kick's flush; `lane_moves` says whether the lane's motion
-    //     carries the exit (a standing picture) or the close is at once (a
-    //     load's or a pull's; the partition is at the owner).
+    //     carries the exit (a standing picture) or the close asks nothing (a
+    //     load in place's, whose history roads ask that motion after their
+    //     store writes, or a pull's; the partition is at the owner).
     //   THE MODE WRITES NO VIEWPORT ANYWHERE and has no framing route of its
     //     own: the window is the USER'S from before `h` until after it; the
     //     zoom step runs there as it runs on the main page

@@ -16922,7 +16922,10 @@ inline std::size_t lane_listing_items(AppState& app) {
 // over a standing picture (close_history_mode), a step of its walk and a
 // change of its walk or reading (set_history_delta), each capturing at its
 // head and asking through the edges' one republish
-// (republish_history_lane_now):
+// (republish_history_lane_now), and A LOAD IN PLACE FROM THE `h` VIEW
+// (architect 2026-12-06: "shouldn't it slide in?"), its two roads capturing
+// ahead of the view's close and asking at the apply's tail
+// (GuiInputHandler::apply_recipe_in_place's declaration):
 //   capture_flag_lane — BEFORE THE ACT'S FIRST WRITE of what the lane lists,
 //     ahead of every rebuild that replaces the pass: the outgoing flags as
 //     the last pass painted them (cue_pass_capture_lane), in the listing
@@ -16930,7 +16933,8 @@ inline std::size_t lane_listing_items(AppState& app) {
 //     first terms (no copy is made).
 //   ask_flag_lane — AFTER THE ACT'S OWN WRITES (the switch, a drop, a
 //     paste's selection and its land, a restore's stores, selection, land
-//     and camera, an edge's state write) and ahead of its kick: every enter,
+//     and camera, an edge's state write, a Load in Place's stores,
+//     selection and clamp) and ahead of its kick: every enter,
 //     exit and resize standing lands — a drop's ask of the same act among
 //     them, so the marker the act makes is one of the incoming flags, on the
 //     one motion — and the lane's motion starts, its share from 0 to 1 (its

@@ -1864,8 +1864,10 @@ struct FlagCornerMorphs {
 //     the hand, at once. Every other road that makes or removes markers is
 //     at once: a load, Load in Place, a pull (a load's flags, a pull's
 //     reload's among them, carried in by the open's fade, canvas_scroll.h's
-//     THE FADE; a Load in Place's standing at once where its road shows the
-//     lane, GuiInputHandler::apply_recipe_in_place's declaration); the
+//     THE FADE; a Load in Place's standing at once under the render
+//     player's leaving page, and FROM THE HISTORY VIEW brought onto the
+//     live lane on the lane's motion as the view's items leave,
+//     GuiInputHandler::apply_recipe_in_place's declaration); the
 //     history view's Revert writes its markers at once, and the view's exit
 //     it ends with brings them onto the live lane on the lane's motion.
 //     Each of these motions lands at once where its own act's camera flies
@@ -2010,17 +2012,21 @@ struct FlagCornerMorphs {
 //     just the waveform doesn't change"; of a step of the walk, "Two, yes"):
 //     the view's ENTRY (the live column's flags out, the viewed delta's
 //     items in), its EXIT over a standing picture (the mirror: bare `h`, the
-//     scan's failure, the commit act's close, Revert), a STEP OF THE WALK,
-//     a change of the walk or the reading, and the view's own Warp / Phase
+//     scan's failure, the commit act's close, Revert), A LOAD IN PLACE
+//     FROM IT (the same exit, the view's items collapsing as the LOADED
+//     flags expand, the motion asked after the load's writes; architect
+//     2026-12-06: "shouldn't it slide in?"; GuiInputHandler::
+//     apply_recipe_in_place's declaration), a STEP OF THE WALK, a change
+//     of the walk or the reading, and the view's own Warp / Phase
 //     Reset switch (the pair's key above, which captures and asks itself,
 //     GuiActiveViews::select_active_markers_view), the view's own four
 //     edges each capturing at its head and asking through their one
 //     republish (GuiInputHandler::republish_history_lane_now); the view's items are
 //     its own (a moved marker two of them), and the view's every pass lands
 //     each flag's own record while the lane runs (land_flag_records). AT
-//     ONCE: a close that is part of a load, Load in Place or a pull
-//     (architect 2026-12-04: "For now, leave that instant";
-//     close_history_mode's `lane_moves`). A Material borrowing as the
+//     ONCE: a close that is part of a load, the render player's Load in
+//     Place (under the page's leaving) or a pull (architect 2026-12-04:
+//     "For now, leave that instant"; close_history_mode's `lane_moves`). A Material borrowing as the
 //     column's switch is: the spec names no pattern for one set of content
 //     replacing another in place, and the lane's motion is Enter and exit
 //     on each flag, one share for the whole lane, no fade. EVERY OTHER
@@ -2067,7 +2073,8 @@ struct FlagCornerMorphs {
 //     the flags now outgoing collapsing from the widths they were painted
 //     at; no queue, no reversal with velocity. It lands with every record
 //     (land_all, land_lane) at a switch of tab, column or audio view, a
-//     load, Load in Place, a page of the chrome over the lanes or no audio
+//     load, Load in Place (whose roads from the history view then start
+//     their own), a page of the chrome over the lanes or no audio
 //     and "Remove animations", and alone where its own act's camera flies
 //     (THE LARGER MOTION, below); a store write, the history view and a
 //     later act's flight leave it running. THE COST: A MOVING FRAME RE-LAYS AND REPAINTS THE WHOLE
