@@ -450,15 +450,18 @@ void land_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
 // order and SINGLE-SELECTS the first marker whose land value is EXACTLY the
 // resting playhead. Definition in input_pointer.cpp, beside the land whose
 // formula it reuses; that comment states the rule, the exactness, and the
-// first-in-store tie-break. THREE CALL SITES,
+// first-in-store tie-break. FOUR CALL SITES,
 // each stating only its own class and pointing there: the source load's tail
 // (file_loader.cpp), the column entry (select_active_markers_view) and the
-// tab switch's entry (switch_active_tab_view_to), both in active_views.cpp.
-// A LOAD IN PLACE IS NOT ONE (architect 2026-12-06): it is a restore, and its
-// selection is a redo's of its own entry, the rows it changed
-// (GuiInputHandler::apply_recipe_in_place's declaration). No match leaves the
-// selection exactly as the caller left it — every caller clears first, so
-// that means empty.
+// tab switch's entry (switch_active_tab_view_to), both in active_views.cpp,
+// and A LOAD IN PLACE WHOSE RESTORE SELECTS NOTHING (Undo::land_load_in_place,
+// undo.cpp; architect 2026-12-06): the load is a restore and its selection a
+// redo's of its own entry, the rows it changed
+// (GuiInputHandler::apply_recipe_in_place's declaration), and where those are
+// none it re-acquires by coincidence as an entry does, after the restore's
+// tail so no camera moves. No match leaves the selection exactly as the
+// caller left it — every caller clears first, or calls only on an empty
+// selection, so that means empty.
 void auto_select_marker_at_playhead(AppState& app, const GuiAudio& audio,
                                     Selection& selection, Viewport& viewport);
 
@@ -3223,7 +3226,8 @@ private:
     // deforming in target view as needed"; and of a load changing markers
     // across the piece, which the framer then zooms out to show: "i know,
     // and that is correct"). The act and a redo of its entry are one in
-    // selection, playhead and camera, through the restore's own bodies
+    // selection, playhead and camera, but for the one arm below where the
+    // restore selects nothing, through the restore's own bodies
     // (Undo::land_load_in_place): in target view the playhead carried to
     // its own instant across the re-warp (the restore's map-change re-land,
     // which clamps the cursor and the camera into a domain the load
@@ -3235,10 +3239,18 @@ private:
     // singleton off screen centered, a group's range centered where it fits
     // and the span framer zooming out where it cannot
     // (land_and_frame_active_markers), a singleton under the hold holding
-    // the playhead's column — and no selection and no camera where the load
-    // changed nothing in the column shown (Undo::restore_visual_tail, the
-    // tail's rule). The camera flies or stands at once by the act's own
-    // terms (canvas_scroll.h's THE CAMERA IN FLIGHT): the history roads
+    // the playhead's column — and no camera where the restore selects
+    // nothing, the load having changed nothing in the column shown or only
+    // removed rows there (Undo::restore_visual_tail, the tail's rule). WHERE
+    // THE RESTORE SELECTS NOTHING, THE COINCIDENCE AUTO-SELECT RUNS
+    // (architect 2026-12-06: "We do marker selection on view switch by
+    // coincidence with the playhead because we don't store the state"): the
+    // marker standing exactly on the playhead is selected, as a view
+    // switch's entry selects it, the playhead unmoved and no camera moving
+    // (auto_select_marker_at_playhead, run after the restore's tail by
+    // Undo::land_load_in_place, whose head records the asymmetry: a redo of
+    // the entry takes no such fallback). The camera flies or stands at once
+    // by the act's own terms (canvas_scroll.h's THE CAMERA IN FLIGHT): the history roads
     // change the picture and the render player's caller marks its camera at
     // once (both above), so on every road that reaches this body today the
     // camera's move lands at once.

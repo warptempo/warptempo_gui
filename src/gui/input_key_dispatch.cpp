@@ -5033,10 +5033,14 @@ void GuiInputHandler::apply_recipe_in_place(
     // translation's own, Viewport::translate_playhead_to), the rows the load
     // changed in the column shown selected, the playhead landed on their
     // focus and the camera brought onto them, the framer zooming out where
-    // they cannot fit; nothing selected and no camera where the load changed
-    // nothing in the column shown. The parked band is not touched: the tab
-    // switch's restore clamps it on the way in (active_views.cpp), the
-    // inventory at clamp_playhead_to_live_domain's declaration.
+    // they cannot fit; where the restore selects nothing (the load changed
+    // nothing in the column shown, or only removed rows there) no camera and
+    // the coincidence auto-select, the marker standing on the playhead
+    // selected as a view switch's entry selects it (Undo::land_load_in_place,
+    // which records the asymmetry with a redo). The parked band is not
+    // touched: the tab switch's restore clamps it on the way in
+    // (active_views.cpp), the inventory at clamp_playhead_to_live_domain's
+    // declaration.
     undo.land_load_in_place(head);
     // THE LANE'S MOTION, where the caller captured the lane the glass shows
     // (the declaration's IT MOVES AS A RESTORE: the history view's two

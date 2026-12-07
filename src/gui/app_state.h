@@ -2901,8 +2901,9 @@ inline TrimState full_trim_window(int64_t total_frames) {
 // selection lives in AppState alone, follows the `t` audio-view
 // switch, and is CLEARED by the `p` column switch and by the tab switch — each of
 // which then auto-selects a marker whose land value is exactly the RESTING
-// playhead, as the source load does (the three chokepoints of
-// auto_select_marker_at_playhead, input_pointer.cpp). The one domain
+// playhead, as the source load does and a Load in Place whose restore
+// selects nothing (the call-site inventory at
+// auto_select_marker_at_playhead's declaration, input_handler.h). The one domain
 // hazard this value-shaped band does carry — a target total changed between
 // switches — is handled by the single clamp_playhead_to_live_domain call at the
 // restore.
@@ -7003,7 +7004,8 @@ struct AppState {
     // walk, the paired marches (whose two marker steps go through it), Ctrl+J's
     // jump, the load's and the undo/redo
     // restores' auto-select and sanitize, `p` / the tab switch's clear, the
-    // coincidence auto-select at the four entry chokepoints and the flag
+    // coincidence auto-select at its call sites (the inventory at
+    // auto_select_marker_at_playhead's declaration) and the flag
     // editor's open all reach the focus through those mutators and inherit
     // the reset (the undo restore's touched-set select goes through
     // replace_selection for exactly this reason). NO RESTORE COMES TO REST

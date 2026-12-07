@@ -4,7 +4,9 @@
                                   // GuiInputHandler::switch_active_audio_view_to
                                   // — the S/T tag's restore chokepoint,
                                   // land_and_frame_active_markers — the
-                                  // restore visual tail's group arm
+                                  // restore visual tail's group arm,
+                                  // auto_select_marker_at_playhead — a Load
+                                  // in Place's empty-selection arm
 #include "target_render.h"
 #include "warp_frame_map_view.h"  // source_frame_to_active_domain and
                                   // active_domain_to_source_frame for the
@@ -1471,6 +1473,26 @@ void Undo::restore_visual_tail(char op_mode, const RestoreHead& from,
 // a shrunk one nothing), and the visual
 // tail against the picture the load read there. Nothing crosses the tab or
 // the audio view, so the tail never takes the crossed arm.
+//
+// WHERE THE RESTORE'S SELECTION LEAVES NOTHING SELECTED — the load changed
+// nothing in the column shown, or only removed rows there — THE COINCIDENCE
+// AUTO-SELECT RUNS (auto_select_marker_at_playhead, input_pointer.cpp), as a
+// view switch's entry runs it (architect 2026-12-06: "We do marker selection
+// on view switch by coincidence with the playhead because we don't store the
+// state"): the load cleared the selection, so a marker the playhead stood on
+// before the load is selected again where it still stands there. ITS ORDER:
+// after the re-land, so the scan reads the cursor as it stands under the
+// loaded map; after the visual tail, whose empty-selection arm moves nothing,
+// so the auto-select's single selection never reaches the tail's singleton
+// arm — the land and the landing owner's centring, or the held column — and
+// NO CAMERA MOVES and the hold bit stands, as at a view switch's entry (the
+// auto-select's reseat is a provable no-op for the playhead); and ahead of
+// the moves' line seat (seat_flag_moves_line), seated again after the final
+// selection's publish as the tail seats it after the restore's selection.
+// A DELIBERATE ASYMMETRY (architect 2026-12-06 for the load; a redo's side
+// is open with the architect): an undo or a redo of this entry
+// (restore_history_entry) takes no such fallback, so the load and a redo of
+// its entry differ in this one arm.
 void Undo::land_load_in_place(const RestoreHead& head) {
     assert(!app.history.undo_stack.empty());
     const UndoEntry& entry = app.history.undo_stack.back();
@@ -1478,6 +1500,11 @@ void Undo::land_load_in_place(const RestoreHead& head) {
     apply_post_restore_selection(entry, entry.snapshot,
                                  entry.phase_reset_snapshot);
     restore_visual_tail(entry.op_mode, head, /*decides=*/true);
+    if (app.selected_markers.empty()) {
+        auto_select_marker_at_playhead(app, viewport.audio, selection,
+                                       viewport);
+        seat_flag_moves_line(app);
+    }
 }
 
 // SILENT, BOTH OF THEM, AND DELIBERATELY (2026-08-30): the Ctrl+Z / Ctrl+

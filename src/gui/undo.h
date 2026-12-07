@@ -247,7 +247,12 @@ struct Undo {
     // shown, and the visual tail (the land on their focus and the camera,
     // decided against `head`, read by the load ahead of its first write).
     // The view's three axes are not written: the load switches none, so a
-    // redo of its entry would write each back as it stands. ONE CALLER,
+    // redo of its entry would write each back as it stands. WHERE THAT
+    // SELECTION IS EMPTY, THE COINCIDENCE AUTO-SELECT RUNS after the tail
+    // (auto_select_marker_at_playhead; architect 2026-12-06), moving no
+    // camera — A DELIBERATE ASYMMETRY: an undo or a redo of the entry
+    // (restore_history_entry) takes no such fallback, the redo's side open
+    // with the architect; the order's reasons at the definition. ONE CALLER,
     // GuiInputHandler::apply_recipe_in_place.
     void land_load_in_place(const RestoreHead& head);
 

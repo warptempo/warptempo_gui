@@ -1092,9 +1092,10 @@ void land_playhead_on_marker(AppState& app, const GuiAudio& audio,
 //     turned to other work; the work has changed domain.
 //   * THE COINCIDENCE AUTO-SELECT (auto_select_marker_at_playhead, below), whose
 //     land is a PROVABLE NO-OP — its selection predicate IS the frame half's
-//     equality test — so there is no movement to answer for. Its callers are the
-//     tab and column entries, which are restores and switches, not
-//     movements.
+//     equality test — so there is no movement to answer for. Its callers (the
+//     inventory at its declaration, input_handler.h) are the entries and a
+//     Load in Place's empty-selection arm, which are loads, restores and
+//     switches, not movements.
 // Named rather than spelled as a flag on the land: a parameter meaning "skip the
 // rule this time" is the hand-listed inventory in disguise.
 void reseat_playhead_on_marker(AppState& app, const GuiAudio& audio,
@@ -1197,7 +1198,13 @@ static void seat_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
 // NO MOVEMENT, AND THAT IS A RULING RATHER THAN AN OBSERVATION (2026-08-19):
 // the callers are ENTRIES — the A/B tab switch, the `p` column swap, the
 // source load — and an entry is a restore or a switch, neither of which moves
-// the playhead in the music. So this route reseats rather than lands.
+// the playhead in the music; and A LOAD IN PLACE WHOSE RESTORE SELECTS
+// NOTHING (Undo::land_load_in_place, undo.cpp; architect 2026-12-06), a
+// restore, which re-acquires by coincidence as an entry does, after its
+// visual tail, so its empty arm has moved no camera and this route moves
+// none either (the order's reasons at that definition). The authoritative
+// call-site inventory is at the declaration (input_handler.h). So this route
+// reseats rather than lands.
 // THE SCAN IS SELECT-FIRST, AND IT STAYS THAT WAY (architect 2026-09-02): it
 // walks the store in ORDER and takes the first
 // marker on the frame, with no disabled term — so where a stack shares one
@@ -1220,9 +1227,9 @@ void auto_select_marker_at_playhead(AppState& app, const GuiAudio& audio,
     if (hit < 0) return;
     selection.set_single_selection(hit);
     // THROUGH THE RESEAT, NOT THE LAND (2026-08-19): the land ENDS AN A/B
-    // AUDITION and this route must not, its callers being the tab and column
-    // ENTRIES — restores and switches, not movements (the audition's own two
-    // tab switches among them). The exemption is free of judgement here: this
+    // AUDITION and this route must not, its callers being the ENTRIES and a
+    // Load in Place's empty-selection arm — loads, restores and switches, not
+    // movements (the audition's own two tab switches among them). The exemption is free of judgement here: this
     // land is a PROVABLE NO-OP (the predicate that selected the marker IS the
     // write's own equality test), so there is no movement for the rule to
     // answer. The rule is at Viewport::move_playhead_to (viewport.cpp), the
