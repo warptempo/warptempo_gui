@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A PAGE LEAVES BACKWARD: Material Components 1.14.0's MaterialSharedAxis
+     on X, backward, its disappearing half, as a window animation (PageShell's
+     THE MOTION owns the rule; architect 2026-12-06): out to the right by the
+     slide distance (SlideDistanceProvider, Gravity.START) while the alpha
+     runs FadeThroughProvider's outgoing half
+     (interpolator/page_fade_through_disappear.xml), on the duration and
+     easing anim/page_forward_enter.xml's head names. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shareInterpolator="false">
+    <translate
+        android:duration="@integer/m3_sys_motion_duration_long1"
+        android:fromXDelta="0"
+        android:interpolator="@interpolator/m3_sys_motion_easing_emphasized"
+        android:toXDelta="@dimen/mtrl_transition_shared_axis_slide_distance" />
+    <alpha
+        android:duration="@integer/m3_sys_motion_duration_long1"
+        android:fromAlpha="1"
+        android:interpolator="@interpolator/page_fade_through_disappear"
+        android:toAlpha="0" />
+</set>

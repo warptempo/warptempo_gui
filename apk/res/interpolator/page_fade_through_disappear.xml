@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE FADE THROUGH'S OUTGOING HALF, ON THE ELAPSED FRACTION (PageShell's
+     THE MOTION owns the pages' motion; architect 2026-12-06). Material
+     Components 1.14.0's FadeThroughProvider.createDisappear runs the alpha
+     from 1 to 0 over the EASED progress from 0 to its FADE_THROUGH_THRESHOLD,
+     0.35 (the easing's road: interpolator/page_fade_through_appear.xml's
+     head). With fromAlpha 1 and toAlpha 0 this path is that composition,
+     min(1, E(t) / 0.35): the library's emphasized path's first cubic up to
+     its split where E is 0.35 (t = 0.161170, the same split as the incoming
+     half's), y mapped to y / 0.35, then flat at 1. Every number below follows
+     from the library's path and threshold, to six places. -->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:pathData="M 0,0 C 0.047443,0 0.124896,0.154342 0.161170,1 L 1,1" />

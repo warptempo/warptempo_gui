@@ -19,9 +19,9 @@
 # (to -Dpng=enabled plus a staged libpng, ~200 KB) if anything here bites.
 #
 # Nothing in the product asks CAIRO to decode a PNG: the pictures the
-# product does decode -- the score viewer's grayscale JPEG pages (score_page_worker.h) -- are decoded by the
-# platform's AImageDecoder, so the Android backend asks cairo for nothing
-# but the image surface and cairo-ft.
+# product does decode -- the score viewer's grayscale JPEG pages -- are decoded
+# by the platform's ImageDecoder on the Java side (ScoreSurface.java), so the
+# Android backend asks cairo for nothing but the image surface and cairo-ft.
 #
 # There is no -Dxml and no -Dwin32 option in 1.18.x; meson hard-errors on an
 # unknown option, so a recipe carried over from 1.16/autotools must drop them.

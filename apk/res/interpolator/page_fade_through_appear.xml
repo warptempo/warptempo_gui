@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE FADE THROUGH'S INCOMING HALF, ON THE ELAPSED FRACTION (PageShell's
+     THE MOTION owns the pages' motion; architect 2026-12-06). Material
+     Components 1.14.0's FadeThroughProvider.createAppear runs the alpha from 0
+     to 1 over the EASED progress from its FADE_THROUGH_THRESHOLD, 0.35, to 1:
+     MaterialVisibility hands the transition's easing, MaterialSharedAxis's
+     motionEasingEmphasizedInterpolator (@interpolator/m3_sys_motion_easing_emphasized
+     under the app's theme), to the whole AnimatorSet, the fade's ValueAnimator
+     with it (read). A window animation's alpha runs on the elapsed fraction t
+     alone, so this path IS that composition, alpha = max(0, (E(t) - 0.35) /
+     0.65), E the library's emphasized path
+     (m3_sys_motion_easing_emphasized_path_data: M 0,0 C 0.05,0 0.133333,0.06
+     0.166666,0.4 C 0.208333,0.82 0.25,1 1,1): its first cubic split (de
+     Casteljau) where E is 0.35, at that cubic's parameter 0.948855 and
+     t = 0.161170, the part before it flat at 0, the rest with y mapped to
+     (y - 0.35) / 0.65. Every number below follows from those two library
+     values, to six places. -->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:pathData="M 0,0 L 0.161170,0 C 0.163126,0.024544 0.164961,0.050170 0.166666,0.076923 C 0.208333,0.723077 0.25,1 1,1" />

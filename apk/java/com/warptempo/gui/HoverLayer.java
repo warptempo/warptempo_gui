@@ -138,8 +138,11 @@ import com.google.android.material.listitem.ListItemCardView;
  * material design is intended to do ... that's what ours should look like"):
  * the list's selector is the framework's list_choice_background_material
  * (list_highlight_material), the back arrow's ground
- * toolbarNavigationButtonBackground the library's
- * m3_default_control_background (AppCompat's abc_color_highlight_material);
+ * toolbarNavigationButtonBackground (the background the library's
+ * values-v24 Widget.Material3.Toolbar.Button.Navigation names) the
+ * library's m3_default_control_background (AppCompat's
+ * abc_color_highlight_material; the MaterialComponents bridge themes'
+ * item, Material Components 1.14.0, read);
  * each ripple wears AppCompat's
  * pre-Material-3 colorControlHighlight, one color for every state, standing
  * there only because the library gives these roles no Material 3 ground.

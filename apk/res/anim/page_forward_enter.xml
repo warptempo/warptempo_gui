@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A PAGE ENTERS FORWARD: Material Components 1.14.0's MaterialSharedAxis on
+     X, forward, its appearing half, as a window animation (PageShell's THE
+     MOTION owns the rule; architect 2026-12-06). The slide is
+     SlideDistanceProvider's (Gravity.END: in from the right by
+     mtrl_transition_shared_axis_slide_distance), the alpha
+     FadeThroughProvider's incoming half (interpolator/page_fade_through_appear.xml),
+     both over MaterialSharedAxis's duration, motionDurationLong1, and the
+     slide on its easing, motionEasingEmphasizedInterpolator, named here by
+     the resources those two attributes resolve to under the app's theme
+     (Base.V14.Theme.Material3.Light and .Dark, read): a window animation is
+     loaded by the system, outside the app's theme. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shareInterpolator="false">
+    <translate
+        android:duration="@integer/m3_sys_motion_duration_long1"
+        android:fromXDelta="@dimen/mtrl_transition_shared_axis_slide_distance"
+        android:interpolator="@interpolator/m3_sys_motion_easing_emphasized"
+        android:toXDelta="0" />
+    <alpha
+        android:duration="@integer/m3_sys_motion_duration_long1"
+        android:fromAlpha="0"
+        android:interpolator="@interpolator/page_fade_through_appear"
+        android:toAlpha="1" />
+</set>

@@ -44,9 +44,9 @@
 // so the active tab is the viewer's for its whole life. Its state is AppState::ScoreViewer and the
 // piece's range keys (app_state.h); this struct owns the acts.
 //
-// HOW IT COMES AND GOES: THE PAGE AS EVERY PAGE DOES (PageShell's window,
-// the library's dialog animation, values/page_shell.xml); the open and the
-// close themselves are at once.
+// HOW IT COMES AND GOES: THE PAGE AS EVERY PAGE DOES, forward in and
+// backward out (PageShell's THE MOTION); the open and the close themselves
+// are at once.
 //
 // TWO FACES OF THE VIEWER'S ROW, decided by whether the soundtrack is present
 // (loaded or loading, GuiScoreAudio::present; architect 2026-10-26:

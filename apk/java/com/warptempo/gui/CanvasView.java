@@ -28,7 +28,9 @@ import android.widget.Scroller;
  * the window go (nativeSurfaceDestroyed), the SurfaceHolder contract. Neither
  * is called under any lock. surfaceCreated does nothing: a surfaceChanged
  * always follows it. The layout never relays this view, so a resize is the
- * system's alone, a moment at each wake (res/layout/main.xml's head).
+ * system's alone, a moment at each wake (res/layout/main.xml's head). THE
+ * VIEW'S ALPHA is PageShell's alone (its THE MOTION: the canvas fades on its
+ * own alpha as a page comes and goes, the surface untouched).
  *
  * <p>THE POINTER: touches (onTouchEvent), the hovering pen (onHoverEvent) and
  * the generic events, the stylus button's press and release among them
