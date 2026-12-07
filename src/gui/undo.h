@@ -207,8 +207,11 @@ struct Undo {
     // EACH STEP THE SINGLE STEP'S OWN BODY (restore_history_entry), so the
     // history stays whole — every step undone is a step to redo, as after as
     // many single presses — and the selection, the playhead, the view and the
-    // dirty state are the last step's. THE WALK STOPS AT THE FIRST STEP THE
-    // SINGLE PRESS WOULD REFUSE (history_walk_length, app_state.h: a top
+    // dirty state are the last step's; THE CAMERA IS DECIDED ONCE, at the
+    // last step, for its restored markers, against the picture before the
+    // walk (architect 2026-12-06; the definition's THE CAMERA ONCE). THE WALK
+    // STOPS AT THE FIRST STEP THE SINGLE PRESS WOULD REFUSE
+    // (history_walk_length, app_state.h: a top
     // entry whose target tab is read-only) and stands there; the caller asks
     // history_step_actionable first and cards a walk that stopped short, as
     // the single press cards its refusal. ONE ACT, ONE ANIMATION (the
@@ -352,8 +355,9 @@ struct Undo {
     // `walk` IS THE WALK'S RECORD (walk_history) while a walk runs, null for
     // the single step: the presentation the single step asks once a step —
     // the slide, the lane's switch, the flags' motions, the preview's
-    // trigger — the walk asks once, from its record, and the held column is
-    // the one painted before the walk (the definition's WALK paragraphs).
+    // trigger — the walk asks once, from its record, and the camera is its
+    // last step's alone, decided against the picture before the walk (the
+    // definition's WALK paragraphs; walk_history's THE CAMERA ONCE).
     struct WalkRecord;
     void restore_history_entry(std::vector<UndoEntry>& from,
                                std::vector<UndoEntry>& to,

@@ -732,8 +732,6 @@ void GuiInputHandler::step_canvas_scroll(int64_t frame_ns) {
 // THE CAMERA IN FLIGHT; the spring spring_physics.h's). Every body here runs
 // on the loop thread.
 
-namespace {
-
 GuiCameraPose camera_pose(const AppState& app) {
     return GuiCameraPose{app.zoom_level, app.viewport_start_sample,
                          app.viewport_lattice_origin};
@@ -751,6 +749,8 @@ void seat_camera_pose(AppState& app, const GuiCameraPose& p) {
         p.start, p.zoom_level, app.active_tab_view, app.active_audio_view,
         p.origin};
 }
+
+namespace {
 
 // WHAT THE CAMERA TRAVELS OVER (GuiCameraPicture): the tab, the audio view,
 // the history view's bit, the live domain's total and, in target view, the

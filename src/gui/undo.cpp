@@ -616,6 +616,15 @@ struct Undo::WalkRecord {
     char              tab0  = 'A';
     char              view0 = 'S';
     uint64_t          map0 = 0;
+    // AND WHAT THE WALK'S ONE CAMERA DECIDES ON (walk_history's THE CAMERA
+    // ONCE), read at the head: the camera (its landing where a flight stood,
+    // the act's seat) and the hold bit, which the last step seats back where
+    // the walk ends in `tab0` and `view0`; the cursor and the item basis as
+    // painted, the singleton's held column's pair.
+    GuiCameraPose     pose0{};
+    bool              hold0 = false;
+    int64_t           cursor0 = 0;
+    ItemViewportBasis painted0{};
     // THE FLAGS' MOTIONS ASKED AT THE HEAD (the pairing across the walk's
     // two ends), HELD OUT OF THE LANE WHILE THE WALK RUNS: each step's
     // selection rebuilds the pass, and a pass spends a Move whose key it does
@@ -634,10 +643,8 @@ struct Undo::WalkRecord {
     std::vector<FlagWidthMotions::Exit>  exits;
     std::vector<FlagWidthMotions::Ask>   asks;
     std::shared_ptr<FlagLaneInk> lane0;
-    // THE STEP RUNNING IS THE WALK'S FIRST / LAST: the first holds a column
-    // by the single step's whole rule (a running Move's anchor among it), the
-    // last is the presentation's seat.
-    bool first = false;
+    // THE STEP RUNNING IS THE WALK'S LAST: the presentation's seat and the
+    // camera's one decision.
     bool last  = false;
 };
 
@@ -658,12 +665,9 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // paint handler's plate basis, which the waveform-lane playhead step
     // reads). Both are read here, ahead of every write this restore makes, so
     // the pair describes one painted frame. Read-only, and read on every
-    // restore; only a singleton under the hold consumes it. IN A WALK each
-    // step reads its own pair, as a single press does: the walk makes the
-    // displayed mirror cold after its first step (walk_history), so a later
-    // step's item basis is the camera the step before it left — the one as
-    // many single presses would each decide on (canvas_scroll.h's THE CAMERA
-    // IN FLIGHT, 1 (a)).
+    // restore; only a singleton under the hold consumes it. A WALK'S last
+    // step holds by the pair read at the walk's head instead (WalkRecord,
+    // walk_history's THE CAMERA ONCE), and no earlier step holds at all.
     const int64_t cursor_before_restore = app.playhead_cursor_sample;
     const ItemViewportBasis painted_before_restore =
         item_viewport_basis(app, viewport.audio);
@@ -1152,6 +1156,30 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // selects nothing (the clear above), touches no marker, and the whole
     // land/camera block is gated off it. (Trim is outside the undo
     // stacks by ruling.)
+    //
+    // A WALK DECIDES ITS CAMERA ONCE, AT ITS LAST STEP, AGAINST THE PICTURE
+    // BEFORE THE WALK (the rule at walk_history, THE CAMERA ONCE): a step
+    // before the last lands the playhead and moves no camera of its own; the
+    // last step, where the walk ends in the tab and the audio view it began
+    // in, first seats back the camera and the hold bit read at the walk's
+    // head (seat_camera_pose: a camera the chokepoint settled there, its
+    // memory beside it), and its every term below reads the walk's head where
+    // the single press reads this step's — the view crossed, the cursor and
+    // the item basis as painted.
+    const bool decides = walk == nullptr || walk->last;
+    if (walk != nullptr && walk->last && app.active_tab_view == walk->tab0 &&
+        app.active_audio_view == walk->view0) {
+        seat_camera_pose(app, walk->pose0);
+        app.camera_hold = walk->hold0;
+    }
+    const char tab_decided_from =
+        walk != nullptr ? walk->tab0 : tab_before_restore;
+    const char audio_view_decided_from =
+        walk != nullptr ? walk->view0 : audio_view_before_restore;
+    const int64_t cursor_decided_from =
+        walk != nullptr ? walk->cursor0 : cursor_before_restore;
+    const ItemViewportBasis& painted_decided_from =
+        walk != nullptr ? walk->painted0 : painted_before_restore;
     if (entry.op_mode != 'S') {
         const size_t sel_size = app.selected_markers.size();
         if (sel_size == 1) {
@@ -1164,7 +1192,10 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
             // store through its selector pair (active_marker_count,
             // app_state.h), both columns.
             const bool in_range = (t >= 0 && t < active_marker_count(app));
-            if (in_range) {
+            if (in_range && !decides) {
+                // A WALK'S STEP BEFORE ITS LAST: the land alone (above).
+                land_playhead_on_marker(app, viewport.audio, viewport, t);
+            } else if (in_range) {
                 // LAND: two-step placement basis, direct cursor write, NO viewport
                 // move, through the movement owner, which puts the hold out
                 // when it moves the cursor;
@@ -1174,10 +1205,11 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
                 // scanner-inactive premise holds and the camera's subject is
                 // the cursor it seats.
                 // A CROSSED RESTORE never holds the column (the rule above):
-                // the held column was painted in the view this restore left.
+                // the held column was painted in the view this restore left
+                // (a walk's: the view it began in).
                 const bool crossed =
-                    app.active_tab_view   != tab_before_restore ||
-                    app.active_audio_view != audio_view_before_restore;
+                    app.active_tab_view   != tab_decided_from ||
+                    app.active_audio_view != audio_view_decided_from;
                 const NudgeCamera camera = nudge_camera(app);
                 land_playhead_on_marker(app, viewport.audio, viewport, t);
                 if (camera == NudgeCamera::HoldColumn && !crossed) {
@@ -1202,38 +1234,31 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
                     // a nudge's flag still flies), THE X ITS FLAG WAS LAST
                     // PAINTED AT, the column the pen saw (the nudge's own
                     // rule, finish_position_nudge).
-                    // IN A WALK the Moves are the walk's, asked at its head
-                    // for its last step's keys and seated back at that step
-                    // (WalkRecord), so its last step alone pairs the focus
-                    // with one; and a running Move's anchor is the column
-                    // painted before the walk, which only the walk's FIRST
-                    // step holds by — a later step holds the column its own
-                    // pair names, the camera the step before it left, as the
-                    // next of as many single presses would. The paired flag
-                    // then rides the walk's one flight from the x it was
-                    // painted at before the walk to its committed place on
-                    // the landing (render.h's A MOVE, THE HOLD POSTURE: the
-                    // held Move's shown x on the flight's share), so where an
-                    // earlier step moved the camera the flag travels with the
-                    // picture to where it lands rather than standing: the
-                    // flight is the one motion and the flag on it.
+                    // IN A WALK the pair is the walk's head's and the camera
+                    // the one seated back from there (above), so the column
+                    // held is the cursor's as painted before the walk; the
+                    // Moves are the walk's, asked at its head against that
+                    // same picture for its last step's keys and seated back
+                    // at that step (WalkRecord), so a running Move's anchor
+                    // is that column too, and the paired flag rides the
+                    // walk's one flight from the x it was painted at before
+                    // the walk into the held column (render.h's A MOVE, THE
+                    // HOLD POSTURE: the held Move's shown x on the flight's
+                    // share).
                     const FlagWidthMotions::Move* moving =
                         app.flag_widths.find_move(focus_key);
-                    const bool flag_moves =
-                        moving != nullptr && (walk == nullptr || walk->last);
-                    const bool anchor =
-                        flag_moves && moving->anchored &&
-                        (walk == nullptr || walk->first);
-                    if (painted_before_restore.spp > 0.0 &&
-                        app.playhead_cursor_sample != cursor_before_restore) {
+                    const bool flag_moves = moving != nullptr;
+                    const bool anchor = flag_moves && moving->anchored;
+                    if (painted_decided_from.spp > 0.0 &&
+                        app.playhead_cursor_sample != cursor_decided_from) {
                         viewport.hold_subject_column_after_nudge(
                             anchor
                                 ? moving->x_from
                                 : displayed_x_at(
-                                      static_cast<double>(cursor_before_restore),
-                                      painted_before_restore.vp_start,
-                                      painted_before_restore.spp,
-                                      painted_before_restore.lattice_origin),
+                                      static_cast<double>(cursor_decided_from),
+                                      painted_decided_from.vp_start,
+                                      painted_decided_from.spp,
+                                      painted_decided_from.lattice_origin),
                             /*flies=*/flag_moves);
                         if (flag_moves) hold_flag_move(app, focus_key);
                     }
@@ -1281,8 +1306,15 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
             // still lands somewhere live.
             // Playback is already stopped above (the land's scanner-inactive
             // premise).
-            land_and_frame_active_markers(app, viewport.audio, viewport,
-                                          app.selected_markers);
+            // A WALK'S STEP BEFORE ITS LAST lands on the same member and
+            // nothing more: no framing, no zoom-out, no explicit drop of the
+            // hold (the land's own rule stands; the rule above).
+            if (decides)
+                land_and_frame_active_markers(app, viewport.audio, viewport,
+                                              app.selected_markers);
+            else
+                land_playhead_on_marker(app, viewport.audio, viewport,
+                                        *app.selected_markers.begin());
         }
         // sel_size == 0: nothing — the removal branch cleared, and the camera
         // stays where it stands.
@@ -1397,15 +1429,15 @@ void Undo::do_redo() {
 //
 // ONE ACT, ONE ANIMATION. What the single step does ONCE A STEP, the walk:
 //   * RUNS EVERY STEP, as as many single presses would: the stop of play
-//     (a no-op after the first), the stacks and the counter-entries, the
-//     saved distance, the coalesce stamp's clear, the view's three axes
-//     through their owners, the post-restore selection, the land and the
-//     camera, EACH STEP DECIDING ON THE CAMERA THE STEP BEFORE IT LEFT (its
-//     own held column's pair, the mirror made cold from the second step), so
-//     the walk ends where as many single presses would — the selection, the
-//     playhead, the view, the camera and the dirty state the last step's —
-//     the dirty recompute, the damage and the plate's kick (a debt paid
-//     once, at the pre-paint hook). THE ONE COST OF RUNNING THE VIEW'S AXES
+//     (made at the head, so the head reads what the single press reads after
+//     its own), the stacks and the counter-entries, the saved distance, the
+//     coalesce stamp's clear, the view's three axes through their owners
+//     (each switch moving the camera by its own rule), the post-restore
+//     selection and the land on its focus — so the selection, the playhead,
+//     the view and the dirty state are the last step's — the dirty
+//     recompute, the damage and the plate's kick (a debt paid once, at the
+//     pre-paint hook); BUT NOT THE CAMERA, which is decided once (THE CAMERA
+//     ONCE, below). THE ONE COST OF RUNNING THE VIEW'S AXES
 //     A STEP: a step that switches INTO target view asks the target's
 //     readiness there, as the single step does (switch_active_audio_view_to's
 //     tail, GuiTargetRender::ensure_ready), which may dispatch a preview of
@@ -1432,14 +1464,38 @@ void Undo::do_redo() {
 //     not end in another column, each switch lands the records and the
 //     camera or the slide is the motion; the preview's trigger, at the last
 //     step;
-//   * THE CAMERA once: the walk is inside the one act of the key's tap
-//     (begin_camera_act / end_camera_act), so the act's end flies from the
-//     picture shown to the walk's last landing, or stands at once where the
-//     walk ends on another picture (canvas_scroll.h's THE PICTURE IS THE
-//     SAME). THE MARKS SAY WHAT THE WALK DID: a step's at-once write (the
-//     held column with no flag moving, the playhead alone) is overtaken by
-//     any step's animated write, the walk's camera having travelled (the
-//     larger motion, THE LADDER); with none animated it stands at once.
+//   * THE CAMERA ONCE (architect 2026-12-06, on his glass, of a hold after
+//     moving a few markers and panning far away: "the 'on screen at all
+//     part' is correct - what i'm seeing is an inconsistent aplpicaiton";
+//     ruled: a held undo or redo moves the camera once, for its final step,
+//     judged against the picture he was looking at before the hold, "show
+//     only the final step's marker"). THE RULE'S ONE STATEMENT: the walk's
+//     camera is ONE RESTORE'S, decided at its LAST step for THAT step's
+//     restored markers alone (its singleton or its group, by the visual
+//     tail's own arms, restore_history_entry) AGAINST THE PICTURE BEFORE
+//     THE WALK — the camera, the zoom, the hold bit, the cursor's painted
+//     column and the tab and audio view of the walk's head (WalkRecord). A
+//     step before the last lands the playhead on its focus and moves no
+//     camera of its own: no centring, no held column, no framing or
+//     zoom-out of a group, no explicit drop of the hold; what it leaves is
+//     no term of the decision. So, where the walk ends in the tab and the
+//     audio view it began in, the last step seats back the head's camera
+//     and hold bit (seat_camera_pose) — undoing what the switches on the way
+//     (a tab or audio view left and re-entered) and the kicks' clamps of a
+//     target domain an earlier step's map changed made of it — and decides
+//     as the single press from the head's picture would: the final marker
+//     wholly on screen there moves nothing, off screen it is centred (the
+//     landing owner's Restore), a group framed by the group's body, and
+//     under the hold the column held is the cursor's as painted before the
+//     walk. A walk that ends in another tab or audio view decides as a
+//     crossed single restore does, in the view it arrives in, on the camera
+//     the switches on the way left (each by its own rule) and the hold bit
+//     as they and the lands left it, never holding the column. The walk is
+//     inside the one act of the key's tap (begin_camera_act /
+//     end_camera_act), so the act's end flies from the picture shown to that
+//     one landing, or stands at once where the walk ends on another picture
+//     (canvas_scroll.h's THE PICTURE IS THE SAME); the marks are the last
+//     step's alone, as the single press's are (THE LADDER).
 // The card is the caller's, once (GuiInputHandler::run_undo_redo_command).
 void Undo::walk_history(bool redo) {
     std::vector<UndoEntry>& from =
@@ -1450,13 +1506,20 @@ void Undo::walk_history(bool redo) {
     if (n <= 0) return;
     const std::size_t size = from.size();
     const UndoEntry&  last_entry = from[size - static_cast<std::size_t>(n)];
+    playback_lifecycle.stop_playback_if_playing();
 
     WalkRecord w;
     w.tab0  = app.active_tab_view;
     w.view0 = app.active_audio_view;
     w.map0  = restore_map_hash(app, viewport.audio);
-    // THE ITEM BASIS AS LAST PAINTED, the flags' Moves' basis at the head.
-    const ItemViewportBasis painted0 = item_viewport_basis(app, viewport.audio);
+    // THE PICTURE THE CAMERA IS DECIDED AGAINST (THE CAMERA ONCE): the
+    // camera and the hold bit, the cursor and THE ITEM BASIS AS LAST
+    // PAINTED (also the flags' Moves' basis at the head).
+    w.pose0    = camera_pose(app);
+    w.hold0    = app.camera_hold;
+    w.cursor0  = app.playhead_cursor_sample;
+    w.painted0 = item_viewport_basis(app, viewport.audio);
+    const ItemViewportBasis& painted0 = w.painted0;
     const char column0 = app.active_markers_view;
 
     // THE WALK'S ENDS AND ITS PATH, off the stack: the column it ends in
@@ -1541,15 +1604,16 @@ void Undo::walk_history(bool redo) {
         w.lane0 = capture_flag_lane(app);
     }
 
-    // THE DISPLAYED MIRROR, COLD FROM THE SECOND STEP (each step's own held
-    // column's pair, restore_history_entry's head): the first step decides on
-    // the picture as painted, as the single press does, and every later one
-    // on the camera the step before it left, the live fields — the camera
-    // as many single presses would each decide on, the one before having
-    // landed (canvas_scroll.h's THE CAMERA IN FLIGHT, 1 (a): the seat's own
-    // cold mirror). Put back at the walk's end where the walk left it as it
-    // made it (restore_displayed_mirror's rule: an S/T flip's reset stands),
-    // so input acts on the picture last painted until a frame paints the
+    // THE DISPLAYED MIRROR, COLD FROM THE SECOND STEP: no frame paints inside
+    // the walk, so after its first step the mirror names a picture the steps
+    // have left (a switch's camera, a domain an earlier step's map changed),
+    // and every item-basis reader inside a later step reads the live fields,
+    // the camera as it then stands (canvas_scroll.h's THE CAMERA IN FLIGHT,
+    // 1 (a): the seat's own cold mirror); the camera's one decision reads
+    // the head's pair from the record, not the mirror (THE CAMERA ONCE).
+    // Put back at the walk's end where the walk left it as it made it
+    // (restore_displayed_mirror's rule: an S/T flip's reset stands), so
+    // input acts on the picture last painted until a frame paints the
     // walk's.
     const int64_t mirror_start  = app.displayed_vp_start;
     const int64_t mirror_end    = app.displayed_vp_end;
@@ -1558,7 +1622,6 @@ void Undo::walk_history(bool redo) {
     for (int k = 0; k < n; ++k) {
         if (!history_entry_actionable(from)) break;
         if (k > 0) app.displayed_area_w = 0;
-        w.first = k == 0;
         w.last  = k == n - 1;
         restore_history_entry(from, to, redo ? -1 : +1, &w);
     }
@@ -1566,7 +1629,4 @@ void Undo::walk_history(bool redo) {
         app.displayed_vp_end == mirror_end &&
         app.displayed_lattice_origin == mirror_origin)
         app.displayed_area_w = mirror_w;
-
-    GuiCameraFlight& f = app.camera_flight;
-    if (f.animated_write) f.at_once_write = false;
 }

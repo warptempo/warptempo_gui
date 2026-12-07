@@ -791,6 +791,16 @@ struct GuiCameraAct {
     int64_t          displayed_origin   = 0;
 };
 
+// THE CAMERA'S POSE, read from the live fields, and THE SEAT: a pose a
+// chokepoint already settled written back into them with the chokepoint's
+// memory beside it (AppState::camera_posture_identity), so the next compare
+// measures from it — the flight's own road (the rule's 1 and 5), and the
+// walk to a history's end's, which seats the camera before the walk for its
+// one decision (Undo::walk_history, THE CAMERA ONCE). Defined in
+// canvas_scroll.cpp.
+GuiCameraPose camera_pose(const AppState& app);
+void seat_camera_pose(AppState& app, const GuiCameraPose& p);
+
 // THE LANDING WRITTEN BACK AT ONCE (the rule's 5): the landing and its memory
 // into the live fields, the frame's picture
 // owed and the predictor re-anchored during a play — the flight's rest, a page

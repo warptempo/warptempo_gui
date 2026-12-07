@@ -3396,13 +3396,18 @@ struct AppState {
     // viewport translation (input_handler.cpp); the tab / view switch's band
     // restore
     // (active_views.cpp); the load paths (file_loader.cpp); and the level
-    // re-derivation inside clamp_viewport_start itself. THE CAMERA'S FLIGHT
-    // (canvas_scroll.h's THE CAMERA IN FLIGHT) is the one writer that is no
-    // act of the chokepoint's compare: it writes back cameras a chokepoint
-    // already settled (the landing, the camera shown) with the memory beside
-    // them, and its frames pass the chokepoint keeping both bits as they
-    // stood, so a key's move clears and arms at its act, never in flight; its
-    // stop under a contact is a changed camera and clears as one. The other
+    // re-derivation inside clamp_viewport_start itself. THE SEAT
+    // (seat_camera_pose, canvas_scroll.h) is the one writer that is no act
+    // of the chokepoint's compare: it writes back a camera a chokepoint
+    // already settled with the memory beside it. Its callers: THE CAMERA'S
+    // FLIGHT (canvas_scroll.h's THE CAMERA IN FLIGHT: the landing, the camera
+    // shown), whose frames pass the chokepoint keeping both bits as they
+    // stood, so a key's move clears and arms at its act, never in flight, and
+    // whose stop under a contact is a changed camera and clears as one; and
+    // THE WALK TO A HISTORY'S END (Undo::walk_history, THE CAMERA ONCE),
+    // which, ending in the tab and the audio view it began in, seats at its
+    // last step the camera and the hold bit it read at its head, so its one
+    // decision reads the picture before the walk. The other
     // clamp_viewport_start callers (the resize, the tick's backstop,
     // kick_waveform_sync) write nothing of their own and clear only if their
     // clamp actually moves the camera. The parked-band writes (a
@@ -3515,7 +3520,11 @@ struct AppState {
     //     (restore_history_entry's visual tail, undo.cpp) — so the hold
     //     survives an undo of a tempo step or a nudge with the cursor on its
     //     column. A restore that moved no cursor moves no camera and keeps
-    //     the bit.
+    //     the bit. A WALK TO A HISTORY'S END decides once, at its last step
+    //     (Undo::walk_history, THE CAMERA ONCE): ending in the tab and the
+    //     audio view it began in, on the bit as it stood at its head, seated
+    //     back there, so its earlier steps' lands put out nothing its decision
+    //     reads; ending in another, as a crossed restore, never holding.
     //     AND BY THE MARKER DROP OFF THE WORKING ZOOM (architect 2026-10-12,
     //     "if the playhead has a hold bit and a new marker is dropped, it
     //     inherits the hold bit"), the third exemption, a drop under the hold
