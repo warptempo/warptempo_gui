@@ -467,6 +467,8 @@ the row's middle, never ellipsized (its width the text's). Role per `OPEN:` 4.4.
 
 ## 5. The score viewer's row
 
+*(Retired 2026-12-06: the score viewer's row and its box left the main page; the score is a full-screen page whose foot row is the render player's scrub row, `apk/res/layout/scrub_foot.xml`, `ScrubFoot`, `ScoreSurface`. This section is the record.)*
+
 ### Where the app uses it
 
 The score viewer (capture 14; CLAUDE.md "THE SCORE VIEWER"): shown in the main page's bottom row's stead while the

@@ -1917,6 +1917,7 @@ socket fails with EACCES), a placed clone and the deploy key in
 ## 15. The icon renderer — resvg (2026-10-06)
 
 *(resvg left the build 2026-11-30: the drawings are vector drawables and the score's pages decode through the platform's AImageDecoder; §17.5. This section is the record.)*
+*(2026-12-06: the native AImageDecoder road and libjnigraphics retired with the canvas's score page; the score is a page of the chrome, its pictures decoded in Java by the platform's `ImageDecoder`, `ScoreSurface`.)*
 
 ONE RENDERER FOR EVERY ICON SET (architect 2026-10-06): resvg's C API, the
 in-tree SVG-subset reader retired. `src/gui/svg_icon.cpp` is the one file that

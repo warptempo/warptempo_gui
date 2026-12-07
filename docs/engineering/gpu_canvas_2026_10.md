@@ -293,7 +293,11 @@ today, and the GPU only places those pixels. Pixel identity is PROVED by
 
 13. **The page** (architect 2026-10-27, "1 a", the GPU page; his rule
     across the three surfaces: THE PICTURE FOLLOWS THE THUMB, THE SOUND
-    WAITS FOR THE LIFT). MEASURED on the tablet 2026-10-27 over the PDF
+    WAITS FOR THE LIFT).
+    *(Retired 2026-12-06, commit `6b80bef6`: the GPU page, its textures,
+    the gray store and its decoder left the code; the score is a page of
+    the chrome, its picture a stock image view decoded by the platform's
+    `ImageDecoder`, `ScoreSurface`. This item is the record.)* MEASURED on the tablet 2026-10-27 over the PDF
     page scrub (4f953b52, tmp/scrub_rec/): frames that do not change the
     page came every 11 ms (90 Hz); every frame that changed it took
     25-30 ms and the thumb lurched 8-12 px. The pages were already in

@@ -1,6 +1,6 @@
 # Warptempo GUI
 
-Custom C++23 in-process PGHI phase-vocoder GUI, an Android APK for one tablet (Galaxy Tab S10 FE), for time-warping audio toward historically-informed tempos. The laptop only cross-builds the APK and hosts the headless CLI. Single developer and user (the architect). NEAR FEATURE COMPLETE: what remains is small bug fixes, layout refinement and `docs/engineering/ruled_not_built.md`. THE CHROME IS REAL MATERIAL 3 (the port, committed to for good 2026-12-02): everything that is not the canvas is Android's own Material components (the Views library, in Java), in THE TABLET'S OWN PALETTE by default (Google's baseline a setting), the system's face and Material Symbols, all stock. C++ keeps the engine, the deciding (state, predicates, acts) and THE CANVAS (the lane with its ruler and flags, the waveform); A CONTRACT of published byte sections and typed commands joins the two halves.
+Custom C++23 in-process PGHI phase-vocoder GUI, an Android APK for one tablet (Galaxy Tab S10 FE), for time-warping audio toward historically-informed tempos. The laptop only cross-builds the APK and hosts the headless CLI. Single developer and user (the architect). NEAR FEATURE COMPLETE: what remains is small bug fixes, layout refinement and `docs/engineering/ruled_not_built.md`. THE CHROME IS REAL MATERIAL 3 (the port, for good): everything that is not the canvas is Android's own Material components (the Views library, Java), in THE TABLET'S OWN PALETTE by default, the system's face and Material Symbols, all stock. C++ keeps the engine, the deciding (state, predicates, acts) and THE CANVAS; A CONTRACT of published byte sections and typed commands joins the two halves.
 
 THE CODE IS THE AUTHORITY. Every rule and its reason lives in a comment at the symbol that owns it; when this file, a doc or a memory disagrees with the code, the code wins — read it before asserting anything. FOR THE CHROME THE AUTHORITY IS STOCK MATERIAL 3 / ANDROID AS GOOGLE WRITES IT (Doctrine): a question stock answers is not put to him.
 
@@ -21,9 +21,9 @@ KEEPING THIS FILE: a rule changes at its owner's comment first, then in `design_
 ## Build Commands, Running
 
 ```bash
-bash apk/build_apk.sh                                 # THE PRODUCT: cross-build + APK in the main tree, against deps/prebuilt; the commit gate
+bash apk/build_apk.sh                                 # THE PRODUCT: cross-build + APK in the main tree; the commit gate
 adb -s 192.168.1.87:5555 install -r apk/build-android/warptempo.apk
-adb -s 192.168.1.87:5555 shell am start -n com.warptempo.gui/.MainActivity   # opens last_project, else the first valid project folder (the picker's natural order)
+adb -s 192.168.1.87:5555 shell am start -n com.warptempo.gui/.MainActivity   # opens last_project, else the first valid project (natural order)
 cmake -B build -S . && cmake --build build -j$(nproc) # the laptop's one product, build/warptempo_cli; no option, no CMAKE_BUILD_TYPE (asserts live; -O3 -march=native -ffp-contract=off)
 cmake -B build-debug -S . -DCMAKE_BUILD_TYPE=Debug    # a debug CLI in its own dir; never reconfigure build/ with -O0
 ./build/warptempo_cli <project source.wav>            # renders <title>.wav into the project's render/ folder, byte for byte the GUI's
@@ -33,7 +33,7 @@ CMake has NO OPTIONS: an Android configuration builds `libwarptempo_gui.so` (loa
 
 ## Dependencies
 
-The CLI on the laptop: pkg-config `fftw3` (+`fftw3_threads`) and nothing else. The APK's native half: every library static from the gitignored `deps/prebuilt/`, cross-built by `deps/*.sh` (fftw, freetype, harfbuzz, pixman, cairo + cairo-ft, libcrypto under libssh2 under libgit2), the NDK / build-tools / JDK fetched by `deps/toolchain/`; the platform's own libraries are the ten of `apk/build_apk.sh`'s DT_NEEDED check. The Java half: Material Components 1.14.0 over AppCompat, 54 files pinned by sha256 (`deps/toolchain/material_closure.txt`, `35_fetch_material.sh`). The host needs `zip`, `unzip`, `meson`, `ninja`. THE BUILD RENDERS NOTHING AND BUNDLES NO FACE AND NO DRAWING OF ITS OWN: one asset (`assets/device_config_defaults`), an XML launcher icon, Material Symbols as vector drawables. Audio I/O is in-tree and WAV-only. C++23, `-Wall -Wextra`. No Pango, SDL, GTK, GLFW; nothing asks fontconfig. targetSdk 34 (`deps/toolchain/00_env.sh`). Licences and ported code: `THIRD_PARTY.md`.
+The CLI on the laptop: pkg-config `fftw3` (+`fftw3_threads`) and nothing else. The APK's native half: every library static from the gitignored `deps/prebuilt/`, cross-built by `deps/*.sh` (fftw, freetype, harfbuzz, pixman, cairo + cairo-ft, libcrypto under libssh2 under libgit2), the NDK / build-tools / JDK fetched by `deps/toolchain/`; the platform's own libraries are the nine of `apk/build_apk.sh`'s DT_NEEDED check. The Java half: Material Components 1.14.0 over AppCompat, 54 files pinned by sha256 (`deps/toolchain/material_closure.txt`, `35_fetch_material.sh`). The host needs `zip`, `unzip`, `meson`, `ninja`. THE BUILD RENDERS NOTHING AND BUNDLES NO FACE AND NO DRAWING OF ITS OWN: one asset (`assets/device_config_defaults`), an XML launcher icon, Material Symbols as vector drawables. Audio I/O is in-tree and WAV-only. C++23, `-Wall -Wextra`. No Pango, SDL, GTK, GLFW; nothing asks fontconfig. targetSdk 34 (`deps/toolchain/00_env.sh`). Licences and ported code: `THIRD_PARTY.md`.
 
 ## Testing / Verification
 
@@ -41,7 +41,7 @@ There is NO automated test suite and that is a constraint. Do not propose automa
 
 THERE IS NO LAPTOP EYEBALL ROAD: every GUI check is adb on the tablet — `input tap` + `screencap` (two builds through the same states, byte for byte, the status bar excepted, prove a change left the picture alone); `adb logcat -s warptempo:I` when the screen dozes (a dozing tablet screencaps black); `dumpsys SurfaceFlinger --timestats` is the cadence proof (`android_notes.md` §18, the instrument and its traps). A reboot kills wireless adb: re-arm over USB with `adb tcpip 5555`. The tablet's config: `adb shell run-as com.warptempo.gui`.
 
-THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/mockup/README.md`, `tools/mockup/road.py`; settled, never re-derived from a screenshot): THE iCCP TAG SAYS WHAT THE BYTES ARE (tagged: Display-P3 coordinates; untagged: sRGB). A TABLET SCREENCAP HOLDS THE PANEL'S OUTPUT UNDER THE DEVICE'S DISPLAY-P3 TAG, so `road.py capture` keeps the file as written and `road.py srgb <capture> <out>` gives back the authored hex, untagged. A color put into a tagged capture goes through `srgb_to_p3`; into an untagged file it is the plain sRGB byte. Never save P3 bytes untagged (pale) or sRGB bytes tagged (hot). The hex to expect is the tablet's (`tablet_palette.md`).
+THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/mockup/README.md`, `road.py`; settled, never re-derived from a screenshot): THE iCCP TAG SAYS WHAT THE BYTES ARE (tagged: Display-P3 coordinates; untagged: sRGB). A TABLET SCREENCAP HOLDS THE PANEL'S OUTPUT UNDER THE DEVICE'S DISPLAY-P3 TAG, so `road.py capture` keeps the file as written and `road.py srgb <capture> <out>` gives back the authored hex, untagged. A color put into a tagged capture goes through `srgb_to_p3`; into an untagged file it is the plain sRGB byte. Never save P3 bytes untagged (pale) or sRGB bytes tagged (hot). The hex to expect is the tablet's (`tablet_palette.md`).
 
 ## Roles and Process
 
@@ -53,7 +53,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE DOCS OF AN ARC: its last commit retells the changed rules in `design_as_it_stands.md` (here only a changed name or clause), takes what it built out of `ruled_not_built.md`, adds its entry to `rounds_log.md`, and gives a new departure or closed question its line.
 - WORKING WITH THE ARCHITECT: he reads ONLY a "Decisions for you" section — every ruling wanted goes there, each item self-contained; residue (comments, docs) is pre-approved. Recommend the TRUTHFUL option plainly. An enumerated option list from him asks for analysis and a recommendation; a narrow ask is a ceiling. FEEDBACK IS A RULING, NOT A GO: his glass notes, his wishes and his yes rule WHAT; code is briefed and written only on a plain go in that session. "Glass" is the tablet's touch screen. The S Pen makes target size nearly irrelevant: argue reach speed. SYMMETRY is strict (a deliberate asymmetry is recorded at its site); COMMON SENSE judges edge cases: can non-adversarial GUI use construct the state at all? A number under tuning gets a device key and a Settings row until it settles; mocks settle structure, never numbers.
 - THE UNIT: ONE U = ONE dp = 2 DEVICE PX ON THE TABLET (`scaled_px`, render.h; the display's density, no key). Speak the chrome in dp and the canvas in U, the device px beside. Every authored length of the canvas is a whole U and every line of the canvas is 4 U (`waveform_line_px`); a ruled off-grid length is rounded to the nearest U, both numbers named. A FACE'S SIZE IS NOT A LENGTH: its em is its role's sp as stock converts it; only its line box is a whole U (`gui_font_em_px`, `gui_font_line_box_u`).
-- THE EXTERNAL REVIEWER (codex) is REPORT-ONLY, armed only on the architect's word. THE CODEX ROUTINE (in full in `design_as_it_stands.md`): each round a FRESH session via `codex_run -m sol|astra`, on a self-contained `tmp/codex_brief.md` (report-only, NO BACKSTOPS FOR ADVERSARIAL USE, never the sync script), launched detached, done at `tmp/codex_done`, its review `tmp/codex_review.md`. A finding is testimony: verify it at HEAD and grep the PAINTER before relaying a "now visible" claim. Never wait for a review to land work. Sol is the workhorse; Astra only when he names it (the planner never proposes one).
+- THE EXTERNAL REVIEWER (codex) is REPORT-ONLY, armed only on the architect's word. THE CODEX ROUTINE (in full in `design_as_it_stands.md`): each round a FRESH session via `codex_run -m sol|astra`, on a self-contained `tmp/codex_brief.md` launched detached, done at `tmp/codex_done`. A finding is testimony: verify it at HEAD and grep the PAINTER before relaying a "now visible" claim. Never wait for a review to land work. Sol is the workhorse; Astra only when he names it (the planner never proposes one).
 - Shell hygiene: never a shell variable or glob in an `rm` path (adb included); never execute an extracted copy of a system script; scratch lives in `tmp/`, and nothing that matters lives only there. GREP BEFORE ASSERTING AN INVARIANT.
 
 ## Standing Rules — the design as it stands (the index; each in full in `design_as_it_stands.md`)
@@ -63,14 +63,14 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE LAYOUT: the system's bars, shown; ONE TOP ROW of keys, 40 dp; THE CANVAS between (`CanvasView`); ONE BOTTOM ROW, 40 dp. No title bar or state line of ours; the page never relays the canvas, and after the system's moment of resize at a wake the next frame is painted whole at the new size (`apk/res/layout/main.xml`'s head; `GuiPlatform::adopt_window`).
 - THE GROUND: the window, the lane and the waveform wear `colorSurface`; EVERY ROW OF KEYS IS A TOOLBAR ON `bandColor`, the system's bar with it (TWO BANDS): surface container under `material`, container highest, the slate, under `system`. THE PALETTE IS ONE DEVICE SETTING OF TWO, read at the launch: `system`, THE DEFAULT, the tablet's own through dynamic color; `material`, Google's baseline, the reference (`themes.xml`'s head; `MainActivity.onCreate`).
 - THE TOP ROW: THE PLAIN KEYS AS ONE RUN from the left edge, Open to History, THE ZOOM'S TWO KEYS after Render; the pairs flush right. THE PIECE'S NAME IS ON NO ROW; no three-dot menu (`MainPageSurface`'s class comment).
-- THE BOTTOM ROW: THE TIMESTAMP (`write_timestamp`, a static cell measured from the face; it presses nothing) and THE UPDATE'S INDICATOR at the left; flush right, one run: Copy, Paste, the skips, the marker verbs, the walk keys, Center, Left, Right, Play (`redesign_button_in_transport_row`). No key floats over the canvas.
-- IN THE HISTORY VIEW the stand-ins take the seats of the keys the view hides (`roster_key_seated`; `MainPageSurface.onKeys`); UNDER THE SCORE VIEWER its own 64 dp row stands over the bottom row.
+- THE BOTTOM ROW: THE TIMESTAMP (`write_timestamp`, a static cell; it presses nothing) and THE UPDATE'S INDICATOR at the left; flush right, one run: Copy, Paste, the skips, the marker verbs, the walk keys, Center, Left, Right, Play (`MainPageSurface`'s class comment). No key floats over the canvas.
+- IN THE HISTORY VIEW the stand-ins take the seats of the keys the view hides (`roster_key_seated`; `MainPageSurface.onKeys`).
 - THE MUST-HAVE KEYS ARE NEVER BEHIND A MENU: Open, Save, Undo, Redo, History, the three pairs.
 
 ### The contract
 
 - TWO HALVES, ONE CONTRACT: C++ PUBLISHES SECTIONS, Java SENDS COMMANDS; nothing else crosses but the canvas's input and the platform's errands (`ui_snapshot.h`'s head, `ui_command.h`'s head; `UiHub`, `UiModels`, `UiCommands`; `android_bridge_glue.cpp`'s head).
-- THE SECTIONS: ROSTER, KEYS, BAR, OVERLAY, MODAL, EDITOR, NOTICES, SCRUB, TIMESTAMP (`kUiSection*` = `UiModels.SECTION_*`); each LAYOUT STATED ONCE, AT ITS WRITER (`write_roster` ... `write_timestamp`); A SECTION CROSSES ONLY WHEN ITS BYTES CHANGE, a tick's changes in one burst (`ui_snapshot_publish`).
+- THE SECTIONS: ROSTER, KEYS, BAR, OVERLAY, MODAL, EDITOR, NOTICES, SCRUB, TIMESTAMP, SCORE PAGE (`kUiSection*` = `UiModels.SECTION_*`); each LAYOUT STATED ONCE, AT ITS WRITER (`write_roster` ... `write_score_page`); A SECTION CROSSES ONLY WHEN ITS BYTES CHANGE, a tick's changes in one burst (`ui_snapshot_publish`).
 - THE MODEL IS THE WHOLE TRUTH OF ITS SECTION: a surface shows the newest model, decides nothing and never closes a page by itself (`UiHub`'s class comment).
 - THE COMMANDS: KeyTap, Answer, OverlayAct, RowTap, CardDismiss, ProgressCancel, EditorCommit, EditorCancel, Scrub (`GuiUiCommand` = `UiCommands.KIND_*`); THE DOORS ARE ONE SWITCH (`GuiInputHandler::on_ui_command`).
 - EVERY COMMAND OF A PAGE CARRIES THE SESSION OF ITS MODEL, AND A STALE COMMAND MEETS SILENCE (`ui_command.h`'s head); no surface writes a stale-tap guard.
@@ -107,15 +107,17 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE LEAVE WORDS: Cancel or Close, by page (`overlay_leave_word`, `kModalCancelLabel` / `kModalCloseLabel`).
 - A QUESTION IS MATERIAL'S ALERT DIALOG AT ITS DEFAULTS: no title, TWO ACTIONS, the affirmative at the right; CANCEL IS EVERY QUESTION'S DISMISSAL; NO BUTTON DISMISSES ITS OWN DIALOG (`ModalSurface`; `PromptState`). THE PROGRESS PAGE is the same dialog (`AppState::BatchProgress`).
 - THE NOTICES, ONE STYLE: a timed notice is the stock snackbar; a failure to be acknowledged is one alert dialog with OK; nothing of a notice is on the canvas (`notifications.h`'s head, THE STRUCK NOTICE and THE GITHUB NOTICE with it; `NoticeSurface`).
-- THE LISTS ARE MATERIAL'S; THEIR MODEL IS THE BRAIN'S: A LIST WITH KEYS OF ITS OWN IS A FULL-SCREEN PAGE, A LIST YOU ONLY PICK FROM IS A DIALOG (folder_overlay.h's head). A ROW IS LIT ONLY WHERE IT REFLECTS SOMETHING; none after a delete (`seat_target`).
-- THE PAGES' TOP BARS AND ROWS ARE THE SPEC'S: `AppBarLayout` at its defaults (`PageBarLift`), the Expressive list item as the library measures it.
-- THE PROJECT PICKER AND A VALUE LIST are stock single-choice dialogs; THE SETTINGS PAGE is a full-screen page (`PickerSettingsSurface`; settings_editor.h's head, `kSettingsEditorKeys`).
-- THE RENDER PLAYER is a full-screen page (`PlayerSurface`; render_player.h), its two skips the score's, 3 s and 10 s. ONE ITEM IS ALL: a hold that acts on every row stands wherever it would act at all (`RenderPlayerHintState::delete_shift_differs`).
-- THE SCRUB IS MATERIAL'S SLIDER, the seek made at the drop, in a 64 dp row (the Scrub door; `write_scrub`, `time_label_text`).
-- THE TRIM PRESETS ARE A FULL-SCREEN PAGE (`PresetsBpmSurface`; trim_presets_file.h; `trim_presets_render`); THE BPM FORM IS A FULL-SCREEN PAGE (`open_bpm_form`, `kBpmFieldNames`).
+- THE LISTS ARE MATERIAL'S; THEIR MODEL IS THE BRAIN'S: A LIST WITH KEYS OF ITS OWN IS A FULL-SCREEN PAGE, AND THE PROJECT CHOOSER BY HIS WORD; A VALUE LIST IS A DIALOG (folder_overlay.h's head). A ROW IS LIT ONLY WHERE IT REFLECTS SOMETHING; none after a delete (`seat_target`).
+- ONE PAGE SHELL FOR EVERY FULL-SCREEN PAGE: back arrow, title, content, a 64 dp foot row where it has keys; each enters and leaves as a Material dialog; the arrow and Back run its leave, the model closes it (`PageShell`).
+- THE PAGES' TOP BARS AND ROWS ARE THE SPEC'S: the small app bar's figure (4, 48, 4 dp), `AppBarLayout` at its defaults (`PageBarLift`), the Expressive list item, 8 dp at its sides.
+- NOTHING MOVES FOR THE KEYBOARD: every page's window is `adjustNothing`; an editor's dialog alone seats itself above it (`values/page_shell.xml`'s head).
+- THE PROJECT PICKER IS THE PROJECTS PAGE, the player's folder rows, the open one lit; A VALUE LIST IS A STOCK SINGLE-CHOICE DIALOG over THE SETTINGS PAGE (`PickerSettingsSurface`; settings_editor.h).
+- THE RENDER PLAYER (`PlayerSurface`; render_player.h): its two skips the score's, 3 s and 10 s. ONE ITEM IS ALL: a hold that acts on every row stands wherever it would act at all (`RenderPlayerHintState::delete_shift_differs`).
+- THE SCRUB IS MATERIAL'S SLIDER, the seek made at the drop, in the 64 dp foot row, one owner (the Scrub door; `write_scrub`, `time_label_text`; `ScrubFoot`).
+- THE TRIM PRESETS AND THE BPM FORM ARE PAGES (`PresetsBpmSurface`; trim_presets_file.h; `trim_presets_render`, `open_bpm_form`, `kBpmFieldNames`).
 - THE EDITORS ARE ONE SHAPE, THE ONE-FIELD DIALOG UNDER THE SYSTEM'S KEYBOARD: one labeled stock field, Cancel and OK, NOTHING COMPLETES, the text selected whole at the open, a refused commit on the field's own error line (`EditorSurface`'s class comment; `write_editor`, `editor_label`).
 - AN ERASED BOUND COMMITS ZERO ON ITS OWN BOUND ALONE (`iter_bound_partner_refusal`).
-- THE SCORE VIEWER has no window of its own: drawn on the canvas, its 64 dp row over the bottom row, in and out by THE FADE (score_viewer.h; `score_row_overhang_px`).
+- THE SCORE VIEWER IS A PAGE: its picture a stock image view fed by the SCORE PAGE section; nothing of it on the canvas (score_viewer.h; `ScoreSurface`).
 
 ### The canvas
 
@@ -175,7 +177,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE WALLS STRETCH, the whole canvas as one picture: A PAN'S WALL STRETCHES AT THE WALL; A ZOOM'S LIMIT GIVES ABOUT THE STEM (canvas_scroll.h's THE WALLS; `gui_give_scale`, `give_pivot`; `present_frame`'s THE STRETCH PASS).
 - A KEY'S CAMERA MOVE FLIES TO ITS LANDING ON THE THEME'S DEFAULT SPATIAL SPRING: THE BRAIN DECIDES ON THE LANDING; the overshoot at a song wall is that wall's stretch, at a zoom limit its give; a contact stops it; WHERE AN ACT'S MOTIONS CONFLICT THE LARGER SHOWS (canvas_scroll.h's THE CAMERA IN FLIGHT, THE LADDER; `AppState::camera_flight`, `camera_flight_deciding_basis`).
 - THE TWO SWITCHES BETWEEN WHOLE PICTURES SLIDE THE CANVAS COLUMN, by any road: A left of B, Source above Target; THE ACT IS AT ONCE AND THE SLIDE IS PRESENTATION ALONE (canvas_scroll.h's THE SLIDE; `AppState::canvas_slide`).
-- THE FADE: an open's picture fades in on the empty page and the score viewer fades through, on the slow effects spring; LOAD IN PLACE AT ONCE (canvas_scroll.h's THE FADE).
+- THE FADE: an open's picture fades in on the empty page, on the slow effects spring; LOAD IN PLACE AT ONCE (canvas_scroll.h's THE FADE).
 
 ### The tones, the icons, text
 
@@ -215,11 +217,11 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list; Round 24, the transitions, is built; THE ASTRA REVIEW last, at his word.
+`docs/engineering/ruled_not_built.md` is the whole list; Round 25, the subpages, is built; the pages' motion by the spec is open; THE ASTRA REVIEW last, at his word.
 
 ## Never re-propose without his word
 
-`docs/engineering/closed_questions.md` is the whole list; its head section holds the lines a planner is most tempted by: read it before proposing. The few that come up most: a chrome painted by the app again; a new departure of the chrome's behavior, or a custom component to reach the spec (the hover layer is the one exception); a face, an icon set or a hand-set color of the app's own; automated tests; a split frame rate; any snap, a stepped zoom or pan; a state line, a standing notice, a button floating over the canvas; a horizontal line on the canvas; a hardware keyboard or mouse; a recovery copy or a backstop for adversarial use; an Astra round.
+`docs/engineering/closed_questions.md` is the whole list: read its head before proposing. The few that come up most: a chrome painted by the app again; a new departure of the chrome's behavior, or a custom component to reach the spec (the hover layer is the one exception); a face, an icon set or a hand-set color of the app's own; automated tests; a split frame rate; any snap, a stepped zoom or pan; a state line, a standing notice, a button floating over the canvas; a horizontal line on the canvas; a hardware keyboard or mouse; a recovery copy or a backstop for adversarial use; an Astra round.
 
 ## Source Map (what the rules above do not name; the full map closes `design_as_it_stands.md`)
 
