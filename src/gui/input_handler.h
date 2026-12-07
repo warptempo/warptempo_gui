@@ -424,8 +424,8 @@ void land_playhead_on_marker(AppState& app, const GuiAudio& audio,
 // THE SAME LAND WITHOUT THE AUDITION END — the non-movement entry point for
 // the two
 // callers whose write is a RESEAT rather than a movement: the S/T flip's
-// re-express of a surviving focus (a translation) and the coincidence
-// auto-select's provable no-op. Both are argued at the definition
+// re-express of a focus the playhead rests on (a translation) and the
+// coincidence auto-select's provable no-op. Both are argued at the definition
 // (input_pointer.cpp); a third caller needs an argument of its own, and the
 // answer is never a flag on the land. The `h` view's item re-expressed by
 // the same flip takes the frame-shaped twin below

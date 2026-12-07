@@ -766,7 +766,8 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // of it is decided rather than chosen:
     //   * THE TAB FIRST, because the S/T switch treats the two tabs
     //     DIFFERENTLY: the ACTIVE tab's playhead is translated and re-anchored
-    //     on its own painted column (and re-expressed onto a focused marker),
+    //     on its own painted column (and re-expressed onto a focused marker
+    //     it rests on),
     //     while the parked tab's is translated and its viewport merely shifted
     //     by the same delta. Running the switch first would hand the careful
     //     half to the tab the restore is about to leave.
@@ -787,7 +788,8 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     //     pixels, because this body's tail invalidates the whole waveform area
     //     and re-renders the plate synchronously either way.
     //   * THE SELECTION SETTLED BEFORE THE AUDIO VIEW, because the switch
-    //     RE-EXPRESSES A SURVIVING FOCUS through the store — an INDEX into the
+    //     ASKS WHETHER THE PLAYHEAD RESTS ON THE FOCUS, and re-expresses it
+    //     there, through the store — an INDEX into the
     //     marker vector — so it has to read the selection the entry restores
     //     against the vector the entry restores. The post-restore rules and
     //     their sanitize are what settle it, so they move up with the column
@@ -1018,11 +1020,11 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     //
     // IT STANDS BESIDE THE POST-RESTORE RULES, NOT AFTER THE AUDIO-VIEW SWITCH,
     // so that EVERY entry kind reaches that switch with a SETTLED selection.
-    // The switch re-expresses the playhead through a surviving focus
-    // (switch_active_audio_view_to, input_handler.h), so an 'S' entry that also
-    // flips the audio view would otherwise move the cursor through a focus this
-    // very line then clears — and "an 'S' restore selects nothing and lands
-    // nothing" holds literally. The restore order of the view's axes stands
+    // The switch re-expresses the playhead through a focus it rests on
+    // (switch_active_audio_view_to, input_handler.cpp), so an 'S' entry that
+    // also flips the audio view would otherwise seat the cursor through a focus
+    // this very line then clears — and "an 'S' restore selects nothing and
+    // lands nothing" holds literally. The restore order of the view's axes stands
     // (tab, data with its re-land, column, audio view): the selection is
     // not one of those axes, and both the marker arms
     // and this one write it in the same place.
@@ -1213,7 +1215,7 @@ void Undo::reland_playhead_on(int64_t instant) {
 
 // THE POST-RESTORE SELECTION, the restore's own after its column's write and
 // ahead of its audio-view switch (restore_history_entry's ORDER: the switch
-// re-expresses a surviving focus through the store). A settings-only ('S')
+// reads the focus through the store). A settings-only ('S')
 // entry takes nothing here: the restore's 'S' arm clears beside it.
 //
 // THE RULES RUN ONLY WHERE THE ENTRY'S COLUMN STANDS. They install STORE

@@ -2410,10 +2410,12 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 //                             (the lane suppresses every live flag while it
 //                             stands, and the mode's focus is its own field), so
 //                             those land unseen and leave exactly the state the
-//                             same press leaves outside the mode. The playhead
-//                             moves `t`'s body can make (its selection-gated
-//                             re-land)
-//                             are navigation, which is already this mode's
+//                             same press leaves outside the mode. `t`'s body
+//                             moves no playhead (a view switch never moves
+//                             it, switch_active_audio_view_to): its
+//                             translation, and its exact re-express on a
+//                             focus the playhead rests on, are
+//                             navigation, which is already this mode's
 //                             vocabulary — its own diff-flag click lands the
 //                             playhead too. The
 //                             playback stop is running state, and the flag-

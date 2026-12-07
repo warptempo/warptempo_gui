@@ -2637,6 +2637,14 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     // "stop_playback_if_playing before mutating playhead state".
     playback_lifecycle.stop_playback_if_playing();
 
+    // DOES THE PLAYHEAD REST ON THE LIVE FOCUS, asked HERE, in the LEAVING
+    // domain, before the view bit flips (playhead_coincides_with_focus,
+    // app_state.h, the land's own equality): the gate of the exact
+    // re-express below (A VIEW SWITCH NEVER MOVES THE PLAYHEAD, the rule
+    // there). The flip's own writes above touch neither the cursor nor the
+    // live selection.
+    const bool playhead_on_focus = playhead_coincides_with_focus(app, audio);
+
     // Anchor the toggle on the playhead's pre-flip screen-pixel column.
     // Compute ph_px now, translate the playhead through the warp_frame_map,
     // then derive the new viewport_start so the translated playhead
@@ -2738,8 +2746,9 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     // translates the same markers into another domain rather than changing
     // which column is addressed, so a 2+ selection survives it BY IDENTITY,
     // never collapsed to its focus: the group's cue is its members' selected
-    // flags plus the playhead, and the selection-gated land below re-expresses the
-    // focus EXACTLY, which is what seats the playhead on it. The trim's scrim
+    // flags plus the playhead resting on its focus (every road that seats a
+    // group lands the playhead on the focus), and the re-express below keeps
+    // it there EXACTLY. The trim's scrim
     // paints from the trim's source-frame bounds every frame, crossing them
     // into the target domain, and stands in target view alone
     // (paint_trim_scrim); the whole-window damage below brings or takes it
@@ -2858,24 +2867,48 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     // drop the hold; the
     // W/P column switch moves no camera and keeps it.
     clamp_viewport_start(app, audio, ViewportLattice::Exact);
-    // A SURVIVING SELECTION RE-EXPRESSES THROUGH ITS FOCUS, NOT THROUGH THE
-    // CURSOR. The generic translation above is a double round trip — the cursor
-    // is already an integer frame in the OLD domain, and mapping it plus
-    // rounding again need not return the focused marker's image: at a legal
-    // 1/4 slope a marker at source 1001 paints at target 250, whose inverse is
-    // source 1000, so the collapse would leave the focus at 1001 with the
-    // cursor written to 1000 and every later Space / arrow reading the
-    // stale point. THE MARKER LANE OWNS THE PLAYHEAD
-    // (land_playhead_on_marker's doctrine, input_pointer.cpp): pre-switch the
-    // cursor rests ON the focus by that same premise, so landing on the focus in
-    // the new domain IS the correct re-expression of it — the map-change re-land
-    // form the singleton tempo step's label-coupling fix established. It lands on
-    // the FOCUS whatever the selection's size (architect 2026-07-30, with the
-    // collapse dropped): a carried GROUP re-expresses through its focus exactly
-    // as a singleton does, which is the whole reason the collapse was droppable.
-    // An EMPTY selection has no focus to re-express and keeps the generic
-    // translation untouched — that gate is what makes this "t keeps the cursor
-    // where it is" for the on-marker case and nothing at all otherwise.
+    // A VIEW SWITCH NEVER MOVES THE PLAYHEAD (architect 2026-12-07: "shoudl
+    // we have a broader rule, that a view siwtch doens't move the playhead
+    // ever? i think that is the intention"; the rule put to him and taken):
+    // it stays on the same musical moment at the same screen column, and
+    // where it rests on a selected marker or item it stays exactly on it.
+    // THE RULE OF EVERY VIEW SWITCH, stated here once: this one's playhead is
+    // translated (above) and, where it rests on the focus, re-expressed on it
+    // (below); the Warp / Phase Reset switch writes no playhead
+    // (GuiActiveViews::switch_active_markers_view_to); the A / B tab switch
+    // moves neither tab's playhead, parking the leaving tab's and bringing
+    // the entering tab's back where that tab left it
+    // (GuiActiveViews::switch_active_tab_view_to).
+    // WHERE THE PLAYHEAD RESTS ON THE FOCUS IT RE-EXPRESSES THROUGH THE FOCUS,
+    // NOT THROUGH THE CURSOR. The generic translation above is a double round
+    // trip — the cursor is already an integer frame in the OLD domain, and
+    // mapping it plus rounding again need not return the focused marker's
+    // image: at a legal 1/4 slope a marker at source 1001 paints at target
+    // 250, whose inverse is source 1000, so the collapse would leave the focus
+    // at 1001 with the cursor written to 1000 and every later Space / arrow
+    // reading the stale point. So landing on the focus in the new domain IS
+    // the correct re-expression of a cursor that rested on it — a correction
+    // of the translation's rounding, never a move — the map-change re-land
+    // form the singleton tempo step's label-coupling fix established. It
+    // lands on the FOCUS whatever the selection's size (architect 2026-07-30,
+    // with the collapse dropped): a carried GROUP re-expresses through its
+    // focus exactly as a singleton does, which is the whole reason the
+    // collapse was droppable.
+    // THE GATE IS THE PLAYHEAD ON THE FOCUS BEFORE THE FLIP
+    // (playhead_on_focus, asked above in the leaving domain), not a
+    // selection standing: where the cursor does not rest on the focus the
+    // generic translation stands alone and the selection is not written. On
+    // the main page the two gates agree, a selection never standing off the
+    // playhead (every road that seats a focus lands the playhead on it, and
+    // every road that moves the playhead off it clears the selection;
+    // close_history_mode states it); inside the `h` view the live selection
+    // stands hidden while the view's own moves leave it, and the gate keeps
+    // its focus from pulling a playhead that has left it. An EMPTY selection
+    // has no focus and keeps the translation. THE UNDO / REDO RESTORE
+    // (Undo::restore_history_entry) settles its selection before this
+    // switch with the cursor not yet on it, so the switch translates, and
+    // the restore's visual tail lands on the restored focus after it, its
+    // own act.
     // PLACED HERE by domain validity: active_audio_view flipped far above and the
     // collapse has run, so source_frame_to_active_domain reads the NEW view's map
     // (the live target-view map cache, which rebuilds on demand and does not wait
@@ -2897,9 +2930,13 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     // viewport.cpp).
     // INSIDE THE `h` VIEW, WHERE THE VIEW'S FOCUS STANDS, THE ITEM IS THE
     // SUBJECT (architect 2026-12-07: the switch follows the view's selected
-    // item): the live selection is hidden there and its focus is not what
-    // the playhead rests on, so the re-express lands on the item taken above
-    // instead — its one frame mapped FORWARD into the arriving domain
+    // item), ranking first: THE SAME RULE STATED FOR THE VIEW'S ITEM, the
+    // view's focus standing only where the playhead rests on that item's
+    // landing (every setter lands it there, and every road that moves the
+    // playhead in the view clears the focus: AppState::HistoryMode::focus's
+    // clearers, the Left / Right step refusing under it). The live
+    // selection is hidden there, so the re-express lands on the item taken
+    // above instead — its one frame mapped FORWARD into the arriving domain
     // (history_diff_flag_landing_domain_frame, app_state.h, the view's one
     // landing formula) through the seat's clamp, never a round trip through
     // the inverse map — by the same reasoning and the same reseat, its
@@ -2909,12 +2946,12 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     // (auto_select_history_item_at_playhead's carried item). The hidden live
     // selection is not written: the view's exit ends it where the playhead
     // has left it (close_history_mode). With no view focus standing the
-    // live focus's reseat stands as on the main page.
+    // live focus's gated reseat stands as on the main page.
     if (view_item) {
         reseat_playhead_on_domain_frame(
             app, audio, viewport,
             history_diff_flag_landing_domain_frame(app, audio, *view_item));
-    } else if (!app.selected_markers.empty() && app.last_selected_marker >= 0) {
+    } else if (playhead_on_focus) {
         reseat_playhead_on_marker(app, audio, viewport, app.last_selected_marker);
     }
     // One-shot discrete jump with a domain change: is_target, the viewport, and

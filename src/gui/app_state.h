@@ -11424,11 +11424,16 @@ int coincident_marker_at(const AppState& a, const GuiAudio& audio,
 // cursor, so a land on the focus (land_playhead_on_marker) would leave the
 // playhead unmoved. Exact, as the scan is, with no disabled term; a member
 // of a coincident stack is asked by its own index, so a focus that is not
-// the stack's first still stands on the cursor. It reads the active column
-// in the live domain, so it is asked with the `h` view down. ONE READER:
+// the stack's first still stands on the cursor. It reads the active
+// column's live store in the displayed domain, which the `h` view leaves as
+// they stand (the view authors nothing and lands its items through the
+// live map), so it answers alike with the view up or down. TWO READERS:
 // the view's exit (GuiInputHandler::close_history_mode), which ends a live
-// selection the playhead has left (architect 2026-12-07). Defined in
-// app_state.cpp.
+// selection the playhead has left, and the S/T switch
+// (GuiInputHandler::switch_active_audio_view_to), asked in the leaving
+// domain before the flip, which re-expresses the playhead on the focus only
+// where it rests there (A VIEW SWITCH NEVER MOVES THE PLAYHEAD; architect
+// 2026-12-07). Defined in app_state.cpp.
 bool playhead_coincides_with_focus(const AppState& a, const GuiAudio& audio);
 
 // THE FLAG UNDER THE PLAYHEAD — THE ONE PREDICATE (architect 2026-12-03:

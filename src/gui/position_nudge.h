@@ -67,7 +67,8 @@ struct GuiTargetRender;
 // `t` AND `c` CARRY THEIR GROUP (architect 2026-07-30): no group rests
 // SPANLESS, a group's cue being its members' selected flags (render.h's
 // THE STATES) plus the always-visible cursor on the focus, so neither owes a
-// collapse (`t` keeping its selection-gated land, `c` jumping to the focus).
+// collapse (`t` re-expressing the focus its playhead rests on, `c` jumping
+// to the focus).
 // The zoom step (`=` / `-`) is a PURE VIEWPORT MOVE.
 // REACHABILITY: the ONLY producers of a resting
 // 2+ selection are the multi-select click (the ctrl toggle, the barrel's or

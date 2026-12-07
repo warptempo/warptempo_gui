@@ -57,7 +57,9 @@ void GuiActiveViews::refresh_active_tab_view_from_app() {
 // nothing after the flip, and clearing is what returns the bare arrows to the
 // waveform lane instead of leaving an invisible authoring mode armed). Nothing
 // is parked and nothing is restored.
-// Visible state (viewport / zoom / playhead) is genuinely unaffected here — with
+// Visible state (viewport / zoom / playhead) is genuinely unaffected here (A
+// VIEW SWITCH NEVER MOVES THE PLAYHEAD, the rule at
+// GuiInputHandler::switch_active_audio_view_to) — with
 // the selection emptied this helper owes the marker lane no land at all. ITS
 // CALLERS OWN WHAT HAPPENS NEXT, and this is their inventory:
 // select_active_markers_view (the column entry, below) runs the coincidence
@@ -186,7 +188,10 @@ void GuiActiveViews::switch_active_tab_view_to(char target_tab) {
     // domain and every stash boundary captures an in-domain live value —
     // the stored value is already in [0, total - 1] and the clamp is a no-op.
     // THE STORED CURSOR IS HONORED VERBATIM: the tabs' "remembered spot"
-    // contract holds with no exception (no selection is parked to land on).
+    // contract holds with no exception (no selection is parked to land on),
+    // and with it A VIEW SWITCH NEVER MOVES THE PLAYHEAD (the rule at
+    // GuiInputHandler::switch_active_audio_view_to): each tab's playhead is
+    // its own, parked and brought back where that tab left it.
     // The one land the tab switch performs is the coincidence auto-select's, and
     // that one writes back the value already here.
     app.playhead_cursor_sample       = clamp_playhead_to_live_domain(
