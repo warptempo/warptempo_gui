@@ -7796,8 +7796,7 @@ inline bool is_overlay_opener(const AppState& a, RedesignButton b) {
 // than having an empty row"): the
 // RENDER PLAYER and the SCORE VIEWER (both its roads) carry no Close, their
 // lit opener the way out (each page's back arrow and the system's Back
-// sending the page's leave under its session, which runs the opener's act:
-// GuiUiCommand::kOverlayLeave, PlayerSurface.java, ScoreSurface.java); the SETTINGS PAGE's Leave is its one
+// tapping it, PlayerSurface.java, ScoreSurface.java); the SETTINGS PAGE's Leave is its one
 // Close and THE TRIM PRESETS LIST's buttons end on one
 // (TrimPresetsButtonAct::Close), each shown as its page's back arrow, the
 // system's Back sending it too (PickerSettingsSurface.java,

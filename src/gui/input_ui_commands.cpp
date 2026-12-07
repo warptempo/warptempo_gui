@@ -93,12 +93,6 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
     // ui_overlay_button_act) — and then THE
     // OVERLAYS' ONE ACT BODY (run_overlay_button), which reads the live
     // plan's enabled bit and hands the hold to the acts that admit one.
-    // THE PAGE'S LEAVE (GuiUiCommand::kOverlayLeave): under the same session
-    // and veil, the render player's or the score viewer's lit opener's own
-    // act (run_roster_key: its tap's road, the overlay's close), so a leave
-    // sent twice before the close reached the chrome meets a session that no
-    // longer stands; nothing under the picker, whose pages leave by their
-    // plan's leave button.
     case Kind::OverlayAct: {
         const uint64_t live =
             app.render_player.active ? app.render_player.session
@@ -107,15 +101,6 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
                                       : 0;
         if (live == 0 || live != cmd.session) return;
         if (modal_page_stands(app)) return;
-        if (cmd.a == GuiUiCommand::kOverlayLeave) {
-            if (!app.render_player.active && app.picker.active) return;
-            const RedesignButton opener = app.render_player.active
-                                              ? RedesignButton::IconListen
-                                              : RedesignButton::IconScore;
-            run_roster_key(redesign_button_index(opener),
-                           redesign_button_glyph(app, opener), false);
-            return;
-        }
         if (cmd.a == 0) return;
         for (const AppState::ModalDialogButton& b :
              overlay_buttons(app, audio, playback)) {

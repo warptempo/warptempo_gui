@@ -48,10 +48,8 @@ final class UiCommands {
     private static final int KIND_EDITOR_CANCEL   = 7;
     private static final int KIND_SCRUB           = 8;
 
-    // GuiUiCommand's flag bit and values, and OverlayAct's leave code
-    // (GuiUiCommand::kOverlayLeave).
+    // GuiUiCommand's flag bit and values.
     private static final int FLAG_HELD    = 1;
-    private static final int OVERLAY_LEAVE = 0xFF;
     private static final int SCRUB_BEGIN  = 0;
     private static final int SCRUB_MOVE   = 1;
     private static final int SCRUB_END    = 2;
@@ -69,7 +67,7 @@ final class UiCommands {
      * (UiModels.Key.glyph), `held` true for the long click of a key that
      * admits a hold. UiKeys.bind sends all of this for a bound key; a surface
      * calls this only for a key's tap made by another road (the system's
-     * Back as the history view's leave, MainPageSurface's).
+     * Back as the open page's leave: MainPageSurface's, PageShell.tapOpener).
      */
     static void keyTap(int key, boolean held, int glyph) {
         nativeCommand(KIND_KEY_TAP, 0L, key, glyph, held ? FLAG_HELD : 0, null);
@@ -88,17 +86,6 @@ final class UiCommands {
     static void overlayAct(long session, int act, boolean held) {
         nativeCommand(KIND_OVERLAY_ACT, session, act, 0L,
                       held ? FLAG_HELD : 0, null);
-    }
-
-    /**
-     * A PAGE'S LEAVE WHERE ITS PLAN CARRIES NO LEAVE BUTTON, the render
-     * player's and the score viewer's (their lit opener the way out):
-     * UiModels.Overlay.session of the page shown; the native side runs the
-     * opener's act while that session stands, and a second leave sent before
-     * the page came down meets silence.
-     */
-    static void overlayLeave(long session) {
-        nativeCommand(KIND_OVERLAY_ACT, session, OVERLAY_LEAVE, 0L, 0, null);
     }
 
     /** A LIST ROW'S TAP: UiModels.Overlay.listing and the row's index. */
