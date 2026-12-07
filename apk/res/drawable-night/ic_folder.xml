@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols, Rounded, grade -25: folder, copied unchanged from
+     github.com/google/material-design-icons at commit
+     10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7,
+     symbols/android/folder/materialsymbolsrounded/folder_gradN25_24px.xml (Apache License 2.0).
+     Written by tools/icons/import_material_symbols.py from its list,
+     material_symbols.txt beside it, which names what the glyph serves; its
+     tint is its view's where the view sets one (a button's iconTint), which
+     replaces the file's own colorControlNormal. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960"
+    android:tint="?attr/colorControlNormal">
+  <path
+      android:fillColor="@android:color/white"
+      android:pathData="M165,790Q134.06,790 112.03,767.97Q90,745.94 90,715L90,245Q90,214.06 112.03,192.03Q134.06,170 165,170L374,170Q389.14,170 402.87,175.74Q416.59,181.48 427,192L480,245L795,245Q825.94,245 847.97,267.03Q870,289.06 870,320L870,715Q870,745.94 847.97,767.97Q825.94,790 795,790L165,790ZM165,715L795,715Q795,715 795,715Q795,715 795,715L795,320Q795,320 795,320Q795,320 795,320L449,320L374,245Q374,245 374,245Q374,245 374,245L165,245Q165,245 165,245Q165,245 165,245L165,715Q165,715 165,715Q165,715 165,715ZM165,715Q165,715 165,715Q165,715 165,715L165,245Q165,245 165,245Q165,245 165,245L165,245Q165,245 165,245Q165,245 165,245L165,320L165,320Q165,320 165,320Q165,320 165,320L165,715Q165,715 165,715Q165,715 165,715L165,715Z"/>
+</vector>

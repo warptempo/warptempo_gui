@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RESTRICT'S LIT DRAWING AT GRADE -25, THE DARK UI'S FACE, THE APP'S OWN
+     (architect 2026-12-07: "agree both, ok to redraw ours in -25"; the
+     drawing's statement and its composition are
+     ../drawable/ic_own_restrict_semibold.xml's head, the grade's rule
+     tools/icons/import_material_symbols.py's head): the grade-0 lit
+     drawing's twin under the same name, which the platform picks in the
+     dark UI, rebuilt by the same rules on the parts of Rounded `step` at
+     weight 600 and grade -25, as the importer writes them beside this file
+     (ic_step_semibold.xml here, from the set's
+     symbols/android/step/materialsymbolsrounded/step_wght600gradN25_24px.xml
+     at the importer's pinned commit). Hand-kept, in the set's own form: 24
+     dp, a 960 x 960 viewport, its tint colorControlNormal, its fill white.
+     THE GEOMETRY AS DRAWN: THE DOT IS FOLLOW'S LIT DOT AT THIS GRADE,
+     EXACTLY: the first subpath of ic_step_semibold.xml here, its eight
+     quadratic segments as the set draws them, every y unchanged and every x
+     moved by the one constant -402.24, so its box is x 236.30 to 500.00 and
+     y 350.70 to 617.59, the same rows as `step`'s by construction, its row
+     the box's middle, y 484.145. THE WALL: x 620 to 723 (103 wide, `step`'s
+     semibold line at this grade, its stem y 432.83 to 535.46, 102.63
+     measured, to the unit), 668 tall as the grade-0 lit wall, centered on
+     the dot's row, y 150.145 to 818.145 (the half written to three
+     decimals, one more than the set's two), its two ends ROUND, half
+     circles of radius 51.5, half the wall's width, written as arcs; so the
+     gap between dot and wall stays 120 units (3 dp) and the wall's left edge
+     stands where the unlit drawing's does. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960"
+    android:tint="?attr/colorControlNormal">
+  <path
+      android:fillColor="@android:color/white"
+      android:pathData="M367.87,617.59Q313.28,617.59 274.79,578.28Q236.3,538.98 236.3,484.39Q236.3,429.3 274.79,390Q313.28,350.7 367.87,350.7Q422.96,350.7 461.48,390Q500,429.3 500,484.39Q500,538.98 461.48,578.28Q422.96,617.59 367.87,617.59Z M620,201.645A51.5,51.5 0 0,1 723,201.645V766.645A51.5,51.5 0 0,1 620,766.645Z"/>
+</vector>

@@ -3,8 +3,11 @@
 # import_material_symbols.py beside this file, which writes each one's
 # apk/res/drawable/ic_<glyph>*.xml in the set's ROUNDED style (architect
 # 2026-12-06: "most everything else uses rounded style"; the importer's
-# STYLE). A face named below is an axis within that style (FILL, weight),
-# never a style of its own.
+# STYLE), at grade 0, the light UI's, and the same faces at grade -25, the
+# dark UI's, under the same names in apk/res/drawable-night/ (architect
+# 2026-12-07; the importer's head, THE GRADE FOLLOWS THE UI'S MODE). A face
+# named below is an axis within that style (FILL, weight), never a style of
+# its own, and a line names no grade: a key's every face is written at both.
 #
 # A LINE IS `<glyph> <faces> <what it serves>`: the glyph's Material Symbols
 # name, then the faces its wearer takes by Material 3's Icon buttons
@@ -31,19 +34,24 @@
 # its lines takes. ONE LINE says `launcher` in place of the faces: its
 # glyph is the launcher icon's, written as
 # apk/res/drawable/ic_launcher_foreground.xml (the importer's launcher_layer)
-# and nothing else. A `##` line names the group the lines under it belong
-# to. Blank lines and other `#` lines are comments.
+# and nothing else, at grade 0 alone (no icon of the chrome). A `##` line
+# names the group the lines under it belong to. Blank lines and other `#`
+# lines are comments.
 #
 # THE APP'S OWN DRAWINGS (architect 2026-12-05: "maybe we can create our
 # own. I wouldn't be opposed"): a key no Material Symbol serves wears a
 # drawing of the app's own, HAND-KEPT in apk/res/drawable/ beside the list's
 # as ic_own_<name>*.xml, each under a head comment stating its geometry on
-# the set's grid and the Rounded parts it borrows (architect 2026-12-06);
-# the importer never opens them. Each stands in this list as
-# a `#own` comment line where its key's line would stand, `#own <name>
-# <faces> <what it serves>`, so the list stays the record of what every key
-# wears: Restrict (lit, its lit twin drawn to the semibold weight) and Jump
-# to Defining Marker (filled).
+# the set's grid and the Rounded parts it borrows (architect 2026-12-06),
+# EACH KEPT AT BOTH GRADES: its grade -25 twin, under the same name in
+# apk/res/drawable-night/, rebuilt by the same rules on the same parts as
+# the set draws them at grade -25, its own head saying what it measured
+# (architect 2026-12-07: "ok to redraw ours in -25"), and its selector, if
+# any, in apk/res/drawable/ alone; the importer never opens them. Each
+# stands in this list as a `#own` comment line where its key's line would
+# stand, `#own <name> <faces> <what it serves>`, so the list stays the
+# record of what every key wears: Restrict (lit, its lit twin drawn to the
+# semibold weight) and Jump to Defining Marker (filled).
 #
 # THE CHEVRON RULE (architect 2026-12-05: "Chevron with no stem means next,
 # and with the stem it means move left, right, or step up, down"; "It's

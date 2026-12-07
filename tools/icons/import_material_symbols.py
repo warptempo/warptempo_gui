@@ -14,8 +14,27 @@ STYLE below (architect 2026-12-06: "most everything else uses rounded
 style. Certainly, like the radio buttons, for example, the ruler the flags,
 everything's rounded."), its file names' unnamed axes the defaults, weight
 400 and grade 0, and `_24px` the optical size 24, the library's default
-face), and writes into apk/res/drawable/ each face any of the glyph's lines
-takes:
+face), and writes each face any of the glyph's lines takes, AT BOTH GRADES
+(GRADES below):
+
+  - GRADE 0 into apk/res/drawable/, the light UI's face, the file names'
+    unnamed grade;
+  - GRADE -25 into apk/res/drawable-night/, the dark UI's face, UNDER THE
+    SAME FILE NAME, each from the same folder's file whose name carries
+    `gradN25` among its axes (the tree's own spelling: <glyph>_gradN25_24px,
+    <glyph>_gradN25fill1_24px, <glyph>_wght600gradN25_24px).
+
+THE GRADE FOLLOWS THE UI'S MODE (architect 2026-12-07: "agree both, ok to
+redraw ours in -25"), Material 3's Icons page, Applying icons, Grade: "To
+match the apparent icon size, the default grade for a dark icon on a light
+background is 0, and -25 for a light icon on a dark background.", its
+figure's captions "Icon button featuring a 0 default grade symbol in light
+UI" and "Icon button featuring a negative grade symbol in dark UI": the
+mode decides, for every icon in it, whatever container a state puts under
+the glyph (a selected tonal pair member's dark glyph on its light container
+wears -25 in the dark UI too). The platform's resource resolution picks the
+face by the night qualifier, so no reader names a grade. The faces, each
+written to both folders:
 
   - ic_<glyph>.xml, the outlined face (FILL 0), for an `outlined` or `lit`
     line, symbols/android/<glyph>/materialsymbolsrounded/<glyph>_24px.xml;
@@ -28,10 +47,12 @@ takes:
     OF ITS OWN, the same folder's <glyph>_wght600_24px.xml (the tree's own
     name; its FILL 1 twin, <glyph>_wght600fill1_24px.xml, holds the same
     drawing for such a glyph);
-  - ic_<glyph>_toggle.xml, for a `lit` line, the selector a lit key wears:
-    the outlined face at rest and, while the view is checked, the filled
-    face, or the semibold one where the glyph has no filled face (Material 3's
-    Icon buttons guidelines: "The icon should become filled to represent
+  - ic_<glyph>_toggle.xml, for a `lit` line, the selector a lit key wears,
+    INTO apk/res/drawable/ ALONE: it names drawables, not a grade, and each
+    name it names resolves to the mode's face by itself: the outlined face
+    at rest and, while the view is checked, the filled face, or the
+    semibold one where the glyph has no filled face (Material 3's Icon
+    buttons guidelines: "The icon should become filled to represent
     selection. If a filled version of the icon doesn't exist, use semibold
     weight instead."; architect 2026-12-02: "just follow the spec"); the
     container and the glyph's color are the button's style's.
@@ -39,7 +60,8 @@ takes:
 A GLYPH HAS NO FILLED FACE OF ITS OWN where its fetched FILL 1 drawing draws
 what its outlined one draws: the android:pathData of every <path> element,
 in order, the same (no_filled_face below). The run decides it from the
-drawings alone; the list names nothing.
+drawings alone, on the grade-0 pair, and the decision holds at both grades
+(a glyph's lit face is the same face in both modes); the list names nothing.
 
 For the list's one `launcher` line it writes apk/res/drawable/
 ic_launcher_foreground.xml, THE LAUNCHER ICON'S FOREGROUND AND MONOCHROME
@@ -50,22 +72,26 @@ vector whose viewport gives the ink LOGO_DP on its longer side and centers
 it (launcher_layer below; the written file's head states the glyph's own
 numbers), filled a color resource of the app (LAUNCHER_INK), never the
 source's tint attribute: a launcher draws the icon outside the app's theme.
+The layer is no icon of the chrome: one file, grade 0, no night twin.
 
 A WRITTEN KEY DRAWING IS THE SOURCE FILE UNCHANGED under an XML declaration
 and one head comment naming its source (HEAD below): the path data, the 960 box,
 the tint attribute and any autoMirrored flag are the set's. A fetched file
 that is not one <vector> element fails the run, naming it; so does a glyph
 or a face the pinned tree does not hold (the fetch's 404), a semibold face
-included.
+included, and so does a grade -25 face the tree does not hold.
 
-IT WRITES ONLY THE LIST'S FILES and removes nothing: the folder's other
+IT WRITES ONLY THE LIST'S FILES and removes nothing: the folders' other
 drawables are never opened, and a glyph or a face dropped from the list (a
 lit glyph's filled face where its semibold one stands among them) leaves
 its files behind, to be deleted by hand with their readers. Among the
-folder's other drawables stand THE APP'S OWN DRAWINGS, ic_own_*.xml,
-hand-kept beside the list's files and named in the list by its `#own`
-comment lines (the list's head says how), which this run never reads or
-writes. A rerun against the same list reproduces every file byte for byte.
+folders' other drawables stand THE APP'S OWN DRAWINGS, ic_own_*.xml,
+hand-kept beside the list's files, each at both grades (its grade-0 drawing
+in apk/res/drawable/, its grade -25 twin under the same name in
+apk/res/drawable-night/, its selector in apk/res/drawable/ alone), and named
+in the list by its `#own` comment lines (the list's head says how), which
+this run never reads or writes. A rerun against the same list reproduces
+every file byte for byte, both folders.
 
     python3 -I tools/icons/import_material_symbols.py
 """
@@ -82,10 +108,17 @@ RAW = 'https://raw.githubusercontent.com/google/material-design-icons/'
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 LIST = os.path.join(HERE, 'material_symbols.txt')
-OUT = os.path.join(REPO, 'apk', 'res', 'drawable')
+RES = os.path.join(REPO, 'apk', 'res')
 FACES = ('outlined', 'filled', 'lit', 'launcher')
 # THE SET'S STYLE, the tree's folder name for it under each glyph.
 STYLE = 'materialsymbolsrounded'
+# THE TWO GRADES, the module's head says why: each as (the tree's token for
+# it among a file name's axes, the folder its faces are written to, the
+# words a written file's head adds for it).
+GRADES = (
+    ('', 'drawable', ''),
+    ('gradN25', 'drawable-night', ', grade -25'),
+)
 
 XML_DECL = '<?xml version="1.0" encoding="utf-8"?>\n'
 
@@ -344,8 +377,18 @@ def no_filled_face(outlined, filled):
     return path_data(outlined) == path_data(filled)
 
 
-def write(name, text):
-    with open(os.path.join(OUT, name), 'w', encoding='utf-8', newline='\n') as f:
+def source_file(glyph, weight='', grade='', fill=''):
+    """The tree's file of one face: its axes named in the tree's order,
+    weight, grade, fill, an axis at its default unnamed."""
+    axes = weight + grade + fill
+    return (f'symbols/android/{glyph}/{STYLE}/'
+            f'{glyph}{"_" + axes if axes else ""}_24px.xml')
+
+
+def write(name, text, folder='drawable'):
+    out = os.path.join(RES, folder)
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, name), 'w', encoding='utf-8', newline='\n') as f:
         f.write(text)
 
 
@@ -354,37 +397,46 @@ def main():
         sys.exit(__doc__)
     glyphs, launcher = read_list(LIST)
     semibold_glyphs = []
+    counts = {folder: 0 for _, folder, _ in GRADES}
     for glyph, asked in glyphs.items():
-        folder = f'symbols/android/{glyph}/{STYLE}/'
-        outlined = folder + f'{glyph}_24px.xml'
-        filled = folder + f'{glyph}_fill1_24px.xml'
         semibold = ('toggle' in asked
-                    and no_filled_face(fetch(outlined), fetch(filled)))
+                    and no_filled_face(fetch(source_file(glyph)),
+                                       fetch(source_file(glyph, fill='fill1'))))
+        # Each face: its file name's suffix, its head's words, its axes.
         faces = []
         if 'outlined' in asked:
-            faces.append(('', '', outlined))
+            faces.append(('', '', {}))
         if 'filled' in asked or ('toggle' in asked and not semibold):
-            faces.append(('_filled', ', filled (FILL 1)', filled))
+            faces.append(('_filled', ', filled (FILL 1)', {'fill': 'fill1'}))
         if semibold:
             faces.append(('_semibold', ', semibold (weight 600)',
-                          folder + f'{glyph}_wght600_24px.xml'))
+                          {'weight': 'wght600'}))
             semibold_glyphs.append(glyph)
-        for suffix, kind, source in faces:
-            head = HEAD.format(kind=kind, glyph=glyph, commit=COMMIT, source=source)
-            write(f'ic_{glyph}{suffix}.xml', XML_DECL + head + fetch(source))
+        for grade, folder, grade_kind in GRADES:
+            for suffix, kind, axes in faces:
+                source = source_file(glyph, grade=grade, **axes)
+                head = HEAD.format(kind=kind + grade_kind, glyph=glyph,
+                                   commit=COMMIT, source=source)
+                write(f'ic_{glyph}{suffix}.xml', XML_DECL + head + fetch(source),
+                      folder)
+                counts[folder] += 1
         written = [suffix[1:] or 'outlined' for suffix, _, _ in faces]
         if 'toggle' in asked:
             toggle = TOGGLE_SEMIBOLD if semibold else TOGGLE
             write(f'ic_{glyph}_toggle.xml', toggle.format(glyph=glyph))
+            counts['drawable'] += 1
             written.append('toggle')
         print(f'{glyph:28} {" ".join(written)}')
-    source = f'symbols/android/{launcher}/{STYLE}/{launcher}_24px.xml'
+    source = source_file(launcher)
     write('ic_launcher_foreground.xml', launcher_layer(launcher, source, fetch(source)))
+    counts['drawable'] += 1
     print(f'{launcher:28} launcher')
     lit = sum('toggle' in asked for asked in glyphs.values())
     print(f'{len(glyphs)} glyphs, {lit} lit, the launcher {launcher}')
     print(f'{len(semibold_glyphs)} lit with no filled face, semibold: '
           f'{" ".join(semibold_glyphs)}')
+    print(', '.join(f'{count} files to apk/res/{folder}/'
+                    for folder, count in counts.items()))
 
 
 if __name__ == '__main__':

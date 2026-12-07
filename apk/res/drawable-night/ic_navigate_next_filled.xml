@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols, Rounded, filled (FILL 1), grade -25: navigate_next, copied unchanged from
+     github.com/google/material-design-icons at commit
+     10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7,
+     symbols/android/navigate_next/materialsymbolsrounded/navigate_next_gradN25fill1_24px.xml (Apache License 2.0).
+     Written by tools/icons/import_material_symbols.py from its list,
+     material_symbols.txt beside it, which names what the glyph serves; its
+     tint is its view's where the view sets one (a button's iconTint), which
+     replaces the file's own colorControlNormal. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960"
+    android:tint="?attr/colorControlNormal"
+    android:autoMirrored="true">
+  <path
+      android:fillColor="@android:color/white"
+      android:pathData="M506,480L351,325Q340.5,314.5 340.5,299.25Q340.5,284 351,273Q361.5,262 377,261.75Q392.5,261.5 403.5,272.5L584.5,453.5Q590,459 592.75,465.75Q595.5,472.5 595.5,480Q595.5,487.5 592.75,494.25Q590,501 584.5,506.5L403.5,687.5Q392.5,698.5 377,698.25Q361.5,698 351,687Q340.5,676 340.5,660.75Q340.5,645.5 351,635L506,480Z"/>
+</vector>

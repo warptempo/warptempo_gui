@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols, Rounded, filled (FILL 1), grade -25: check, copied unchanged from
+     github.com/google/material-design-icons at commit
+     10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7,
+     symbols/android/check/materialsymbolsrounded/check_gradN25fill1_24px.xml (Apache License 2.0).
+     Written by tools/icons/import_material_symbols.py from its list,
+     material_symbols.txt beside it, which names what the glyph serves; its
+     tint is its view's where the view sets one (a button's iconTint), which
+     replaces the file's own colorControlNormal. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960"
+    android:tint="?attr/colorControlNormal">
+  <path
+      android:fillColor="@android:color/white"
+      android:pathData="M383,607L718,272Q729.5,260.5 744.5,260.5Q759.5,260.5 771,272Q782.5,283.5 782.5,298.75Q782.5,314 771,325.5L409.5,687.5Q398,699 383,699Q368,699 356.5,687.5L188.5,519.5Q177,508 177.25,492.75Q177.5,477.5 189,466Q200.5,454.5 215.75,454.5Q231,454.5 242.5,466L383,607Z"/>
+</vector>

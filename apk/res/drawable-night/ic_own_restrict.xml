@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RESTRICT'S DRAWING AT GRADE -25, THE DARK UI'S FACE, THE APP'S OWN
+     (architect 2026-12-07: "agree both, ok to redraw ours in -25"; the
+     drawing's statement and its composition are ../drawable/ic_own_restrict.xml's
+     head, the grade's rule tools/icons/import_material_symbols.py's head):
+     the grade-0 drawing's twin under the same name, which the platform picks
+     in the dark UI, rebuilt by the same rules on the parts of Rounded `step`
+     at grade -25, as the importer writes them beside this file
+     (ic_step.xml here, from the set's
+     symbols/android/step/materialsymbolsrounded/step_gradN25_24px.xml at the
+     importer's pinned commit). Hand-kept, in the set's own form: 24 dp, a
+     960 x 960 viewport, its tint colorControlNormal, its fill white.
+     THE GEOMETRY AS DRAWN: THE DOT IS FOLLOW'S DOT AT THIS GRADE, the first
+     subpath of ic_step.xml here, its eight quadratic segments as the set
+     draws them (236 wide, 237.5 tall: the grade's dot is no exact circle, so
+     it is copied, where the grade-0 dot, an exact circle of radius 120, is
+     written as arcs), every y unchanged and every x moved by the one
+     constant -378.5, so its box is x 264 to 500 and y 362 to 599.5, the same
+     rows as `step`'s at this grade, its row the box's middle, y 480.75; its
+     right edge stands at x 500, as the grade-0 dot's does. THE WALL: x 620
+     to 696 (76 wide, `step`'s line at this grade, its stem y 443 to 518.5,
+     75.5 measured, to the unit), 640 tall as at grade 0 (his pick of
+     heights), centered on the dot's row, y 160.75 to 800.75, its two ends
+     ROUND, half circles of radius 38, half the wall's width, written as
+     arcs; so the gap between dot and wall stays 120 units (3 dp) and the
+     wall's left edge stands where the grade-0 drawing's does. Its lit twin
+     at this grade is ic_own_restrict_semibold.xml here; the selector between
+     the two faces is ../drawable/ic_own_restrict_toggle.xml alone, its names
+     resolving to this folder's faces in the dark UI. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960"
+    android:tint="?attr/colorControlNormal">
+  <path
+      android:fillColor="@android:color/white"
+      android:pathData="M382,599.5Q332.5,599.5 298.25,565Q264,530.5 264,481Q264,431 298.25,396.5Q332.5,362 382,362Q432,362 466,396.5Q500,431 500,481Q500,530.5 466,565Q432,599.5 382,599.5Z M620,198.75A38,38 0 0,1 696,198.75V762.75A38,38 0 0,1 620,762.75Z"/>
+</vector>

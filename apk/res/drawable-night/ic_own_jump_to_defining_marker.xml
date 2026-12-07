@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- JUMP TO DEFINING MARKER'S DRAWING AT GRADE -25, THE DARK UI'S FACE, THE
+     APP'S OWN (architect 2026-12-07: "agree both, ok to redraw ours in
+     -25"; the drawing's statement and its composition are
+     ../drawable/ic_own_jump_to_defining_marker.xml's head, the grade's rule
+     tools/icons/import_material_symbols.py's head): the grade-0 drawing's
+     twin under the same name, which the platform picks in the dark UI,
+     rebuilt by the same rules on the Rounded parts at grade -25: `flag`'s
+     pole and pennant from the set's
+     symbols/android/flag/materialsymbolsrounded/flag_gradN25fill1_24px.xml
+     (FILL 1; the glyph is no key's, so the importer writes no file of it)
+     and `navigate_before`'s line from ic_navigate_before_filled.xml here
+     (the set's navigate_before_gradN25fill1_24px.xml), both at the
+     importer's pinned commit. Hand-kept, in the set's own form: 24 dp, a
+     960 x 960 viewport, its tint colorControlNormal, its fill white.
+     THE GEOMETRY AS DRAWN: THE POLE, x 162.5 to 237.5 (75, `flag`'s pole at
+     this grade, x 208 to 283), about the grade-0 pole's center line x 200,
+     y 100 to 860 (19 dp, the grade-0 pole's length), `flag`'s pole with its
+     corners as the set draws them at this grade, moved by (-45.5, -69) at
+     the top and (-45.5, +27) at the foot: its top-left corner rounded 37.5
+     (two quadratic segments from (162.5, 137.5) to (200, 100)), its
+     top-right corner square where the pennant meets it, its foot a round
+     end (four quadratic segments from (237.5, 822.5) through (200, 860) to
+     (162.5, 822.5)). THE PENNANT, `flag`'s filled one at this grade right
+     of its pole (x 283 and on, from (283, 169) round its rounded corners to
+     (283, 555)) scaled by 0.8 about its corner (283, 169) and set on the
+     pole's top at (237.5, 100), every point written out: its right edge
+     x 644.7, its foot y 472. AT THE POLE'S FOOT THE CHEVRON, pointing left,
+     `navigate_before`'s line at this grade: a line 74 wide (the set's
+     74.25 measured across its arm, to the unit; stroke 74, ROUND JOIN,
+     ROUND CAPS, no fill) through (607.7, 610.3), (518, 700), (607.7,
+     789.7), its corner where the grade-0 chevron's stands and its arms at
+     45 degrees, so the round caps reach x 644.7, the pennant's right edge. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960"
+    android:tint="?attr/colorControlNormal">
+  <path
+      android:fillColor="@android:color/white"
+      android:pathData="M162.5,137.5Q162.5,122 173.5,111Q184.5,100 200,100L237.5,100L237.5,822.5Q237.5,838 226.5,849Q215.5,860 200,860Q184.5,860 173.5,849Q162.5,838 162.5,822.5Z M237.5,100L431.1,100Q441.9,100 450.3,106.8Q458.7,113.6 460.7,124L468.7,163.2L614.7,163.2Q627.1,163.2 635.9,172Q644.7,180.8 644.7,193.2L644.7,442Q644.7,454.4 635.9,463.2Q627.1,472 614.7,472L454.3,472Q443.5,472 435.1,465.2Q426.7,458.4 424.7,448L416.7,408.8L237.5,408.8Z"/>
+  <path
+      android:strokeColor="@android:color/white"
+      android:strokeWidth="74"
+      android:strokeLineJoin="round"
+      android:strokeLineCap="round"
+      android:pathData="M607.7,610.3L518,700L607.7,789.7"/>
+</vector>
