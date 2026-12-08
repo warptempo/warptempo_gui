@@ -413,11 +413,13 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 // to be at 45, everything else can be also pinned at 45", "Good, I agree.";
 // the number the device config's `frame_beat`, architect 2026-12-04, "Yes on
 // the beat key": "so I could tune it ... certain things are okay enough at
-// 45 ... I may get a new tablet with better performance"; its default, 3,
-// his of 2026-12-03: "i lean 30fps with core"): EVERY FRAME, WHATEVER IT
+// 45 ... I may get a new tablet with better performance"; three, the
+// measured safe value, his of 2026-12-03: "i lean 30fps with core"; the
+// first-run value the defaults file's, whatever its last snapshot held,
+// device_config.h's THE FIRST-RUN VALUES): EVERY FRAME, WHATEVER IT
 // DRAWS, IS FOLLOWED BY ONE BEAT — g_frame_beat refreshes of the pinned
 // panel, T = kPanelPeriodNs each: on the 90 Hz pin THREE, 33.3 ms, 30 a
-// second (`3`, the default), or TWO, 22.2 ms, 45 a second (`2`) — the
+// second (`3`), or TWO, 22.2 ms, 45 a second (`2`) — the
 // scanner, a drag under the pen, a pan, a pinch, FOLLOW's scroll, a fling, a
 // spring, a landing and a marker's fade alike. THE BEAT IS NO PANEL MODE:
 // the panel stays pinned at 90 (adopt_window's vote) and this gate makes the
@@ -439,7 +441,7 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 // frame painted yet, or after a rest longer than a beat, the first vsync is
 // due at once.
 //
-// WHY THREE REFRESHES BY DEFAULT (architect 2026-12-03): MAGNIFY'S INNER
+// WHY THREE REFRESHES IS THE SAFE VALUE (architect 2026-12-03): MAGNIFY'S INNER
 // CORE ("inner core is very helpful for orientation"), MEASURED AS A SECOND
 // FAMILY OF BARS DRAWN OVER THE FIRST: a lit frame the tablet's GPU did
 // not finish inside two refreshes and did inside three; `2` is his to try
@@ -448,8 +450,8 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 // THE CORE IS A SWITCH OF COLOR owns the reason) aims at a lit frame inside
 // two refreshes, "a decent 45"; the lit frame so is MEASURED inside two
 // refreshes by injected swipes (2026-12-07, the numbers at render.h's WHY THE
-// CORE IS A SWITCH OF COLOR), NOT YET MEASURED UNDER HIS PEN, and THE DEFAULT
-// STAYS 3 UNTIL HE RULES ON IT. MEASURED by
+// CORE IS A SWITCH OF COLOR), NOT YET MEASURED UNDER HIS PEN, and THREE
+// STAYS THE SAFE VALUE UNTIL HE RULES ON IT. MEASURED by
 // timestats' per-layer post2acquire, the app's swap to the GPU's fence
 // (docs/engineering/android_notes.md §18, the instrument), the core a
 // second family of bars in both: at two
@@ -1171,8 +1173,9 @@ void GuiPlatform::adopt_window(bool fire_resize, bool resize_callback) {
     // PIN THE PANEL TO 90 Hz (architect 2026-11-16; kPanelRefreshHz, the
     // number's owner, this vote and the beat its readers). ONE DEVICE, ONE
     // RATE, AND THE VOTE IS THE UNIT OF THE GATE: every frame is followed by
-    // one beat of the device's refreshes of this panel, three by default,
-    // 33.3 ms, 30 a second (g_frame_beat, the rule and its measurements). The
+    // one beat of the device's refreshes of this panel, three, 33.3 ms, 30 a
+    // second, or two, 22.2 ms, 45 (g_frame_beat, the rule and its
+    // measurements). The
     // vsync callback that gates the paint (pump's tail)
     // arrives at the panel's rate, so the pin is the unit of the paint's
     // cadence — the beat is no panel mode, the gate makes it on this one: the
@@ -2185,7 +2188,7 @@ void GuiPlatform::pump() {
     // its own pass's tail, so the first damage after idle waits at most one
     // vsync and every frame paints on a due vsync — one beat after the last
     // painted (THE BEAT, g_frame_beat: the device's refreshes of the pinned
-    // 90 Hz panel, three by default). A vsync not due leaves its damage standing and the tail
+    // 90 Hz panel, three or two). A vsync not due leaves its damage standing and the tail
     // re-posts. A CALLBACK WITH NO DAMAGE TO
     // PAINT (none came) simply clears the bit: a vsync with nothing to show
     // is gone, and the next damage waits for its own. NOTHING ELSE IS GATED:

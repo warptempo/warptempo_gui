@@ -58,7 +58,9 @@ import java.util.Locale;
  *   number; UNPLUGGED, no glyph, the number alone, centered. The glyphs are
  *   Material Symbols' filled `bolt` and `verified_user`
  *   (tools/icons/material_symbols.txt), each in a 10 dp box, so the
- *   shield's ink is 6.7 dp wide and 8.25 dp tall in the 14 dp pill. THE
+ *   shield's ink is about 6.7 dp wide and 8.25 dp tall in the 14 dp pill
+ *   (the day drawing's; the night drawing's, drawable-night's, about 6.5
+ *   by 8.0 dp, its ink 622 by 771 of the 960 units). THE
  *   GLYPH AND THE NUMBER STAND TOWARD THE PILL'S START, as the real one's
  *   do: the pill's paddings are 1 dp at its start and 3 dp at its end while
  *   a glyph shows, and 1 dp at both with the number alone, which then
@@ -151,20 +153,19 @@ import java.util.Locale;
  * layout's and none of them moves it (res/layout/main.xml's head: the page
  * never relays the canvas).
  *
- * <p>ONE VIEW GROUP (status_row): everything of the row is its child, so
- * the row is shown or hidden whole. IT IS HIDDEN WHILE THE SYSTEM'S OWN
- * STATUS BAR SHOWS (architect 2026-12-08: "if I pull down ... I'm going to
- * have two top bars"; MainActivity's class comment, THE SWIPE-IN, the
- * planner's plan not yet verified on his glass): MainActivity's insets
- * listener tells it at every insets dispatch (systemStatusBarShown), and
- * the row is INVISIBLE, never GONE, so its seat is held and nothing
- * relays; it shows again when the bar is hidden again. At once both ways:
- * the bar's own slide is the system's, no motion of ours.
+ * <p>ONE VIEW GROUP (status_row): everything of the row is its child.
+ * THE ROW STANDS ALWAYS, A SWIPED-IN STATUS BAR LAID OVER IT ON THE SAME
+ * PIXELS (2026-12-08; MainActivity's class comment, THE SWIPE-IN): the
+ * system's bar is the platform's transient one, which comes in over the
+ * page for a moment on its own translucent scrim and leaves by itself, so
+ * the two read as one bar, the system's clock, date and battery on ours.
+ * That is why the row is laid to the real bar's own pixels (THE SIZES, THE
+ * WEIGHTS AND THE PLACES, above: his "as close to the real ... one as
+ * possible"). Nothing of ours runs at the bar's coming or going.
  */
 final class StatusRow {
 
     private final Activity activity;
-    private final View row;
     private final View battery;
     private final ImageView glyph;
     private final TextView level;
@@ -190,7 +191,7 @@ final class StatusRow {
 
     StatusRow(Activity activity) {
         this.activity = activity;
-        row = activity.findViewById(R.id.status_row);
+        final View row = activity.findViewById(R.id.status_row);
         final TextClock date = row.findViewById(R.id.status_date);
         final String pattern = DateFormat.getBestDateTimePattern(
                 Locale.getDefault(), "EEEMMMd");
@@ -233,13 +234,6 @@ final class StatusRow {
         if (!started) return;
         started = false;
         activity.unregisterReceiver(receiver);
-    }
-
-    // THE ROW HIDDEN WHILE THE SYSTEM'S STATUS BAR SHOWS (the class
-    // comment's ONE VIEW GROUP): INVISIBLE, never GONE, so no layout moves;
-    // setting a standing visibility changes nothing.
-    void systemStatusBarShown(boolean shown) {
-        row.setVisibility(shown ? View.INVISIBLE : View.VISIBLE);
     }
 
     // THE BATTERY SHOWN (the class comment's three states, its width and its

@@ -12959,8 +12959,8 @@ inline bool playback_launch_playable(const AppState& a,
 // on that effect. The effect this rule was written for is the undo-coalescing
 // stamp, and the three wall-refusing acts run their wall test ahead of it
 // (the rule and its discriminator — the face, not the card — are at
-// Undo::coalesce_gesture). Of the zoom buttons, `c` stays lit because it
-// always acts.
+// Undo::coalesce_gesture). CENTER (IconZoomOriginal) never greys because
+// `c` always frames.
 //
 // THE TWIN RULE (architect 2026-08-30 — the tablet relies on buttons): a
 // button with an ADMITTED MODIFIED TWIN greys only when EVERY variant — the

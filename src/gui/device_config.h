@@ -99,7 +99,11 @@
 //                            (gui_main, GuiPlatform::set_frame_beat), so the
 //                            settings page's value list writes it for the
 //                            next launch; PERMANENT and REQUIRED; the
-//                            first-run value the defaults file's (`3` there)
+//                            first-run value the defaults file's, whatever
+//                            its last snapshot held (THE FIRST-RUN VALUES,
+//                            below); three is the beat's measured safe value
+//                            and its construction state (g_frame_beat's
+//                            block)
 //   lit_lamps=<words>        THE STICKY LAMPS STANDING LIT (architect
 //                            2026-11-24: the lamps "constant when opening a
 //                            project or opening the program", "the modals

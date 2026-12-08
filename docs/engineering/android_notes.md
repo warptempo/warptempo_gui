@@ -1378,7 +1378,7 @@ exactly one entry, `playback_common.cpp.o`. `libaaudio.so` stays the only new
 
 ## 12. The Java sliver — immersive mode (2026-08-26)
 
-*(Since the port of 2026-11-29 / 30 the system's bars are shown and the activity is an `AppCompatActivity`: §17. This section is the record of the NativeActivity sliver.)*
+*(Since the port of 2026-11-29 / 30 the activity is an `AppCompatActivity`: §17. The port showed the system's bars; since 2026-12-08 the main page hides them again, sticky as in §12.7 (the transient behavior, a swipe showing them for a few seconds over the status row of the app's own), the full-screen pages keeping theirs; the default behavior, opaque, was measured and taken back the same day (One UI's task handle composed on the GPU at every touch): the rule and its measured reason are `MainActivity`'s class comment. This section is the record of the NativeActivity sliver.)*
 
 > **IMMERSIVE MODE WAS RETIRED THE NEXT DAY** (architect 2026-08-27) as a
 > reversible experiment — one commit a later `git revert` undoes whole. The
@@ -2098,7 +2098,7 @@ record of what the port replaced.
 - **The activity.** `MainActivity` is an `AppCompatActivity` under `Theme.Warptempo` (Material 3 Expressive,
   day / night, the tablet's own palette through Material's dynamic color, applied by `MainActivity.onCreate` before the decor is made; Google's baseline scheme stands beneath it, `apk/res/values/themes.xml`'s head, worn only where the platform has no dynamic color, never on this tablet, or when the device config's `palette` is `material`; a change of the tablet's palette while the app is open ends it). Its layout, `apk/res/layout/main.xml`, is a top
   row of keys, the canvas's host, a bottom row of keys; the system's status and navigation bars are shown and the
-  window is laid inside them (targetSdk 34 earns its first reason again: §1's note on Android 15's edge-to-edge enforcement). The library is
+  window is laid inside them (targetSdk 34 earns its first reason again: §1's note on Android 15's edge-to-edge enforcement). (Since 2026-12-08 the main page hides the bars and is laid over the whole window, a status row of its own and a blank band at the bars' own heights; the full-screen pages keep the bars shown and are laid inside them: `MainActivity`'s class comment and `apk/res/layout/main.xml`'s head.) The library is
   Material Components for Android 1.14.0 over AppCompat, the Views library, in Java.
 - **No Gradle.** The Java half is assembled by hand (`apk/package_java.sh`): aapt2 compiles each library's
   resources and the app's and links them once with the libraries as overlays, javac compiles against

@@ -3080,8 +3080,8 @@ void GuiGlCanvas::forget() {
 // value V by under (the brackets' gap) / 65536, and a bottom at or below it
 // the same, a gap being under 65536 subrows (a tip is a clamp16 word, at
 // most 32767); the integer division then rounds the interval out once more.
-// The stored top is therefore at most floor(V) and more than floor(V) − 1,
-// the stored bottom at least ceil(V) and under ceil(V) + 1: never inside the
+// The stored top is therefore at most floor(V) and at least floor(V) − 1,
+// the stored bottom at least ceil(V) and at most ceil(V) + 1: never inside the
 // exact endpoint rounded outward, and AT MOST ONE INTEGER SUBROW BEYOND it
 // (under two subrows beyond V itself) — a top interpolating from 400 toward
 // 100 at a fraction just under 1/3 stores 299 where the exact top is just
