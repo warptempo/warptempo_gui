@@ -1066,7 +1066,7 @@ void land_canvas_slide(Viewport& viewport);
 
 // =========================================================================
 // THE FADE — MATERIAL'S FADE-THROUGH'S INCOMING HALF ON THE CANVAS, ON THE
-// THEME'S DEFAULT EFFECTS SPRING: AT EVERY OPEN THE FINISHED PICTURE FADES IN
+// THEME'S SLOW EFFECTS SPRING: AT EVERY OPEN THE FINISHED PICTURE FADES IN
 // OVER THE EMPTY PAGE (architect 2026-12-06, the transitions' design,
 // agreed: "I agree with your design for the transitions."; of the opens, "I
 // had said we could leave them instant, but that was mostly because I
@@ -1086,7 +1086,7 @@ void land_canvas_slide(Viewport& viewport);
 // skeleton loader is used after an app launches to indicate content is
 // loading"; "Once content is loaded, it quickly fades in on top of the
 // skeleton loader"). A borrowing, a line of stock_deviations.md.
-// IT RIDES THE THEME'S DEFAULT EFFECTS SPRING, AS THE SLIDES RIDE ITS DEFAULT
+// IT RIDES THE THEME'S SLOW EFFECTS SPRING, AS THE SLIDES RIDE ITS DEFAULT
 // SPATIAL ONE (architect 2026-12-06, of the fade's clock: "we should just
 // follow whatever we're doing with the other animations"; "I guess the
 // closest ones would be the source target or AB transitions. And those look
@@ -1101,28 +1101,25 @@ void land_canvas_slide(Viewport& viewport);
 // that system's spring for opacity is the effects spring (Motion physics
 // system, How it works, Style, read: "Effects spring tokens are used to
 // animate properties such as color and opacity animations, where there
-// shouldn't be any overshoot."), AT THE DEFAULT SPEED (architect 2026-12-07,
-// the go: "next session implement the open's fade at .2"; his ruling on the
-// fade at the slow speed, 2026-12-06: "It's a little slow now. If I had to
-// choose between this and the previous, I choose this, but I would think
-// that there's some sort of in-between"; "I wouldn't want to go slower with
-// the canvas. If anything, a little faster"; of the project switch, "that
-// looks good, if a little bit slow"). The spec's Speed table (the same page,
-// Speed, read: "Most motion should use the default speed, while smaller
-// elements may use fast and larger elements may use slow") gives the effects
-// column's default example as "Opacity of the content within a navigation
-// rail" and its slow example as "Full-screen content refresh", the example
-// that names a fade of the whole canvas column at an open: THE DEFAULT SPEED
-// IS THE CANVAS'S OWN RULED CHOICE BETWEEN TWO SPEEDS THE SYSTEM OFFERS (THE
-// CANVAS IS OURS AND BORROWS), not the table's reading of this case. His
-// words that the opens need not be fast argue the fade at all, not its
-// speed. ONE SPEED, EACH MOTION IN ITS OWN COLUMN: the slides read the
-// spatial column at the default, whose example is "Animations that partially
+// shouldn't be any overshoot."), AT THE SLOW SPEED: the Speed table's effects
+// example for slow is "Full-screen content refresh", default's "Opacity of
+// the content within a navigation rail" (the same page, Speed, read: "Most
+// motion should use the default speed, while smaller elements may use fast
+// and larger elements may use slow"), and a fade of the whole canvas column
+// at an open refreshes the screen's content whole, with his word that it
+// need not be fast. THE SLOW SPEED STANDS BY HIS WORD (architect 2026-12-07,
+// having read the default speed on his glass: "the fade speed I think is a
+// little too fast. I prefer to revert that."), which settles his reading of
+// 2026-12-06 that the slow speed felt a little slow and wanted something in
+// between: the Standard scheme offers no effects speed between its default
+// and its slow. THE TWO SPEEDS
+// DIFFER BY THE TABLE'S TWO COLUMNS, A RECORDED ASYMMETRY: the slides read
+// the spatial column, whose default example is "Animations that partially
 // cover the screen" (AppState::magnify_spring's reading), and the fade the
-// effects column at the default. THE SPRING is `motionSpringDefaultEffects`,
-// the Standard scheme's (canvas_scheme()'s default effects pair,
-// CanvasScheme.send, which states the numbers and their character, read;
-// level 2): critically damped, no crossing and no crest.
+// effects column, whose slow example names this case. THE SPRING is
+// `motionSpringSlowEffects`, the Standard scheme's (canvas_scheme()'s slow
+// effects pair, CanvasScheme.send, which states the numbers and their
+// character, read; level 2): critically damped, no crossing and no crest.
 // THE SHARE AND THE ALPHA: one share s on GuiSpring, as the slide's, run
 // through FadeThroughProvider's own arithmetic (createFadeThroughAnimator's
 // lerp) with its threshold (gui_theme.h's GuiCanvasScheme; level 2): the
@@ -1206,7 +1203,7 @@ void land_canvas_slide(Viewport& viewport);
 // THE SLIDES AND EVERY OTHER SPRING OF THE CANVAS TIME THEIR FIRST FRAME
 // FROM ITS VSYNC, uncommitted.
 //
-// THE MOTION. The share stepped on the default effects pair at each painting
+// THE MOTION. The share stepped on the slow effects pair at each painting
 // frame's own time in the pre-paint hook, after the slide's step
 // (step_canvas_fade); while it lives the tick declares the canvas column's
 // damage (tick_canvas_fade), which invites each frame on the beat; AT REST
@@ -1219,8 +1216,8 @@ void land_canvas_slide(Viewport& viewport);
 // velocity threshold 62.5 times the value's); the landed frame is the plain
 // frame, drawn into the window's own buffer. AT THE DEFAULT BEAT (33.3 ms),
 // computed on the pair CanvasScheme.send states: an open's incoming alpha
-// 0, 0.38, 0.75, 0.91, 0.97, 0.99, 1.00 over the release's frame and the six
-// after it, landing on the seventh, 233 ms in. The test is
+// 0, 0.24, 0.56, 0.77, 0.89, 0.95, 0.98, 0.99, 1.00, 1.00 over the release's
+// frame and the nine after it, landing on the tenth, 333 ms in. The test is
 // read at each frame's time, so the beat sets the frame it lands on. These
 // beats are a first frame drawn inside its beat, where the commit (ITS
 // FIRST FRAME) changes nothing.
@@ -1262,7 +1259,7 @@ void land_canvas_slide(Viewport& viewport);
 // THE FADE (AppState::canvas_fade), the loop thread's alone.
 struct GuiCanvasFade {
     bool      live = false;
-    // THE SHARE s on the default effects pair (the rule's THE SHARE AND THE
+    // THE SHARE s on the slow effects pair (the rule's THE SHARE AND THE
     // ALPHA), toward 1, from the threshold at rest.
     GuiSpring spring;
     // THE START'S COMMIT IS OWED (the rule's ITS FIRST FRAME): raised at a

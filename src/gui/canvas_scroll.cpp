@@ -1471,11 +1471,11 @@ void GuiInputHandler::step_canvas_slide(int64_t frame_ns) {
 
 namespace {
 
-// THE SPRING'S PAIR (the rule's THE SPRING): the theme's default effects pair
-// as handed down.
+// THE SPRING'S PAIR (the rule's THE SPRING): the theme's slow effects pair as
+// handed down.
 GuiSpringParams fade_spring_params(const GuiCanvasScheme& theme) {
-    return GuiSpringParams{theme.default_effects_damping,
-                           theme.default_effects_stiffness};
+    return GuiSpringParams{theme.slow_effects_damping,
+                           theme.slow_effects_stiffness};
 }
 
 // THE AT-REST TEST'S MINIMUM VISIBLE CHANGE (the rule's THE MOTION, which
@@ -1562,7 +1562,7 @@ void GuiInputHandler::tick_canvas_fade() {
 // asked again for the frame about to paint, and THE FRAME THAT NEEDS THE
 // STRETCH PASS (this frame's stretch or give, written by the fling's step
 // before) lands it; else the share stepped to the frame's own time on the
-// default effects pair — the first frame of a start records the time and moves
+// slow effects pair — the first frame of a start records the time and moves
 // nothing, and the start's commit (tick_canvas_fade) is dropped once a frame
 // has stepped it — or the fade landed where the spring came to rest (the
 // rule's THE MOTION); then the incoming alpha (s − threshold) /

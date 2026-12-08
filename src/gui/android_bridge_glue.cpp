@@ -57,8 +57,8 @@
 //                                         float defaultSpringStiffness,
 //                                         float highlightOpacity,
 //                                         float fadeThroughThreshold,
-//                                         float defaultEffectsDamping,
-//                                         float defaultEffectsStiffness);
+//                                         float slowEffectsDamping,
+//                                         float slowEffectsStiffness);
 //       THE CANVAS'S COLORS (2026-11-30; gui_theme.h's head owns the rule):
 //       CanvasScheme.send, from onCreate ONCE, after the palette
 //       (nativePalette's word, apk/res/values/themes.xml's head) and
@@ -104,9 +104,8 @@
 //       CANVAS'S FADE'S THREE (architect 2026-12-06; canvas_scroll.h's THE
 //       FADE; gui_theme.h's GuiCanvasScheme says what each is): the
 //       fade-through's threshold (FadeThroughProvider's; one outside (0, 1)
-//       is a hard fail) and the theme's default effects spring, the same
-//       pair off motionSpringDefaultEffects (architect 2026-12-07). For each
-//       of the three pairs a ratio
+//       is a hard fail) and the theme's slow effects spring, the same pair
+//       off motionSpringSlowEffects. For each of the three pairs a ratio
 //       outside (0, 1] or a stiffness not over 0 is a hard fail, the
 //       canvas's spring porting the underdamped and the critically damped
 //       arms alone (spring_physics.h).
@@ -566,8 +565,8 @@ void release_surface(Bridge& b) {
 // own opacities), the
 // opacities, the two spatial springs' four numbers (the fast pair, then the
 // default pair, each its damping and its stiffness), the text highlight's
-// opacity, the fade-through's threshold and the default effects spring's pair
-// as sent, stored once on this thread before the loop thread is created.
+// opacity, the fade-through's threshold and the slow effects spring's pair as
+// sent, stored once on this thread before the loop thread is created.
 extern "C" JNIEXPORT void JNICALL
 Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
                                                        jclass /*clazz*/,
@@ -584,8 +583,8 @@ Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
                                                        jfloat default_spring_stiffness,
                                                        jfloat highlight_opacity,
                                                        jfloat fade_through_threshold,
-                                                       jfloat default_effects_damping,
-                                                       jfloat default_effects_stiffness) {
+                                                       jfloat slow_effects_damping,
+                                                       jfloat slow_effects_stiffness) {
     if (!roles || env->GetArrayLength(roles) !=
                       static_cast<jsize>(kGuiSchemeRoleCount))
         bridge_fatal("nativeCanvasScheme: the roles do not match GuiSchemeRole");
@@ -603,9 +602,9 @@ Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
     if (!(fade_through_threshold > 0.0f && fade_through_threshold < 1.0f))
         bridge_fatal("nativeCanvasScheme: the fade-through's threshold is "
                      "not in (0, 1)");
-    if (!(default_effects_damping > 0.0f && default_effects_damping <= 1.0f) ||
-        !(default_effects_stiffness > 0.0f))
-        bridge_fatal("nativeCanvasScheme: the default effects spring has no "
+    if (!(slow_effects_damping > 0.0f && slow_effects_damping <= 1.0f) ||
+        !(slow_effects_stiffness > 0.0f))
+        bridge_fatal("nativeCanvasScheme: the slow effects spring has no "
                      "ported arm");
     jint argb[kGuiSchemeRoleCount];
     env->GetIntArrayRegion(roles, 0, static_cast<jsize>(kGuiSchemeRoleCount),
@@ -629,10 +628,8 @@ Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
         static_cast<double>(default_spring_stiffness);
     scheme.text_highlight_opacity = static_cast<double>(highlight_opacity);
     scheme.fade_through_threshold = static_cast<double>(fade_through_threshold);
-    scheme.default_effects_damping   =
-        static_cast<double>(default_effects_damping);
-    scheme.default_effects_stiffness =
-        static_cast<double>(default_effects_stiffness);
+    scheme.slow_effects_damping   = static_cast<double>(slow_effects_damping);
+    scheme.slow_effects_stiffness = static_cast<double>(slow_effects_stiffness);
     set_canvas_scheme(scheme);
 }
 
