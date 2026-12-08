@@ -1109,12 +1109,13 @@ constexpr const char* kListFragmentShader =
 //     SHADER: the band reads no subcolumn but the pixel's own four, so the
 //     inner has no base beyond them, no array, no disc and no walk of the
 //     support. THE BAND IS GROWN VERTICALLY HERE AND SIDEWAYS ON THE CPU
-//     (architect 2026-12-07): the inner tips it reads are already the box
-//     dilation of the inner's contour by the grow at each bar's centre
-//     (upload_list's THE CORE'S BAND GROWN SIDEWAYS), so beside a
-//     disc-grown inner the band is the box where the disc is round — a
-//     spike's core flat-topped the grow's width each side — exact in width
-//     where the grow is a whole number of bars and an approximation between;
+//     (architect 2026-12-07): the inner tips it reads are already grown
+//     sideways by the grow's disc at each bar's centre, each contribution
+//     short of the disc's height by the GROW this vertical grow adds back
+//     (upload_list's THE CORE'S BAND GROWN SIDEWAYS: ROUND TOPS, architect
+//     2026-12-07), so the band is an inscribed polygon of the disc-grown
+//     inner — a spike's core round as the wave's own grown spike is, exact at
+//     the bars' centres and straight between them, as any tips are joined;
 //     where the wave is solid the height is the reading (render.h's THE
 //     CORE), and the place in time is read from the wave's own shape ("The
 //     precision for timing and horizontal placement will come from ... the
@@ -3041,95 +3042,136 @@ void GuiGlCanvas::forget() {
 // waveform grow 1?"; the grow made here, where a lit plate's rows become
 // texels, so the GPU does no extra work and neither shader reads anything
 // new; render.h's THE CORE and kListCoreFragmentShader's THE CORE'S BAND cite
-// it). In the core program's layout a texel's INNER WORDS are THE BAND'S
-// TIPS GROWN SIDEWAYS BY THE GROW: bar j's interval is the hull of THE
-// INNER'S CONTOUR over [X_j − g, X_j + g] — X_j the bar's centre, g the grow
-// in device px (the list's plate_grow, quarters of a device px, over 4) and
-// the contour the one the core program draws between bars on the inner's
-// tips (the head's THE BASE: between two existing brackets their linear
+// it). ROUND TOPS (architect 2026-12-07: "each neighbor's contribution
+// shortened by the circle's profile for its distance, exact at each bar's
+// centre, straight between bars, a little more arithmetic a bar than the
+// flat tops"; the rule below is the planner's reading of it, 2026-12-08). In
+// the core program's layout a texel's INNER WORDS are THE BAND'S TIPS GROWN
+// SIDEWAYS BY THE DISC OF THE GROW, short of the vertical grow the shader
+// adds after (band_bits: GROW subrows at both ends). With G the grow in
+// subrows (the list's plate_grow; a subrow and a subcolumn are a quarter of
+// a device px), g = G / 4 the grow in device px, X_j bar j's centre and the
+// contour the one the core program draws between bars on the inner's tips
+// (the head's THE BASE: between two existing brackets their linear
 // interpolation; the nearer flat where the farther is absent; nothing where
-// the nearer is absent, the tie f = 1/2 the farther bracket's). In bars, with
-// p the row's pitch in device px, d = g / p, D = floor(d) and r = d − D, the
-// interval is the hull of
-//   * every EXISTING bar within D bars of j, bar j among them; and
-//   * THE CONTOUR AT EXACTLY d BARS EACH SIDE, where r > 0: on the right
-//     between bars j + D and j + D + 1 at f = r — both existing, their
-//     interpolation there; the farther alone existing, its own tips where
-//     r >= 1/2 (the place on its flat side of the midpoint), nothing where
-//     r < 1/2; the nearer alone existing, its own tips, in the hull already
-//     — and on the left between bars j − D − 1 and j − D at f = 1 − r, the
-//     mirror: both existing, their interpolation; the farther, j − D − 1,
-//     alone existing, its own tips where r >= 1/2.
-// For a linear piece the extreme over a range is at its ends, and every kink
-// of the contour is a bar's centre (a flat's end at a midpoint is a step to
-// or from nothing, whose side the cases above take), so THAT HULL IS THE BOX
-// DILATION OF THE CONTOUR BY g, EVALUATED AT THE BAR'S CENTRE. AN ABSENT BAR
-// (no inner: i_bot <= i_top, the zero texel past the row's ends) takes an
-// existing neighbor's flat tips where the contour's own rule puts that
-// neighbor's flat within g of its centre — d of at least 1/2 for the next
-// bar, a whole bar more for each bar further — and otherwise stays absent;
-// every bar of a lit row has its inner (GuiPlateColumns::core, render.h), so
-// absence meets this rule at the row's two ends alone.
-// THE ROUNDING, STATED ONCE: r is held in 65536ths ROUNDED UP, rq =
-// ceil(r · 65536) (a whole 65536 carried into D), and an interpolation is
-// the integer sum of the two brackets' quarter-row tips weighted rq and 65536
-// − rq (64-bit), the top divided down and the bottom up, so the grown
-// interval never lies inside the true hull: OUTWARD. THE BOUND, from the two
-// roundings (the reach's up, the interval's out): rq overstates r by under
-// 1/65536, so an interpolated top lies at or above the exact contour's
+// the nearer is absent, the tie f = 1/2 the farther bracket's), each
+// CONTRIBUTOR k, x_k device px from X_j (|x_k| <= g) with the interval
+// [top_k, bot_k], is PULLED BACK BY WHAT THE CIRCLE LACKS AT ITS DISTANCE,
+// L(x) = G − sqrt(G² − (4x)²) subrows (0 at the centre, G at the rim), and
+// bar j's stored interval is EACH END ITS OWN EXTREMUM:
+//   i_top = min over k of (top_k + L(x_k)),
+//   i_bot = max over k of (bot_k − L(x_k)).
+// Once the shader adds G at both ends that is [min (top_k − h_k), max (bot_k
+// + h_k)], h_k = G − L(x_k) the disc's height at x_k: THE HULL OF THE
+// CONTRIBUTORS' DISC-GROWN INTERVALS OVER THE BAR'S CENTRE. A contribution
+// pulled back past itself (top_k + L > bot_k − L, a thin inner far out) is
+// taken all the same: its ends still bound its disc-grown interval, which is
+// never empty (L <= G and top_k < bot_k), so the hull holds it exactly.
+// THE CONTRIBUTORS, in bars, with p the row's pitch in device px, d = g / p,
+// D = floor(d) and r = d − D:
+//   * every EXISTING bar m whole bars from j, m <= D, at x = m · p (bar j's
+//     own at m = 0, L = 0); and
+//   * THE CONTOUR AT EXACTLY d BARS EACH SIDE, where r > 0, at the rim (x =
+//     ±g, L = G): on the right between bars j + D and j + D + 1 at f = r —
+//     both existing, their interpolation there; the farther alone existing,
+//     its own tips where r >= 1/2 (the place on its flat side of the
+//     midpoint), nothing where r < 1/2; the nearer alone existing, its own
+//     tips, already standing nearer the centre with a lack no greater — and
+//     on the left between bars j − D − 1 and j − D at f = 1 − r, the mirror:
+//     both existing, their interpolation; the farther, j − D − 1, alone
+//     existing, its own tips where r >= 1/2.
+// WHAT IT IS AND IS NOT: at each bar's centre the stored interval is the
+// disc's own height there over every contributor that is a bar's centre or
+// the rim, and the shader joins centres straight, as it does any tips — AN
+// INSCRIBED POLYGON OF THE DISC AT THE BARS' CENTRES, so a lone spike's core
+// rounds as the wave's own grown spike does, where a box of the grow's width
+// (each contributor unshortened) stood flat-topped the grow's width each
+// side. NOT the exact disc dilation of the contour's straight pieces between
+// bars: a sloped piece can reach up to G · (√2 − 1) subrows further than its
+// two ends do. The core's reading of loud and quiet, carrying no timing
+// (render.h's THE CORE, his words there). THE OUTER'S TIPS ARE NEVER
+// TOUCHED: the wave's shape, its coverage and the dark picture's texels are
+// the producer's, as gathered.
+// AN ABSENT BAR (no inner: i_bot <= i_top, the zero texel past the row's
+// ends) contributes nothing; an absent bar j takes its existing
+// contributors' pulled-back ends — a neighbor's flat where the contour's own
+// rule puts it within g of its centre (d of at least 1/2 for the next bar, a
+// whole bar more for each bar further), pulled back by that neighbor's L —
+// and THE STORED INTERVAL IS ABSENT ONLY WHERE THE RESULT IS EMPTY (i_bot <=
+// i_top), which the shader reads as no inner: there it loses a sliver
+// thinner than the shader's own grow could restore. Every bar of a lit row
+// has its inner (GuiPlateColumns::core, render.h), so bar j's own always
+// stands, the result is never empty, and absence meets this rule at the
+// row's two ends alone, as contributors past them.
+// THE ROUNDING, STATED ONCE, ALL OUTWARD: r is held in 65536ths ROUNDED UP,
+// rq = ceil(r · 65536) (a whole 65536 carried into D), and an interpolation
+// is the integer sum of the two brackets' quarter-row tips weighted rq and
+// 65536 − rq (64-bit), the top divided down and the bottom up, so the
+// contour's value is never taken inside the true one. THE BOUND, from the
+// two roundings (the reach's up, the interval's out): rq overstates r by
+// under 1/65536, so an interpolated top lies at or above the exact contour's
 // value V by under (the brackets' gap) / 65536, and a bottom at or below it
 // the same, a gap being under 65536 subrows (a tip is a clamp16 word, at
 // most 32767); the integer division then rounds the interval out once more.
-// The stored top is therefore at most floor(V) and at least floor(V) − 1,
-// the stored bottom at least ceil(V) and at most ceil(V) + 1: never inside the
-// exact endpoint rounded outward, and AT MOST ONE INTEGER SUBROW BEYOND it
-// (under two subrows beyond V itself) — a top interpolating from 400 toward
-// 100 at a fraction just under 1/3 stores 299 where the exact top is just
-// above 300. An interpolation toward the inside takes nothing: the nearer
-// bar, which exists there, stands in the hull already.
+// The value taken for a top is therefore at most floor(V) and at least
+// floor(V) − 1, for a bottom at least ceil(V) and at most ceil(V) + 1: never
+// inside the exact endpoint rounded outward, and AT MOST ONE INTEGER SUBROW
+// BEYOND it (under two subrows beyond V itself) — a top interpolating from
+// 400 toward 100 at a fraction just under 1/3 takes 299 where the exact top
+// is just above 300. An interpolation toward the inside takes nothing: the
+// nearer bar, which exists there, stands already.
 // The flat neighbor's test is rq >= 32768 ON BOTH SIDES — at the tie r = 1/2
 // exactly the contour gives the place to the right-hand bar alone, and the
 // left side's taking it too is the outward choice, symmetric; the rounded-up
 // rq also admits the flat for an r within 1/65536 under 1/2, outward too.
-// WHAT IT IS AND IS NOT: a box of the grow's width at each bar's centre,
-// interpolated between centres by the shader as any tips are — so a lone
-// spike's core stands with a flat top the grow's width each side, where the
-// wave's own grown spike is the disc's round one; EXACT IN WIDTH WHERE d IS
-// WHOLE (the working zoom at a grow of one px: one bar each side) and an
-// approximation between; the core's reading of loud and quiet, carrying no
-// timing (render.h's THE CORE, his words there). THE VERTICAL GROW STAYS THE
-// SHADER'S (band_bits), so the band is the box in x and the grow in y, and
-// THE OUTER'S TIPS ARE NEVER TOUCHED: the wave's shape, its coverage and the
-// dark picture's texels are the producer's, as gathered.
+// THE LACK is A ROW CONSTANT for each whole-bar distance m = 0 .. D
+// (core_band_lack: D + 1 values from p and G, once a row), ROUNDED DOWN, L_m
+// = floor(G − sqrt(G² − (4 m p)²)) — G itself where the reach's carry puts
+// m · p at or past g — and the rim's L is G, exact: a contribution is pulled
+// back by no more than the circle lacks, so the stored interval is never
+// inside the exact one and lies beyond it by under one subrow more than the
+// contour's rounding above (the floor's under one, but for the double's last
+// bit where the exact lack is a whole number); never smaller than a box's by
+// more than L itself. After the row constants everything is integer; no
+// sqrt a bar.
 // THE ROW'S PITCH is its record's transform's p (bars_pitch, each row of a
 // fade-band record its own: the fine row's bars2_pitch), the plate's own as
 // it was built (GuiCanvasSink::plate takes it from the plate alone), so a
 // plate drawn stretched keeps its grow, in bars, until the next plate. A ROW
 // TWO RECORDS READ — the map's blend's run of pieces on one rung, whose
-// slopes differ — takes THE LEAST of their pitches, the widest d, so no
-// record's band is narrower than its own rule (outward; at rest no two
-// records share a row). THE ROW'S TWO ENDS: a bar past the row is absent here
-// as it is to the shader (bar_at's zero texel), and the stored range's halo
-// is the shader's reach and not this rule's (render.h's THE PLATE'S BARS:
-// kWaveformBarHaloSubcells), so where p + g passes 2 px a bar within g of
-// the row's end takes no grow from the bars past it — the band short of its
-// sideways reach within p + g device px of a stored row's end: at rest the
-// plate's two side edges alone (the row's first centre lies at −15/8 px or
-// left of it, so a bar short of its reach stands left of g − 15/8 px and
-// serves subcolumns left of p + g); under THE MAP'S BLEND also an interior
-// run's ends, a plate there drawn in pieces whose rung runs are clipped to
-// the union of the ranges their pieces ask for (render_blended_plate,
-// waveform_cache.cpp), so a run can end inside the plate and the core's
-// tone can fall short beside such an end for the length of that motion; the
-// wave and the dark picture as they are. Accepted, the interior ends for the
-// reason the edges are: the band is the core's reading of loud and quiet and
-// carries no timing (architect 2026-12-07).
-// THE COST: a pass over every bar of every row a lit pack sends — at most
-// 2D + 1 existing tests and two interpolations a bar, D at most 4 (d under
-// 4: g at most 2 px, every row's p over 1/2; one carry) — at rest at most 6 · (W + 6) bars a
-// plate, 13 860 at the tablet's 2304 px, more under the map's blend by its
-// runs; ONLY WHEN THE KEY MOVES, as every pack: each moving frame's new
-// revision and a commit of the grow key, never at rest.
+// slopes differ — takes THE LEAST of their pitches, the widest d and the
+// smallest lacks, so no record's band is narrower than its own rule
+// (outward; at rest no two records share a row). THE ROW'S TWO ENDS: a bar
+// past the row is absent here as it is to the shader (bar_at's zero texel),
+// and the stored range's halo is the shader's reach and not this rule's
+// (render.h's THE PLATE'S BARS: kWaveformBarHaloSubcells), so where p + g
+// passes 2 px a bar within g of the row's end takes no grow from the bars
+// past it — the band short of its sideways reach within p + g device px of
+// a stored row's end: at rest the plate's two side edges alone (the row's
+// first centre lies at −15/8 px or left of it, so a bar short of its reach
+// stands left of g − 15/8 px and serves subcolumns left of p + g); under THE
+// MAP'S BLEND also an interior run's ends, a plate there drawn in pieces
+// whose rung runs are clipped to the union of the ranges their pieces ask
+// for (render_blended_plate, waveform_cache.cpp), so a run can end inside
+// the plate and the core's tone can fall short beside such an end for the
+// length of that motion; the wave and the dark picture as they are.
+// Accepted, the interior ends for the reason the edges are: the band is the
+// core's reading of loud and quiet and carries no timing (architect
+// 2026-12-07).
+// THE COST: a pass over every bar of every row a lit pack sends — a bar at
+// most 2D + 1 existing tests, two interpolations and, for each contribution
+// but bar j's own, two adds beside the min and the max, D at most 4 (d under
+// 4: g at most 2 px, every row's p over 1/2; one carry); a row its D + 1
+// lacks (a sqrt each) — at rest at most 6 · (W + 6) bars a plate, 13 860 at the
+// tablet's 2304 px, more under the map's blend by its runs; ONLY WHEN THE
+// KEY MOVES, as every pack: each moving frame's new revision and a commit of
+// the grow key, never at rest; A PAN DOES NOT PACK (the plate is kept), a
+// zoom packs every frame. MEASURED on the tablet (2026-12-08, the whole
+// piece's zoom, about 10 160 bars a pack): the lit pack's whole loop about
+// 132 µs a pack, about 6 µs over the box's 126 (means over 200 packs each);
+// no pack in about 8 000 panned frames; on the lit whole-piece pan the late
+// frames the box's within their noise (2, 5, 2 and 2 of about 982 frames at
+// 45 a second, the box's 4, 5, 2 and 9), no frame composed on the GPU.
 namespace {
 struct CoreBandReach {
     int whole = 0;   // D, the whole bars of d
@@ -3148,38 +3190,70 @@ CoreBandReach core_band_reach(double pitch, int grow) {
     }
     return r;
 }
-// Bar j's grown inner, {i_top, i_bot}, of the row's n bars; {0, 0} where it
-// stays absent. Every existing tip is non-negative (the plate's rows from 0),
-// so an integer quotient's floor is its truncation.
+// THE LACK's row constants (above): L_m for m = 0 .. D, subrows, rounded
+// down; the rim's L is the grow itself.
+constexpr int kCoreBandLackMax = 8;  // D at most 4 (THE COST above), slack
+struct CoreBandLack {
+    int at[kCoreBandLackMax] = {};
+    int rim                  = 0;
+};
+CoreBandLack core_band_lack(double pitch, int grow, CoreBandReach reach) {
+    assert(pitch > 0.0 && grow >= 0);
+    assert(reach.whole >= 0 && reach.whole < kCoreBandLackMax);
+    CoreBandLack lack;
+    lack.rim       = grow;
+    const double g = static_cast<double>(grow);
+    for (int m = 0; m <= reach.whole; ++m) {
+        const double x4  = 4.0 * static_cast<double>(m) * pitch;
+        const double arg = g * g - x4 * x4;
+        lack.at[m] = arg <= 0.0
+                         ? grow
+                         : static_cast<int>(std::floor(g - std::sqrt(arg)));
+    }
+    return lack;
+}
+// Bar j's grown inner, {i_top, i_bot}, of the row's n bars, each contributor
+// pulled back by its lack; {0, 0} where the result is empty. Every existing
+// tip is non-negative (the plate's rows from 0), so an integer quotient's
+// floor is its truncation.
 void core_band_tips(const WaveformColumnRows* row, int n, int j,
-                    CoreBandReach reach, int& i_top, int& i_bot) {
+                    CoreBandReach reach, const CoreBandLack& lack,
+                    int& i_top, int& i_bot) {
     const auto exists = [&](int k) {
         return k >= 0 && k < n && row[k].i_bot > row[k].i_top;
     };
     long long top = std::numeric_limits<long long>::max();
     long long bot = std::numeric_limits<long long>::min();
-    const auto take = [&](long long t, long long b) {
-        top = std::min(top, t);
-        bot = std::max(bot, b);
+    // A contribution pulled back by l, each end its own extremum.
+    const auto take = [&](long long t, long long b, long long l) {
+        top = std::min(top, t + l);
+        bot = std::max(bot, b - l);
     };
-    const int k_lo = std::max(0, j - reach.whole);
-    const int k_hi = std::min(n - 1, j + reach.whole);
-    for (int k = k_lo; k <= k_hi; ++k)
-        if (exists(k)) take(row[k].i_top, row[k].i_bot);
+    if (exists(j)) {
+        top = row[j].i_top;
+        bot = row[j].i_bot;
+    }
+    for (int m = 1; m <= reach.whole; ++m) {
+        const long long l = lack.at[m];
+        if (exists(j - m)) take(row[j - m].i_top, row[j - m].i_bot, l);
+        if (exists(j + m)) take(row[j + m].i_top, row[j + m].i_bot, l);
+    }
     if (reach.frac > 0) {
         const long long w_far  = reach.frac;
         const long long w_near = 65536 - reach.frac;
+        const long long rim    = lack.rim;
         // The contour at f = w_b / 65536 between a and b, the top down and
         // the bottom up; or the flat bar `flat` where it alone exists and
-        // the place is on its side of the midpoint.
+        // the place is on its side of the midpoint; pulled back by the
+        // whole grow.
         const auto place = [&](int a, int b, long long w_a, long long w_b,
                                int flat) {
             if (exists(a) && exists(b)) {
                 const long long t = w_a * row[a].i_top + w_b * row[b].i_top;
                 const long long u = w_a * row[a].i_bot + w_b * row[b].i_bot;
-                take(t / 65536, (u + 65535) / 65536);
+                take(t / 65536, (u + 65535) / 65536, rim);
             } else if (exists(flat) && w_far >= 32768) {
-                take(row[flat].i_top, row[flat].i_bot);
+                take(row[flat].i_top, row[flat].i_bot, rim);
             }
         };
         const int right = j + reach.whole;
@@ -3251,11 +3325,15 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
     const auto pack_row = [&](int to, int period, int bars) {
         const WaveformColumnRows* row =
             list.columns.data() + static_cast<size_t>(period);
+        // The row's constants for the core's sideways grow (THE CORE'S BAND
+        // GROWN SIDEWAYS, above): its reach and its lacks, from its pitch.
+        const double pitch =
+            core ? static_cast<double>(pitches[static_cast<size_t>(to)]) : 0.0;
         const CoreBandReach reach =
-            core ? core_band_reach(static_cast<double>(
-                                       pitches[static_cast<size_t>(to)]),
-                                   list.plate_grow)
-                 : CoreBandReach{};
+            core ? core_band_reach(pitch, list.plate_grow) : CoreBandReach{};
+        const CoreBandLack lack =
+            core ? core_band_lack(pitch, list.plate_grow, reach)
+                 : CoreBandLack{};
         for (int j = 0; j < bars; ++j) {
             const WaveformColumnRows& c = row[j];
             GLshort* a = texel(to, j);
@@ -3266,7 +3344,7 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
                 // SIDEWAYS, above), read from the row as gathered.
                 int i_top = 0;
                 int i_bot = 0;
-                core_band_tips(row, bars, j, reach, i_top, i_bot);
+                core_band_tips(row, bars, j, reach, lack, i_top, i_bot);
                 a[2] = clamp16(i_top);
                 a[3] = clamp16(i_bot);
             }
