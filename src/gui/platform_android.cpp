@@ -440,16 +440,20 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 // due at once.
 //
 // WHY THREE REFRESHES BY DEFAULT (architect 2026-12-03): MAGNIFY'S INNER
-// CORE ("inner core is very helpful for orientation"), whose lit frame the
-// tablet's GPU does not finish inside two refreshes and does inside three;
-// `2` is his to try on what he finds "okay enough at 45" and for a faster
-// tablet, and on this one a Magnify-lit frame misses its stamp at it, as
-// measured here. MEASURED by
+// CORE ("inner core is very helpful for orientation"), MEASURED AS A SECOND
+// FAMILY OF BARS DRAWN OVER THE FIRST: a lit frame the tablet's GPU did
+// not finish inside two refreshes and did inside three; `2` is his to try
+// on what he finds "okay enough at 45" and for a faster tablet. THE CORE
+// AS A SWITCH OF THE ONE WAVE'S COLOR (architect 2026-12-07; render.h's WHY
+// THE CORE IS A SWITCH OF COLOR owns the reason) aims at a lit frame inside
+// two refreshes, "a decent 45"; NOT MEASURED, and the default is his word
+// on the measurements here. MEASURED by
 // timestats' per-layer post2acquire, the app's swap to the GPU's fence
-// (docs/engineering/android_notes.md §18, the instrument): at two
+// (docs/engineering/android_notes.md §18, the instrument), the core a
+// second family of bars in both: at two
 // refreshes, 22.2 ms, 30 to 42 ms in every lit run under his pen
 // (2026-12-02), every such frame shown one or two refreshes late; at three,
-// 33.3 ms, the build with the core and this constant at 3, Magnify lit,
+// 33.3 ms, this constant at 3, Magnify lit,
 // 2619 frames under his pen, 19.7 ms (15 to 24), 97.0 % of frames on their
 // stamp (2026-12-03). His words on that build: "30 fps may be acceptable -
 // the wobbly scanner (limp noodle effect) is slightly mitigated by the 4dp

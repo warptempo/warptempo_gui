@@ -473,7 +473,7 @@ void render_waveform_to_plate_columns(
     // magnification the picture is drawn at (AppState::magnify_spring owns
     // the rule): 0, the raw picture, each column the raw bar; 1, the lit
     // picture, each column the levelled, expanded outer and the compressed,
-    // expanded inner over it, a solid fill in the core (the rule at
+    // expanded inner, whose band gives the wave the core's tone (the rule at
     // render_waveform_columns' declaration); any other s, the spring in
     // flight, THE TWO PICTURES' SAME ROWS MIXED, the inner grown from the
     // channel's zero (mix_magnified_rows, render.h, the in-flight picture's

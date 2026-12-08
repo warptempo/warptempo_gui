@@ -103,9 +103,10 @@
 // word on its cells; the plate writes, per cell, the
 // premultiplied source of its coverages — with no inner bar the ink at its
 // grown bars' coverage, the alpha that coverage (kListFragmentShader's head
-// the rule); with one, the ink at the union's coverage less the grown
-// inner's, the core at the inner's, the alpha the union's (2026-11-04;
-// area-correct, 2026-11-07, kListCoreFragmentShader's head the rule) —
+// the rule); with one, the grown outer bars' coverage in two tones, the
+// core on its subcells inside the core's band and the ink on the rest, the
+// alpha the outer's coverage (architect 2026-12-07, the one wave and its
+// switch of color; kListCoreFragmentShader's head the rule) —
 // rasterized from render_waveform_columns' tips (render.h, the plate's one
 // producer: one pair of tips a BAR, the bars anchored to the audio and drawn
 // stretched by the record's draw transform, architect 2026-11-14 —

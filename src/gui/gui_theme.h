@@ -307,14 +307,14 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // THE WAVEFORM'S BARS, the plate's ink, the dark bar and the lit
         // outer (waveform_plate_inks): colorSecondary, the mock's default.
         .waveform_ink = s[R::Secondary],
-        // MAGNIFY'S INNER BAR, THE CORE (waveform_plate_inks; architect
-        // 2026-11-04, again 2026-12-03, render.h's THE CORE):
-        // colorOnSecondary — it is drawn over the outer bar, which is
-        // secondary, and onSecondary is the role Material gives a mark on
-        // secondary; where a column stands wholly on one side of the channel's
-        // zero the core can reach past the outer onto the ground (the one-sided
-        // column, render_waveform_columns' declaration; the core program
-        // draws the union, kListCoreFragmentShader).
+        // MAGNIFY'S CORE, THE WAVE'S TONE INSIDE THE INNER BAR'S BAND
+        // (waveform_plate_inks; architect 2026-11-04, again 2026-12-03, a
+        // switch of the wave's color 2026-12-07, render.h's THE CORE):
+        // colorOnSecondary — it stands on the wave, which is secondary, and
+        // onSecondary is the role Material gives a mark on secondary; the
+        // core never stands on the ground, the wave's shape being the outer
+        // bar's alone (kListCoreFragmentShader's THE SHAPE IS THE OUTER'S
+        // ALONE).
         .waveform_core = s[R::OnSecondary],
         // A MARKER IS A FLAG, ITS SELECTION AN ICON BUTTON'S TOGGLE: THE
         // UNSELECTED LOOK THE TONAL TOGGLE'S, THE SELECTED LOOK THE FILLED

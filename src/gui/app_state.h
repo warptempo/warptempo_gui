@@ -3844,16 +3844,17 @@ struct AppState {
     // not carried by `'`, and touched by no restore, view switch or lock.
     // LIT, the magnified picture — the continuous gain derived from the
     // source (GuiAudio::gain_curve: the leveler, the expander and the
-    // compressor) — is two flat bars per column, on both channels, in both
-    // audio views: the levelled, expanded OUTER in the plate's full ink, as
-    // the dark bar's, and the compressed, expanded INNER over it, a solid
-    // fill in the core (architect 2026-11-04, again 2026-12-03: "inner core
-    // is very helpful for orientation"; antialiased with its shape on the
-    // GPU, kListCoreFragmentShader, gl_canvas.cpp; the inks the row's
+    // compressor) — is ONE WAVE in two flat tones, on both channels, in both
+    // audio views: the levelled, expanded OUTER bar in the plate's full ink,
+    // as the dark bar's, its color the core's inside the band of the
+    // compressed, expanded INNER bar (architect 2026-11-04, again
+    // 2026-12-03: "inner core is very helpful for orientation"; a switch of
+    // the wave's color, architect 2026-12-07; antialiased with the wave on
+    // the GPU, kListCoreFragmentShader, gl_canvas.cpp; the inks the row's
     // `waveform_ink` and `waveform_core`, gui_theme.h — the rule and its
     // reason are at render_waveform_columns' declaration, THE VISUAL
-    // MAGNIFICATION and THE CORE); DARK, the raw picture alone, one family
-    // of bars on the list program's path (kListFragmentShader). THE BIT IS THE ANSWER, read by waveform_magnified
+    // MAGNIFICATION and THE CORE); DARK, the raw picture alone, one pair of
+    // tips a bar on the list program's path (kListFragmentShader). THE BIT IS THE ANSWER, read by waveform_magnified
     // (warp_frame_map_view.h) and by the lamp's face, and by nothing else —
     // it reaches no authoring, no red cue, no render and no sidecar. Its one
     // writer is GuiInputHandler::set_show_waveform_magnification. AT ITS EDGE
@@ -3893,9 +3894,10 @@ struct AppState {
     //   also"): the raw picture has none, so the inner's tips grow out of the
     //   channel's zero, each at s of its way to its lit place, and are absent
     //   at s <= 0 (mix_magnified_rows owns the rule) — continuous at s = 1
-    //   and overshooting with the bars it sits in; every frame with a share
-    //   over 0 is drawn by the core program, every other by the list program
-    //   (GuiPlateColumns::core; THE TWO PROGRAMS, gl_canvas.cpp).
+    //   and overshooting with the bars it sits in, the core's band showing
+    //   wherever the wave has ink (render.h's THE CORE); every frame with a
+    //   share over 0 is drawn by the core program, every other by the list
+    //   program (GuiPlateColumns::core; THE TWO PROGRAMS, gl_canvas.cpp).
     //   THE SPRING is androidx's SpringAnimation (spring_physics.h, the
     //   port) on THE THEME'S DEFAULT SPATIAL SPRING, motionSpringDefaultSpatial
     //   (canvas_scheme()'s default pair, gui_theme.h; read by CanvasScheme.java

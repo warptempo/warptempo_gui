@@ -403,7 +403,7 @@ bool render_waveform_columns(GuiRect area,
     // compressor's scale times the foreground gain's half at the same frame
     // (folded together at the derivation), both times the column's own
     // expander multiplier (waveform_column_scales). The contract (the two
-    // bars' order and inks, THE EXACT FORM: a bar the hull of its working
+    // bars' roles and tones, THE EXACT FORM: a bar the hull of its working
     // columns' magnified samples) is at this function's declaration; the
     // arithmetic is one multiply and ONE clamp per tip a piece.
     // IT SCALES PIXELS ONLY — nothing this function touches is audio.
@@ -421,9 +421,9 @@ bool render_waveform_columns(GuiRect area,
     // bar the subrows [T, B − 1], which the
     // GPU fills in full ink as the shape's core, joins to its neighbors by
     // the contour through the column centers, grows by the `waveform_grow`
-    // key and rasterizes at exact coverage (with the lamp lit, the inner bar
-    // stands over the outer's ink, the grown inner filled solid in the core,
-    // on the GPU). This
+    // key and rasterizes at exact coverage (with the lamp lit, the outer
+    // bar's, the one wave, its ink the core's tone inside the inner bar's
+    // band, on the GPU). This
     // function reads no neighbor and holds no interior: every column is its
     // own tips, so a column's tips are a pure function of its own span and
     // the picture a pure function of the plate's tips.

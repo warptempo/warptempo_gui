@@ -71,8 +71,8 @@ final class CanvasScheme {
         com.google.android.material.R.attr.scrimBackground,
         // MAGNIFY'S CORE (architect 2026-12-03: "inner core is very helpful
         // for orientation"): the role Material gives a mark on secondary,
-        // drawn over the waveform's colorSecondary ink (src/gui/gui_theme.h's
-        // canvas_tones_from_scheme).
+        // the tone the waveform's colorSecondary ink takes inside the core's
+        // band (src/gui/gui_theme.h's canvas_tones_from_scheme).
         com.google.android.material.R.attr.colorOnSecondary,
         // THE PHASE RESET'S LEAD-IN BAND (architect 2026-12-03: "i like
         // tonal band"; "prioritize material truthfulness"): the theme's text

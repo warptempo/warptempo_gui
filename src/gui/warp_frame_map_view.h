@@ -253,9 +253,9 @@ const WarpRedFlagCache& warp_red_flag_set_cached(
 // plotted curve, a tint over the picture or a color read from the gain, the
 // ink's dim toward the canvas's ground included (architect 2026-09-25 and
 // 2026-12-02; waveform_gain.h's ruled-out list): the lit plate is the
-// levelled bar in the plate's full ink and the inner bar a solid fill in the
-// core over it, both flat (render.h's THE VISUAL MAGNIFICATION and THE
-// CORE).
+// levelled bar in the plate's full ink, its color the core's inside the
+// inner bar's band, both tones flat (render.h's THE VISUAL MAGNIFICATION
+// and THE CORE).
 //
 // NO MODE TERM — the `h` view follows the lamp as it stood when the view was
 // entered (the lamp is dead there by its allowlist), its plate being the live

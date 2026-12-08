@@ -54,12 +54,13 @@
 //   working columns it crosses (architect 2026-11-15, "Agree to
 //   all."; render_waveform_columns' contract, THE EXACT FORM, owns the
 //   definition): THE OUTER BAR, the levelled, expanded one, in the plate's
-//   ink (the `waveform_ink` tone). Over it the lit lamp paints THE INNER
+//   ink (the `waveform_ink` tone). Beside it the lit lamp gathers THE INNER
 //   BAR, the source's own bar through the same expander, THE COMPRESSOR and
-//   THE FOREGROUND GAIN below instead of the gain, raw x c x 1/2 x E, a
-//   solid fill in the `waveform_core` tone over the outer's ink (architect
+//   THE FOREGROUND GAIN below instead of the gain, raw x c x 1/2 x E, whose
+//   band gives the outer's ink the `waveform_core` tone (architect
 //   2026-11-04, render.h's THE CORE; again 2026-12-03: "inner core is very
-//   helpful for orientation") — both bars from the same reads (architect
+//   helpful for orientation"; a switch of the wave's color, architect
+//   2026-12-07) — both bars from the same reads (architect
 //   2026-09-25), the inks render.h's THE WAVEFORM block's. The gain decides
 //   the outer's height and never a color.
 //   The clamp is a sample-peak clip, which is right for a
@@ -126,8 +127,8 @@
 // BY THE LEVELER'S GAIN, and A DEVICE KEY FOR THE DIM'S STRENGTH, are out
 // (architect 2026-12-02, on his glass: "The dimming looks odd. It just
 // doesn't really work."; asked whether the dim leaves entirely, "Yes."):
-// both lit inks are flat, the outer in the plate's full ink as the dark bar
-// is, the inner in the core's. A
+// both lit inks are flat, the wave in the plate's full ink as the dark bar
+// is, and in the core's inside the inner's band. A
 // SUGGESTED-MARKER FINDER on the magnification (troughs of the leveled peak
 // as grey suggestion triangles) is PARKED (architect 2026-11-04,
 // closed_questions.md): his warp markers sit on envelope minima but the dips
@@ -222,8 +223,8 @@
 //   c x 1/2 <= 1/2 < 1 <= g the inner cannot exceed the outer in
 //   height about the centre row (a column wholly on one side of zero has its
 //   outer pushed outward past the inner — render_waveform_columns' declaration). The
-//   reading is the source's bar over a levelled bar behind it, the core's
-//   relative thickness the loudness.
+//   reading is the inner's band in the core's tone on the levelled wave
+//   (render.h's THE CORE), its height against the wave's the loudness.
 //
 //   THE CRITERION: the gap between the inner and the outer >= 4.5 dB at the
 //   loudest 5 % of hops, the quiet parts untouched, monotone by
