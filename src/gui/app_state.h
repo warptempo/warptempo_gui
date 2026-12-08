@@ -141,39 +141,31 @@ inline int64_t working_column_frames(int sample_rate, int display_width_px) {
         (10.0 * static_cast<double>(display_width_px))));
 }
 
-// THE EDGE MARGIN (architect 2026-09-22 — "leave it tunable"): EVERY LANDING
-// THAT BRINGS A SUBJECT ON SCREEN WITHOUT CENTRING IT places it this fraction
-// of the visible window in from the edge: 5 % (2.5 % did not feel
-// consistent; a flag that then clips at the right
-// edge is accepted and not designed around). A retune is this one number.
-// ITS READERS — the one inventory of the class:
-//   * Viewport::follow_scroll_if_needed — follow's page-in, at a PageIn
-//     launch and for the follow scroll's target off screen to the left
-//     (Viewport::follow_scanner): an offscreen target lands the margin in
-//     from the LEFT edge;
+// THE EDGE MARGIN (architect 2026-09-22 — "leave it tunable"; 2026-11-21,
+// "it really should just be a 5% maximum on either side"): THE MOST EMPTY
+// SPACE A FRAMED SPAN SHOWS ON EITHER SIDE, this fraction of the visible
+// window: 5 %. A retune is this one number.
+// ITS READERS — the one inventory of the class, both through
+// edge_margined_window_frames below, in doubles against the painted span
+// (W·q):
 //   * Viewport::land_subject — THE LANDING OWNER (the Tab walk in both
 //     audio views and the marker drop's landing, the undo/redo restore, the
 //     phase-reset pastes' landing): its fit test
-//     asks whether the range's MARGINED WINDOW (edge_margined_window_frames
-//     below) is at most the live painted window (else its one caller that
-//     can meet the verdict, the group body land_and_frame_active_markers,
-//     zooms out through the framer's margin arm below), and the
-//     walk's page-in, an off-screen landing at any zoom but the working one,
-//     finer or coarser, lands the subject the margin in from the LEFT edge exactly as follow's
-//     does (the restore never pages in);
+//     asks whether the range's MARGINED WINDOW is at most the live painted
+//     window (else its one caller that can meet the verdict, the group body
+//     land_and_frame_active_markers, zooms out through the framer's margin
+//     arm below);
 //   * frame_span_into_view's `margin` arm (input_handler.cpp) — the span
-//     framer fits the span's MARGINED WINDOW (edge_margined_window_frames
-//     below): at most this fraction OF THE WINDOW of empty space on either
-//     side, a walled side handing nothing to the other.
-// NOT READERS, by ruling: the nudge's held column under the hold posture
+//     framer fits the span's MARGINED WINDOW: at most this fraction OF THE
+//     WINDOW of empty space on either side, a walled side handing nothing
+//     to the other.
+// NOT READERS, by ruling: every landing that brings a subject on screen,
+// which centers it (architect 2026-12-08, the rule at Viewport::
+// land_subject); the nudge's held column under the hold posture
 // (Viewport::hold_subject_column_after_nudge), which brings an offscreen
-// subject to the window's own edge column, and the movement owners'
+// subject to the window's own edge column; and the movement owners'
 // keep-visible edge-align (Viewport::reseat_playhead_to), which scrolls the
-// minimum. viewport_edge_margin_samples below is the two page-ins' one
-// conversion to samples (paged_in_viewport_start, viewport.cpp); the span
-// framer and the landing owner's fit test read the fraction through
-// edge_margined_window_frames below, in doubles against the painted span
-// (W·q).
+// minimum.
 constexpr double kViewportEdgeMarginFraction = 0.05;
 
 // THE MARGINED WINDOW — the window, in frames, that a span [lo, hi] of a live
@@ -216,14 +208,6 @@ inline double edge_margined_window_frames(int64_t lo, int64_t hi,
     const double R = static_cast<double>(std::max<int64_t>(0, total - hi));
     return std::min({S / (1.0 - 2.0 * f), (S + L) / (1.0 - f),
                      (S + R) / (1.0 - f), S + L + R});
-}
-
-// The edge margin in whole samples of a window `visible` samples wide,
-// banker's-rounded (a point on the sample grid; clamp_viewport_start then
-// owns the viewport's own grid).
-inline int64_t viewport_edge_margin_samples(int64_t visible) {
-    return static_cast<int64_t>(std::nearbyint(
-        kViewportEdgeMarginFraction * static_cast<double>(visible)));
 }
 
 // (NO GLOBAL HIT HALF-WIDTH: the flags are hit on their painted boxes with
@@ -2390,8 +2374,8 @@ enum class RedesignButton {
     // `h` view's diff-flag cycle in there — redesign_button_enabled). Its
     // landing's camera is the landing owner's walk (Viewport::land_subject,
     // LandingKind::Walk): centred at the working zoom, on screen or not; at
-    // every other zoom, finer or coarser, nothing on screen and paged in off
-    // screen.
+    // every other zoom, finer or coarser, nothing on screen and centered off
+    // screen (architect 2026-12-08).
     //
     // The `h` view's DERIVED partition needs no hand entry for it: its bare
     // chord is the mode's own vocabulary in there (history_mode_owns_key), so
@@ -3285,7 +3269,7 @@ struct AppState {
     //     longer concerned with the determinism or precision"; his
     //     criterion, "So long as C on a given stem always gives me a specific
     //     view"): EVERY LANDING — the `c` centring, the walk and the drop's
-    //     seat, the restore, follow's page-in, the
+    //     seat, the restore, the launch's centering, the
     //     keep-visible edge-align, the playhead step's page, the held place,
     //     End / Home, the tab switch, the S/T flip, the loads, the undo
     //     restore, the presets' framing of the trim and the settings
@@ -3381,7 +3365,7 @@ struct AppState {
     // viewport.cpp reseat_playhead_to's keep-visible edge-align,
     // apply_zoom_change, apply_strip_drag_zoom, apply_zoom_to_start,
     // center_viewport_on_playhead,
-    // hold_subject_column_after_nudge, follow_scroll_if_needed and
+    // hold_subject_column_after_nudge, center_off_screen_launch and
     // land_subject (the walk's, the undo restore's — a Load in Place's
     // among it — and the phase-reset pastes' camera, the group restore and
     // the pastes also reaching
@@ -3414,12 +3398,13 @@ struct AppState {
     // (bare `c`, the paired marches' steps and the A/B audition's three
     // centrings at run_center_key_command, Ctrl+J at the tail of its own
     // jump_to_value_source after its closing `c`; the landing owner on
-    // the WALK's centring, inside Viewport::land_subject);
+    // the WALK at the working zoom, inside Viewport::land_subject);
     // the tab switch assigns HOLD from its arrival derivation;
     // the nudge keeps HOLD
     // across its whole act; the undo / redo singleton restore under the hold
-    // re-arms HOLD after its held column; and follow's own page-in and the
-    // reseat's keep-visible edge-align keep FOLLOW_SUSPENDED as it stood.
+    // re-arms HOLD after its held column; and playback's own cameras (the
+    // follow scroll, the launch's centering) and the reseat's keep-visible
+    // edge-align keep FOLLOW_SUSPENDED as it stood.
     // Each is listed under its bit. Each writes
     // its bit back AFTER the chokepoint has rewritten its memory (below), so
     // the kept bit stands against the camera the writer left — a switched
@@ -3445,18 +3430,21 @@ struct AppState {
     //     in the `h` view: their jump then run_center_key_command, architect
     //     2026-12-03), THE A/B AUDITION'S THREE CENTRINGS (each runs
     //     run_center_key_command, architect 2026-09-29: the act ends armed
-    //     on the tab it centred last), and THE WALK'S CENTRING BY THE LANDING OWNER
+    //     on the tab it centred last), and THE WALK'S CENTERING AT THE WORKING
+    //     ZOOM BY THE LANDING OWNER
     //     (Viewport::land_subject's LandingKind::Walk at the working zoom as
     //     painted, on screen or not: the Tab walk in both audio views, and
     //     THE MARKER DROP, which lands as Tab does — architect 2026-10-29,
     //     Viewport::seat_playhead_on_drop — so a drop at the working zoom
-    //     arms the hold from dark as a Tab step does). A
+    //     arms the hold from dark as a Tab step does; its centering of an
+    //     off-screen landing at every other zoom arms nothing, architect
+    //     2026-12-08). A
     //     centring act that cannot centre (a wall) still arms: the bit means
     //     "hold the column the subject is in", not "the subject is at the
     //     centre". EVERY ARM IS AT THE WORKING ZOOM (architect 2026-09-28):
     //     `c`, the marches, the skips, the audition and Ctrl+J write it, the
     //     walk (the
-    //     drop's included) centers only there, the tab switch derives it
+    //     drop's included) arms only there, the tab switch derives it
     //     only there, and
     //     a zoom write that moves the level is a changed camera at the
     //     chokepoint, which clears the bit — so THE HOLD STANDS ONLY AT THE
@@ -3492,8 +3480,8 @@ struct AppState {
     //     for every road but the tab switch), by THE UNDO / REDO RESTORE from a dark bit in any
     //     arm (its singleton centring of an off-screen marker included: the
     //     landing owner's LandingKind::Restore never arms), by the walk's
-    //     no-move and
-    //     page-in answers, or by a launch's own camera. The undo / redo singleton's re-arm
+    //     no-move answer and its centering off the working zoom (architect
+    //     2026-12-08), or by a launch's own camera. The undo / redo singleton's re-arm
     //     under the hold (below) keeps a bit that already stood; it never
     //     arms one from dark — though a tab switch the restore runs derives
     //     the bit on arrival as every tab switch does, and a restore that
@@ -3526,7 +3514,7 @@ struct AppState {
     //     being authored on the held column: its seat of the playhead on the
     //     new marker is a movement owner too, so
     //     Viewport::seat_playhead_on_drop reads the bit before the seat and,
-    //     where the walk it then lands by did not center, re-arms it — a seat
+    //     where the walk it then lands by did not arm, re-arms it — a seat
     //     that moved no cursor (the warp drop) only re-arms, a seat that moved
     //     it (the P column's lead-in drop) first holds the column the cursor
     //     painted in before the drop, as the restore does. AT THE WORKING
@@ -3534,14 +3522,17 @@ struct AppState {
     //     center becomes the held column and the walk arms the bit, so the
     //     exemption covers what the walk leaves — off the working zoom the
     //     hold stands only on a file too short for it (`c`'s clamped level,
-    //     above), where the walk does not center and the exemption is
-    //     unchanged. A dark bit there is not re-armed.
+    //     above), where the marker stands on screen (every pan and zoom
+    //     having put a standing bit out), the walk moves nothing and the
+    //     exemption is unchanged. A dark bit there is not re-armed.
     //   * CLEARED by every other camera change (the chokepoint above: the
     //     pans, the drags and the pointer zooms (every zoom clears the
-    //     hold), follow's
-    //     page-in — a camera move not on the subject — the landing owner's
-    //     page-in, the span framer, the tab switch at the chokepoint, which
-    //     then derives the bit afresh, and THE S/T SWITCH, which derives
+    //     hold), playback's
+    //     cameras — the follow scroll and the launch's centering, camera moves
+    //     not on the subject — the walk's centering off the working zoom
+    //     (architect 2026-12-08), the span framer, the tab switch at the
+    //     chokepoint, which then derives the bit afresh, and THE S/T SWITCH,
+    //     which derives
     //     nothing — so bare 1/2/3/4 across S and T drop the hold), by THE
     //     UNDO /
     //     REDO GROUP RESTORE (a Load in Place's among it) AND THE
@@ -3630,7 +3621,7 @@ struct AppState {
     //     it, as at every stop edge.
     //   * THE START GATE: the view-end launch entry
     //     (GuiPlaybackLifecycle::launch_playback_from) refuses a launch
-    //     position off the painted window on a card, with no page-in, and the
+    //     position off the painted window on a card, with no centering, and the
     //     PLAY face greys for it (space_launch_would_play).
     // The car's loop, the A/B audition, the render player and the score
     // viewer are never restricted (the exemptions at restrictable_play). At
@@ -3701,10 +3692,11 @@ struct AppState {
     //     moves the camera. A PLACEMENT CLICK DURING A PLAY DOES NOT SET IT:
     //     the click moves the playhead, not the camera, and it stops the play
     //     (architect 2026-10-06), so there is no play left to suspend.
-    //   * KEPT AS IT STOOD by follow's own camera — the follow scroll
-    //     (Viewport::follow_scanner) and its page-in (follow_scroll_if_needed)
-    //     — and by the movement owners' keep-visible edge-align
-    //     (reseat_playhead_to), each restoring it behind its clamp. Bare `c`
+    //   * KEPT AS IT STOOD by playback's own cameras — the follow scroll
+    //     (Viewport::follow_scanner) and the launch's centering
+    //     (center_off_screen_launch) — and by the movement owners'
+    //     keep-visible edge-align (reseat_playhead_to), each restoring it
+    //     behind its clamp. Bare `c`
     //     keeps nothing: it stops the play before it centres, so its camera
     //     write suspends a play that is no longer running, a value never read
     //     before the next launch clears it.
@@ -9779,7 +9771,7 @@ inline bool iter_tie_toggle_actionable(const AppState& a) {
 // (`phase`, which a REST carries exactly as a PLAY does), named once so the
 // sites that ask it read one spelling. Its readers each state their own
 // reason: the transport-session statement below and the pre-paint follow
-// gate (main.cpp, the audition's plays not being paged).
+// gate (main.cpp, the audition's plays not being followed).
 inline bool audition_sequence_standing(const AppState& a) {
     return a.audition_sequence.phase != GuiAuditionSequence::Phase::Idle;
 }
@@ -10382,7 +10374,7 @@ bool zoom_to_start_would_move(const AppState& a, const GuiAudio& audio,
 //    at scanner_exact_x over the canvas's rows — the scanner has no head, so
 //    nothing above the canvas is its to repaint. A scanner's place a camera
 //    or a plate's publication moved carries that mover's own whole-area
-//    damage, the launch's page-in and follow scroll included, so an edge's
+//    damage, the launch's centering and follow scroll included, so an edge's
 //    place on the standing basis is the painted one or covered; unwired, the
 //    edges widen to the whole area. The tow and the head's drag take THE
 //    PLAYHEAD'S OWN NARROW BOX (playhead_invalidate_rect through
@@ -11574,8 +11566,8 @@ inline char march_refusing_tab(const AppState& a, const GuiAudio& audio,
 //     (Viewport::land_subject, LandingKind::Walk, architect 2026-09-24): at
 //     the working zoom, as painted, the landing is centred, on screen or not,
 //     arming the hold posture; at every other zoom, finer or coarser, an
-//     on-screen landing moves nothing and an off-screen one is paged in the
-//     edge margin from the left edge;
+//     on-screen landing moves nothing and an off-screen one is centered,
+//     arming nothing (architect 2026-12-08);
 //     the zoom never written — THE TAB WALK'S IN BOTH AUDIO VIEWS, live and
 //     in the `h` view.
 // (The cameras ruled out for the walk are recorded at the owner's definition,
@@ -11596,7 +11588,7 @@ enum class MarkerLandingFrame { Center, Land };
 // THE NUDGE'S CAMERA, ONE OWNER (architect 2026-09-23): the hold posture
 // read — HoldColumn while AppState::camera_hold stands (an explicit centring
 // armed it: bare `c`, the paired marches, the A/B audition's centrings, Ctrl+J
-// or the walk's centring; or a tab switch derived it on arrival,
+// or the walk at the working zoom; or a tab switch derived it on arrival,
 // hold_derived_on_arrival below), FollowEdge otherwise. Asked by the two nudge dispatch sites (the
 // marker lane's arm, input_handler.cpp, and the waveform lane's step,
 // run_waveform_lane_playhead_step) and by the undo / redo singleton restore

@@ -1224,10 +1224,10 @@ bool GuiPaintHandler::live_plate_published() const {
 //      changes the user is not actively driving: resize, the launch file
 //      load, and the on_tick safety net that catches residual fingerprint
 //      drift. (A resize owes the gain nothing: the gate reads no zoom term —
-//      GuiPaintHandler::on_resize.) (Follow's page turn is not on it: it
+//      GuiPaintHandler::on_resize.) (The launch's centering is not on it: it
 //      takes the synchronous kick — kick_waveform_sync at
-//      Viewport::follow_scroll_if_needed, 2026-09-02 — so the playhead line
-//      never paints against a plate that is still a page behind.) The marker
+//      Viewport::center_off_screen_launch, 2026-09-02 — so the playhead line
+//      never paints against a plate that is still a move behind.) The marker
 //      drag freezes this worker's dispatch for the gesture's whole
 //      duration (the full-enqueue gate at maybe_enqueue_waveform_render, with
 //      on_waveform_render_done dropping the at-most-one job already in flight
@@ -1240,8 +1240,8 @@ bool GuiPaintHandler::live_plate_published() const {
 //
 // This is NOT "make everything synchronous." Async earns its keep for
 // UNDRIVEN changes — resize, the launch load, the tick's drift net — where no
-// gesture is waiting on the frame (follow's camera is synchronous,
-// 2026-09-02: its page-in and every scroll frame
+// gesture is waiting on the frame (playback's cameras are synchronous,
+// 2026-09-02: the launch's centering and every follow scroll frame
 // are frames something is waiting on, the playhead line drawn onto them).
 // What is synchronous is everything the user is actively driving, pan included;
 // the rule is that a user-driven change must not paint its overlays against a

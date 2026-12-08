@@ -207,7 +207,7 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     // A DROP IS A POINT COMMAND (architect 2026-07-29): it seats the playhead
     // on the marker it creates and single-selects it, the seat above being a
     // movement owner whose camera is the Tab walk's (architect 2026-10-29) and
-    // which keeps a standing hold bit where the walk does not center (architect
+    // which keeps a standing hold bit where the walk does not arm (architect
     // 2026-10-12). PAST EVERY REFUSAL by
     // construction, which still matters because the seat is a movement: the
     // callers' gates (read-only, active_column_authoring_allowed, the

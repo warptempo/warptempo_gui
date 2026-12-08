@@ -462,13 +462,14 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //     waveform lane's playhead step, the drop's seat and a singleton
 //     restore that moved no flag — the subject is the playhead alone, which
 //     never slides (render.h's THE PLAYHEAD IS THE SLIDER'S HANDLE), and
-//     never leaves its column, so nothing travels —; FOLLOW's page-in and scroll,
-//     follow_scroll_if_needed and follow_scanner — the picture follows the
-//     scanner —; the gesture's own road, apply_strip_drag_zoom; and THE
-//     RENDER PLAYER'S LOAD IN PLACE, load_render_entry_in_place, whose
-//     page's leaving is its one motion — a Load in Place's camera is a
-//     redo's of its entry, Undo::land_load_in_place, and the history view's
-//     two change the picture, below);
+//     never leaves its column, so nothing travels —; playback's cameras, the
+//     launch's centering and FOLLOW's scroll, center_off_screen_launch and
+//     follow_scanner — the picture follows the scanner —; the gesture's own
+//     road, apply_strip_drag_zoom; and THE RENDER PLAYER'S LOAD IN PLACE,
+//     load_render_entry_in_place, whose page's leaving is its one motion — a
+//     Load in Place's camera is a redo's of its entry,
+//     Undo::land_load_in_place, and the history view's two change the
+//     picture, below);
 //   * THE PICTURE IS THE SAME (GuiCameraPicture: the tab, the audio view, the
 //     history view's bit, the live domain's total and, in target view, the
 //     time map's hash — what the camera travels over is what it left: a
@@ -483,8 +484,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //     every spring of the canvas).
 // Else the act's camera stands at once, as it always has. EVERYTHING UNDER
 // THE HAND IS ITS OWN MOTION and passes no act: the pan, the pinch, the
-// barrel's zoom, their fling and stretch. A launch's camera is FOLLOW's page
-// or scroll, at once by its mark.
+// barrel's zoom, their fling and stretch. A launch's camera is its centering
+// or FOLLOW's scroll, at once by its mark.
 //
 // THE LADDER — WHERE TWO MOTIONS OF ONE ACT WOULD MEET, THE LARGER SHOWS
 // (architect 2026-12-04: "should viewport move trump flag? i think so,
@@ -716,7 +717,7 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // own spring (or, for a contact that only caught, the tick's release once no
 // contact is down). AN AT-ONCE MOVE OUTSIDE AN ACT LANDS IT
 // FIRST: the A/B audition's legs, run from the tick, take their camera
-// through the tab's stash (its switch-back) and the launch's page-in (its
+// through the tab's stash (its switch-back) and the launch's centering (its
 // bounded plays), and each lands a standing flight before it reads or parks
 // a camera (land_camera_flight_ahead, its two seats); no other road outside
 // the three hooks writes the camera or the picture while a flight can stand
@@ -836,7 +837,7 @@ void land_camera_flight_now(Viewport& viewport);
 // otherwise. Its two seats are the roads such a move can take outside the
 // three hooks: the tab's stash (GuiActiveViews::refresh_active_tab_view_from_app,
 // every tab switch's first step — the A/B audition's switch-back from the tick)
-// and the launch's page-in (Viewport::follow_scroll_if_needed — the
+// and the launch's centering (Viewport::center_off_screen_launch — the
 // audition's bounded launch from the tick).
 void land_camera_flight_ahead(Viewport& viewport);
 

@@ -2416,7 +2416,7 @@ private:
     // MarkerLandingFrame::Land, the landing owner's walk
     // (Viewport::land_subject, LandingKind::Walk): centred at the working
     // zoom, as painted, on screen or not; at every other zoom, finer or
-    // coarser, nothing on screen and paged in off screen; the zoom never
+    // coarser, nothing on screen and centered off screen; the zoom never
     // written. The two steps of each
     // paired march (Ctrl+Tab, Ctrl+Shift+Tab) pass MarkerLandingFrame::Center, `c`'s own
     // statement, each running bare `c`'s act behind it (2026-09-26: the

@@ -1893,7 +1893,7 @@ void GuiInputHandler::cycle_history_diff_flag_focus(bool forward,
     // LandingKind::Walk, architect 2026-09-24) over the cursor just seated —
     // at the working zoom, as painted, it centres the flag, on screen or not
     // (arming the hold posture); at every other zoom, finer or coarser, an
-    // on-screen flag moves nothing and an off-screen one is paged in; the
+    // on-screen flag moves nothing and an off-screen one is centered; the
     // zoom is never written. A single
     // flag always fits, so the owner's cannot-fit verdict is dropped. The
     // Center arm centres at the standing zoom, as the live jump's does; no
@@ -2316,7 +2316,7 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
     // press is the live waveform lane's step, the SAME BODY
     // (run_waveform_lane_playhead_step): one step in the active column's unit
     // (a painted column on W, a hop on P), the camera the hold posture's
-    // (nudge_camera — `c` and the diff-flag walk's centring arm it in
+    // (nudge_camera — `c` and the diff-flag walk at the working zoom arm it in
     // here), the hold kept across the step.
     // That body's live-selection clear is skipped in the view: the live
     // selection is the live world's and the view writes none of it, and the
@@ -8478,10 +8478,10 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
     // 2026-09-24), in both audio views alike: at the working zoom, as
     // painted, the landing is centred, on screen or not, arming the hold
     // posture; at every other zoom, finer or coarser, an on-screen landing
-    // moves nothing and an off-screen one is paged in the edge margin from
-    // the left edge. The zoom is never written. Grid iterations changes
-    // nothing here: the walk steps markers only (architect 2026-11-02,
-    // marker_walk_landing).
+    // moves nothing and an off-screen one is centered, arming nothing
+    // (architect 2026-12-08). The zoom is never written. Grid iterations
+    // changes nothing here: the walk steps markers only (architect
+    // 2026-11-02, marker_walk_landing).
     //
     // The `h` view's own Tab arm states the same Land over its diff-flag
     // cycle (handle_history_mode_key), which also consumes both march chords

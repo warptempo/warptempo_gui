@@ -291,7 +291,7 @@ void Viewport::invalidate_standing_scanner() {
 // are the nudge, which
 // keeps the bit across its whole act, the undo/redo singleton restore
 // under the hold, which holds the column after its land and re-arms the bit,
-// and the marker drop where the walk it lands by does not center
+// and the marker drop where the walk it lands by does not arm
 // (seat_playhead_on_drop, below; at the working zoom that walk arms the bit
 // itself, architect 2026-10-29); the rule is at AppState::camera_hold.
 void Viewport::move_playhead_to(int64_t new_sample) {
@@ -339,20 +339,23 @@ void Viewport::drag_playhead_to(int64_t new_sample) {
 // reset itself, the playhead seated back onto it. AT THE WORKING ZOOM AS
 // PAINTED (the walk's own term) the marker is CENTERED, on screen or not, and
 // the hold ARMED by the walk; at every other zoom, finer or coarser, an
-// on-screen marker moves nothing and an off-screen one is paged in by the
-// walk's own rule. Working zoom only, not every zoom (closed_questions.md).
+// on-screen marker moves nothing and an off-screen one is centered by the
+// walk's own rule, arming nothing (architect 2026-12-08). The always-centering
+// and the arm at the working zoom only, not every zoom (closed_questions.md).
 // A single sample always fits, so the verdict is dropped, as the walk's other
 // callers drop it.
 // THE HOLD POSTURE'S THIRD EXEMPTION (architect 2026-10-12, "if the playhead
 // has a hold bit and a new marker is dropped, it inherits the hold bit": a
 // drop under the hold is authored on the held column) STANDS WHERE THE WALK
-// DID NOT CENTER. The walk asks first and its centering supersedes the
+// DID NOT ARM. The walk asks first and its centering supersedes the
 // exemption: at the working zoom the center becomes the held column and the
 // walk's own arm the bit, so a bit standing after the walk is that arm (the
 // seat having put it out) and the exemption asks nothing — no column is held
 // only to be centered over. Off the working zoom the hold stands only on a
-// file too short for it (`c`'s clamped level, AppState::camera_hold), the
-// walk does not center there, and the exemption runs as ruled: the bit, the
+// file too short for it (`c`'s clamped level, AppState::camera_hold), where
+// the marker stands on screen (every pan and zoom having put a standing bit
+// out), so the walk, which centers there only an off-screen landing, moves
+// nothing, and the exemption runs as ruled: the bit, the
 // cursor and the AS-PAINTED item basis are read BEFORE the seat; a seat that
 // moved the cursor (the lead-in drop seats the playhead
 // kPhaseResetLeadInSamples before where it stood) holds the column the cursor
@@ -962,26 +965,21 @@ void Viewport::apply_zoom_to_start(double new_zoom_level, int64_t new_start) {
     kick_waveform_sync();
 }
 
-// THE TWO LANDING PLACEMENTS, spelled once each for the cameras that share
-// them. The start each returns is unclamped: the caller writes it and passes
-// clamp_viewport_start under ViewportLattice::Exact, which owns the song's
-// two ends and RESTS THE START AS ASKED (architect 2026-11-15, the no-grid
-// arc: no snap to a frame-0 lattice, the origin derived from the start) — so
-// a centered target stands at x = w / 2 to the whole-frame rounding of
-// visible / 2, exactly there at the working zoom's whole q and even w.
-//   * centred_viewport_start — `target` at the window's centre: the centring
-//     body (center_viewport_on_playhead) and the landing owner's centre
-//     answer (land_subject);
-//   * paged_in_viewport_start — `target` the edge margin in from the LEFT
-//     edge: follow's page-in (follow_scroll_if_needed) and the landing
-//     owner's walk page-in at every zoom but the working one, finer or
-//     coarser (land_subject).
+// THE LANDING PLACEMENT, `target` at the window's center, spelled once for
+// the cameras that share it (architect 2026-12-08: whatever the program
+// brings on screen it centers, the rule at land_subject): the centering body
+// (center_viewport_on_playhead), the landing owner (land_subject), the
+// launch's centering (center_off_screen_launch) and the arrival derivation's
+// rest (hold_derived_on_arrival). The start it returns is unclamped: the
+// caller writes it and passes clamp_viewport_start under
+// ViewportLattice::Exact, which owns the song's two ends and RESTS THE START
+// AS ASKED (architect 2026-11-15, the no-grid arc: no snap to a frame-0
+// lattice, the origin derived from the start) — so a centered target stands
+// at x = w / 2 to the whole-frame rounding of visible / 2, exactly there at
+// the working zoom's whole q and even w.
 namespace {
 int64_t centred_viewport_start(int64_t target, int64_t visible) {
     return target - visible / 2;
-}
-int64_t paged_in_viewport_start(int64_t target, int64_t visible) {
-    return std::max<int64_t>(0, target - viewport_edge_margin_samples(visible));
 }
 }  // namespace
 
@@ -1064,7 +1062,7 @@ void Viewport::center_viewport_on_playhead() {
 
 // THE DISCRETE MOVE'S TAIL, shared by the four one-shot camera moves that land
 // the viewport on a playhead or a span — center_viewport_on_playhead,
-// hold_subject_column_after_nudge, follow_scroll_if_needed and
+// hold_subject_column_after_nudge, center_off_screen_launch and
 // land_subject: waveform and top-strip damage (the flags
 // move with the viewport), the predictor re-anchored if playing, and the
 // synchronous rebuild so the playhead overlay does not lead the waveform by a
@@ -1170,7 +1168,7 @@ void Viewport::invalidate_all() {
 //   * THE MARKER DROP'S SEAT (Viewport::seat_playhead_on_drop, above;
 //     architect 2026-10-12) calls it when a drop under the hold moved the
 //     cursor (the P column's lead-in drop) and the walk the drop lands by did
-//     not center it (off the working zoom, a file too short for it; at the
+//     not arm (off the working zoom, a file too short for it; at the
 //     working zoom the walk's centering supersedes the held column, architect
 //     2026-10-29), passing the exact x the cursor painted at before the drop
 //     on the item basis, read before the seat, and then re-arms the bit like
@@ -1230,44 +1228,45 @@ void Viewport::hold_subject_column_after_nudge(double prior_x, bool flies) {
         finish_discrete_viewport_move();
 }
 
-// FOLLOW'S PAGE-IN (AppState::follow): when the target leaves the viewport,
-// scroll so it lands THE EDGE MARGIN in from the new view's LEFT edge
-// (kViewportEdgeMarginFraction, app_state.h — 5 %, architect 2026-09-22:
-// a 10 % lead "starts way too late"; the class's
-// inventory is at that declaration), leaving the rest of the window ahead.
-// THREE CALLERS, the one enumeration (2026-11-15): the launch of the
-// view-end entry with FOLLOW dark and the A/B audition's bounded launch, both
-// LaunchCamera::PageIn, and the follow scroll's off-screen-left arm
-// (follow_scanner below) — the play's own camera is that scroll.
+// THE LAUNCH FROM AN OFF-SCREEN PLACE IS CENTERED (architect 2026-12-08, of
+// playback's camera: "the follow cases are rare - they should just use center
+// i think", and his yes on the FOLLOW-dark launch; the one rule, WHATEVER THE
+// PROGRAM BRINGS ON SCREEN IT CENTERS, at land_subject below): right after
+// the one launch body's seed (launch_playback_window) sets the scanner to the
+// launch position, a position that paints off screen, on either side, is
+// placed at the window's center (centred_viewport_start, rested as asked
+// under ViewportLattice::Exact); one on screen moves nothing.
+// ONE CALL SITE, the launch body under LaunchCamera::CenterOffScreen, asked
+// by the view-end entry with FOLLOW dark and by the A/B audition's bounded
+// launch (each of its plays framed by its own `c`, so a no-op by
+// construction). THE LAUNCH CALL IS THE CALLER'S WORD (architect 2026-09-18;
+// GuiPlaybackLifecycle::LaunchCamera): every GUI road with FOLLOW dark
+// starts on screen but Space's cursor launch, which a pan can have carried
+// out of view (a scrub click is a visible column already; under a lit
+// RESTRICT that launch is refused on a card first), while the CAR'S play of
+// the trim — the one launch that begins off screen by design — asks for no
+// camera with the follow lamp dark, so the camera stays where the user left
+// it. With FOLLOW lit the launch's camera is the follow scroll
+// (follow_scanner below).
 // OFF SCREEN IS AS PAINTED (architect 2026-09-28, displayed_frame_on_screen,
-// warp_frame_map_view.h): the page fires once the scanner's painted column
-// leaves [0, w), so the half-column before the right edge, where its column
-// would round to grid point w and paint no line, already pages. AT THE RIGHT
-// WALL the page settles: in the song's last half-column the scanner paints at
-// w at every viewport the clamp allows, the page's write clamps back onto the
-// wall, the start compares unchanged and nothing repaints. Called at launch too
-// (right after the one launch body's seed — launch_playback_window — sets the
-// scanner to the launch position), so the same landing rule places an
-// offscreen launch position the same margin in from the left edge.
-// THE LAUNCH CALL IS THE CALLER'S WORD (architect 2026-09-18;
-// GuiPlaybackLifecycle::LaunchCamera): every GUI road asks for it with
-// FOLLOW dark (lit, the follow scroll, follow_scanner below) and starts on
-// screen anyway (Space's cursor launch is the one that a pan can have
-// carried out of view; a scrub click is a visible column already), while the
-// CAR'S play of the trim — the one launch that begins off screen by design —
-// asks for no camera with the follow lamp dark, so the camera stays where
-// the user left it.
+// warp_frame_map_view.h): the half-column before the right edge, where the
+// position's column would round to grid point w and paint no line, already
+// counts as off screen. AT THE RIGHT WALL the centering settles: in the song's
+// last half-column the position paints at w at every viewport the clamp
+// allows, the write clamps back onto the wall, the start compares unchanged
+// and nothing repaints.
 //
-// THE PAGE IS FOLLOW'S OWN CAMERA MOVE AND SUSPENDS NOTHING (architect
+// THE CENTERING IS THE PLAY'S OWN CAMERA MOVE AND SUSPENDS NOTHING (architect
 // 2026-09-23): its write passes the chokepoint, which puts out the hold and
 // suspends follow, and the suspension is restored behind it
-// (AppState::follow_suspended). The HOLD posture stays out — a page is a
-// camera move not on the subject a centring asked to keep.
-void Viewport::follow_scroll_if_needed() {
-    // THE PAGE-IN READS THE BRAIN'S CAMERA: a key's camera in flight outside
-    // an act (the A/B audition's bounded launch, run from the tick) is landed
-    // first (land_camera_flight_ahead, canvas_scroll.h; inside an act the
-    // landing is already seated and this does nothing).
+// (AppState::follow_suspended). The HOLD posture stays out — no centering of
+// a play arms it. AT ONCE (canvas_scroll.h's THE CAMERA IN FLIGHT): the
+// picture follows the scanner and does not fly.
+void Viewport::center_off_screen_launch() {
+    // THE CENTERING READS THE BRAIN'S CAMERA: a key's camera in flight
+    // outside an act (the A/B audition's bounded launch, run from the tick)
+    // is landed first (land_camera_flight_ahead, canvas_scroll.h; inside an
+    // act the landing is already seated and this does nothing).
     land_camera_flight_ahead(*this);
     const int64_t visible = samples_visible(app, audio);
     if (visible <= 0) return;
@@ -1283,23 +1282,23 @@ void Viewport::follow_scroll_if_needed() {
             app.viewport_lattice_origin, area.w)) {
         const int64_t old_vp = app.viewport_start_sample;
         const int64_t old_origin = app.viewport_lattice_origin;
-        app.viewport_start_sample = paged_in_viewport_start(target, visible);
+        app.viewport_start_sample = centred_viewport_start(target, visible);
         app.camera_flight.at_once_write = true;   // THE CAMERA IN FLIGHT's mark
         const bool suspended_before = app.follow_suspended;
         clamp_viewport_start(app, audio, ViewportLattice::Exact);
         app.follow_suspended = suspended_before;
-        // Viewport actually moved — THE PAGE TAKES THE DISCRETE MOVE'S TAIL,
-        // and with it THE SYNCHRONOUS REBUILD (architect 2026-09-02), the same
-        // body every user-driven pan/zoom frame takes: under an ASYNC rebuild
-        // every surface would paint the OLD viewport until the worker
+        // Viewport actually moved — THE CENTERING TAKES THE DISCRETE MOVE'S
+        // TAIL, and with it THE SYNCHRONOUS REBUILD (architect 2026-09-02),
+        // the same body every user-driven pan/zoom frame takes: under an ASYNC
+        // rebuild every surface would paint the OLD viewport until the worker
         // published, the scanner's column outside it and the playhead line
-        // VANISHING for a frame or two at every page (main.cpp's pre-paint
-        // documents that offscreen scanner as its own fallback case). The
-        // synchronous rebuild fits inside a frame; the page-in pays it once
-        // per move (republish_history_lane_now takes the same road against
-        // a flicker, 2026-08-07). The shared tail carries the top-strip
-        // damage a page owes, the flags moving with the viewport. A landing
-        // that moved the lattice alone (architect 2026-10-31) is a move too.
+        // VANISHING for a frame or two (main.cpp's pre-paint documents that
+        // offscreen scanner as its own fallback case). The synchronous
+        // rebuild fits inside a frame and is paid once per move
+        // (republish_history_lane_now takes the same road against a flicker,
+        // 2026-08-07). The shared tail carries the top-strip damage the move
+        // owes, the flags moving with the viewport. A landing that moved the
+        // lattice alone (architect 2026-10-31) is a move too.
         if (app.viewport_start_sample != old_vp ||
             app.viewport_lattice_origin != old_origin)
             finish_discrete_viewport_move();
@@ -1321,9 +1320,12 @@ void Viewport::follow_scroll_if_needed() {
 // (painter_samples_per_pixel) and the waveform area's width w — ON SCREEN
 // AS PAINTED:
 //   (a) t PAINTS OFF SCREEN TO THE LEFT (its column, displayed_column_at,
-//       below 0): THE PAGE-IN as it stands, follow_scroll_if_needed above —
-//       t lands the edge margin in from the left edge, then runs toward the
-//       center under (c) and (b).
+//       below 0): (b)'s PLACEMENT, t at the center at once, the walls
+//       clamping as for (b) (architect 2026-12-08, of playback's camera:
+//       "the follow cases are rare - they should just use center i think";
+//       the one rule, WHATEVER THE PROGRAM BRINGS ON SCREEN IT CENTERS, at
+//       land_subject below) — a launch, the lamp lit during a play, a console
+//       seek, the car's play of the trim.
 //   (b) ELSE, where THE CENTERED START nearbyint(t − (w / 2)·q) — the start
 //       that paints t at x = w / 2, the area's exact middle (a column
 //       boundary where w is even) — LIES PAST THE LIVE START: THE PLACEMENT,
@@ -1351,17 +1353,19 @@ void Viewport::follow_scroll_if_needed() {
 //       of it: the rule only ever moves the picture forward, except (a).
 //   (c) ELSE NOTHING: a line left of the center runs toward it over a still
 //       picture.
-// THE SCROLL IS FOLLOW'S OWN CAMERA MOVE AND SUSPENDS NOTHING, the page's
-// rule (architect 2026-09-23, above): the chokepoint inside the applier
-// suspends follow at a changed camera, and the suspension is restored behind
-// it (AppState::follow_suspended); the HOLD posture stays out. Degenerate
-// geometry (no audio, nothing visible, q or w not positive) moves nothing.
+// THE SCROLL IS FOLLOW'S OWN CAMERA MOVE AND SUSPENDS NOTHING, the launch
+// centering's rule (architect 2026-09-23, above): the chokepoint inside the
+// applier suspends follow at a changed camera, and the suspension is restored
+// behind it (AppState::follow_suspended); the HOLD posture stays out.
+// Degenerate geometry (no audio, nothing visible, q or w not positive) moves
+// nothing.
 // THREE CALLERS: the pre-paint advance on every frame of THE FOLLOWING PLAY
 // (main.cpp's following_play; paused under a live aim, so the first frame
 // after the lift places the line at the center in one move), the launch's
 // LaunchCamera::Follow (GuiPlaybackLifecycle::launch_playback_window: a
-// start right of the center is centered at once) and the FOLLOW lamp's lit
-// edge during a play (GuiPlaybackLifecycle::toggle_follow).
+// start off screen to the left or right of the center is centered at once)
+// and the FOLLOW lamp's lit edge during a play
+// (GuiPlaybackLifecycle::toggle_follow).
 void Viewport::follow_scanner() {
     if (audio.total_frames() <= 0) return;
     if (samples_visible(app, audio) <= 0) return;
@@ -1372,17 +1376,16 @@ void Viewport::follow_scanner() {
     const double t = app.playhead_scanner_active
         ? app.playhead_scanner_precise
         : static_cast<double>(app.playhead_cursor_sample);
-    // (a) Off screen to the left: the page-in.
-    if (displayed_column_at(t, static_cast<double>(app.viewport_start_sample),
-                            q, app.viewport_lattice_origin) < 0) {
-        follow_scroll_if_needed();
-        return;
-    }
-    // (b) Right of the center: t placed at the center, the pan's road.
+    // (a) Off screen to the left, or (b) right of the center: t placed at the
+    // center, the pan's road.
+    const bool off_left =
+        displayed_column_at(t, static_cast<double>(app.viewport_start_sample),
+                            q, app.viewport_lattice_origin) < 0;
     const double center_x = static_cast<double>(area.w) / 2.0;
     const int64_t centered_start =
         static_cast<int64_t>(std::nearbyint(t - center_x * q));
-    if (centered_start <= app.viewport_start_sample) return;   // (c)
+    if (!off_left && centered_start <= app.viewport_start_sample)
+        return;   // (c)
     const bool suspended_before = app.follow_suspended;
     apply_strip_drag_zoom(app.zoom_level, t, center_x, /*final=*/false,
                           ViewportLattice::Keep);
@@ -1407,10 +1410,14 @@ void Viewport::follow_scanner() {
 //     body's own placement: the walk always moves one way and every landing
 //     frames alike, so no half of the screen is skipped;
 //   * AT EVERY OTHER ZOOM, FINER OR COARSER, an on-screen subject moves
-//     NOTHING and an off-screen one is PAGED IN, lo landing the edge margin
-//     in from the LEFT edge in both directions — follow's own placement
-//     (paged_in_viewport_start). A finer zoom is reached only by accident;
-//     `c` is the repair (the working zoom, centred).
+//     NOTHING and an off-screen one is CENTERED, in both directions — the
+//     restore's own placement (architect 2026-12-08: "next/prev marker
+//     should always center when a marker is offscreen, just like undo
+//     does"; the one rule, WHATEVER THE PROGRAM BRINGS ON SCREEN IT
+//     CENTERS), the cost accepted with it: walking forward, a centered
+//     landing leaves the next markers in the right half until one is off
+//     screen. A finer zoom is reached only by accident; `c` is the repair
+//     (the working zoom, centred).
 // RESTORE — undo / redo, a singleton (lo == hi) or a group's [earliest,
 // latest], and the phase-reset pastes' changed set (architect 2026-11-17);
 // a restore is a non-linear jump, and centring is the least
@@ -1437,12 +1444,14 @@ void Viewport::follow_scanner() {
 //     window, or all there is to the wall). RETURNS FALSE HAVING WRITTEN
 //     NOTHING: the zoom-out fit is the caller's;
 //   * OFF SCREEN AND FITS: CENTRED on its midpoint AT EVERY ZOOM, coarse
-//     included; never a page-in.
+//     included.
 // THE HOLD POSTURE (AppState::camera_hold) IS ARMED, OF THIS OWNER'S ANSWERS,
-// BY THE WALK'S CENTRING ALONE (architect 2026-09-24), after the chokepoint — a
-// walked marker centred at the working zoom is expected to hold its column,
-// and it arms even where a wall keeps it off the centre. Since the walk
-// centres only at the working zoom, every other act that arms (bare `c`, the
+// BY THE WALK AT THE WORKING ZOOM ALONE (architect 2026-09-24; 2026-12-08),
+// after the chokepoint — a walked marker centred at the working zoom is
+// expected to hold its column, and it arms even where a wall keeps it off
+// the centre. THE WALK'S CENTERING OFF THE WORKING ZOOM ARMS NOTHING, as the
+// restore's never does (architect 2026-12-08). Since the walk arms only at
+// the working zoom, every other act that arms (bare `c`, the
 // paired marches, the A/B audition's centrings, Ctrl+J) writes that zoom, and
 // the tab switch's arrival derivation (hold_derived_on_arrival above,
 // architect 2026-09-29) arms only at the working zoom as painted, while every zoom
@@ -1467,16 +1476,15 @@ void Viewport::follow_scanner() {
 // stands, architect 2026-10-05: AppState::camera_hold). (A tab
 // switch is the one arrival that derives it, being a discrete arrival at a
 // tab the user last left, not a run of nudges; architect 2026-09-29,
-// hold_derived_on_arrival.) A walk's page-in passes the chokepoint, which
-// puts the hold out as at any page; a
+// hold_derived_on_arrival.) A walk's centering off the working zoom passes
+// the chokepoint, which puts a standing hold out as at any camera move; a
 // no-move answer leaves the posture as it stands. Degenerate geometry (no
 // strip width, no sample rate, nothing visible) writes nothing and answers true. clamp_viewport_start
 // owns the song's two ends and RESTS THE START AS ASKED (ViewportLattice::
 // Exact, architect 2026-11-15, the no-grid arc: the centred midpoint stands
-// at the window's exact middle and the paged-in subject exactly the edge
-// margin in, each to the start's whole frame); the changed path takes the
-// discrete move's tail. AT THE RIGHT WALL a subject that paints at grid
-// point w there (one in the strip's last half-column at the wall,
+// at the window's exact middle, to the start's whole frame); the changed path
+// takes the discrete move's tail. AT THE RIGHT WALL a subject that paints at
+// grid point w there (one in the strip's last half-column at the wall,
 // max_viewport_start_grid's head) paints at w or past it at every viewport
 // the clamp allows, each lying at or left of the wall, so it never counts as
 // on screen; its landing clamps onto the wall, and once the camera rests
@@ -1485,17 +1493,17 @@ void Viewport::follow_scanner() {
 // RULED OUT, never to be re-proposed (architect 2026-09-24):
 //   * LEAST MOVEMENT as a camera: it "sounds good but it actually doesn't
 //     feel good in practice";
-//   * CENTRE-ONLY-IF-OFF-SCREEN for the walk: with three markers on screen
-//     it centres the first, leaves the next two and centres the fourth —
-//     "we've ignored the left half of the screen";
-//   * PAGE-IN for undo / redo: a restore is a non-linear jump, and paging it
-//     "feels odd even at coarse zooms";
+//   * A PAGE-IN, ANYWHERE — a subject landed the edge margin in from the
+//     left edge (architect 2026-12-08: whatever the program brings on screen
+//     it centers): a restore is a non-linear jump, and paging it "feels odd
+//     even at coarse zooms";
 //   * AN AUDIO-VIEW FORK of the walk's camera: the walk frames alike in both
 //     audio views.
 //   * AN UNDO / REDO CENTRING ARMING THE HOLD: only the walk and `c` arm it.
-//   * THE WALK CENTRING AT A ZOOM FINER THAN THE WORKING ONE: it centres at
-//     the working zoom alone, so the hold stands only there (architect
-//     2026-09-28).
+//   * THE WALK ARMING OFF THE WORKING ZOOM (architect 2026-12-08): off it
+//     the walk centers only an off-screen landing, so an arm would come and
+//     go by where the next marker happened to stand; the hold stands only at
+//     the working zoom (architect 2026-09-28).
 //
 // ITS READERS:
 //   * WALK: jump_playhead_to_focused_marker's MarkerLandingFrame::Land arm
@@ -1523,9 +1531,9 @@ void Viewport::follow_scanner() {
 // `c`'s act, 2026-09-26), Ctrl+J and the A/B audition (its three
 // centrings `c`'s act too, 2026-09-29), which
 // centre unconditionally (center_viewport_on_playhead after the working
-// zoom); follow's camera during playback (follow_scanner and its page-in,
-// follow_scroll_if_needed, which read the scanner and keep follow's
-// suspension their own); the nudge's
+// zoom); playback's cameras (the follow scroll, follow_scanner, and the
+// launch's centering, center_off_screen_launch, which read the scanner and
+// keep follow's suspension their own); the nudge's
 // cameras.
 bool Viewport::land_subject(int64_t lo, int64_t hi, LandingKind kind) {
     if (hi < lo) std::swap(lo, hi);   // defensive; the callers pass in order
@@ -1551,15 +1559,12 @@ bool Viewport::land_subject(int64_t lo, int64_t hi, LandingKind kind) {
     // double) and the column is whole frames, so the painted working picture
     // compares equal and every other picture, finer or coarser, does not.
     const bool at_working = q == static_cast<double>(audio.working_column());
-    bool centre = false;
     switch (kind) {
         case LandingKind::Walk:
             if (!at_working && on_screen) return true;
-            centre = at_working;
             break;
         case LandingKind::Restore:
             if (on_screen) return true;
-            centre = true;
             break;
     }
     if (edge_margined_window_frames(lo, hi, live_total_frames(app, audio)) >
@@ -1567,12 +1572,11 @@ bool Viewport::land_subject(int64_t lo, int64_t hi, LandingKind kind) {
         return false;
     const int64_t old_vp = app.viewport_start_sample;
     const int64_t old_origin = app.viewport_lattice_origin;
-    app.viewport_start_sample = centre
-        ? centred_viewport_start(lo + (hi - lo) / 2, visible)
-        : paged_in_viewport_start(lo, visible);
+    app.viewport_start_sample =
+        centred_viewport_start(lo + (hi - lo) / 2, visible);
     app.camera_flight.animated_write = true;  // THE CAMERA IN FLIGHT's mark
     clamp_viewport_start(app, audio, ViewportLattice::Exact);
-    if (kind == LandingKind::Walk && centre) app.camera_hold = true;
+    if (kind == LandingKind::Walk && at_working) app.camera_hold = true;
     if (app.viewport_start_sample != old_vp ||
         app.viewport_lattice_origin != old_origin)
         finish_discrete_viewport_move();

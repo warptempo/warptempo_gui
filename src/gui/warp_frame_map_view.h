@@ -685,7 +685,7 @@ inline double displayed_frame_at_x(double x, double vp_start, double spp,
 // still shows the left half of its line on the last column. PURE
 // ARITHMETIC, the basis the caller's: the
 // three cameras that ask it — Viewport::reseat_playhead_to's keep-visible
-// edge-align, follow_scroll_if_needed and land_subject — pass the live
+// edge-align, center_off_screen_launch and land_subject — pass the live
 // viewport, its lattice origin (AppState::viewport_lattice_origin) and the
 // live grid step q (painter_samples_per_pixel), the grid their own writes
 // land on. `spp` > 0 and `w` > 0 are the caller's. A

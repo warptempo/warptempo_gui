@@ -1340,7 +1340,7 @@ void Undo::apply_post_restore_selection(
 //     so the chokepoint alone would not put it out. Its camera is the
 //     landing owner's Restore and the framer.
 // THE RESTORE NEVER ARMS THE POSTURE FROM DARK (architect 2026-09-24):
-// only the walk's centring, bare `c`, the paired marches, the A/B
+// only the walk at the working zoom, bare `c`, the paired marches, the A/B
 // audition's centrings and Ctrl+J arm it as acts, and the singleton's
 // re-arm keeps a bit that already stood. THE TAB SWITCH A RESTORE RUNS MAY
 // (architect 2026-09-29): a restore that crosses the tab arrives with the

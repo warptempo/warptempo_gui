@@ -18,7 +18,8 @@ class GuiPlayback;
 //   * `Walk` — the Tab walk in both audio views, live and `h`, and the
 //     marker drop's landing (architect 2026-10-29): centered at
 //     the working zoom, as painted, whether on screen or not; at every other
-//     zoom, finer or coarser, nothing on screen and paged in off screen (the
+//     zoom, finer or coarser, nothing on screen and centered off screen,
+//     arming no hold (architect 2026-12-08) (the
 //     paired marches do not come
 //     here: each of their steps centres through bare `c`'s own act, 2026-09-26);
 //   * `Restore` — the undo / redo restore, a Load in Place's landing
@@ -125,7 +126,7 @@ struct Viewport {
     //    apply_zoom_change,
     //    apply_zoom_to_start, center_viewport_on_playhead, the discrete move's
     //    other three callers (hold_subject_column_after_nudge,
-    //    follow_scroll_if_needed and land_subject),
+    //    center_off_screen_launch and land_subject),
     //    apply_strip_drag_zoom and the follow scroll through it, follow_scanner;
     //    and the camera's flight, owe_camera_frame below, every frame of a
     //    key's move on its spring and its rest),
@@ -249,10 +250,10 @@ struct Viewport {
     // but the callback-unwired fallbacks at the tails of kick_waveform_sync
     // and owe_camera_frame below. A MOVER THE USER SEES RENDERS SYNCHRONOUSLY, like zoom — the pan
     // and the playback's follow scroll, once per frame the follow scroll
-    // moves the picture (follow_scanner): an async page leaves every surface
+    // moves the picture (follow_scanner): an async move leaves every surface
     // painting the OLD viewport while the scanner's column sits outside it,
     // so the playhead line vanishes for a frame or two at each crossing (the
-    // reasoning at follow_scroll_if_needed).
+    // reasoning at center_off_screen_launch).
     //
     // THE REBUILD IS OWED, NEVER RUN HERE (architect 2026-10-13):
     // the callback marks the synchronous rebuild owed
@@ -523,18 +524,19 @@ struct Viewport {
     // The changed-path tail the one-shot playhead camera moves share (the two
     // above and the two below).
     void finish_discrete_viewport_move();
-    // Follow's page-in (AppState::follow): an offscreen subject lands the
-    // edge margin (kViewportEdgeMarginFraction, app_state.h) in from the LEFT
-    // edge. It suspends no follow with its own write
-    // (AppState::follow_suspended). Its callers at the definition.
-    void follow_scroll_if_needed();
+    // THE LAUNCH FROM AN OFF-SCREEN PLACE IS CENTERED (architect 2026-12-08;
+    // LaunchCamera::CenterOffScreen): a launch position that paints off
+    // screen, on either side, is placed at the window's center, at once; one
+    // on screen moves nothing. It suspends no follow with its own write
+    // (AppState::follow_suspended). Its call site at the definition.
+    void center_off_screen_launch();
     // THE FOLLOW SCROLL (architect 2026-11-15, kept on his glass
     // ("very stable ... even though it's moving"); the rule's one owner at
     // the definition): the picture moves only so that the
     // moving line never passes the waveform area's center — a line left of
-    // it runs toward it over a still picture, one right of it is placed on
-    // it through the pan's own road (apply_strip_drag_zoom, the Keep
-    // lattice, no predictor resync), one off screen to the left is paged in.
+    // it runs toward it over a still picture, one right of it or off screen
+    // to the left is placed on it at once through the pan's own road
+    // (apply_strip_drag_zoom, the Keep lattice, no predictor resync).
     // It suspends no follow with its own write. Its callers: the pre-paint
     // advance during the following play (main.cpp), the launch's
     // LaunchCamera::Follow and the FOLLOW lamp's lit edge during a play.
@@ -545,13 +547,14 @@ struct Viewport {
     // its answers chosen by `kind`. WALK: at the working zoom, as painted,
     // the subject is CENTRED, on screen or not; at every other zoom, finer or
     // coarser, an on-screen subject moves nothing and an off-screen one is
-    // PAGED IN, lo landing the edge margin in from the LEFT edge. RESTORE: a subject WHOLLY ON SCREEN moves
+    // CENTERED (architect 2026-12-08). RESTORE: a subject WHOLLY ON SCREEN moves
     // nothing at every zoom; an off-screen one that fits is CENTRED on its
     // midpoint at every zoom; a range that CANNOT FIT (its margined window,
     // edge_margined_window_frames in app_state.h, wider than the live painted
     // window) returns FALSE having written nothing. The
-    // WALK's centring ARMS THE HOLD POSTURE, so the hold stands only at the
-    // working zoom (architect 2026-09-28); a restore's centring never arms
+    // WALK AT THE WORKING ZOOM ARMS THE HOLD POSTURE, so the hold stands only
+    // at the working zoom (architect 2026-09-28; its centering off it arms
+    // nothing, 2026-12-08); a restore's centring never arms
     // it (architect 2026-09-24), and a singleton restore reaches it with the
     // hold dark or across a tab or audio-view switch (under a hold in the view
     // it started in the restore holds the column instead, 2026-09-25). The

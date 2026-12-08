@@ -835,10 +835,11 @@ void GuiPaintHandler::paint_waveform_plate(GuiCanvasSink& sink,
     //      for UNDRIVEN changes — resize, the launch load — and as the
     //      on_tick backstop for any residual fingerprint drift (a
     //      warp_frame_map hash included). Map EDITS themselves are
-    //      user-driven and take path 2, and so does FOLLOW'S CAMERA
-    //      (2026-09-02) — its page-in and its scroll's frames (the playhead
-    //      line is drawn onto that very frame, so the move cannot wait a
-    //      publish — Viewport::follow_scroll_if_needed, follow_scanner).
+    //      user-driven and take path 2, and so do PLAYBACK'S CAMERAS
+    //      (2026-09-02) — the launch's centering and the follow scroll's
+    //      frames (the playhead line is drawn onto that very frame, so the
+    //      move cannot wait a publish — Viewport::center_off_screen_launch,
+    //      follow_scanner).
     //   2. Synchronous full render — force_synchronous_waveform_rebuild
     //      renders the full window inline on the GUI thread for every
     //      USER-DRIVEN viewport change: zoom, center-on-playhead, the

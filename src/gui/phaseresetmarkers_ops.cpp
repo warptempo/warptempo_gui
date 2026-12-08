@@ -108,7 +108,7 @@ void GuiPhaseResetMarkersOps::drop_phase_reset_at_position(double time_frame) {
     // see the fuller statement there): it seats the playhead on the reset it
     // creates and single-selects it, the seat above being a movement owner
     // whose camera is the Tab walk's (architect 2026-10-29) and which keeps a
-    // standing hold bit where the walk does not center (architect 2026-10-12).
+    // standing hold bit where the walk does not arm (architect 2026-10-12).
     // PAST EVERY
     // REFUSAL: the callers' read-only / home-view gates and the wrapper's own
     // sample-rate test return before this runs, and this function's two refusals

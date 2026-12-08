@@ -804,7 +804,7 @@ private:
     // conversion: a TAP delivers its press+release burst AT THE LIFT carrying
     // the DOWN point's coordinates (any time later, the window having no
     // deadline) and THE ARMED SWEEP converts the down point at the slop
-    // crossing, so a chase that paged in between would
+    // crossing, so a chase that moved the picture in between would
     // land the act on whatever frame had slid under that screen column instead
     // of the frame aimed at. Nothing GUI-side is armed during Pending, so
     // any_pointer_gesture_active cannot see that window — this query is what

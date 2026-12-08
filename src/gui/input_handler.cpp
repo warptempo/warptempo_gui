@@ -2024,8 +2024,8 @@ void GuiInputHandler::cycle_marker_focus(bool forward,
     // gate proved. Nothing here reads it; the return exists for the other
     // caller (run_center_command).
     // A step is a movement like any other through the land owner.
-    // THE HOLD POSTURE is the landing owner's to arm, on the walk's centring
-    // of the single landing (AppState::camera_hold); nothing here arms it.
+    // THE HOLD POSTURE is the landing owner's to arm, on the walk's landing
+    // at the working zoom (AppState::camera_hold); nothing here arms it.
     jump_playhead_to_focused_marker(frame);
 }
 
@@ -2088,7 +2088,7 @@ bool GuiInputHandler::jump_playhead_to_focused_marker(MarkerLandingFrame frame) 
     // (lo == hi; playback is stopped above): at the working zoom, as painted,
     // it centres the landing, on screen or not, arming the hold posture; at
     // every other zoom, finer or coarser, an on-screen landing moves nothing
-    // and an off-screen one is paged in the edge margin from the left edge. A single marker always
+    // and an off-screen one is centered, arming nothing (architect 2026-12-08). A single marker always
     // fits, so the owner's cannot-fit verdict is dropped.
     //
     // WHO PASSES WHAT: `c` (run_center_command) states

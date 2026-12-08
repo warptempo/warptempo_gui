@@ -771,8 +771,8 @@ struct GuiPaintHandler {
     // off one code path;
     // see the routing rules at the definition). Undriven changes — resize, the
     // launch load, the preview completion's repaint — stay on the worker;
-    // FOLLOW'S CAMERA rides this route (2026-09-02: the vanishing playhead
-    // line — the reasoning is at Viewport::follow_scroll_if_needed), the
+    // PLAYBACK'S CAMERAS ride this route (2026-09-02: the vanishing playhead
+    // line — the reasoning is at Viewport::center_off_screen_launch), the
     // follow scroll's frames riding apply_strip_drag_zoom's kick
     // (Viewport::follow_scanner).
     // ONE PER FRAME (2026-10-13): a kick OWES it (owe_waveform_rebuild)

@@ -423,14 +423,14 @@ bool GuiPlaybackLifecycle::launch_playback_from(int64_t launch_pos) {
     // RESTRICT'S START GATE (architect 2026-10-29, AppState::restrict): under
     // the lit lamp a launch position off the painted window is REFUSED ON A
     // CARD — the play would start where RESTRICT says no play runs — and the
-    // page-in below never rescues it. Ahead of the body, so the refusal
-    // writes no scanner and no camera; behind the clear above, so a refused
-    // launch still ends a standing act as every user launch does. Space's
-    // play edge asked the device first (toggle_playback), so a dead device is
-    // still told as itself. THE SCRUB NEVER TRIPS IT: it launches from the
-    // column just clicked, a frame on the window by construction. The face
-    // asks the same term (space_launch_would_play). The card is one clause
-    // and names no key (notifications.h's head).
+    // launch's centering below never rescues it. Ahead of the body, so the
+    // refusal writes no scanner and no camera; behind the clear above, so a
+    // refused launch still ends a standing act as every user launch does.
+    // Space's play edge asked the device first (toggle_playback), so a dead
+    // device is still told as itself. THE SCRUB NEVER TRIPS IT: it launches
+    // from the column just clicked, a frame on the window by construction.
+    // The face asks the same term (space_launch_would_play). The card is one
+    // clause and names no key (notifications.h's head).
     if (app.restrict &&
         !launch_frame_on_painted_window(app, audio, launch_pos)) {
         restrictable_play = false;
@@ -439,16 +439,16 @@ bool GuiPlaybackLifecycle::launch_playback_from(int64_t launch_pos) {
         return false;
     }
     // FOLLOW LIT, THE FOLLOW SCROLL (Viewport::follow_scanner, architect
-    // 2026-11-15); DARK, PageIn: Space launches from the cursor and the scrub
-    // from a clicked column, so both roads start on screen except when the
-    // cursor has been left offscreen by a pan — which is exactly what the
-    // page-in rescues for the unrestricted play (the restricted one was
-    // refused above).
+    // 2026-11-15); DARK, CenterOffScreen: Space launches from the cursor and
+    // the scrub from a clicked column, so both roads start on screen except
+    // when the cursor has been left offscreen by a pan — which is exactly
+    // what the centering rescues for the unrestricted play (architect
+    // 2026-12-08; the restricted one was refused above).
     // THIS ENTRY'S PLAY IS THE RESTRICTABLE ONE (restrictable_play, the
     // contract at the declaration).
     restrictable_play = launch_playback_window(
         launch_pos, active_view_play_end(), kPlaybackNoLoop,
-        app.follow ? LaunchCamera::Follow : LaunchCamera::PageIn);
+        app.follow ? LaunchCamera::Follow : LaunchCamera::CenterOffScreen);
     // THE USER'S PLAY'S START, the display keep-alive's stamp (the two
     // stamps' contract at the declaration): a launch that ran.
     if (restrictable_play) user_play_launched_ms = monotonic_ms();
@@ -690,12 +690,12 @@ bool GuiPlaybackLifecycle::launch_bounded_audition(int64_t start,
     // the declaration): its rests keep the panel awake on their own road
     // (main.cpp's "A REST KEEPS THE PAINT CLOCK RUNNING").
     user_play_launched_ms = -1;
-    // PageIn: each of the act's four plays is framed by its own `c`
+    // CenterOffScreen: each of the act's four plays is framed by its own `c`
     // (GuiAbAudition), so the start is centred by construction and the term
     // is a no-op here — stated, not defaulted, because the body takes no
     // default (the enum's contract at the declaration).
     return launch_playback_window(start, end, kPlaybackNoLoop,
-                                  LaunchCamera::PageIn);
+                                  LaunchCamera::CenterOffScreen);
 }
 
 // THE ONE LAUNCH BODY: validate `start` — an ABSOLUTE position in the active
@@ -744,7 +744,7 @@ bool GuiPlaybackLifecycle::launch_playback_window(int64_t start, int64_t end,
     // launch position below are in the active PAINT domain
     // (full-target-frame in target view; source-frame otherwise)
     // — playback's API takes domain coordinates, so the same value
-    // serves both, and the launch's camera (follow_scroll_if_needed,
+    // serves both, and the launch's camera (center_off_screen_launch,
     // follow_scanner) compares the scanner against the full-domain viewport
     // with no wrong-domain leak.
     //
@@ -779,8 +779,8 @@ bool GuiPlaybackLifecycle::launch_playback_window(int64_t start, int64_t end,
     // one-frame-fady-trim latitude is a RENDER latitude, not an audition one).
     // A DEAD OR ABSENT DEVICE IS REOPENED FIRST, AND A FAILED REOPEN SAYS SO
     // (asked 2026-08-30; a REOPEN, architect 2026-09-02): the
-    // launch below would "succeed" — the scanner would seed, the page-in would
-    // scroll and play() would return — with nothing coming out of the
+    // launch below would "succeed" — the scanner would seed, the camera would
+    // move and play() would return — with nothing coming out of the
     // machine, which is the one refusal the user cannot see for himself. The
     // question is GuiPlayback::ensure_device_available_for_play's: it closes
     // a dead stream and reopens it at the press (play()'s own head check,
@@ -841,22 +841,24 @@ bool GuiPlaybackLifecycle::launch_playback_window(int64_t start, int64_t end,
     // as it stands.
     app.follow_suspended = false;
     // THE CAMERA IS THE CALLER'S WORD (architect 2026-09-18; the enum's
-    // contract at the declaration). Where the caller says PageIn and the
-    // launch position is offscreen, left-edge-align the viewport on it before
-    // the scanner issues forth — follow's own page-in has exactly the right
-    // shape for it. EVERY GUI ROAD WITH FOLLOW DARK SAYS PageIn AND STARTS
-    // ON SCREEN ANYWAY: Space launches from the cursor, the scrub from a
+    // contract at the declaration). Where the caller says CenterOffScreen
+    // and the launch position is offscreen, center the viewport on it before
+    // the scanner issues forth (Viewport::center_off_screen_launch; architect
+    // 2026-12-08). EVERY GUI ROAD WITH FOLLOW DARK SAYS CenterOffScreen AND
+    // STARTS ON SCREEN ANYWAY: Space launches from the cursor, the scrub from a
     // column the user just clicked, the A/B audition's plays from a half its
-    // own `c` has centred — so the page-in there is a rescue for a cursor a
+    // own `c` has centred — so the centering there is a rescue for a cursor a
     // pan has carried offscreen and a no-op otherwise. WITH FOLLOW LIT the
     // two user entries say Follow: THE FOLLOW SCROLL at the launch
     // (Viewport::follow_scanner, the rule's one owner; architect 2026-11-15),
-    // a launch position right of the center centered at once. THE
+    // a launch position right of the center or off screen to the left
+    // centered at once. THE
     // CAR'S PLAY IS THE ONE LAUNCH THAT STARTS OFF SCREEN BY DESIGN: its
     // position is the trim's BEGIN, a fixed point the worked passage sits
     // screens downstream of, so it says Leave unless the follow lamp is lit,
     // and the camera stays where the user left it.
-    if (camera == LaunchCamera::PageIn) viewport.follow_scroll_if_needed();
+    if (camera == LaunchCamera::CenterOffScreen)
+        viewport.center_off_screen_launch();
     if (camera == LaunchCamera::Follow) viewport.follow_scanner();
     // Damage the scanner's seeded place NOW, in the success
     // tail (strictly after every refusal return above). A launch's visible
@@ -878,7 +880,7 @@ bool GuiPlaybackLifecycle::launch_playback_window(int64_t start, int64_t end,
     // BASIS, the one the scanner is painted through, so it names the pixels
     // even while a plate is in flight (live viewport new, plate old), whose
     // publication damages the viewport's lanes whole itself. A camera that
-    // moved (the page-in or the follow scroll above) took its own whole-area
+    // moved (the centering or the follow scroll above) took its own whole-area
     // damage and synchronous rebuild, so the launch is wide exactly when the
     // camera moved; an offscreen place is an empty rect and declares nothing.
     viewport.invalidate_standing_scanner();
@@ -908,7 +910,7 @@ void GuiPlaybackLifecycle::toggle_follow() {
     // in flight is forgiven, and during a play the predictor re-anchors (as
     // every discrete camera move does) and the follow scroll runs
     // (Viewport::follow_scanner, architect 2026-11-15): a scanner right of the
-    // center is placed on it, one off screen to the left paged in, one left
+    // center or off screen to the left is placed on it, one on screen left
     // of the center left to run. At rest the scroll is skipped: the next
     // launch places the camera for itself. The A/B audition's plays are not
     // followed (the pre-paint scroll asks its phase), so the lamp lit during

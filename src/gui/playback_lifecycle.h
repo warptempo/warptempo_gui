@@ -450,8 +450,8 @@ struct GuiPlaybackLifecycle {
     // THE CAMERA STAYS WHERE IT IS UNLESS FOLLOW IS LIT (architect
     // 2026-09-18): this is the ONE launch that may start OFF SCREEN — the
     // trim's begin is a fixed point and the passage he is working on is
-    // habitually a couple of screens downstream of it, so a page-in on every
-    // console press cost him a manual recentre per audition. The launch
+    // habitually a couple of screens downstream of it, so a camera move on
+    // every console press cost him a manual recentre per audition. The launch
     // states `LaunchCamera::Follow` iff the lamp AppState::follow is lit and
     // `LaunchCamera::Leave` otherwise — lit, the follow scroll
     // (Viewport::follow_scanner) places the scanner at the launch and the
@@ -517,8 +517,8 @@ struct GuiPlaybackLifecycle {
     // it was, no undo entry, no restrict or follow lamp touched. THE CAMERA
     // is the pre-paint advance's: with FOLLOW lit and not suspended the next
     // frame's follow scroll takes the new place by Viewport::follow_scanner's
-    // rule (a place off screen to the left paged in, one right of the center
-    // centered, one left of it left to run); with FOLLOW dark nothing moves.
+    // rule (a place off screen to the left or right of the center centered,
+    // one left of it on screen left to run); with FOLLOW dark nothing moves.
     bool seek_live_session_by(int64_t delta_frames);
     // THE AUDITION LAUNCH ENTRY: launch the scanner from `frame`, an ABSOLUTE
     // position in the active paint domain, leaving the resting cursor untouched.
@@ -581,7 +581,7 @@ struct GuiPlaybackLifecycle {
     // audition not standing) ends a live fling (end_canvas_fling,
     // canvas_scroll.h), resyncs the predictor and takes the follow
     // scroll at once (Viewport::follow_scanner: a scanner right of the
-    // center is placed on it, one off screen to the left paged in); the dark
+    // center or off screen to the left is placed on it); the dark
     // edge writes nothing else, the camera staying where the scroll left it.
     // The key's face is republished by the tick's KEYS section
     // (ui_snapshot.cpp), so this mutator owes no damage. Refused in the `h`
@@ -664,28 +664,31 @@ private:
     // and this entry is the only road into the body that is not the act's.
     bool launch_playback_from(int64_t launch_pos);
     // THE LAUNCH'S CAMERA TERM, THE CALLER'S WORD (architect 2026-09-18):
-    //   * `PageIn` — if the launch position is offscreen, left-edge-align the
-    //     viewport on it before the scanner issues forth
-    //     (Viewport::follow_scroll_if_needed, follow's page-in). Every
-    //     GUI launch road starts ON SCREEN by construction, so
-    //     this is a no-op on the ordinary press and a rescue on the rare one.
+    //   * `CenterOffScreen` — if the launch position paints off screen, on
+    //     either side, center the viewport on it before the scanner issues
+    //     forth (Viewport::center_off_screen_launch; architect 2026-12-08:
+    //     whatever the program brings on screen it centers). Every GUI launch
+    //     road but Space's cursor launch starts ON SCREEN by construction, so
+    //     this is a no-op on the ordinary press and a rescue for a cursor a
+    //     pan has carried out of view.
     //     THE RESCUE IS THE UNRESTRICTED PLAY'S (architect 2026-10-29): under
     //     a lit RESTRICT the view-end entry refuses an offscreen launch
-    //     position on a card before the body is reached, so no page-in ever
+    //     position on a card before the body is reached, so no centering ever
     //     follows the playhead out of the window there. Asked by the
     //     view-end entry with FOLLOW dark and by the A/B audition, never
     //     followed.
     //   * `Follow` — THE FOLLOW SCROLL at the launch (architect 2026-11-15;
     //     Viewport::follow_scanner, the rule's one owner): a launch
-    //     position right of the center is centered at once, one off screen
-    //     to the left paged in, one left of the center moves nothing. Asked
+    //     position right of the center or off screen to the left is centered
+    //     at once (the latter architect 2026-12-08), one left of the center
+    //     on screen moves nothing. Asked
     //     by the two user entries — the view-end entry and the car's play —
     //     when the lamp AppState::follow is lit.
     //   * `Leave` — the launch writes no camera at all.
     // NO DEFAULT ARGUMENT: every caller states its own, as MarkerLandingFrame
     // is stated at cycle_marker_focus (MarkerLandingFrame's precedent — a
     // camera term that defaults is a camera term nobody reads).
-    enum class LaunchCamera { PageIn, Follow, Leave };
+    enum class LaunchCamera { CenterOffScreen, Follow, Leave };
     // THE ONE LAUNCH BODY FOR THE PROJECT'S AUDIO (contract at the
     // definition): validate `start`, seed the scanner, and play [start, end)
     // — ONCE with `loop_begin` = kPlaybackNoLoop, or wrapping to `loop_begin`
