@@ -27,7 +27,6 @@ import android.view.ViewConfiguration;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -69,8 +68,7 @@ import java.nio.charset.StandardCharsets;
  * page is laid over the whole window whether a bar shows or not, so a bar
  * swiped in moves nothing of the page (res/layout/main.xml's head: the page
  * never relays the canvas); no view of the layout takes an inset, and the
- * status row's seat at the page's top has the status bar's height read
- * once (seatPage). The window's bar colors stay the theme's own items
+ * page's two system heights are read once (seatPage, below). The window's bar colors stay the theme's own items
  * (res/values/themes.xml's Base.Theme.Warptempo.Window, which says which
  * window's bars wear which role), and nothing here names a color: the
  * manifest's theme is Google's own default scheme, the config's palette
@@ -81,13 +79,21 @@ import java.nio.charset.StandardCharsets;
  * deps/toolchain/00_env.sh owns the number and says why it stays).
  *
  * <p>THE PAGE IS SEATED ONCE, BEFORE ITS FIRST LAYOUT (seatPage, from
- * onCreate after the layout is inflated): the status row's seat takes the
- * system status bar's height and the canvas its maximum height, the
- * waveform's height a device key (architect 2026-12-08; the device config's
- * `waveform_height`, read at the launch by nativeCanvasHeight;
- * res/layout/main.xml's head, THE CANVAS'S HEIGHT, owns the lay). A change
- * of the key is the next launch's: the settings page writes it and nothing
- * here reads it again.
+ * onCreate after the layout is inflated; architect 2026-12-08: "we keep the
+ * dimensions that we had before we started this whole arc, when we just
+ * still allow the top status bar and the bottom toolbar to show up"): THE
+ * PAGE IS LAID WHERE THE SYSTEM WOULD LAY IT WITH ITS BARS SHOWING, the
+ * status row taking the system status bar's height and the blank band at
+ * the page's foot the system navigation bar's (the taskbar on this
+ * tablet), both read from the platform while the bars are hidden, no
+ * number of ours; the canvas takes all the room between the rows
+ * (res/layout/main.xml's head, THE PAGE IS LAID WHERE THE SYSTEM WOULD LAY
+ * IT, owns the lay). WITH THE TWO HEIGHTS THE SYSTEM'S OWN, A SWIPED-IN
+ * STATUS BAR STANDS EXACTLY OVER OUR STATUS ROW AND THE TASKBAR EXACTLY IN
+ * THE BLANK BAND, "without laying anything over our app" (architect
+ * 2026-12-08). A change of either height (another navigation mode, another
+ * density) is the next launch's, as the density's is: nothing here reads
+ * them again, and the canvas is never relaid after its first layout.
  *
  * <p>THE CLASSES BESIDE THIS ONE: CanvasView, the surface's view, whose head
  * says what it forwards; CanvasScheme, the canvas's colors' one sender; and
@@ -199,18 +205,6 @@ public class MainActivity extends AppCompatActivity {
     // numbers (the config carries the words).
     private static final int PALETTE_SYSTEM   = 0;
     private static final int PALETTE_MATERIAL = 1;
-
-    // THE CANVAS'S HEIGHT AT THE LAUNCH (from onCreate ONCE, by seatPage,
-    // after the layout is inflated and before its first layout pass; the
-    // contract's nativeCanvasHeight): the canvas's height in DEVICE PX, the
-    // lane's 48 U plus the device config's `waveform_height`
-    // (src/gui/device_config.h), each rounded as the canvas rounds at
-    // `density`, clamped up to the canvas's floor; 0 where the key is 0,
-    // "fill", -1 where the config's read refuses. The native side adds the
-    // lane, rounds and clamps, so no length of the canvas is stated or
-    // converted here.
-    static native int nativeCanvasHeight(AssetManager assets, String filesDir,
-                                         float density);
 
     // ---------------------------------------------------------------------
     // THE ACTIVITY BRIDGE'S NATIVES, declared exactly as the JNI contract
@@ -631,40 +625,32 @@ public class MainActivity extends AppCompatActivity {
 
     // THE PAGE SEATED ONCE, BEFORE ITS FIRST LAYOUT (the class comment's
     // THE PAGE IS SEATED ONCE; res/layout/main.xml's head owns the lay):
-    // - THE STATUS ROW'S SEAT takes THE SYSTEM STATUS BAR'S HEIGHT, read by
-    //   the platform's own road for a bar that is hidden: the window's
-    //   metrics' insets IGNORING VISIBILITY (WindowInsets
-    //   .getInsetsIgnoringVisibility(statusBars()), API 30, the inset a
-    //   bar takes whether it shows or not), its top in px, so the row
-    //   stands at the real bar's place and height, shown or hidden
-    //   (architect 2026-12-08). Read once: nothing reseats it.
-    // - THE CANVAS takes its MAXIMUM HEIGHT (matchConstraintMaxHeight, the
-    //   stock constraint's) from nativeCanvasHeight, in device px as it
-    //   answers them, handed the display's density as nativeDisplayDensity
-    //   will send it (the native rounds the lane and the waveform as the
-    //   canvas does and clamps a small value up to the canvas's floor);
-    //   0, "fill", and -1, a refused read (the native launch's own refusal
-    //   follows), seat no maximum, so the canvas takes the span. A maximum
-    //   past the span is the layout's clamp.
+    // THE TWO SYSTEM HEIGHTS, read by the platform's own road for a bar that
+    // is hidden: the window's metrics' insets IGNORING VISIBILITY
+    // (WindowInsets.getInsetsIgnoringVisibility, API 30, the inset a bar
+    // takes whether it shows or not), in px, both from one read:
+    // - THE STATUS ROW takes the status bar's (statusBars(), its top), so
+    //   the row stands at the real bar's place and height, shown or hidden;
+    // - THE BLANK BAND takes the navigation bar's (navigationBars(), its
+    //   bottom; the taskbar on this tablet), so the bottom row stands where
+    //   it stands with the taskbar showing.
+    // The canvas between them takes the rest (its weight). Read once:
+    // nothing reseats either.
     private void seatPage() {
-        final View statusRow = findViewById(R.id.status_row);
         final WindowInsets windowInsets =
                 getWindowManager().getCurrentWindowMetrics().getWindowInsets();
-        final ViewGroup.LayoutParams statusParams = statusRow.getLayoutParams();
-        statusParams.height = windowInsets.getInsetsIgnoringVisibility(
-                WindowInsets.Type.statusBars()).top;
-        statusRow.setLayoutParams(statusParams);
+        seatHeight(R.id.status_row, windowInsets.getInsetsIgnoringVisibility(
+                WindowInsets.Type.statusBars()).top);
+        seatHeight(R.id.blank_band, windowInsets.getInsetsIgnoringVisibility(
+                WindowInsets.Type.navigationBars()).bottom);
+    }
 
-        final int canvasPx = nativeCanvasHeight(
-                getAssets(), getFilesDir().getAbsolutePath(),
-                getResources().getDisplayMetrics().density);
-        if (canvasPx > 0) {
-            final View canvas = findViewById(R.id.canvas);
-            final ConstraintLayout.LayoutParams canvasParams =
-                    (ConstraintLayout.LayoutParams) canvas.getLayoutParams();
-            canvasParams.matchConstraintMaxHeight = canvasPx;
-            canvas.setLayoutParams(canvasParams);
-        }
+    // One view's height seated in px (seatPage's two).
+    private void seatHeight(int id, int px) {
+        final View view = findViewById(id);
+        final ViewGroup.LayoutParams params = view.getLayoutParams();
+        params.height = px;
+        view.setLayoutParams(params);
     }
 
     // THE SNAPSHOT'S UPCALL (GuiPlatform::publish_ui), ON THE LOOP'S THREAD:

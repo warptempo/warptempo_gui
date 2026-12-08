@@ -505,8 +505,8 @@ void GuiSettingsEditor::commit() {
 // project's own name reads as "already open" until a relaunch or a different
 // project is opened first — a rename-by-hand case, accepted.
 // `waveform_grow` (2026-10-31): AT ONCE, live, no card — its arm below.
-// `waveform_height` (2026-12-08), `palette` and `frame_beat` (2026-12-04):
-// AT THE NEXT LAUNCH, no card — their arms below.
+// `palette` and `frame_beat` (2026-12-04): AT THE NEXT LAUNCH, no card —
+// their arms below.
 // The
 // commit is the line editor's commit for the keys whose row opens it,
 // and a list row's tap for the keys with a value list
@@ -618,23 +618,6 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
         if (!beat) return reject(kFrameBeatGrammarReason);
         if (*beat == app.device_config->frame_beat) return unchanged();
         app.device_config->frame_beat = *beat;
-        (void)persist();
-        return applied();
-    }
-
-    // THE WAVEFORM'S HEIGHT (architect 2026-12-08; the head's list in
-    // device_config.h): a whole number of dp, 0 filling, under its one
-    // grammar owner (parse_waveform_height), IN FORCE AT THE NEXT LAUNCH,
-    // which reads it before the main page's first layout
-    // (MainActivity.onCreate's nativeCanvasHeight): the live struct takes it
-    // and the config is written, and nothing else acts — no card, no live
-    // resize, the palette's posture. Its row opens THE LINE EDITOR (no value
-    // list: the domain is no short list), this body the line's door's.
-    if (key == "waveform_height") {
-        const std::optional<int> dp = parse_waveform_height(value);
-        if (!dp) return reject(kWaveformHeightGrammarReason);
-        if (*dp == app.device_config->waveform_height_dp) return unchanged();
-        app.device_config->waveform_height_dp = *dp;
         (void)persist();
         return applied();
     }

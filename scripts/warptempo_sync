@@ -204,11 +204,14 @@ shopt -s nocaseglob
 #      background sound's five keys, noise, noise_level,
 #      noise_restore_level, noise_attenuation_level and noise_crossfade_s,
 #      retired 2026-11-29 with the sound itself, gui_scale, the GUI's
-#      scale, retired 2026-11-30: the scale is the display's density, and
+#      scale, retired 2026-11-30: the scale is the display's density,
 #      waveform_dim, the lit waveform ink's dim, a tuning key retired
-#      2026-12-02 with the dim itself: the lit ink is the plate's full ink
-#      (RETIRED_KEYS below; src/gui/device_config.h); every other line is
-#      kept.
+#      2026-12-02 with the dim itself: the lit ink is the plate's full ink,
+#      and waveform_height, the waveform's height on the main page, a key
+#      from Layout 01 to its retirement the same day, 2026-12-08: the page
+#      takes the system's own two bar heights and the canvas the room
+#      between the rows (RETIRED_KEYS below; src/gui/device_config.h);
+#      every other line is kept.
 #   6. the audio and the score folders, exactly as `warptempo_sync tt all`.
 #   7. the directories adb made are opened to the app (below), and the app started.
 #   Run twice it does the same again: the clone is fresh each time and the tracked
@@ -346,7 +349,12 @@ ADDED_KEYS_SHOWN="${ADDED_KEYS_SHOWN% }"
 # display's density (src/gui/render.h); and waveform_dim, the lit waveform
 # ink's dim toward the canvas's ground (a tuning key of 2026-12-02), retired
 # the same day with the dim itself: the lit ink is the plate's full ink
-# (src/gui/render.h's THE VISUAL MAGNIFICATION).
+# (src/gui/render.h's THE VISUAL MAGNIFICATION); and waveform_height, the
+# waveform's height on the main page in dp, a key from Layout 01 to its
+# retirement the same day, 2026-12-08: the page is laid where the system
+# lays it with its bars showing, the canvas taking the room between the rows,
+# and a frame too heavy for it is answered by frame_beat, never by a height
+# (apk/res/layout/main.xml's head).
 RETIRED_KEYS=(sync_path theme_level
               waveform_ink waveform_canvas waveform_outline
               flag_face flag_face_selected flag_label flag_label_selected
@@ -367,7 +375,7 @@ RETIRED_KEYS=(sync_path theme_level
               calibration true_colors
               noise noise_level noise_restore_level noise_attenuation_level
               noise_crossfade_s
-              gui_scale waveform_dim)
+              gui_scale waveform_dim waveform_height)
 # THE RETIRED LAMP WORDS setup's correction takes out of the lit_lamps line
 # (step 5), each one a word the app now refuses in that list (the value's
 # grammar, src/gui/device_config.h's parse_lit_lamps): tips, the tooltip

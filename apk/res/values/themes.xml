@@ -127,8 +127,9 @@
        AppCompat's textColorAlertDialogListItem, textColorSearchUrl,
        tooltipForegroundColor and android:panelBackground.
      - So on screen: ONE GROUND ON THE MAIN PAGE, colorSurface: the window,
-       the canvas's lane and its waveform, both rows of keys and the blank
-       room under the bottom row, the system's two bars hidden there
+       the canvas's lane and its waveform, the status row, both rows of
+       keys and the blank band under the bottom row, the system's two bars
+       hidden there
        (MainActivity's class comment; the window's items below say why, and
        which window's bars wear which role); the piece's name and the
        timestamp colorOnSurface (textColorPrimary); a key of the main page, the standard icon button

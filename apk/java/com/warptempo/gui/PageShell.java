@@ -79,8 +79,8 @@ import java.util.List;
  *     (interpolator/page_fade_through_appear.xml and
  *     page_fade_through_disappear.xml say how). The system runs it,
  *     scaled by the system's window animation scale.
- *   <li>THE MAIN PAGE (layout/main.xml's main_page: the two rows and the
- *     canvas) runs the other half on the library's providers themselves
+ *   <li>THE MAIN PAGE (layout/main.xml's main_page: the status row, the
+ *     two rows, the canvas and the blank band) runs the other half on the library's providers themselves
  *     (mainPageHalf): forward, sliding left and fading out; backward,
  *     sliding back from the left and fading in.
  *     main_page never becomes invisible or gone (a SurfaceView not visible

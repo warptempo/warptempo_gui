@@ -3491,7 +3491,7 @@ static_assert(kWaveformFadeHundredths >= 100 &&
 
 void   set_gui_scale_percent(int percent) { g_gui_scale_percent = percent; }
 void   set_display_density(double density) {
-    g_display_density_percent = gui_scale_percent_of_density(density);
+    g_display_density_percent = static_cast<int>(std::lround(density * 100.0));
 }
 int    display_density_percent() {
     // The contract is at the declaration (render.h): the one tripwire.

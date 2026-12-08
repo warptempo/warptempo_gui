@@ -11,9 +11,9 @@
 #include <system_error>
 
 // THE DEVICE CONFIG — the preferences that describe the MACHINE rather than the
-// piece (architect 2026-08-27). Eight keys live here and nowhere else,
+// piece (architect 2026-08-27). Seven keys live here and nowhere else,
 // EVERY ONE REQUIRED (architect 2026-10-12, his "yes" 2026-10-14; the
-// strictness paragraph below). (No key scales the GUI: the scale is the
+// strictness paragraph below). (No key sizes the GUI: the scale is the
 // display's density, render.h's set_display_density; architect
 // 2026-11-29.)
 //
@@ -59,36 +59,7 @@
 //                            value depends most on it). The first-run value
 //                            the defaults file's (1 there, his ruling of
 //                            2026-11-04 night at parse_waveform_grow)
-//   waveform_height=<dp>     THE WAVEFORM'S HEIGHT ON THE MAIN PAGE
-//                            (architect 2026-12-08: "If we just make it a
-//                            config key, there's no need for scratch builds
-//                            at all"): the height of the waveform, the
-//                            canvas under its 48 U lane (render.h's kRulerU
-//                            and kMarkerLaneU), in dp, a whole number in
-//                            canonical spelling in [0, 9999]
-//                            (parse_waveform_height below); `0` FILLS, the
-//                            canvas taking all the room between the rows
-//                            and the bottom row standing flush at the
-//                            screen's foot; any other value is the
-//                            waveform's height, the room left standing
-//                            blank under the bottom row, A VALUE PAST THE
-//                            ROOM TAKING THE ROOM THERE IS, as `0` does (a
-//                            domain clamp of the layout's;
-//                            res/layout/main.xml's head), and A SMALL VALUE
-//                            CLAMPED UP TO THE CANVAS'S FLOOR, the canvas
-//                            (the lane with the waveform) never shorter than
-//                            kMinWindowHeightPx device px (render.h, its
-//                            owner; the clamp nativeCanvasHeight's), neither
-//                            clamp an error. READ ONCE, AT THE
-//                            LAUNCH, before the main page's first layout
-//                            (MainActivity.onCreate's nativeCanvasHeight,
-//                            platform_android.cpp, through this file's
-//                            reader), so the settings page's row writes it
-//                            for the next launch; REQUIRED; the first-run
-//                            value the defaults file's (514 there, the
-//                            waveform the page had on the tablet before the
-//                            key, the bottom row where it stood)
-//   palette=<word>          THE PALETTE THE CHROME AND THE CANVAS WEAR
+//   palette=<word>           THE PALETTE THE CHROME AND THE CANVAS WEAR
 //                            (architect 2026-12-04 / 2026-12-05 /
 //                            2026-12-06, `system` the default: "make system
 //                            the default palette"): one of two words
@@ -162,10 +133,8 @@
 //
 // THAT IS THE WRITER'S ORDER and it is the architect's own (2026-08-30):
 // the three of the projects first (projects_repo, projects_path,
-// last_project), then the display keys (`waveform_grow`, then
-// `waveform_height` beside it, the waveform's two keys together, 2026-12-08,
-// the planner's seat, his to correct; then `palette` and `frame_beat`,
-// 2026-12-04), then the sticky lamps (`lit_lamps`,
+// last_project), then the display keys (`waveform_grow`, then `palette` and
+// `frame_beat`, 2026-12-04), then the sticky lamps (`lit_lamps`,
 // 2026-11-24), the last. The list above is
 // this file's telling of it and
 // kDeviceConfigKeys (device_config.cpp) is the one the program emits from.
@@ -198,7 +167,7 @@
 // (architect 2026-11-08: "there should be a pipeline in place
 // that snapshots it each time we do an arc … so my settings are durable and
 // git-historied"; the design the planner's on his "I defer to you"): THIS
-// FILE'S OWN GRAMMAR AND KEY ORDER, all eight lines, last_project and
+// FILE'S OWN GRAMMAR AND KEY ORDER, all seven lines, last_project and
 // projects_path included, its values the tablet's own config as
 // snapshotted — tools/snapshot_device_defaults.sh refreshes it from the
 // tablet at every arc's last commit, and a changed file rides that commit.
@@ -223,7 +192,7 @@
 // CANONICAL REWRITE, load_device_config below, 2026-11-24) and every later
 // commit rewrites it — so any violation is a hand edit, which the
 // two-category rule makes ADVERSARIAL: whole-file schema, EXACTLY the
-// eight keys and each at most once, EVERY KEY REQUIRED (architect
+// seven keys and each at most once, EVERY KEY REQUIRED (architect
 // 2026-10-12, deferred, his "yes" 2026-10-14: "if one of these lines is not
 // in place, it means something's wrong with the config or the setup" — the
 // writer emits every line and the defaults file spells every key, so an absent
@@ -257,8 +226,8 @@
 // EVERY EDITABLE KEY HAS AN IN-APP ROAD (architect 2026-09-02): THE
 // SETTINGS PAGE's row (settings_editor.h) — its value list, or the line
 // editor holding the value alone (architect 2026-11-19) — for
-// `projects_repo`, `projects_path`, `waveform_grow`, `waveform_height`,
-// `palette` and `frame_beat` (kSettingsEditorKeys) — each committed through this file's
+// `projects_repo`, `projects_path`, `waveform_grow`, `palette` and
+// `frame_beat` (kSettingsEditorKeys) — each committed through this file's
 // writer under the key's own grammar below. ONE KEY IS EDITED ON THE
 // MAIN PAGE ALONE (architect 2026-11-05 night: a key shown and edited on
 // the main page gets no Settings row, kSettingsEditorKeys): THE STICKY
@@ -329,10 +298,6 @@ struct DeviceConfig {
     // head's list; a permanent key): required; the construction state is
     // 1 px (kWaveformGrowDefaultQuarters below).
     int         waveform_grow_quarters = 4;
-    // THE WAVEFORM'S HEIGHT in dp, 0 filling (2026-12-08, the head's list):
-    // required; the construction state is 514
-    // (kWaveformHeightDefaultDp below).
-    int         waveform_height_dp = 514;
     // THE PALETTE (2026-12-04, the head's list): required; the construction
     // state is `system`, the default's word, as the grow's and the beat's
     // are theirs.
@@ -566,55 +531,6 @@ inline std::optional<int> parse_waveform_grow(std::string_view v) {
     return std::nullopt;
 }
 
-// THE waveform_height GRAMMAR (architect 2026-12-08, the head's list; the
-// grammar the planner's, 2026-12-08, his to correct) — the one owner the
-// reader, the writer, the settings editor's commit and its recall read
-// (format_waveform_height, parse_waveform_height): A WHOLE NUMBER OF dp IN
-// [0, kWaveformHeightMaxDp] IN CANONICAL SPELLING, the decimal digits alone
-// — no sign, no leading zero (`0` itself the one word that starts with
-// one), no fraction, no space — so the reader admits exactly what the
-// writer spells and `+5`, `05`, `5.0` and ` 5` are the launch's hard fail,
-// as every key's off-spelling is. `0` IS "FILL" (the head's list), the
-// one value that names no height.
-// THE TOP IS THE GRAMMAR'S, NOT A HEIGHT: every value past the room a
-// screen leaves the waveform lays as `0` does (the layout's clamp,
-// res/layout/main.xml's head), so no number above the room means anything
-// of its own and the bound is not a judgment of any panel; four digits keep
-// the spelling short and the canvas's height in px (the lane's 48 dp
-// added, times the display's density) far inside an int at any density
-// Android names. NO VALUE IS REFUSED FOR BEING SMALL: the canvas's
-// geometry keeps a window floor of its own (render.h's kMinWindowHeightPx,
-// main.cpp's clamp_dims), and the launch's answer clamps the canvas up to
-// it (nativeCanvasHeight, platform_android.cpp), a domain clamp, so every
-// value the grammar admits lays a canvas the painter draws whole.
-// kWaveformHeightDefaultDp IS CONSTRUCTION STATE ALONE (DeviceConfig's
-// member); THE FIRST-RUN VALUE IS THE DEFAULTS FILE'S (THE FIRST-RUN VALUES
-// above), 514 there.
-inline constexpr int kWaveformHeightFillDp    = 0;
-inline constexpr int kWaveformHeightMaxDp     = 9999;
-inline constexpr int kWaveformHeightDefaultDp = 514;
-// THE REASON IS ONE SHORT CLAUSE (2026-12-08): the settings editor's error
-// line is one line, cut on the tablet past its width, so the reason names
-// the range alone and this paragraph keeps the rest (0 fills, no leading
-// zero).
-inline constexpr const char* kWaveformHeightGrammarReason =
-    "must be a whole number from 0 to 9999";
-inline std::string format_waveform_height(int dp) {
-    return std::to_string(dp);
-}
-inline std::optional<int> parse_waveform_height(std::string_view v) {
-    if (v.empty() || v.size() > 4) return std::nullopt;
-    if (v.size() > 1 && v.front() == '0') return std::nullopt;
-    int dp = 0;
-    for (const char c : v) {
-        if (c < '0' || c > '9') return std::nullopt;
-        dp = dp * 10 + (c - '0');
-    }
-    static_assert(kWaveformHeightMaxDp == 9999,
-                  "the four digits above are the top's spelling");
-    return dp;
-}
-
 // HOW A PATH UNDER THE PROJECTS PATH IS NAMED IN A SENTENCE — the basename
 // rule's composer for everything the project model and the loaders say
 // (failure.h). A sentence that carries a path names THE PROJECT FOLDER
@@ -681,8 +597,7 @@ std::filesystem::path device_config_path();
 // is this under XDG_CONFIG_HOME): asked with the home in hand by the one
 // reader that runs before android_main points the variable, the palette's
 // read at the launch (nativePalette, platform_android.cpp), whose home is the
-// directory android_main points it at; the waveform's height's read at the
-// launch (nativeCanvasHeight) takes the same road.
+// directory android_main points it at.
 std::filesystem::path device_config_path_in(
     const std::filesystem::path& config_home);
 
@@ -740,10 +655,10 @@ std::expected<DeviceConfig, std::string> parse_device_config_text(
 // TWO CALL SITES CARRY THE KEY COMMITS, and this is their inventory:
 // the settings editor's ONE persist (GuiSettingsEditor::persist_device_config),
 // which serves two committers, its ONE device-key body (GuiSettingsEditor::
-// apply_device_setting, settings_editor.cpp) — six keys, `projects_repo=`,
+// apply_device_setting, settings_editor.cpp) — five keys, `projects_repo=`,
 // `projects_path=`, `waveform_grow=` (its live act
-// GuiInputHandler::apply_waveform_grow), `waveform_height=`, `palette=` and
-// `frame_beat=` (no live act: the next launch reads them) — and the sticky lamps' comparator
+// GuiInputHandler::apply_waveform_grow), `palette=` and `frame_beat=` (no
+// live act: the next launch reads them) — and the sticky lamps' comparator
 // (main.cpp's refresh_lit_lamps: `lit_lamps=`, the tick's one
 // writer of the lamps' edges, 2026-11-24); and gui_main's `last_project` write on the success path
 // of every open (main.cpp). A same-value commit never reaches any of them —
