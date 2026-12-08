@@ -48,9 +48,11 @@ export WT_BUILD_TOOLS_SHA1="b0b6376977657e8ad9b969bacf4093601da2c6fb"
 # targetSdk 34 (architect 2026-08-27). ITS REASON NOT TO BE 35 IS THE
 # FULL-SCREEN PAGES' WINDOWS, WHICH SHOW THE SYSTEM'S BARS (2026-11-29, the
 # port to real Material 3 components; 2026-12-08, the bars hidden on the main
-# page alone; MainActivity.java's head): from Android 15 on, an app targeting
-# 35 or higher is laid out EDGE-TO-EDGE whatever it asks for, while at 34 such
-# a window is laid inside the bars by default
+# page alone; MainActivity.java's head): from Android 15 on, a window of an app
+# targeting 35 or higher is laid out EDGE-TO-EDGE unless its theme sets
+# windowOptOutEdgeToEdgeEnforcement (PhoneWindow.isEdgeToEdgeEnforced, AOSP
+# android-15.0.0_r1, read 2026-12-08), which nothing here sets, while at 34
+# such a window is laid inside the bars by default
 # (docs/engineering/android_notes.md 11.7); the main page's window hides its
 # bars and is laid over the whole window by its own ask (WindowCompat
 # .setDecorFitsSystemWindows false). Moving a pinned target is its own act

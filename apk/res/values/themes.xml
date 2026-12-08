@@ -215,13 +215,17 @@
                hidden (MainActivity's class comment), their items surface,
                the page's one ground. THESE ITEMS ARE NOT SEEN ON THE MAIN
                PAGE: its decor draws a bar's strip only while that bar is
-               requested visible, and the main window's request stays hidden
-               (MainActivity's class comment, THE SWIPE-IN, 2026-12-08): a
-               swipe shows the platform's transient bars for a moment on the
-               system's own translucent scrim, the status bar over the
-               status row's seat and the taskbar over the blank band, both
-               seats holding nothing else, so nothing of the page shows
-               through, and the system hides them again by itself. A dialog
+               requested visible or the platform force-consumes it
+               (DecorView.updateColorViewInt: present where the type is among
+               requestedVisibleTypes or the insets' force-consuming types;
+               AOSP android-15.0.0_r1, read 2026-12-08), and the main
+               window's request stays hidden; no strip is seen on the tablet
+               under a swiped-in bar (MainActivity's class comment, THE
+               SWIPE-IN, 2026-12-08): a swipe shows the platform's transient
+               bars for a moment on the system's own translucent scrim, the
+               status bar over the status row's seat and the taskbar over the
+               blank band, both seats holding nothing else, so nothing of the
+               page shows through, and the system hides them again by itself. A dialog
                over the main page leaves the bars hidden (the platform keeps
                the main window their control target).
              - EVERY FULL-SCREEN PAGE (values/page_shell.xml's overlay): the

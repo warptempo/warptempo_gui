@@ -303,8 +303,7 @@ struct DeviceConfig {
     // 1 px (kWaveformGrowDefaultQuarters below).
     int         waveform_grow_quarters = 4;
     // THE PALETTE (2026-12-04, the head's list): required; the construction
-    // state is `system`, the default's word, as the grow's and the beat's
-    // are theirs.
+    // state is `system`, the default's word.
     DevicePalette palette = DevicePalette::System;
     // THE BEAT in refreshes of the pinned panel (2026-12-04, the head's
     // list): required; the construction state is 3.

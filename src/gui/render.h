@@ -3484,9 +3484,9 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // bars' own shape there — the contour between the two inner bars whose
 // centres stand either side of it, a bar's own one-px line — GROWN BY THE
 // `waveform_grow` KEY BOTH WAYS (architect 2026-12-07): sideways ON THE CPU,
-// each bar's inner tips the disc dilation of the inner's contour by the grow
-// at its centre, short of the vertical grow, where the lit plate's rows
-// become texels
+// each bar's inner tips grown by the grow's disc over the bars within its
+// reach, sampled at their centres and at the rim, short of the vertical grow,
+// where the lit plate's rows become texels
 // (GuiGlCanvas::upload_list's THE CORE'S BAND GROWN SIDEWAYS owns the rule),
 // and vertically in the shader; a subcell of the grown outer that
 // lies in it is the core's and every other the ink's
@@ -3512,13 +3512,13 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // TOPS, architect 2026-12-07: "each neighbor's contribution shortened by the
 // circle's profile for its distance, exact at each bar's centre, straight
 // between bars") — a spike's core round as the wave's own grown spike is,
-// an inscribed polygon of the disc and no reading of timing. THE CORE SHOWS
-// ONLY WHERE THE WAVE HAS INK: a column
-// wholly on one side of zero, whose outer stands clear of its inner (THE
-// ALIGNMENT, below), shows no core in the gap between them ("Yes, I accept
-// slight inaccuracy on certain material."). No inner bar is ever clipped at
-// the lane's edge — its tips are at most half scale (raw at most 1, the
-// compressor's scale and the expander's multiplier at most 1, the
+// the disc sampled at the bars' centres (an approximation, its limits at the
+// rule's owner) and no reading of timing. THE CORE SHOWS ONLY WHERE THE WAVE
+// HAS INK: a column wholly on one side of zero, whose outer stands clear of
+// its inner (THE ALIGNMENT, below), shows no core in the gap between them
+// ("Yes, I accept slight inaccuracy on certain material."). No inner bar is
+// ever clipped at the lane's edge — its tips are at most half scale (raw at
+// most 1, the compressor's scale and the expander's multiplier at most 1, the
 // foreground gain one half; kForegroundGain's static_assert,
 // waveform_gain.cpp).
 //
@@ -3547,7 +3547,8 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // decent 45 is the goal"; "we are wasting twice as much"; g_frame_beat,
 // platform_android.cpp, owns the beat and its measurements;
 // docs/engineering/android_notes.md §18 the instrument, timestats'
-// per-layer post2acquire, the app's swap to the GPU's fence): THE CORE AS A
+// per-layer post2acquire, SurfaceFlinger's receipt of the buffer (moments
+// after the app's swap) to the GPU's fence): THE CORE AS A
 // SECOND FAMILY OF BARS — the inner grown by its own disc and composited
 // over the outer, a pixel in its reach walking the support and dilating a
 // second time — MEASURED, AT TWO REFRESHES A FRAME, 22.2 ms, 30 to 42 ms in

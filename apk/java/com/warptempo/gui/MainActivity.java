@@ -58,7 +58,8 @@ import java.nio.charset.StandardCharsets;
  * window's own request restated). THE MEASURED REASON: with the bars shown,
  * SurfaceFlinger composed a system layer on the GPU behind the canvas's lit
  * frame (19 ms) and frames came late; with the bars hidden the late frames
- * went (2, 2, 2 late of about 980 steps; the counts are
+ * went (2, 2 and 2 late of about 980 frames in the three runs that first
+ * measured the bars hidden, before the page was built; the counts are
  * docs/engineering/rounds_log.md's ROUND 32, and
  * docs/engineering/android_notes.md §18 holds the instrument that took
  * them). THE DECOR FITS NO SYSTEM WINDOW (WindowCompat
@@ -105,7 +106,7 @@ import java.nio.charset.StandardCharsets;
  * frames a second; 2026-12-08, docs/engineering/rounds_log.md's ROUND 32):
  * under the default behavior 26 and 34 frames late of about 967, about 118
  * a run composed on the GPU; under the transient behavior 3, 2 and 2 late
- * of about 981, none composed on the GPU.
+ * of about 981 in three runs of the built page, none composed on the GPU.
  * - THE DIALOGS OVER THE MAIN PAGE (a question and the progress page,
  *   ModalSurface; an editor, EditorSurface; a failure's dialog,
  *   NoticeSurface) NEED NOTHING: THE PLATFORM KEEPS THE BARS HIDDEN UNDER
@@ -136,8 +137,14 @@ import java.nio.charset.StandardCharsets;
  *   config_hideNavBarForKeyboard), which no window of ours can override;
  *   it stands over the blank band, our ground.
  * - A SWIPE WHILE A DIALOG STANDS over the main page shows the transient
- *   bars as over the page (the main window is their control target), and
- *   the system hides them again as ever.
+ *   bars as over the page — a transient bar's control is the platform's own
+ *   transient target's under any focused window, the window that had it
+ *   keeping a fake one (the same file, updateBarControlTarget and
+ *   getStatusControlTarget's transient test, which stands before the rule
+ *   above; read) — and the system hides them again as ever; under an
+ *   editor's keyboard the taskbar already stands (the exception above,
+ *   which getNavControlTarget tests before the transient one). NOT SEEN ON
+ *   THE TABLET (adb reaches no dialog over the main page).
  *
  * <p>THE PAGE IS SEATED ONCE, BEFORE ITS FIRST LAYOUT (seatPage, from
  * onCreate after the layout is inflated; architect 2026-12-08: "we keep the

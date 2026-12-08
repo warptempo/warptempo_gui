@@ -1113,9 +1113,12 @@ constexpr const char* kListFragmentShader =
 //     sideways by the grow's disc at each bar's centre, each contribution
 //     short of the disc's height by the GROW this vertical grow adds back
 //     (upload_list's THE CORE'S BAND GROWN SIDEWAYS: ROUND TOPS, architect
-//     2026-12-07), so the band is an inscribed polygon of the disc-grown
-//     inner — a spike's core round as the wave's own grown spike is, exact at
-//     the bars' centres and straight between them, as any tips are joined;
+//     2026-12-07), so the band follows the disc-grown inner — a spike's core
+//     round as the wave's own grown spike is, THE DISC SAMPLED AT THE BARS'
+//     CENTRES AND AT THE RIM, joined between centres as any tips are (the
+//     contour between two brackets and each covering bracket's own one-px
+//     line, THE BASE's rule): an approximation, its limits stated at the
+//     rule's home (upload_list's WHAT IT IS AND IS NOT);
 //     where the wave is solid the height is the reading (render.h's THE
 //     CORE), and the place in time is read from the wave's own shape ("The
 //     precision for timing and horizontal placement will come from ... the
@@ -3082,15 +3085,21 @@ void GuiGlCanvas::forget() {
 //     existing, its own tips where r >= 1/2.
 // WHAT IT IS AND IS NOT: at each bar's centre the stored interval is the
 // disc's own height there over every contributor that is a bar's centre or
-// the rim, and the shader joins centres straight, as it does any tips — AN
-// INSCRIBED POLYGON OF THE DISC AT THE BARS' CENTRES, so a lone spike's core
-// rounds as the wave's own grown spike does, where a box of the grow's width
-// (each contributor unshortened) stood flat-topped the grow's width each
-// side. NOT the exact disc dilation of the contour's straight pieces between
-// bars: a sloped piece can reach up to G · (√2 − 1) subrows further than its
-// two ends do. The core's reading of loud and quiet, carrying no timing
-// (render.h's THE CORE, his words there). THE OUTER'S TIPS ARE NEVER
-// TOUCHED: the wave's shape, its coverage and the dark picture's texels are
+// the rim — THE DISC SAMPLED AT THE BARS' CENTRES AND THE RIM, a polygon on
+// the disc's profile TO THE SUBROW AND NOT INSCRIBED IN IT: (i) a lack
+// rounded down leaves a contributor's end up to under one subrow OUTSIDE the
+// exact profile (G = 8 at p = 1 px: the next bar's exact height is sqrt(48),
+// 6.93 subrows, and the stored lack of 1 gives it 7); (ii) between centres the
+// shader joins as it does any tips, the contour straight between the two
+// brackets AND each covering bracket's own one-px line with it (band_bits),
+// which holds a tip flat for up to half a px each side of its centre. So a
+// lone spike's core rounds as the wave's own grown spike does, where a box of
+// the grow's width (each contributor unshortened) stood flat-topped the
+// grow's width each side. (iii) NOT the exact disc dilation of the contour's
+// straight pieces between bars: a sloped piece can reach up to G · (√2 − 1)
+// subrows further than its two ends do. The core's reading of loud and quiet,
+// carrying no timing (render.h's THE CORE, his words there). THE OUTER'S TIPS
+// ARE NEVER TOUCHED: the wave's shape, its coverage and the dark picture's texels are
 // the producer's, as gathered.
 // AN ABSENT BAR (no inner: i_bot <= i_top, the zero texel past the row's
 // ends) contributes nothing; an absent bar j takes its existing
@@ -3103,15 +3112,19 @@ void GuiGlCanvas::forget() {
 // has its inner (GuiPlateColumns::core, render.h), so bar j's own always
 // stands, the result is never empty, and absence meets this rule at the
 // row's two ends alone, as contributors past them.
-// THE ROUNDING, STATED ONCE, ALL OUTWARD: r is held in 65536ths ROUNDED UP,
-// rq = ceil(r · 65536) (a whole 65536 carried into D), and an interpolation
-// is the integer sum of the two brackets' quarter-row tips weighted rq and
-// 65536 − rq (64-bit), the top divided down and the bottom up, so the
-// contour's value is never taken inside the true one. THE BOUND, from the
-// two roundings (the reach's up, the interval's out): rq overstates r by
-// under 1/65536, so an interpolated top lies at or above the exact contour's
-// value V by under (the brackets' gap) / 65536, and a bottom at or below it
-// the same, a gap being under 65536 subrows (a tip is a clamp16 word, at
+// THE ROUNDING, STATED ONCE: r is held in 65536ths ROUNDED UP, rq = ceil(r ·
+// 65536) (a whole 65536 carried into D), and an interpolation is the integer
+// sum of the two brackets' quarter-row tips weighted rq and 65536 − rq
+// (64-bit), the top divided down and the bottom up, so for an interpolation
+// toward the outside (the farther bracket's end beyond the nearer's) the
+// contour's value is never taken inside the true one; for one toward the
+// inside the rounded-up rq can take the value under gap / 65536 further in,
+// and it takes nothing either way (the last sentence below). THE HULL IS
+// OUTWARD of the exact hull of the same contributors. THE BOUND of the
+// outside case, from the two roundings (the reach's up, the interval's out):
+// rq overstates r by under 1/65536, so an interpolated top lies at or above
+// the exact contour's value V by under (the brackets' gap) / 65536, and a
+// bottom at or below it the same, a gap being under 65536 subrows (a tip is a clamp16 word, at
 // most 32767); the integer division then rounds the interval out once more.
 // The value taken for a top is therefore at most floor(V) and at least
 // floor(V) − 1, for a bottom at least ceil(V) and at most ceil(V) + 1: never
@@ -3126,14 +3139,15 @@ void GuiGlCanvas::forget() {
 // rq also admits the flat for an r within 1/65536 under 1/2, outward too.
 // THE LACK is A ROW CONSTANT for each whole-bar distance m = 0 .. D
 // (core_band_lack: D + 1 values from p and G, once a row), ROUNDED DOWN, L_m
-// = floor(G − sqrt(G² − (4 m p)²)) — G itself where the reach's carry puts
-// m · p at or past g — and the rim's L is G, exact: a contribution is pulled
-// back by no more than the circle lacks, so the stored interval is never
-// inside the exact one and lies beyond it by under one subrow more than the
-// contour's rounding above (the floor's under one, but for the double's last
-// bit where the exact lack is a whole number); never smaller than a box's by
-// more than L itself. After the row constants everything is integer; no
-// sqrt a bar.
+// = floor(G − sqrt(G² − (4 m p)²)) — G itself where m · p is at or past g, a
+// radicand of zero or less (a reach exactly whole, the reach's carry, or no
+// grow at all, G = 0; there the square root is skipped) — and the rim's L is
+// G, exact: a contribution is pulled back by no more than the circle lacks,
+// so the stored interval is never inside the exact one and lies beyond it by
+// under one subrow more than the contour's rounding above (the floor's under
+// one, but for the double's last bit where the exact lack is a whole number);
+// never smaller than a box's by more than L itself. After the row constants
+// everything is integer; no sqrt a bar.
 // THE ROW'S PITCH is its record's transform's p (bars_pitch, each row of a
 // fade-band record its own: the fine row's bars2_pitch), the plate's own as
 // it was built (GuiCanvasSink::plate takes it from the plate alone), so a
@@ -3158,20 +3172,29 @@ void GuiGlCanvas::forget() {
 // Accepted, the interior ends for the reason the edges are: the band is the
 // core's reading of loud and quiet and carries no timing (architect
 // 2026-12-07).
-// THE COST: a pass over every bar of every row a lit pack sends — a bar at
-// most 2D + 1 existing tests, two interpolations and, for each contribution
-// but bar j's own, two adds beside the min and the max, D at most 4 (d under
-// 4: g at most 2 px, every row's p over 1/2; one carry); a row its D + 1
-// lacks (a sqrt each) — at rest at most 6 · (W + 6) bars a plate, 13 860 at the
-// tablet's 2304 px, more under the map's blend by its runs; ONLY WHEN THE
-// KEY MOVES, as every pack: each moving frame's new revision and a commit of
-// the grow key, never at rest; A PAN DOES NOT PACK (the plate is kept), a
-// zoom packs every frame. MEASURED on the tablet (2026-12-08, the whole
-// piece's zoom, about 10 160 bars a pack): the lit pack's whole loop about
-// 132 µs a pack, about 6 µs over the box's 126 (means over 200 packs each);
-// no pack in about 8 000 panned frames; on the lit whole-piece pan the late
-// frames the box's within their noise (2, 5, 2 and 2 of about 982 frames at
-// 45 a second, the box's 4, 5, 2 and 9), no frame composed on the GPU.
+// THE COST: a pass over every bar of every row a lit pack sends — a bar 2D +
+// 1 existence tests for itself and its whole-bar neighbors and at most three
+// more at each rim (the two brackets, then the flat's), two interpolations
+// and, for each contribution but bar j's own, two adds beside the min and the
+// max, D at most 4 (d at most 4: g at most 2 px, every row's p at least 1/2
+// as its float holds it — the fade band's fine row is half a pitch that is
+// over 1, and the float may round to 1/2 exactly; kCoreBandLackMax's room); a
+// row its D + 1 lacks (a sqrt each but where the radicand is zero or less) —
+// at rest at most 6 · (W + 6) bars a plate, 13 860 at the tablet's 2304 px,
+// more under the map's blend by its runs; ONLY WHEN THE KEY MOVES, as every
+// pack: each moving frame's new revision and a commit of the grow key, never
+// at rest; A PAN THAT MOVES THE CAMERA PACKS EVERY FRAME, AS A ZOOM DOES
+// (each such frame's synchronous rebuild is a new revision:
+// Viewport::kick_waveform_sync, force_synchronous_waveform_rebuild); ONLY A
+// PAN HELD AT THE WALLS PACKS NOTHING — the whole piece in view, the camera
+// parked (resting_viewport_start's whole-song park, main.cpp) and the picture
+// stretching. MEASURED on the tablet (2026-12-08, the whole piece's zoom,
+// about 10 160 bars a pack): the lit pack's whole loop about 132 µs a pack,
+// about 6 µs over the box's 126 (means over 200 packs each); no pack in about
+// 8 000 frames panned with the whole piece in view (the camera parked, the
+// walls stretching); on the lit whole-piece pan the late frames the box's
+// within their noise (2, 5, 2 and 2 of about 982 frames at 45 a second, the
+// box's 4, 5, 2 and 9), no frame composed on the GPU.
 namespace {
 struct CoreBandReach {
     int whole = 0;   // D, the whole bars of d
