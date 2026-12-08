@@ -3107,13 +3107,11 @@ double magnify_min_visible_change(const AppState& app) {
 }
 } // namespace
 
-void GuiInputHandler::set_show_waveform_magnification(bool desired,
-                                                      bool on_spring) {
-    // The contract — sole writer, sticky, history-less, the gain kick, the
-    // spring at the key's edge — is at the declaration (input_handler.h).
-    // TWO CALLERS: the bare-backtick arm, which the chrome's MAGNIFY key
-    // reaches through that chord (on the spring), and the open's deferred
-    // seat (settle_pending_magnification; no motion).
+void GuiInputHandler::set_show_waveform_magnification(bool desired) {
+    // The contract — the switch, one of the bit's two writers, sticky,
+    // history-less, the gain kick, the spring at the key's edge — is at the
+    // declaration (input_handler.h). ONE CALLER: the bare-backtick arm,
+    // which the chrome's MAGNIFY key reaches through that chord.
     const uint64_t prior_gain_hash = viewport.waveform_gain_hash();
     // The share on screen now: the spring's value in flight, else the
     // lamp's end (SpringAnimation.start reads its property's value).
@@ -3122,11 +3120,21 @@ void GuiInputHandler::set_show_waveform_magnification(bool desired,
     const double to     = desired ? 1.0 : 0.0;
     const double change = magnify_min_visible_change(app);
     GuiSpring& spring = app.magnify_spring;
-    if (on_spring && gui_animators_enabled() && change > 0.0)
+    if (gui_animators_enabled() && change > 0.0)
         spring.animate_to(to, from, change);
     else
         spring.land(to);
     viewport.kick_waveform_sync_if_gain_changed(prior_gain_hash);
+    app.magnify_kicked_word = viewport.waveform_gain_hash();
+}
+
+void GuiInputHandler::seat_waveform_magnification(bool lit) {
+    // The contract — the open's seat, the bit's other writer, before the
+    // load, no motion and NO KICK — is at set_show_waveform_magnification's
+    // declaration (input_handler.h; architect 2026-12-07). ONE CALLER:
+    // seat_lit_lamps.
+    app.show_waveform_magnification = lit;
+    app.magnify_spring.land(lit ? 1.0 : 0.0);
     app.magnify_kicked_word = viewport.waveform_gain_hash();
 }
 
@@ -3409,25 +3417,17 @@ void GuiInputHandler::darken_sweep_lamps() {
 }
 
 void GuiInputHandler::seat_lit_lamps(const DeviceLitLamps& lamps) {
-    // The rule — each bit through its own owner, MAGNIFY's deferred until
-    // its curve is ready — is at the declaration (input_handler.h; architect
-    // 2026-11-24).
+    // The rule — each bit through its own owner, MAGNIFY seated, not
+    // switched — is at the declaration (input_handler.h; architect
+    // 2026-11-24, MAGNIFY's seat 2026-12-07).
     if (lamps.follow)   playback_lifecycle.toggle_follow();
     if (lamps.restrict) playback_lifecycle.toggle_restrict();
     if (lamps.release)  playback.release_device();
-    app.magnification_seat_pending = lamps.magnify;
+    seat_waveform_magnification(lamps.magnify);
 }
 
 void GuiInputHandler::settle_device_release_lamp() {
     // The rule — the lamp's bit's one writer — is at the declaration
     // (input_handler.h; architect 2026-11-26).
     app.device_released = playback.device_released();
-}
-
-void GuiInputHandler::settle_pending_magnification() {
-    // The rule and the interleaving are at the declaration (input_handler.h).
-    if (!app.magnification_seat_pending) return;
-    if (!waveform_magnification_toggle_actionable(audio)) return;
-    app.magnification_seat_pending = false;
-    set_show_waveform_magnification(true, /*on_spring=*/false);
 }

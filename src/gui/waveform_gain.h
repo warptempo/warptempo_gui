@@ -4,8 +4,9 @@
 #include <vector>
 
 // THE WAVEFORM GAIN: the picture's continuous magnification, derived from the
-// source once per load, on a thread of its own that the load starts and does
-// not wait for (GuiAudio::gain_curve; architect 2026-09-23, "the sausage").
+// source once and kept in the source's `.peaks` cache beside the peak pyramid,
+// so every load has it (GuiAudio::gain_curve; architect 2026-09-23, "the
+// sausage"; the cache, architect 2026-12-07).
 // Every quiet passage is squashed graphically up to the lane edge so its
 // transient onsets show as plainly as a tutti's; the loud body clipping flat
 // at the edge is accepted.
@@ -150,7 +151,7 @@
 // THE EXPANDER (architect 2026-09-24): a DOWNWARD EXPANDER after the
 // leveler, in FabFilter Pro-G's vocabulary, TWO NUMBERS — the Threshold and
 // the Ratio (kExpanderThresholdDb -8 dB, kExpanderRatio 2, waveform_gain.cpp)
-// — a STATIC CURVE computed ONCE per load beside the gain curve, one reduction
+// — a STATIC CURVE computed ONCE with the gain curve, beside it, one reduction
 // per working-zoom column (`expander_multiplier`). Its purpose is the relief
 // before an onset: the dip in the quiet just before a note deepens, while
 // nothing inside a note is expanded.
@@ -253,7 +254,10 @@
 // waveform_gain.cpp, each with its reason, beside the hop, the gain floor and
 // the column (architect 2026-09-27). No key: every project shares ONE FRAME
 // OF REFERENCE — the values are set once and left, and a retune is a
-// recompile, by design. THE PRINCIPLE FOR ANY RETUNE:
+// recompile, by design. A retune, or any change to the derivation, changes
+// the meaning of the curve every `.peaks` cache stores and owes kCacheVersion's
+// bump (audio.cpp) beside kWaveformGainVersion's (below), in the same
+// commit. THE PRINCIPLE FOR ANY RETUNE:
 // every number is FORCED by a criterion and never tuned to one spot — a free
 // constant carries its reason, a derived one its derivation — and a passage
 // the rule gets wrong is answered by the magnification lamp (dark, the raw
@@ -287,23 +291,24 @@
 //   EXACT: every entry it takes lies inside the run, they cover it, and min
 //   and max are idempotent and order-free on int16.
 //   BUILT INSIDE derive_waveform_gain after the expander (the scales need
-//   it), a member of the curve: pure, immutable with it, standing before the
-//   derivation's `ready` (GuiAudio::gain_curve), so the lamp cannot be lit
-//   without it. NOTHING REBUILDS IT: it is a function of the source and the
-//   ten constants; one per GuiAudio, both views reading it (the target view
-//   draws the source through the map), the lamp choosing whether it is read.
+//   it), a member of the curve: pure, immutable with it, stored with it in
+//   the `.peaks` cache and published with it by the load
+//   (GuiAudio::gain_curve). NOTHING REBUILDS IT within a load: it is a
+//   function of the source, the working column and the ten constants; one
+//   per GuiAudio, both views reading it (the target view draws the source
+//   through the map), the lamp choosing whether it is read.
 //   WHY int16: a step is 1/32767 of the lane's half height, about 0.016 of a
 //   quarter row on the tablet's channel band, under the pyramid's own slack.
 //   MEMORY: 8 bytes a channel a working column at the base, about 4/3 of
 //   that with the levels — measured 2026-11-15 on the Mac at the tablet's
 //   46-frame column, 12.3 MB for a ten-minute piece at 44.1 kHz (575 218
 //   columns; its decoded samples are 212 MB, its peak pyramid about 18 MB)
-//   and 3.7 MB for three minutes. THE BUILD, on the gain thread
-//   off the load path: as a separate pass on the Mac it cost what the
-//   derivation itself costs (94 against 95 ms for ten minutes); inside the
-//   column pass the sample read is shared (not measured apart). The column
-//   pass's transient extremes (16 bytes a working column) are freed with the
-//   call.
+//   and 3.7 MB for three minutes; the same bytes again in the `.peaks` file.
+//   THE BUILD, inside the derivation on a cache miss: as a separate pass on
+//   the Mac it cost what the derivation itself costs (94 against 95 ms for
+//   ten minutes); inside the column pass the sample read is shared (not
+//   measured apart). The column pass's transient extremes (16 bytes a
+//   working column) are freed with the call.
 struct WaveformLitEntry {
     int16_t outer_min = 0, outer_max = 0;
     int16_t inner_min = 0, inner_max = 0;
@@ -314,8 +319,9 @@ struct WaveformLitSummary {
     std::vector<WaveformLitEntry> entries[2];   // per channel, every level, level 0 first
 };
 
-// The picture's continuous magnification, derived from the source once per
-// load (off the load path — GuiAudio::gain_curve).
+// The picture's continuous magnification, derived from the source once and
+// kept in its `.peaks` cache (GuiAudio::gain_curve; the file's layout of
+// every field below is stated once at audio.cpp's format head).
 struct WaveformGainCurve {
     int64_t             hop_frames = 0;  // source frames between consecutive gains; gain[k] sits at frame k * hop_frames
     std::vector<double> gain;            // per hop, each in [kGainMin, kGainMax]; empty for a zero-frame source
@@ -378,9 +384,10 @@ WaveformLitHull waveform_lit_summary_hull(const WaveformGainCurve& curve, int ch
 // fingerprint term, since the plates live in memory, the cache is per
 // project and the column is fixed for its lifetime. The ten
 // constants are part of the rule, so a change to any of them bumps it too.
-// Nothing derived from the gain outlives the process — the curve is derived
-// at every load (the `.peaks` sidecar carries no curve) and the plates live
-// in memory only.
+// The plates live in memory only; THE CURVE OUTLIVES THE PROCESS in the
+// `.peaks` cache (architect 2026-12-07), named there by kCacheVersion
+// (audio.cpp), which a bump of this version bumps beside it (the pair's
+// static_assert at kCacheVersion stops a lone bump).
 inline constexpr uint64_t kWaveformGainVersion = 20;
 
 // THE GAIN WORD: the plate fingerprint's gain field as a function of THE

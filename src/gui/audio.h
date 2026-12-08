@@ -1,12 +1,10 @@
 #pragma once
 #include <array>
-#include <atomic>
 #include <cassert>
 #include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
-#include <thread>
 #include <utility>
 #include <vector>
 
@@ -16,8 +14,8 @@
 // (int16 cache levels on a powers-of-4 stride ladder) and the waveform
 // picture's continuous gain curve. No knowledge of Cairo or progress UI.
 // Synchronous loader with a progress callback that the caller wires up to its
-// UI; the gain curve alone is derived after the load on a thread of its own
-// (gain_curve_ready below).
+// UI; the pyramid and the curve are both members of the load and of its
+// `.peaks` cache (gain_curve below).
 class GuiAudio {
 public:
     using ProgressCallback = std::function<void(float)>;
@@ -43,13 +41,13 @@ public:
     // Returns true on success. On failure, writes a diagnostic to stderr and
     // returns false. `on_progress` is invoked with a value in [0.0, 1.0]
     // periodically during pyramid construction; it may be empty.
-    // The picture's gain curve (gain_curve below) is NOT part of the load:
-    // load() starts its derivation on a thread of its own once the samples are
-    // published and returns without waiting for it (gain_curve_ready below).
+    // The picture's gain curve (gain_curve below) IS PART OF THE LOAD: a
+    // load that returns true has published it beside the pyramid.
     // `working_column` is the device's working column for this source's rate
     // (working_column_frames, app_state.h, computed by the loader from the
-    // process's held display width): load() publishes it beside the rate and
-    // hands it to the gain derivation, whose analysis column it is.
+    // process's held display width): load() publishes it beside the rate, and
+    // it is the gain derivation's analysis column and part of a cached
+    // curve's identity (audio.cpp's format head).
     bool load(const std::string& path, int64_t working_column,
               const ProgressCallback& on_progress);
 
@@ -167,35 +165,28 @@ public:
                                           int64_t end_sample) const;
 
     // THE PICTURE'S CONTINUOUS GAIN over source frames (derive_waveform_gain,
-    // waveform_gain.h, which owns the rule), DERIVED OFF THE LOAD PATH
-    // (architect 2026-09-24): load() publishes the samples and then starts
-    // ONE PLAIN std::thread that holds its own reference to them, derives the
-    // curve, prints its own stderr line (`gain_derive=... ms`, which the
-    // tablet routes to logcat with every other stderr line) and sets the
-    // ready flag. Nothing needs the curve at load — the magnification bit
-    // starts dark at every open and stays dark while the curve is pending;
-    // stored lit, it is seated lit from the device key `lit_lamps` as soon
-    // as the curve is ready (AppState::magnification_seat_pending,
-    // 2026-11-24) — so the load does not wait out the derivation and
-    // THE LIT SUMMARY built inside it (waveform_gain.h; architect 2026-11-15;
-    // the derivation alone was measured at ~115 ms on the tablet, the
-    // summary's build about as much again by the Mac's measure).
-    //
-    // THE READY FLAG's one reader outside this class is
-    // waveform_magnification_toggle_actionable (warp_frame_map_view.h): the
-    // backtick and the lamp's face refuse and
-    // grey until it stands, so the lamp cannot be lit before the curve exists.
-    // gain_curve() is readable only once gain_curve_ready() has returned true
-    // (asserted). Immutable from then on, like the pyramid — so the waveform
-    // worker reads it through its job's audio pointer with no owned snapshot.
-    // Whether and how far a plate applies it is the share of the
-    // magnification the picture is drawn at (waveform_magnify_share,
-    // warp_frame_map_view.h: the lamp's end at rest, its spring's value in
-    // flight). Pixels only: no sample and no render input reads it.
-    bool gain_curve_ready() const {
-        return gain_ && gain_->ready.load(std::memory_order_acquire);
-    }
-    const WaveformGainCurve& gain_curve() const;
+    // waveform_gain.h, which owns the rule, THE LIT SUMMARY included), A
+    // MEMBER OF THE CACHE AND OF THE LOAD (architect 2026-12-07: "you can
+    // update the cache because it's guaranteed that the magnification will
+    // always be used"; "the math of it, the processing, can be considered
+    // closed"): the `.peaks` file carries it whole after the pyramid
+    // (audio.cpp's format head), so a cache hit reads it with the pyramid,
+    // and a miss derives it on the load path once the pyramid is built
+    // (printing `gain_derive=... ms`, which the tablet routes to logcat with
+    // every other stderr line), writes the one file and publishes both. A
+    // GuiAudio that has loaded HAS its curve, so the magnification lamp
+    // needs no readiness of its own: it is seated from the device key
+    // `lit_lamps` at the open like its siblings
+    // (GuiInputHandler::seat_lit_lamps) and pressed whenever a piece is
+    // loaded. Written by load() alone, before it returns, and immutable from
+    // then on, like the pyramid — so the waveform worker reads it through its
+    // job's audio pointer with no owned snapshot (the job hand-off being the
+    // worker's own synchronization). Whether and how far a plate applies it
+    // is the share of the magnification the picture is drawn at
+    // (waveform_magnify_share, warp_frame_map_view.h: the lamp's end at rest,
+    // its spring's value in flight). Pixels only: no sample and no render
+    // input reads it.
+    const WaveformGainCurve& gain_curve() const { return gain_curve_; }
 
 private:
     std::shared_ptr<const std::vector<float>> samples_;
@@ -229,44 +220,7 @@ private:
     // or by streaming over the freshly built sample buffer on cache miss.
     std::array<PyramidLevel, kCacheLevels> levels_;
 
-    // THE DERIVATION'S STATE, on the heap so that its address is stable
-    // across GuiAudio's moves (the loader builds a GuiAudio and move-assigns
-    // it into run_project's, file_loader.cpp): the thread writes `curve` and
-    // then `ready`, and touches nothing else but its own copy of the samples'
-    // shared_ptr. No cancel, no completion signal, no platform hook, by
-    // ruling. THE DESTRUCTOR JOINS the thread before `curve` dies, and it is
-    // the only join: it runs when the owning GuiAudio is destroyed (the end of
-    // run_project), when a move-assignment replaces the owner's pointer, and
-    // when a later load() on the same object replaces it at publish (none
-    // does: the loader loads a fresh GuiAudio and moves it in) — so a
-    // close waits out at most the rest of the derivation, by design, and
-    // nothing the thread touches can die under it.
-    //
-    // THE HAPPENS-BEFORE CHAIN to every reader of `curve`: the thread writes
-    // `curve`, then ready.store(release); a reader's gain_curve_ready()
-    // (acquire) that sees true sees the whole curve. The read the chain rests
-    // on is the one that lets the lamp light: the key's arm refuses and the
-    // open's sticky seat waits until waveform_magnification_toggle_actionable
-    // answers true, so show_waveform_magnification is lit only after a true
-    // acquire on the GUI thread (the key's published predicate reads the
-    // same flag, and gain_curve() asserts it at use, both consistent with
-    // that read); every
-    // plate that applies the curve does so only at a nonzero share of the
-    // magnification (waveform_magnify_share: the lamp lit, or its spring
-    // running from or to a lit lamp), so after that read, on the GUI
-    // thread, or on the waveform
-    // worker through a job the GUI thread submitted after it — the job
-    // hand-off being the worker's own synchronization.
-    struct GainDerivation {
-        WaveformGainCurve curve;
-        std::atomic<bool> ready{false};
-        std::thread       thread;
-        GainDerivation() = default;
-        GainDerivation(const GainDerivation&) = delete;
-        GainDerivation& operator=(const GainDerivation&) = delete;
-        ~GainDerivation() {
-            if (thread.joinable()) thread.join();
-        }
-    };
-    std::unique_ptr<GainDerivation> gain_;
+    // The picture's gain curve (gain_curve above), read from the same
+    // `.peaks` file as the levels or derived beside their build.
+    WaveformGainCurve gain_curve_;
 };

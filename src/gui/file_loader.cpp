@@ -802,8 +802,9 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
 
     const double load_ms =
         std::chrono::duration<double, std::milli>(t1 - t0).count();
-    // The gain curve's derivation is not part of the load (it runs on its
-    // own thread and prints its own `gain_derive=` line, GuiAudio::load).
+    // The load's time includes the gain curve, read from the `.peaks` cache
+    // or, on a miss, derived inside it (whose own `gain_derive=` line names
+    // the derivation's share, GuiAudio::load).
     std::fprintf(stderr,
                  "warptempo_gui: Loaded %s: sr=%d, channels=%d, frames=%lld, "
                  "pyramid_levels=%d, load_time=%.1f ms\n",

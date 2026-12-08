@@ -235,8 +235,8 @@ const WarpRedFlagCache& warp_red_flag_set_cached(
 // at the lamp's edge the picture goes there on a spring, the share below):
 //
 //   the Waveform Magnification lamp (AppState::show_waveform_magnification,
-//   the bare backtick, a sticky lamp seated once its curve is ready,
-//   architect 2026-11-24) — lit, magnified; dark,
+//   the bare backtick, a sticky lamp seated at every open, architect
+//   2026-11-24) — lit, magnified; dark,
 //   the raw (flat) picture — in BOTH audio views, on every column and at
 //   every zoom.
 //
@@ -262,13 +262,13 @@ const WarpRedFlagCache& warp_red_flag_set_cached(
 // plate. DISPLAY-ONLY: no sample, no render input and no render fingerprint
 // field reads it.
 //
-// THE LAMP ALONE SUFFICES because it cannot be lit before the curve exists:
-// the curve is derived on its own thread after the load (GuiAudio::gain_curve),
-// and the lamp's one setter is reached only through the backtick's arm, which
-// refuses until waveform_magnification_key_actionable (below, the curve's
-// readiness its first term) passes, and through the open's deferred seat of
-// the sticky lamp (GuiInputHandler::settle_pending_magnification, 2026-11-24),
-// which waits on the readiness itself. ONE READER: the share below, at rest.
+// THE LAMP ALONE SUFFICES because a loaded source always has its curve: the
+// curve is a member of the load and of its `.peaks` cache (GuiAudio::
+// gain_curve, architect 2026-12-07), and no plate is drawn before a load
+// (compute_waveform_render_inputs answers no plate with no audio), so the
+// bit seated lit at the open, before the load (GuiInputHandler::
+// seat_waveform_magnification), is first read for a picture once the curve
+// stands. ONE READER: the share below, at rest.
 bool waveform_magnified(const AppState& app);
 
 // THE MAGNIFICATION'S SHARE THE PICTURE IS DRAWN AT (architect 2026-12-02;
@@ -279,33 +279,6 @@ bool waveform_magnified(const AppState& app);
 // share on screen (GuiInputHandler::set_show_waveform_magnification).
 double waveform_magnify_share(const AppState& app);
 
-// IS THE GAIN CURVE READY — the lamp's one readiness question
-// (GuiAudio::gain_curve_ready; the derivation runs on its own thread after the
-// load, architect 2026-09-24). TWO READERS: the key's predicate below, its
-// first term, and the sticky lamp's deferred seat
-// (GuiInputHandler::settle_pending_magnification, 2026-11-24), which lights
-// the lamp on the first tick it is true and asks this alone. Once true it
-// stays true for the life of the audio object.
-bool waveform_magnification_toggle_actionable(const GuiAudio& audio);
-
-// CAN THE MAGNIFY KEY BE PRESSED — ONE PREDICATE, TWO READERS: the
-// Toggle Waveform Magnification button's enabled bit (redesign_button_enabled),
-// which greys it while it is false — the KEYS section (ui_snapshot.cpp)
-// republishes it on the tick the verdict flips — and the bare backtick's arm
-// (input_key_dispatch.cpp), which refuses on a Normal card while it is false.
-// TWO TERMS: the curve is ready (waveform_magnification_toggle_actionable
-// above), AND NO SEAT IS OWED (AppState::magnification_seat_pending false;
-// architect 2026-11-24). The second closes the window between the tick's
-// head, where the deferred seat asks the readiness, and the KEYS section's
-// publish, where the gain worker may have published the readiness
-// meanwhile: without it the key would read live over the still-dark bit for
-// one tick. With it the key stays greyed until the next tick's head seats
-// the lamp, so its first enabled face is the seated, lit one (GuiInputHandler::seat_lit_lamps'
-// promise). Once true it stays true for the life of the audio object (the
-// seat is owed only from the open), so a lit lamp can always be put out.
-bool waveform_magnification_key_actionable(const AppState& app,
-                                           const GuiAudio& audio);
-
 // THE PLATE FINGERPRINT'S GAIN FIELD: the gain word of the share the picture
 // is drawn at (waveform_magnify_share above; waveform_gain_word,
 // waveform_gain.h, the word's one rule), A WORD NAMING A PICTURE, not the
@@ -315,12 +288,14 @@ bool waveform_magnification_key_actionable(const AppState& app,
 // flight a word naming it exactly —
 // the curve being a pure function of the one immutable source and the
 // rule's hard-coded constants (waveform_gain.cpp), the version alone names it
-// (nothing derived from the gain is persisted across launches; the record is
-// at kWaveformGainVersion). ONE PLACE, so the picture caches' existing hash keys
+// (the plates live in memory only; the curve the `.peaks` cache keeps is
+// named there by kCacheVersion, bumped with this one — the record is at
+// kWaveformGainVersion). ONE PLACE, so the picture caches' existing hash keys
 // re-render on every flip and every moving frame of the spring with no
 // per-caller code: the plate fingerprint carries it beside the viewport
-// geometry, the render reads its share back from it, and the lamp's one
-// setter and the spring's frame step kick when it moved. Its live inputs are
+// geometry, the render reads its share back from it, and the lamp's switch
+// and the spring's frame step kick when it moved (the open's seat, before
+// any plate, records it and kicks nothing). Its live inputs are
 // the lamp and its spring: an S/T switch leaves it as
 // it stands, the plate re-rendering on the switch through the fingerprint's
 // own target bit and warp-map hash and the switch's closing

@@ -2801,9 +2801,8 @@ bool history_mode_key_blocked(GuiKey key, GuiInputState mods,
     // display posture about the picture, authoring nothing the view froze, so
     // the view admits it and the Waveform Magnification button stands in its
     // seat in there by the derived partition. It
-    // ADMITS UNCONDITIONALLY, the chord's membership alone; the curve's
-    // readiness is the act's and the face's own (waveform_magnification_
-    // toggle_actionable), as outside the view.
+    // ADMITS UNCONDITIONALLY, the chord's membership alone, as outside the
+    // view (a loaded piece always has its gain curve, GuiAudio::gain_curve).
     const bool is_waveform_magnification =
         is_waveform_magnification_key(key, mods);
     // PLAY RENDERS — BARE `l`, THE RENDER PLAYER'S OPENER — IS NOT ADMITTED
@@ -8808,33 +8807,17 @@ void GuiInputHandler::handle_plain_bare_keys(GuiKey key) {
         // The one bare form reaches here (is_waveform_magnification_key, the
         // caller having gated on no modifiers). Silent: the lamp's face shows
         // the new state, and the picture goes to it on the magnification's
-        // spring (architect 2026-12-02; AppState::magnify_spring). The setter is
-        // GuiInputHandler::set_show_waveform_magnification, shared with the
-        // chrome key's chord and with nothing else.
+        // spring (architect 2026-12-02; AppState::magnify_spring). The
+        // switch is GuiInputHandler::set_show_waveform_magnification, shared
+        // with the chrome key's chord and with nothing else.
         // History-less, one-shot, legal on a locked tab and under the
         // read-only lock and in the `h` view (admitted at that mode's
-        // allowlist, 2026-10-12).
-        //
-        // NOT BEFORE THE CURVE IS READY (architect 2026-09-24): the gain curve
-        // is derived on its own thread after the load (GuiAudio::gain_curve),
-        // and a press that early is effectively adversarial, so it refuses
-        // on one Normal card and lights nothing. The predicate is the one the
-        // button's face greys on (waveform_magnification_key_actionable,
-        // warp_frame_map_view.h), so the greyed key's tap never reaches
-        // here; it also refuses while the sticky lamp's seat is owed
-        // (AppState::magnification_seat_pending, architect 2026-11-24), so
-        // no press can come before the seat. This guard (with the deferred
-        // seat, which waits on the curve's readiness,
-        // settle_pending_magnification) is also what keeps the lamp from
-        // being lit before the curve exists, which is why waveform_magnified
-        // needs no term of its own.
-        if (!waveform_magnification_key_actionable(app, audio)) {
-            notifications.notify(AppState::NotificationClass::Normal,
-                                 "Magnification is not ready");
-            break;
-        }
-        set_show_waveform_magnification(!app.show_waveform_magnification,
-                                        /*on_spring=*/true);
+        // allowlist, 2026-10-12). NO REFUSAL OF ITS OWN (architect
+        // 2026-12-07): this dispatch runs on a loaded piece alone (on_key's
+        // head gate), and a loaded piece always has its gain curve
+        // (GuiAudio::gain_curve, a member of the load and of its `.peaks`
+        // cache).
+        set_show_waveform_magnification(!app.show_waveform_magnification);
         break;
     case GuiKeys::Release:
         // Toggle the release of the sound device (architect 2026-11-26, the

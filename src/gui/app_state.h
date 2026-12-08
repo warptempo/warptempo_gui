@@ -1625,8 +1625,8 @@ enum class RedesignButton {
     // render, undo and every sidecar are untouched. The bit is
     // AppState::show_waveform_magnification, A STICKY LAMP like Follow, the
     // group's other: stored in the device key `lit_lamps` at every edge and
-    // seated as soon as its gain curve is ready (architect 2026-11-24;
-    // AppState::magnification_seat_pending). LIVE in both audio views, on a locked
+    // seated from it at every open (architect 2026-11-24;
+    // GuiInputHandler::seat_lit_lamps). LIVE in both audio views, on a locked
     // tab, under the read-only lock and in the `h` view (architect
     // 2026-10-12: he wants to magnify while walking history), whose
     // allowlist admits the backtick (history_mode_key_blocked), so the derived
@@ -3837,9 +3837,10 @@ struct AppState {
     // 2026-09-24), the only exceptions road to the derived gain. A STICKY
     // LAMP, the device's (architect 2026-11-24): stored at every edge in the
     // device key `lit_lamps` by the tick's comparator (main.cpp's
-    // refresh_lit_lamps) and SEATED AS SOON AS ITS CURVE IS READY — dark at
-    // the open (run_project builds this AppState fresh), lit by the deferred
-    // seat once the gain curve exists (magnification_seat_pending below) —
+    // refresh_lit_lamps) and SEATED FROM IT AT EVERY OPEN, before the load,
+    // beside its siblings (run_project builds this AppState fresh;
+    // GuiInputHandler::seat_lit_lamps through seat_waveform_magnification,
+    // architect 2026-12-07: a loaded piece always has its curve) —
     // in no sidecar, never in the undo domain,
     // not carried by `'`, and touched by no restore, view switch or lock.
     // LIT, the magnified picture — the continuous gain derived from the
@@ -3856,10 +3857,12 @@ struct AppState {
     // MAGNIFICATION and THE CORE); DARK, the raw picture alone, one pair of
     // tips a bar on the list program's path (kListFragmentShader). THE BIT IS THE ANSWER, read by waveform_magnified
     // (warp_frame_map_view.h) and by the lamp's face, and by nothing else —
-    // it reaches no authoring, no red cue, no render and no sidecar. Its one
-    // writer is GuiInputHandler::set_show_waveform_magnification. AT ITS EDGE
-    // BY THE KEY THE PICTURE GOES TO ITS NEW END ON A SPRING (magnify_spring
-    // below).
+    // it reaches no authoring, no red cue, no render and no sidecar. Its two
+    // writers are the key's switch, GuiInputHandler::
+    // set_show_waveform_magnification, and the open's seat,
+    // GuiInputHandler::seat_waveform_magnification (the pair's one statement
+    // at the switch's declaration, input_handler.h). AT ITS EDGE BY THE KEY
+    // THE PICTURE GOES TO ITS NEW END ON A SPRING (magnify_spring below).
     bool    show_waveform_magnification = false;
 
     // THE MAGNIFICATION'S SPRING — THE WAVEFORM GROWS OR SHRINKS AT MAGNIFY'S
@@ -3918,13 +3921,13 @@ struct AppState {
     //   velocity it has (GuiSpring::animate_to, animateToFinalPosition's
     //   pending position), never restarted from rest.
     //   WHICH EDGE MOVES: THE KEY'S ALONE (the bare backtick's arm,
-    //   GuiInputHandler::set_show_waveform_magnification's on_spring). The
-    //   open's seat of the sticky lamp (settle_pending_magnification) lands
-    //   the lit picture with no motion — an open is no act of his on the lamp
-    //   — and a piece's open builds this AppState fresh, at rest. The key is
-    //   greyed, and its arm refuses, until the curve is ready
-    //   (waveform_magnification_key_actionable), so the spring starts only
-    //   where the lit picture can be drawn.
+    //   GuiInputHandler::set_show_waveform_magnification). The open's seat
+    //   of the sticky lamp (GuiInputHandler::seat_waveform_magnification)
+    //   lands the spring at the lamp's end with no motion — an open is no act
+    //   of his on the lamp — before the load, so the open's first picture is
+    //   already the lit one; a piece's open builds this AppState fresh, at
+    //   rest. The key acts only on a loaded piece, which always has its
+    //   curve, so the spring starts only where the lit picture can be drawn.
     //   THE AT-REST TEST IS SpringForce's OWN (its value threshold and its
     //   velocity threshold, 62.5 times it), its minimum visible change the
     //   canvas's: A QUARTER OF A DEVICE PX (kWaveformSubcells, the plate's
@@ -4087,31 +4090,6 @@ struct AppState {
         char      tab    = 'A';
     };
     TrimScrimMotion trim_scrim;
-
-    // MAGNIFY'S DEFERRED SEAT (architect 2026-11-24, the sticky lamps): the
-    // stored `lit_lamps` names `magnify`, and the lamp above is not lit yet
-    // because its gain curve does not exist yet. THE LAMP MAY NOT STAND LIT
-    // BEFORE THE CURVE (waveform_magnified's declaration,
-    // warp_frame_map_view.h: the plate job reads GuiAudio::gain_curve under
-    // the bit alone), and the curve is derived on its own thread after the
-    // load, so the open cannot light it: it sets this bit instead
-    // (GuiInputHandler::seat_lit_lamps — lit iff the stored word is, dark
-    // otherwise), and the first tick on which the curve is ready
-    // (waveform_magnification_toggle_actionable) lights the lamp through its
-    // one setter and drops this bit (GuiInputHandler::
-    // settle_pending_magnification, called at the tick's head beside the
-    // comparator). WHILE IT STANDS THE COMPARATOR CARRIES MAGNIFY'S STORED
-    // WORD rather than reading the dark bit (refresh_lit_lamps), so the open's
-    // dark is never stored over it; a curve that never becomes ready leaves
-    // the word as stored. WHILE IT STANDS THE MAGNIFY KEY IS GREYED AND ITS
-    // ACT REFUSES (architect 2026-11-24; waveform_magnification_key_actionable,
-    // warp_frame_map_view.h, the face's and the backtick's one predicate): the
-    // gain worker may publish the readiness between the tick's head, where
-    // the seat asks it, and a paint, and the key must not read live over the
-    // still-dark bit in that frame — its first enabled face is the seated,
-    // lit one. Per project, session state: the fresh AppState of every open
-    // starts it dark until the seat runs.
-    bool    magnification_seat_pending = false;
 
     // THE RELEASE LAMP'S FACE (architect 2026-11-26; RedesignButton::
     // IconRelease): A MIRROR, NOT THE TRUTH — the device's own fact is
@@ -13799,20 +13777,13 @@ inline bool redesign_button_enabled(const AppState& a,
         // posture authors nothing), and the `h` view admits it too
         // (architect 2026-10-12: he wants to magnify while walking history —
         // the backtick is on that mode's allowlist, so the derived partition above leaves it lit and standing, where
-        // `f` stays refused). IT MIRRORS ONE REFUSAL, THE CURVE'S
-        // READINESS (architect 2026-09-24): the gain curve is derived on its
-        // own thread after the load, the backtick refuses on a card until it
-        // stands, and this face greys on the same predicate
-        // (waveform_magnification_key_actionable, warp_frame_map_view.h —
-        // one owner for the key and the face). AND WHILE THE STICKY LAMP'S
-        // SEAT IS OWED (AppState::magnification_seat_pending, architect
-        // 2026-11-24), the predicate's second term, so the key's first
-        // enabled face is the seated, lit one. No site republishes it when the
-        // derivation finishes or the seat lands: the KEYS section is built
-        // on every tick and sent where its bytes changed
-        // (ui_snapshot_publish), so the verdict's flip reaches the key.
+        // `f` stays refused). IT MIRRORS NOTHING (architect 2026-12-07): a
+        // loaded piece always has its gain curve, a member of the load and of
+        // its `.peaks` cache (GuiAudio::gain_curve), so the backtick flips
+        // the lamp on any loaded piece; with no piece it greys on the head
+        // term above.
         case RedesignButton::IconWaveformMagnification:
-            return waveform_magnification_key_actionable(a, audio);
+            return true;
         // FOLLOW MIRRORS NOTHING (architect 2026-09-23): bare `f` flips the
         // lamp on any loaded piece, at rest and during a play alike, and both
         // locks admit it (navigation, not authored content). Its one refusal

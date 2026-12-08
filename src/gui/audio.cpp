@@ -16,20 +16,22 @@
 #include <cstring>
 #include <filesystem>
 #include <limits>
+#include <type_traits>
+#include <vector>
 #include <unistd.h>
 
 namespace {
 
-// `.peaks` format (v9) -----------------------------------------------------
+// `.peaks` format (v10) ----------------------------------------------------
 //
-// The layout below is version-independent — what the bumps have moved is the
-// RUNG COUNT the body header carries in num_levels, never the framing — so this
-// description holds for every version the reader has ever accepted; only the
-// version field's current value tracks kCacheVersion (below).
+// The layout below is the current version's (kCacheVersion, below): the
+// pyramid, then the picture's gain curve. A file of any other version takes
+// the stale path. All numbers are this device's native byte order: the file
+// is this device's, written and read by the one binary beside its source.
 //
 // 32-byte fixed preamble:
 //   off 0  | 8  | private cache magic
-//   off 8  | 2  | version (uint16, currently kCacheVersion = 9)
+//   off 8  | 2  | version (uint16, currently kCacheVersion = 10)
 //   off 10 | 2  | flags   (uint16, written 0)
 //   off 12 | 8  | source_size  (int64, bytes)
 //   off 20 | 8  | source_mtime (int64, nanoseconds)
@@ -59,15 +61,54 @@ namespace {
 //
 // Quantization: v in [-1, 1] -> int16 nearbyint(clamp(v) * 32767), computed
 // in DOUBLE — quantize_unit below, where the rule is stated in full.
-// Out-of-range source peaks clip at the boundary. A file of any other
-// version takes the stale path (the version compare in try_load_cache): one
-// version number may never name two different bodies.
+// Out-of-range source peaks clip at the boundary.
+//
+// Then THE GAIN CURVE (WaveformGainCurve, waveform_gain.h; architect
+// 2026-12-07: the curve is part of the cache), every field in this order,
+// each array behind its own explicit count, the values the exact bytes
+// derive_waveform_gain returned — doubles as doubles, floats as floats, the
+// int16 entries as they are — so a curve read back is bit for bit the curve
+// derived:
+//   8          | column_frames   (int64; the load's working column)
+//   8          | hop_frames      (int64; a whole number of columns, > 0)
+//   8          | hop_count H     (int64; = ceil(C / (hop_frames / column)))
+//   H * 8      | gain            (double per hop)
+//   H * 8      | inner_scale     (double per hop)
+//   8          | column_count C  (int64; = ceil(total_frames / column))
+//   C * 4      | expander_multiplier (float per working column)
+//   8          | level_begin count B (int64; the lit summary's levels + 1)
+//   B * 8      | level_begin     (int64; the factor-4 ladder over C,
+//                                 kWaveformLitSummaryFactor, recomputed by
+//                                 the reader and required equal)
+//   E * 8      | lit summary entries, channel 0 (E = level_begin's last;
+//                each WaveformLitEntry outer_min, outer_max, inner_min,
+//                inner_max, int16 each)
+//   E * 8      | lit summary entries, channel 1
+// Every count is checked against the one the source and the column imply
+// before anything is allocated, so a corrupt or truncated file is a cheap
+// miss (corrupt(): logged, rebuilt), never a memory event and never a
+// partial accept.
+//
+// WHAT MAKES A STORED CURVE THIS LOAD'S CURVE: the curve is a pure function
+// of the decoded samples, the working column and the derivation's rule. The
+// preamble's source identity (size, mtime, rate, owner, frames, channels)
+// names the samples; THE WORKING COLUMN is the device's (working_column_frames,
+// app_state.h: the held display width and the rate), handed to load(), and a
+// stored curve at another column is not this device's, so the file is STALE
+// and rebuilt; THE RULE — the derivation's math and its ten hard-coded
+// constants (waveform_gain.cpp) — is named by kCacheVersion below, which a
+// change to either bumps.
 
 constexpr char     kCacheMagic[8]         = "WTPEAKS";
 // Bumped whenever the BYTES CHANGE MEANING — the ladder's shape or the values
-// on it. v9's body is the thirteen-rung powers-of-four ladder carrying
-// quantize_unit's (double nearbyint) int16 words; an older version holds
-// another body (another ladder or other words). VERSION 8 IS NEVER USED: it
+// on it, the curve's framing, or THE CURVE'S RULE: a change to the gain
+// derivation's math or to one of its ten constants (waveform_gain.cpp) leaves
+// every stored curve the bytes of another rule, so it bumps this in the same
+// commit as it bumps kWaveformGainVersion (waveform_gain.h). v10's body is
+// the thirteen-rung powers-of-four ladder carrying quantize_unit's (double
+// nearbyint) int16 words, then the gain curve of kWaveformGainVersion 20
+// (architect 2026-12-07); an older version holds another body (another
+// ladder, other words, or no curve). VERSION 8 IS NEVER USED: it
 // named a different body in a withdrawn build and files of it may rest on
 // disk. An older file therefore fails
 // the version compare and takes the ordinary STALE path — logged, rebuilt,
@@ -86,7 +127,13 @@ constexpr char     kCacheMagic[8]         = "WTPEAKS";
 // smoother zoom ladder). Every rung past the first costs a quarter of the one
 // before it, so the deep tail is free in practice — on 13.2M-frame material
 // the four deepest rungs hold about 4, 1, 1 and 1 pairs.
-constexpr uint16_t kCacheVersion          = 9;
+constexpr uint16_t kCacheVersion          = 10;
+// THE PAIR THE RULE TIES (kCacheVersion's paragraph above): the stored curve
+// is kWaveformGainVersion's, so a bump of that version stops here until this
+// one is bumped beside it and the pair restated.
+static_assert(kWaveformGainVersion == 20,
+              "the gain's rule changed: bump kCacheVersion with it and "
+              "restate this pair");
 constexpr int      kStreamFramesPerChunk  = 65536;
 // Bounds the owner-discriminator string so a corrupt header is a cheap cache
 // miss rather than a memory-pressure event.
@@ -157,7 +204,7 @@ static_assert([] {
 // path reads a pyramid, and every reader either dequantizes stored extrema
 // (get_peak_range) or folds them by min/max (the deeper levels above), so no
 // consumer assumes either rounding rule. Float-quantized words rest in older
-// sidecars, which is what kCacheVersion 9 is for.
+// sidecars, which the version compare turns away.
 inline int16_t quantize_unit(double v) {
     if (v < -1.0) v = -1.0;
     if (v >  1.0) v =  1.0;
@@ -322,15 +369,124 @@ void build_pyramid_streaming(const float* samples,
     if (on_progress) on_progress(1.0f);
 }
 
-// Try to populate `levels` from the disk cache. Returns true on a clean hit.
-// On version/header mismatch ("stale") logs and returns false leaving
-// `levels` untouched. On corruption (short read, internal mismatch) clears
-// `levels` so the caller's rebuild path starts fresh, logs, returns false.
+// THE GAIN CURVE'S SECTION of the file (the format head owns the layout): the
+// arrays are written as their exact bytes, so their element types must be the
+// widths the head states, with no padding inside a lit entry.
+static_assert(sizeof(double) == 8 && sizeof(float) == 4,
+              "the curve's section stores doubles and floats as their bytes");
+static_assert(sizeof(WaveformLitEntry) == 4 * sizeof(int16_t) &&
+                  std::is_trivially_copyable_v<WaveformLitEntry>,
+              "a lit summary entry is four int16 words, stored as its bytes");
+
+// The lit summary's level_begin for `columns` working columns — THE LEVELS,
+// FACTOR 4, of waveform_gain.h's THE LIT SUMMARY: level 0 one entry per
+// column, each next level ceil(size / kWaveformLitSummaryFactor), up to the
+// level of one entry. The reader's expected shape, required equal to the
+// stored one before any entry is allocated.
+std::vector<int64_t> lit_summary_level_begin(int64_t columns) {
+    std::vector<int64_t> begin{0};
+    for (int64_t size = columns;;) {
+        begin.push_back(begin.back() + size);
+        if (size <= 1) break;
+        size = (size + kWaveformLitSummaryFactor - 1) / kWaveformLitSummaryFactor;
+    }
+    return begin;
+}
+
+template <typename T>
+bool write_array(FILE* f, const std::vector<T>& v) {
+    const int64_t count = static_cast<int64_t>(v.size());
+    if (std::fwrite(&count, sizeof(count), 1, f) != 1) return false;
+    return v.empty() || std::fwrite(v.data(), sizeof(T), v.size(), f) == v.size();
+}
+
+// Writes the curve's section (the format head) after the pyramid's levels.
+bool write_cache_curve(FILE* f, const WaveformGainCurve& c) {
+    if (std::fwrite(&c.column_frames, sizeof(c.column_frames), 1, f) != 1) return false;
+    if (std::fwrite(&c.hop_frames, sizeof(c.hop_frames), 1, f) != 1) return false;
+    const int64_t hops = static_cast<int64_t>(c.gain.size());
+    assert(c.inner_scale.size() == c.gain.size());
+    if (std::fwrite(&hops, sizeof(hops), 1, f) != 1) return false;
+    if (hops > 0 &&
+        (std::fwrite(c.gain.data(), sizeof(double), c.gain.size(), f) != c.gain.size() ||
+         std::fwrite(c.inner_scale.data(), sizeof(double), c.inner_scale.size(), f) !=
+             c.inner_scale.size()))
+        return false;
+    if (!write_array(f, c.expander_multiplier)) return false;
+    if (!write_array(f, c.lit_summary.level_begin)) return false;
+    for (const std::vector<WaveformLitEntry>& e : c.lit_summary.entries) {
+        if (!e.empty() && std::fwrite(e.data(), sizeof(WaveformLitEntry), e.size(), f) != e.size())
+            return false;
+    }
+    return true;
+}
+
+enum class CurveRead { Ok, Stale, Corrupt };
+
+// `count` elements into `v`, the count already checked by the caller.
+template <typename T>
+bool read_exact(FILE* f, std::vector<T>& v, int64_t count) {
+    v.assign(static_cast<size_t>(count), T{});
+    return count == 0 ||
+           std::fread(v.data(), sizeof(T), v.size(), f) == v.size();
+}
+
+// Reads the curve's section (the format head) into `c`: Stale where the
+// stored column is not this load's, Corrupt where a count disagrees with the
+// one the source and the column imply or the file ends short. Every count is
+// compared before its array is allocated.
+CurveRead read_cache_curve(FILE* f, int64_t total_frames, int64_t column,
+                           WaveformGainCurve& c) {
+    assert(total_frames > 0 && column > 0);
+    int64_t col = 0;
+    if (std::fread(&col, sizeof(col), 1, f) != 1) return CurveRead::Corrupt;
+    if (col != column) return CurveRead::Stale;
+    const int64_t columns = (total_frames + column - 1) / column;
+
+    int64_t hop_frames = 0, hops = 0;
+    if (std::fread(&hop_frames, sizeof(hop_frames), 1, f) != 1 ||
+        hop_frames <= 0 || hop_frames % column != 0)
+        return CurveRead::Corrupt;
+    const int64_t step = hop_frames / column;
+    if (std::fread(&hops, sizeof(hops), 1, f) != 1 ||
+        hops != columns / step + (columns % step != 0 ? 1 : 0))
+        return CurveRead::Corrupt;
+    c.column_frames = col;
+    c.hop_frames    = hop_frames;
+    if (!read_exact(f, c.gain, hops) || !read_exact(f, c.inner_scale, hops))
+        return CurveRead::Corrupt;
+
+    int64_t n = 0;
+    if (std::fread(&n, sizeof(n), 1, f) != 1 || n != columns ||
+        !read_exact(f, c.expander_multiplier, n))
+        return CurveRead::Corrupt;
+
+    const std::vector<int64_t> want = lit_summary_level_begin(columns);
+    int64_t nb = 0;
+    if (std::fread(&nb, sizeof(nb), 1, f) != 1 ||
+        nb != static_cast<int64_t>(want.size()) ||
+        !read_exact(f, c.lit_summary.level_begin, nb) ||
+        c.lit_summary.level_begin != want)
+        return CurveRead::Corrupt;
+    for (std::vector<WaveformLitEntry>& e : c.lit_summary.entries) {
+        if (!read_exact(f, e, want.back())) return CurveRead::Corrupt;
+    }
+    return CurveRead::Ok;
+}
+
+// Try to populate `levels` and `curve` from the disk cache. Returns true on a
+// clean hit. On version/header mismatch or a curve at another working column
+// ("stale") logs and returns false. On corruption (short read, internal
+// mismatch) clears `levels` so the caller's rebuild path starts fresh, logs,
+// returns false. On a false return the caller rebuilds both, so whatever a
+// failed read left in `curve` is overwritten.
 bool try_load_cache(const std::string& source_path,
                     int64_t total_frames,
                     int     render_channels,
                     int     sample_rate,
-                    std::array<GuiAudio::PyramidLevel, kNumLevels>& levels) {
+                    int64_t working_column,
+                    std::array<GuiAudio::PyramidLevel, kNumLevels>& levels,
+                    WaveformGainCurve& curve) {
 
     const std::string cpath = cache_path_for(source_path);
     FILE* f = std::fopen(cpath.c_str(), "rb");
@@ -442,21 +598,28 @@ bool try_load_cache(const std::string& source_path,
         }
     }
 
+    switch (read_cache_curve(f, total_frames, working_column, curve)) {
+        case CurveRead::Ok:      break;
+        case CurveRead::Stale:   reset_levels(levels); stale(); return false;
+        case CurveRead::Corrupt: corrupt(); return false;
+    }
+
     std::fclose(f);
     std::fprintf(stderr, "warptempo_gui: Peaks cache hit for %s\n",
                  source_path.c_str());
     return true;
 }
 
-// Write `levels` to <basename>.peaks (the audio file's extension is
-// swapped, see `cache_path_for`) using the .tmp + fsync + rename atomic
+// Write `levels` and `curve` to <basename>.peaks (the audio file's extension
+// is swapped, see `cache_path_for`) using the .tmp + fsync + rename atomic
 // pattern. Logs a single stderr line on any failure and returns false.
 // Cache write failure is never fatal.
 bool write_cache_to_disk(const std::string& source_path,
                          int64_t total_frames,
                          int     render_channels,
                          int     sample_rate,
-                         const std::array<GuiAudio::PyramidLevel, kNumLevels>& levels) {
+                         const std::array<GuiAudio::PyramidLevel, kNumLevels>& levels,
+                         const WaveformGainCurve& curve) {
 
     const std::string cpath = cache_path_for(source_path);
     const std::string tpath = cpath + ".tmp";
@@ -526,6 +689,7 @@ bool write_cache_to_disk(const std::string& source_path,
             }
         }
     }
+    if (!write_cache_curve(f, curve)) return fail();
 
     if (std::fflush(f) != 0)         return fail();
     if (::fsync(::fileno(f)) != 0)   return fail();
@@ -591,6 +755,11 @@ bool GuiAudio::load(const std::string& path, int64_t working_column,
 
     std::array<PyramidLevel, kCacheLevels> next_levels;
     reset_levels(next_levels);
+    // THE PICTURE'S GAIN CURVE, a pure function of the decoded samples and
+    // the working column like the pyramid of the samples, and a member of the
+    // same cache (the rule at GuiAudio::gain_curve, audio.h; the identity at
+    // the format head above).
+    WaveformGainCurve next_curve;
 
     auto publish = [&]() {
         samples_         = make_immutable_samples(std::move(next_samples));
@@ -602,37 +771,15 @@ bool GuiAudio::load(const std::string& path, int64_t working_column,
         load_identity_size_ = next_load_identity.size;
         load_identity_mtime_ = next_load_identity.mtime;
         levels_          = std::move(next_levels);
-
-        // THE PICTURE'S GAIN CURVE, a pure function of the decoded samples
-        // like the pyramid, derived on both of the pyramid's roads (the cache
-        // hit included: the .peaks sidecar carries no curve) — but OFF THE
-        // LOAD PATH, on one plain thread started here, once the samples are
-        // published (the rules, the join and the happens-before chain are at
-        // GuiAudio::GainDerivation, audio.h). Replacing gain_ joins any
-        // earlier derivation first. The thread holds its own reference to the
-        // immutable samples and writes the new state's curve and flag alone.
-        // Sources are stereo here by the loader's refusal, which is the layout
-        // the derivation reads.
-        gain_ = std::make_unique<GainDerivation>();
-        GainDerivation* const state = gain_.get();
-        state->thread = std::thread(
-            [state, samples = samples_, frames = next_total_frames,
-             rate = next_sample_rate, column = working_column]() {
-                const auto g0 = std::chrono::steady_clock::now();
-                state->curve = derive_waveform_gain(samples->data(), frames,
-                                                    rate, column);
-                const double ms = std::chrono::duration<double, std::milli>(
-                    std::chrono::steady_clock::now() - g0).count();
-                std::fprintf(stderr, "warptempo_gui: gain_derive=%.1f ms\n", ms);
-                state->ready.store(true, std::memory_order_release);
-            });
+        gain_curve_      = std::move(next_curve);
     };
 
-    // Try the on-disk peaks cache first. Cache hit skips the build entirely
-    // and short-circuits progress reporting to 1.0; source samples have
-    // already been loaded above.
+    // Try the on-disk peaks cache first. Cache hit skips the build and the
+    // derivation entirely and short-circuits progress reporting to 1.0;
+    // source samples have already been loaded above.
     if (try_load_cache(path, next_total_frames, next_render_channels,
-                       next_sample_rate, next_levels)) {
+                       next_sample_rate, working_column, next_levels,
+                       next_curve)) {
         publish();
         if (on_progress) on_progress(1.0f);
         return true;
@@ -640,21 +787,26 @@ bool GuiAudio::load(const std::string& path, int64_t working_column,
 
     if (on_progress) on_progress(0.0f);
 
-    // Cache miss: build the pyramid over the fresh in-memory sample buffer.
+    // Cache miss: build the pyramid over the fresh in-memory sample buffer,
+    // then derive the curve ON THE LOAD PATH, under the same load (a fraction
+    // of the pyramid's build: the first open of a source alone pays it).
+    // Sources are stereo here by the loader's refusal, which is the layout
+    // the derivation reads. Its stderr line names its cost.
     build_pyramid_streaming(next_samples.data(), next_total_frames, next_channels,
                             next_render_channels, on_progress, next_levels);
+    const auto g0 = std::chrono::steady_clock::now();
+    next_curve = derive_waveform_gain(next_samples.data(), next_total_frames,
+                                      next_sample_rate, working_column);
+    const double ms = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - g0).count();
+    std::fprintf(stderr, "warptempo_gui: gain_derive=%.1f ms\n", ms);
 
-    // Persist the pyramid for next time. Failure is non-fatal — `levels_` is
-    // populated either way so the current load() still succeeds.
+    // Persist both for next time. Failure is non-fatal — `levels_` and the
+    // curve are populated either way so the current load() still succeeds.
     write_cache_to_disk(path, next_total_frames, next_render_channels,
-                        next_sample_rate, next_levels);
+                        next_sample_rate, next_levels, next_curve);
     publish();
     return true;
-}
-
-const WaveformGainCurve& GuiAudio::gain_curve() const {
-    assert(gain_curve_ready());
-    return gain_->curve;
 }
 
 std::shared_ptr<const std::vector<float>> GuiAudio::samples_shared() const {

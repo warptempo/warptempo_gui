@@ -74,12 +74,11 @@ struct WaveformJob {
     // the lamp's spring runs the word of its share (waveform_gain_word,
     // waveform_gain.h). It is the job's
     // WHOLE gain input — the curve itself lives on the audio object beside the
-    // peaks pyramid (GuiAudio::gain_curve), immutable once its derivation is
-    // ready, so the worker reads it through `audio` below with no owned
-    // snapshot; nonzero means apply it, which only a lamp lit (or its spring
-    // from or to a lit lamp) does, and the
-    // lamp cannot be lit before the curve is ready (the chain is at
-    // GuiAudio::GainDerivation). It is also the FINGERPRINT field
+    // peaks pyramid (GuiAudio::gain_curve), a member of the load and
+    // immutable from then on, so the worker reads it through `audio` below
+    // with no owned snapshot; nonzero means apply it, which only a lamp lit
+    // (or its spring from or to a lit lamp) does, and no job exists before
+    // the load. It is also the FINGERPRINT field
     // (WaveformCache::fp_gain_hash), which is what keeps a plate from being
     // shown at a gain that is not the live one. PIXELS ONLY: this job
     // produces a picture, and the gain reaches no sample anywhere.

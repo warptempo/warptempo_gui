@@ -3788,10 +3788,9 @@ struct WaveformBandColumns {
 // alone, whose one caller (GuiFileLoader::load_file, once per project set,
 // before the first plate: no render runs while the audio has no frames,
 // compute_waveform_render_inputs) publishes into a fresh GuiAudio
-// move-assigned into the set's before any row exists; the curve is written
-// by its derivation thread before `ready`, and a lit row needs the lamp,
-// which needs `ready` (waveform_magnification_toggle_actionable), after which
-// the curve is immutable — and a raw store's row reads no curve. The
+// move-assigned into the set's before any row exists; the gain curve is
+// written by the same load beside the pyramid (GuiAudio::gain_curve) and is
+// immutable from then on — and a raw store's row reads no curve. The
 // map hash is the plate fingerprint's own 64-bit content hash, trusted here
 // as there.
 // THE THREAD RULE: THE GUI THREAD'S ALONE. The synchronous route

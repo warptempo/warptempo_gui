@@ -1407,14 +1407,16 @@ struct GuiInputHandler {
     // first of the release's three ends. (The key's act,
     // GuiPlaybackLifecycle::toggle_device_release, is the press's alone.)
     // The grammar never stores FOLLOW beside RESTRICT
-    // (parse_lit_lamps), so at most one toggle runs. MAGNIFY IS SEATED WHEN
-    // ITS CURVE IS READY: its bit may not stand lit before the source's gain
-    // curve exists (waveform_magnified's declaration, warp_frame_map_view.h:
-    // the plate job reads GuiAudio::gain_curve under the bit alone, the read
-    // asserting the curve ready), and the curve is derived on its own thread
-    // after the load, so the seat sets AppState::magnification_seat_pending
-    // to the stored word instead and settle_pending_magnification below
-    // lights the lamp on the first tick the curve is ready.
+    // (parse_lit_lamps), so at most one toggle runs. And MAGNIFY (architect
+    // 2026-12-07) SEATED, NOT SWITCHED: seat_waveform_magnification writes
+    // the lamp's state at its end with no motion and no kick, before the
+    // load (the seat's rule at set_show_waveform_magnification's
+    // declaration) — a loaded piece always has its gain curve
+    // (GuiAudio::gain_curve), so the open's first picture is the lit one,
+    // and the held frame's keys show MAGNIFY lit and greyed beside FOLLOW
+    // and RESTRICT. Every bit then stands as stored, so the tick's
+    // comparator (main.cpp's refresh_lit_lamps) finds no difference at the
+    // first tick's head, ahead of the load.
     void seat_lit_lamps(const DeviceLitLamps& lamps);
     // THE RELEASE LAMP'S SETTLE, ITS BIT'S ONE WRITER (architect
     // 2026-11-26): called on every tick at its head, ahead of the early
@@ -1428,33 +1430,6 @@ struct GuiInputHandler {
     // main.cpp's activation hook) call it too, right after their act, so
     // their edge is settled in the act's own pass, ahead of its publish.
     void settle_device_release_lamp();
-    // MAGNIFY'S DEFERRED SEAT, ITS ONE BODY (architect 2026-11-24): called on
-    // every tick at its head, ahead of the early returns and right before the
-    // sticky lamps' comparator (main.cpp's refresh_lit_lamps). With
-    // AppState::magnification_seat_pending standing and the curve ready
-    // (waveform_magnification_toggle_actionable) it drops the bit and lights
-    // the lamp through its one setter, set_show_waveform_magnification(true)
-    // with no spring (the lit picture lands at once: an open is no act on
-    // the lamp, AppState::magnify_spring),
-    // which kicks the plate's synchronous rebuild and so owes the picture's
-    // damage itself; the key's lit state rides the KEYS section. Otherwise
-    // one compare. NO PRESS CAN COME FIRST: while the seat is owed the MAGNIFY
-    // key is greyed and the backtick's arm refuses, whether or not the curve
-    // is ready yet (waveform_magnification_key_actionable: the readiness AND
-    // no seat owed; redesign_button_enabled), so a curve published between
-    // this head and a publish cannot show a live dark key; a tap acts only on
-    // a key last published live (ui_key_tap's gate), and the KEYS section
-    // ungreys it only in a tick whose head ran this seat — so the key's first
-    // enabled state is the seated, lit one and the user's first possible tap
-    // lands on it. This
-    // seat itself asks the readiness alone
-    // (waveform_magnification_toggle_actionable). UNDER ANY STANDING STATE:
-    // the setter is a display posture's write and a kick, both safe under
-    // every overlay, modal and
-    // the `h` view (the owed rebuild is paid by the pre-paint hook on every
-    // frame, main.cpp); the admission rules there are the press's, not the
-    // bit's, so nothing holds the seat back.
-    void settle_pending_magnification();
 
     // THE TOUCH REGION HOOKS — THE ARMED SWEEP (architect 2026-11-07: "if I
     // turn it on, it's deliberate and for a sweep"; THE ADD SEL SWEEP their
@@ -3772,30 +3747,46 @@ private:
     bool authoring_lock_refuses_chord(GuiKey key, GuiInputState mods,
                                       const char* read_only_act);
 
-    // THE WAVEFORM MAGNIFICATION LAMP'S ONE SETTER (architect 2026-09-24)
-    // — set_tab_read_only's shape
-    // with ONE press road: the bare backtick, which the chrome's MAGNIFY key
-    // reaches through that chord, in either audio view. The bit
-    // (AppState::show_waveform_magnification) is a STICKY LAMP, the
+    // THE WAVEFORM MAGNIFICATION LAMP'S TWO WRITERS (architect 2026-09-24;
+    // the seat 2026-12-07): THE KEY'S SWITCH and THE OPEN'S SEAT, the only
+    // writers of AppState::show_waveform_magnification, of its spring's end
+    // and of AppState::magnify_kicked_word. The bit is a STICKY LAMP, the
     // device's (architect 2026-11-24): stored in the device key `lit_lamps`
-    // at every edge and seated, once its curve is ready, by
-    // settle_pending_magnification — this setter's second caller; never in
-    // the undo domain. LIT, the waveform picture
-    // carries the continuous gain derived from the source
-    // (GuiAudio::gain_curve) in both audio views; DARK, it is the raw
-    // picture. Writes the field and, `on_spring` (the key's road alone),
-    // sends the picture to its new end on THE MAGNIFICATION'S SPRING
-    // (AppState::magnify_spring owns the rule: from the share on screen, a
-    // spring in flight turned round from its value and velocity), else —
-    // the open's seat, or the system's animations off — lands it there at
-    // once; then kicks the synchronous rebuild iff the plate's gain field
+    // at every edge (main.cpp's refresh_lit_lamps); never in the undo
+    // domain. LIT, the waveform picture carries the continuous gain derived
+    // from the source (GuiAudio::gain_curve) in both audio views; DARK, it
+    // is the raw picture. The key's lit state rides the KEYS section, lit or
+    // dark at the tap whatever the spring. History-less; display-only;
+    // silent.
+    //
+    // THE SWITCH, set_show_waveform_magnification — set_tab_read_only's
+    // shape with ONE press road: the bare backtick, which the chrome's
+    // MAGNIFY key reaches through that chord, in either audio view, on a
+    // loaded piece. Writes the field and sends the picture to its new end on
+    // THE MAGNIFICATION'S SPRING (AppState::magnify_spring owns the rule:
+    // from the share on screen, a spring in flight turned round from its
+    // value and velocity), or — the system's animations off — lands it there
+    // at once; then kicks the synchronous rebuild iff the plate's gain field
     // changed across the write (Viewport::kick_waveform_sync_if_gain_changed),
     // so a landing shows in the press's own frame and a spring's first
     // moving frame is its step's (step_magnify_spring below), and records
-    // the word it leaves (AppState::magnify_kicked_word). The key's lit
-    // state rides the KEYS section, lit or dark at the tap whatever the
-    // spring. History-less; display-only; silent.
-    void set_show_waveform_magnification(bool desired, bool on_spring);
+    // the word it leaves.
+    //
+    // THE SEAT, seat_waveform_magnification — seat_lit_lamps' arm for
+    // MAGNIFY, run once per open before the load: the field from the stored
+    // word, the spring landed at that end (no motion: an open is no act of
+    // his on the lamp), and the kicked word recorded as the gain word that
+    // state names (waveform_gain_fingerprint, which reads the bit and the
+    // spring alone, so it is evaluable with no piece loaded). IT OWES NO
+    // KICK: no plate exists before the load (compute_waveform_render_inputs
+    // answers no plate with no audio), and the load's first plate is
+    // rendered from a fingerprint that already carries the seated word; a
+    // kick there would reach the camera's chokepoint and the working column
+    // before either exists. With the kicked word recorded, the spring's
+    // tick and step (tick_magnify_spring, step_magnify_spring) see no word
+    // left behind and ask nothing on the held frame.
+    void set_show_waveform_magnification(bool desired);
+    void seat_waveform_magnification(bool lit);
 
     // THE LANE MODEL (architect 2026-07-30):
     // true when the arrows currently address the MARKER lane. The bare

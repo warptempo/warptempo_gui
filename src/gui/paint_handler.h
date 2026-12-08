@@ -651,17 +651,15 @@ struct GuiPaintHandler {
     //     own inputs build synchronously (the memoized target map), so the
     //     plate it waits for is the target picture; the target RENDER the
     //     load dispatches feeds playback, no pixel of the plate.
-    //   * THE GAIN: the magnification bit starts dark at every open
-    //     (AppState::show_waveform_magnification) and stays dark while the
-    //     curve is pending, so the field is 0 then and the gain derivation's
-    //     thread delays nothing — the release never waits on the curve. With
-    //     MAGNIFY stored lit the sticky lamp's deferred seat lights it as soon
-    //     as the curve is ready (2026-11-24,
-    //     GuiInputHandler::settle_pending_magnification), which may be before
-    //     the release: a seat landing then asks only for the magnified plate,
-    //     which the release's own owed-rebuild flush builds, so the first
-    //     released plate is the magnified one. THE PEAKS PYRAMID is built
-    //     inside the load (GuiAudio::load), before this can be asked.
+    //   * THE GAIN: the magnification bit is seated from the device key
+    //     before the load, at rest at its end
+    //     (GuiInputHandler::seat_waveform_magnification, architect
+    //     2026-12-07), so the field this predicate waits for is the seated
+    //     lamp's from the first plate on, and the first released plate is
+    //     the magnified one wherever MAGNIFY is stored lit. THE PEAKS PYRAMID
+    //     AND THE GAIN CURVE are both members of the load (GuiAudio::load,
+    //     read from the `.peaks` cache or built there), before this can be
+    //     asked.
     //   * THE SCORE PAGE: the viewer is closed at every open (its opener is
     //     the one writer of its standing bit); its pages decode when it opens.
     //   * NO WAVEFORM ROWS (2026-10-28): where waveform_area has

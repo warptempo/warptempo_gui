@@ -478,9 +478,9 @@ void render_waveform_to_plate_columns(
     // flight, THE TWO PICTURES' SAME ROWS MIXED, the inner grown from the
     // channel's zero (mix_magnified_rows, render.h, the in-flight picture's
     // one seat). The curve it names is the
-    // audio object's own, immutable once ready (GuiAudio::gain_curve; a
-    // nonzero word exists only after the lamp was lit, which requires the
-    // curve to be ready). Both channels take the one curve. It scales the
+    // audio object's own, a member of the load and immutable from then on
+    // (GuiAudio::gain_curve; no render runs before the load). Both channels
+    // take the one curve. It scales the
     // PICTURE only. (The inks ride the plate's publication,
     // waveform_plate_inks: no input of the producer.)
     const double share = waveform_gain_word_share(gain_word);

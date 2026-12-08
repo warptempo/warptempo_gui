@@ -1015,24 +1015,16 @@ struct GuiProjectOutcome {
 // FOLLOW / RESTRICT radio's lit edge and RELEASE's ends (the program's
 // darkenings of a sticky lamp — the return and a play's reopen put RELEASE
 // out, architect 2026-11-26; a zoom and the `h` view's entry put none of
-// the four out, architect 2026-11-25), the open's own seat (which leaves no
-// difference)
-// and MAGNIFY's deferred seat — with no config write threaded through any
-// of them. A tick with no difference costs the struct's four compares.
-// WHILE MAGNIFY'S SEAT IS PENDING its word is CARRIED, NOT COMPARED
-// (AppState::magnification_seat_pending: the stored word names a lamp
-// whose curve is not ready yet), so the open's dark bit is never stored
-// over it; the tick's head runs GuiInputHandler::settle_pending_magnification
-// just before this, so the tick that seats the lamp compares it lit and
-// finds no difference, and from then on — and from the open whenever
-// nothing was pending — the bit is compared like the other three.
+// the four out, architect 2026-11-25) and the open's own seat (which leaves
+// no difference: it seats all four, MAGNIFY's included, before the loop's
+// first tick, GuiInputHandler::seat_lit_lamps) — with no config write
+// threaded through any of them. A tick with no difference costs the
+// struct's four compares.
 void refresh_lit_lamps(AppState& app, GuiSettingsEditor& settings_editor,
                        const GuiPlayback& playback) {
     DeviceConfig& cfg = *app.device_config;
     const DeviceLitLamps live{
-        .magnify  = app.magnification_seat_pending
-                        ? cfg.lit_lamps.magnify
-                        : app.show_waveform_magnification,
+        .magnify  = app.show_waveform_magnification,
         .follow   = app.follow,
         .restrict = app.restrict,
         .release  = playback.device_released()};
@@ -1291,9 +1283,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         [&input_handler]() { input_handler.on_history_prefetch_ready(); });
 
     // THE STICKY LAMPS, SEATED FROM THE DEVICE CONFIG (architect 2026-11-24;
-    // the rule at GuiInputHandler::seat_lit_lamps): here, with their owners
-    // built and before the loop's first tick, whose comparator
-    // (refresh_lit_lamps) then finds no difference.
+    // MAGNIFY's seat 2026-12-07; the rule at GuiInputHandler::seat_lit_lamps):
+    // here, with their owners built and before the loop's first tick, whose
+    // comparator (refresh_lit_lamps) then finds no difference — all four
+    // before the load, which none of them waits for.
     input_handler.seat_lit_lamps(device_config.lit_lamps);
 
     // Viewport worker kick: NOTHING REQUESTS IT DIRECTLY —
@@ -1762,14 +1755,11 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         notifications.sync_github_card();
 
         // THE STICKY LAMPS, ON EVERY TICK for the same reason (2026-11-24):
-        // MAGNIFY's deferred seat first
-        // (GuiInputHandler::settle_pending_magnification, one compare once
-        // seated), RELEASE's settle beside it (architect 2026-11-26;
+        // RELEASE's settle first (architect 2026-11-26;
         // GuiInputHandler::settle_device_release_lamp, the lamp's mirror of
         // the device's fact, one compare at rest), then the one writer of
         // their device key (refresh_lit_lamps), four compares on a still
         // tick.
-        input_handler.settle_pending_magnification();
         input_handler.settle_device_release_lamp();
         refresh_lit_lamps(app, settings_editor, playback);
         // THE WAVEFORM'S FLING AND STRETCH the same way (architect

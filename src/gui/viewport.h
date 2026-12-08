@@ -179,9 +179,10 @@ struct Viewport {
     //    field (waveform_gain_fingerprint, warp_frame_map_view.h) has TWO
     //    LIVE INPUTS, the MAGNIFICATION LAMP and ITS SPRING (architect
     //    2026-12-02; AppState::magnify_spring), the two callers of
-    //    kick_waveform_sync_if_gain_changed. The lamp's one
-    //    setter (GuiInputHandler::set_show_waveform_magnification) takes the
-    //    before/after kick below; the spring's frame step
+    //    kick_waveform_sync_if_gain_changed. The lamp's switch
+    //    (GuiInputHandler::set_show_waveform_magnification) takes the
+    //    before/after kick below (the open's seat, before any plate, kicks
+    //    nothing: GuiInputHandler::seat_waveform_magnification); the spring's frame step
     //    (GuiInputHandler::step_magnify_spring, the pre-paint hook's) kicks
     //    on every frame whose step moved the field, a sustained mover at
     //    one rebuild a frame like the follow scroll, and kicks nothing while

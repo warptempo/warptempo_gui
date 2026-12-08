@@ -119,9 +119,9 @@
 //                            owner and WRITTEN AT EVERY EDGE by the tick's
 //                            one comparator (GuiInputHandler::seat_lit_lamps
 //                            and main.cpp's refresh_lit_lamps hold the
-//                            rule; MAGNIFY is seated as soon as its gain
-//                            curve is ready, AppState::
-//                            magnification_seat_pending; RELEASE seated
+//                            rule; all four seated before the load,
+//                            MAGNIFY's with no motion, a loaded piece
+//                            always having its gain curve; RELEASE seated
 //                            before the load's init, which then opens no
 //                            stream); no Settings row (the main-page
 //                            rule: the four lamps are their keys);
