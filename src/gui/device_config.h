@@ -472,7 +472,7 @@ inline std::optional<DevicePalette> parse_palette(std::string_view v) {
 // owner the reader, the writer, the settings editor's commit and its recall
 // read, and the settings page's value list (format_frame_beat,
 // parse_frame_beat): THE VOCABULARY IS kFrameBeatWords, each word the
-// refreshes a frame it names, `3` first (the default) and `2`, the list's
+// refreshes a frame it names, `3` first (the safe beat) and `2`, the list's
 // order too; the reader admits exactly the two words, anything else the
 // launch's hard fail as every key's off-spelling is.
 struct FrameBeatWord {

@@ -60,7 +60,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ### The page
 
-- THE LAYOUT: THE SYSTEM'S BARS HIDDEN, THE PAGE LAID AS IF THEY SHOWED: A STATUS ROW OF OURS as tall as the system's (clock, date, battery, in dp; `StatusRow`); ONE TOP ROW of keys, 40 dp; THE CANVAS between (`CanvasView`); ONE BOTTOM ROW, 40 dp; A BLANK BAND as tall as the navigation bar. NO HEIGHT KEY (`frame_beat` answers a heavy frame). A SWIPED-IN BAR IS THE SYSTEM'S TRANSIENT ONE, over our row (the default one measured late). The page never relays the canvas (`apk/res/layout/main.xml`'s head; `MainActivity`'s class comment).
+- THE LAYOUT: THE SYSTEM'S BARS HIDDEN, THE PAGE LAID AS IF THEY SHOWED: A STATUS ROW OF OURS as tall as the system's (clock, date, battery, in dp; `StatusRow`); ONE TOP ROW of keys, 40 dp; THE CANVAS between (`CanvasView`); ONE BOTTOM ROW, 40 dp; A BLANK BAND as tall as the navigation bar. NO HEIGHT KEY (`frame_beat` answers a heavy frame). A SWIPED-IN BAR IS THE SYSTEM'S TRANSIENT ONE, over our row (the default: late frames). The page never relays the canvas (`apk/res/layout/main.xml`'s head; `MainActivity`'s class comment).
 - THE GROUND: ONE GROUND ON THE MAIN PAGE, `colorSurface`, both rows, the status row and the blank band included; A PAGE'S FOOT KEEPS `bandColor`. THE PALETTE IS ONE DEVICE SETTING OF TWO, read at the launch: `system` (THE DEFAULT, the tablet's own) or `material` (Google's baseline) (`themes.xml`'s head; `MainActivity.onCreate`).
 - THE TOP ROW: OPEN, THE PIECE'S NAME (Title Large), then THE PLAIN KEYS AS ONE RUN, Save to Release then History, trailing against the pairs. NO ZOOM KEY (`MainPageSurface`'s class comment).
 - THE BOTTOM ROW: THE TIMESTAMP (`write_timestamp`, a static cell; it presses nothing) and THE UPDATE'S INDICATOR at the left; flush right, one run: Copy, Paste, the skips, the marker verbs, the walk keys, Center, Left, Right, Play (`MainPageSurface`'s class comment). No key floats over the canvas.
@@ -166,7 +166,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE PLATE'S BARS ARE ANCHORED TO THE AUDIO AND DRAWN STRETCHED; EVERY SNAP IS RULED OUT; DETERMINISM HAS ONE SEAT, THE VIEWPORT (render.h's THE PLATE'S BARS).
 - THE PLATE IS ANTIALIASED by the GL shaders alone; `waveform_grow` is a permanent key (`kListFragmentShader`, `kListCoreFragmentShader`; `render_waveform_columns`).
 - MAGNIFY IS ONE ON / OFF LAMP ON BOTH CHANNELS: lit, ONE WAVE, the levelled bar, THE CORE A SWITCH OF ITS TONE in it; no dim or shade; at the lamp's edge both ride the default spatial spring (render.h's THE VISUAL MAGNIFICATION and THE CORE; `waveform_gain.{h,cpp}`; `AppState::magnify_spring`).
-- THE BEAT IS ONE NUMBER FOR EVERY FRAME, THE DEVICE'S: `frame_beat` refreshes of the pinned 90 Hz panel, 3 by default (30 a second) or 2 (45); NEVER a split frame rate (`g_frame_beat`'s block, platform_android.cpp).
+- THE BEAT IS ONE NUMBER FOR EVERY FRAME, THE DEVICE'S: `frame_beat` refreshes of the pinned 90 Hz panel, 3 (30 a second, the safe one) or 2 (45); NEVER a split frame rate (`g_frame_beat`'s block, platform_android.cpp).
 - EVERY FRAME IS DRAWN WHOLE AND SWAPPED PLAIN; EVERY GPU-VISIBLE CHANGE OWES DECLARED DAMAGE (`GuiGlCanvas::present_frame`; canvas_sink.h's contract).
 
 ### The fling and the stretch

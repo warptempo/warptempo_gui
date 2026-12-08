@@ -73,7 +73,7 @@
 // damage, which is what invites each frame (tick_canvas_scroll). THE BEAT:
 // the canvas presents one beat of the device's refreshes of the 90 Hz
 // panel (g_frame_beat, platform_android.cpp, the rule and its reason;
-// three by default), so the fling and the stretch run at 30 frames a
+// three, the safe beat), so the fling and the stretch run at 30 frames a
 // second, or 45 at two, where a stock list runs at the panel's 90; accepted
 // (architect 2026-11-29, the fling on the canvas's one beat; that beat the
 // device's `frame_beat`, architect 2026-12-04).
@@ -1193,7 +1193,7 @@ void land_canvas_slide(Viewport& viewport);
 // GuiSpring::commit_first_frame, forward only, while nothing has moved).
 // So a commit under 22.2 ms after the first frame's vsync changes nothing,
 // and a first frame drawn in 60 or 100 ms (its commit at the draw's end)
-// leaves a step of 22.2 ms to the next frame's vsync at the default beat,
+// leaves a step of 22.2 ms to the next frame's vsync at the beat of three refreshes (the safe beat),
 // where it would otherwise be 67 or 111 ms. A tick that comes
 // only after the second frame finds the spring moved and commits nothing.
 // THE SLIDES AND EVERY OTHER SPRING OF THE CANVAS TIME THEIR FIRST FRAME
@@ -1210,7 +1210,7 @@ void land_canvas_slide(Viewport& viewport);
 // (1 − threshold) · 0.5 / 255 of s, 0.00127 at 0.35 (its value threshold
 // 0.75 times that, the incoming alpha within 0.375 of a step of 1, and its
 // velocity threshold 62.5 times the value's); the landed frame is the plain
-// frame, drawn into the window's own buffer. AT THE DEFAULT BEAT (33.3 ms),
+// frame, drawn into the window's own buffer. AT THE BEAT OF THREE REFRESHES (33.3 ms, the safe beat),
 // computed on the pair CanvasScheme.send states: an open's incoming alpha
 // 0, 0.24, 0.56, 0.77, 0.89, 0.95, 0.98, 0.99, 1.00, 1.00 over the release's
 // frame and the nine after it, landing on the tenth, 333 ms in. The test is

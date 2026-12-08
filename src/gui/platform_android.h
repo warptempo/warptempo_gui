@@ -299,7 +299,7 @@ public:
     }
     // THE BEAT'S LENGTH, ns (g_frame_beat, platform_android.cpp, the one
     // owner): the device's `frame_beat` periods of the pinned panel, 33.3 ms
-    // at the default three, 22.2 ms at two. ONE ASKER: the Material chrome's
+    // at three, the safe beat, 22.2 ms at two. ONE ASKER: the Material chrome's
     // moving sections, which cross at most once a beat (ui_snapshot_publish).
     static int64_t frame_beat_ns();
     // THE PANEL'S REFRESH PERIOD, ns (kPanelPeriodNs, platform_android.cpp,

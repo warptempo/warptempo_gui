@@ -414,7 +414,7 @@ constexpr const char* kCanvasFragmentShader =
 //   erosion. At GROW 4 (NO 12): 3, 7 and
 //   19 places, NU 5.
 //   Whether a plate frame holds the beat — the device's refreshes of the
-//   pinned 90 Hz panel, three by default, 33.3 ms (g_frame_beat,
+//   pinned 90 Hz panel, three (the safe beat), 33.3 ms (g_frame_beat,
 //   platform_android.cpp, its measurements there) — on the tablet is measured there
 //   (SurfaceFlinger's timestats), not argued here. The
 //   window and the level-indexed dilation schemes are modeled bit for bit

@@ -3009,7 +3009,7 @@ inline WaveformBasis waveform_bar_basis(const WaveformBarGeometry& g) {
 // over that shorter band declined: "generally cheap partials don't work
 // very well, and instead they get in the way of the true solution"; its
 // cost inside the one beat on the 90 Hz panel, the device's refreshes,
-// three by default, 33.3 ms (g_frame_beat, platform_android.cpp, its
+// three (the safe beat), 33.3 ms (g_frame_beat, platform_android.cpp, its
 // measurements there); architect
 // 2026-11-15: THE TWO-PICTURE BLEND, "Agree to all.").
 // Inside a band of zoom before each split — from the start width F up

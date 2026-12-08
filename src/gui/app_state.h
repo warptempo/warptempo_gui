@@ -3855,7 +3855,7 @@ struct AppState {
     //   stored subrow on such a change, and the landing on the end puts it
     //   where the rest picture has it. On the tablet's band
     //   (about 262 px half height) the edge rests 11 beats after its first
-    //   frame, about 367 ms (spring_physics.h's step at the default 33.3 ms beat
+    //   frame, about 367 ms (spring_physics.h's step at the beat of three refreshes, 33.3 ms
     //   on the pair CanvasScheme.send states, computed: the value threshold
     //   0.75 × 0.25 / 262 and its velocity threshold 62.5 times it are first
     //   both met on the 11th step; the
