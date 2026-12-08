@@ -30,7 +30,10 @@
 // ui_snapshot.cpp's overlay_button_id). A KEY TAP carries none: the main
 // page is no session, and its
 // door reads the key's bits as last published instead, and the face it was
-// tapped on, its glyph (GuiInputHandler::ui_key_tap).
+// tapped on, its glyph (GuiInputHandler::ui_key_tap). THE ONE EXCEPTION to a
+// page's session is the leave of the render player and of the score viewer:
+// it is the opener's own key tap, an ordinary KeyTap with no session
+// (architect 2026-12-07; PageShell.tapOpener owns it and its reason).
 
 #include <cstdint>
 #include <string>

@@ -3712,8 +3712,9 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 //
 // It is a PARAMETER rather than a read of app state so this primitive stays
 // free of it (the worker thread renders from a job snapshot; the curve itself
-// is immutable once its derivation is ready — GuiAudio::gain_curve — so the job
-// carries only whether to apply it).
+// is published by GuiAudio::load with the load, cache hit or miss, and is
+// immutable from then on — GuiAudio::gain_curve, nothing waits on it — so the
+// job carries only whether to apply it).
 // NULL is the untouched picture, gain 1.0 everywhere.
 
 // ONE PLATE COLUMN'S TIPS (2026-10-13; quarter rows 2026-10-30) — a

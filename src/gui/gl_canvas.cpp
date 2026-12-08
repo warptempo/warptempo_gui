@@ -3074,10 +3074,23 @@ void GuiGlCanvas::forget() {
 // ceil(r · 65536) (a whole 65536 carried into D), and an interpolation is
 // the integer sum of the two brackets' quarter-row tips weighted rq and 65536
 // − rq (64-bit), the top divided down and the bottom up, so the grown
-// interval never lies inside the true hull: OUTWARD, by at most one subrow.
+// interval never lies inside the true hull: OUTWARD. THE BOUND, from the two
+// roundings (the reach's up, the interval's out): rq overstates r by under
+// 1/65536, so an interpolated top lies at or above the exact contour's
+// value V by under (the brackets' gap) / 65536, and a bottom at or below it
+// the same, a gap being under 65536 subrows (a tip is a clamp16 word, at
+// most 32767); the integer division then rounds the interval out once more.
+// The stored top is therefore at most floor(V) and more than floor(V) − 1,
+// the stored bottom at least ceil(V) and under ceil(V) + 1: never inside the
+// exact endpoint rounded outward, and AT MOST ONE INTEGER SUBROW BEYOND it
+// (under two subrows beyond V itself) — a top interpolating from 400 toward
+// 100 at a fraction just under 1/3 stores 299 where the exact top is just
+// above 300. An interpolation toward the inside takes nothing: the nearer
+// bar, which exists there, stands in the hull already.
 // The flat neighbor's test is rq >= 32768 ON BOTH SIDES — at the tie r = 1/2
 // exactly the contour gives the place to the right-hand bar alone, and the
-// left side's taking it too is the outward choice, symmetric.
+// left side's taking it too is the outward choice, symmetric; the rounded-up
+// rq also admits the flat for an r within 1/65536 under 1/2, outward too.
 // WHAT IT IS AND IS NOT: a box of the grow's width at each bar's centre,
 // interpolated between centres by the shader as any tips are — so a lone
 // spike's core stands with a flat top the grow's width each side, where the
@@ -3100,10 +3113,17 @@ void GuiGlCanvas::forget() {
 // is the shader's reach and not this rule's (render.h's THE PLATE'S BARS:
 // kWaveformBarHaloSubcells), so where p + g passes 2 px a bar within g of
 // the row's end takes no grow from the bars past it — the band short of its
-// sideways reach within p + g device px of the plate's two side edges alone
-// (the row's first centre lies at −15/8 px or left of it, so a bar short of
-// its reach stands left of g − 15/8 px and serves subcolumns left of p + g),
-// the wave and the dark picture as they are.
+// sideways reach within p + g device px of a stored row's end: at rest the
+// plate's two side edges alone (the row's first centre lies at −15/8 px or
+// left of it, so a bar short of its reach stands left of g − 15/8 px and
+// serves subcolumns left of p + g); under THE MAP'S BLEND also an interior
+// run's ends, a plate there drawn in pieces whose rung runs are clipped to
+// the union of the ranges their pieces ask for (render_blended_plate,
+// waveform_cache.cpp), so a run can end inside the plate and the core's
+// tone can fall short beside such an end for the length of that motion; the
+// wave and the dark picture as they are. Accepted, the interior ends for the
+// reason the edges are: the band is the core's reading of loud and quiet and
+// carries no timing (architect 2026-12-07).
 // THE COST: a pass over every bar of every row a lit pack sends — at most
 // 2D + 1 existing tests and two interpolations a bar, D at most 4 (d under
 // 4: g at most 2 px, every row's p over 1/2; one carry) — at rest at most 6 · (W + 6) bars a

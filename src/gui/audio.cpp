@@ -65,27 +65,34 @@ namespace {
 //
 // Then THE GAIN CURVE (WaveformGainCurve, waveform_gain.h; architect
 // 2026-12-07: the curve is part of the cache), every field in this order,
-// each array behind its own explicit count, the values the exact bytes
-// derive_waveform_gain returned — doubles as doubles, floats as floats, the
-// int16 entries as they are — so a curve read back is bit for bit the curve
-// derived:
+// the values the exact bytes derive_waveform_gain returned — doubles as
+// doubles, floats as floats, the int16 entries as they are — so a curve read
+// back is bit for bit the curve derived. One count stands for `gain` and
+// `inner_scale` together, `expander_multiplier` and `level_begin` each have a
+// count of their own, and the lit entries have none (their length is
+// level_begin's last value):
 //   8          | column_frames   (int64; the load's working column)
 //   8          | hop_frames      (int64; a whole number of columns, > 0)
-//   8          | hop_count H     (int64; = ceil(C / (hop_frames / column)))
+//   8          | hop_count H     (int64; = ceil(C / (hop_frames / column));
+//                                 the count of gain and inner_scale both)
 //   H * 8      | gain            (double per hop)
 //   H * 8      | inner_scale     (double per hop)
-//   8          | column_count C  (int64; = ceil(total_frames / column))
+//   8          | column_count C  (int64; = ceil(total_frames / column);
+//                                 expander_multiplier's count)
 //   C * 4      | expander_multiplier (float per working column)
 //   8          | level_begin count B (int64; the lit summary's levels + 1)
 //   B * 8      | level_begin     (int64; the factor-4 ladder over C,
 //                                 kWaveformLitSummaryFactor, recomputed by
 //                                 the reader and required equal)
-//   E * 8      | lit summary entries, channel 0 (E = level_begin's last;
-//                each WaveformLitEntry outer_min, outer_max, inner_min,
-//                inner_max, int16 each)
-//   E * 8      | lit summary entries, channel 1
-// Every count is checked against the one the source and the column imply
-// before anything is allocated, so a corrupt or truncated file is a cheap
+//   E * 8      | lit summary entries, channel 0 (no count: E = level_begin's
+//                last value; each WaveformLitEntry outer_min, outer_max,
+//                inner_min, inner_max, int16 each)
+//   E * 8      | lit summary entries, channel 1 (no count, the same E)
+// Both channels' entries are always written and read, whatever the file's
+// render_channels (the summary holds two channels, the writer and the reader
+// loop over both). Every count is checked against the one the source and the
+// column imply before anything is allocated, and the entries' length is the
+// checked level_begin's, so a corrupt or truncated file is a cheap
 // miss (corrupt(): logged, rebuilt), never a memory event and never a
 // partial accept.
 //

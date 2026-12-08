@@ -2372,6 +2372,38 @@ core's rows, along its flanks. The planner's eye on the captures: the core reads
 solid, having no sideways grow. The shader's two sources pass `glslangValidator` as ES 3.00 fragment shaders at
 every grow the key admits (0 to 8); the first launch linked every program.
 
+THE CAPTURES OF 2026-12-07 CONTINUED (session 227, after Magnify 02, `22c1ebe1`: the core's band grown sideways
+on the CPU, gl_canvas.cpp's `upload_list`, THE CORE'S BAND GROWN SIDEWAYS): THE SWITCH WITHOUT AND WITH THE
+SIDEWAYS GROW, AT THE 22.2 ms BEAT. The same instrument and script as the block above; both builds from a fresh
+launch at the same saved view, source view standing at the launch, his reset at 05:14.448. Columns as above,
+the beat 22.2 ms in every row.
+
+| # | Build | View | Magnify | Frames | `post2acquire` mean (5 % .. 95 %, max) | Late |
+|---|---|---|---|---|---|---|
+| E1 | `34b004e6` (the switch, no sideways grow) | target | lit | 879 | 10.8 (8 .. 13, 14) | 0 |
+| E2 | the same | target | DARK | 881 | 9.4 (8 .. 11, 12) | 0 |
+| E3 | the same | three zoom steps out | lit | 861 | 11.1 (9 .. 13, 15) | 1 |
+| E4 | the same | three zoom steps in | lit | 880 | 10.3 (8 .. 12, 14) | 0 |
+| E5 | the same | source | lit | 885 | 10.5 (9 .. 12, 13) | 0 |
+| F1 | `22c1ebe1` (the sideways grow on the CPU) | target | lit | 881 | 10.7 (9 .. 12, 14) | 9 |
+| F2 | the same | target | DARK | 877 | 9.3 (8 .. 11, 12) | 0 |
+| F3 | the same | three zoom steps out | lit | 859 | 10.9 (9 .. 13, 14) | 10 |
+| F4 | the same | three zoom steps in | lit | 880 | 10.3 (8 .. 12, 14) | 10 |
+| F5 | the same | source | lit | 882 | 10.7 (9 .. 13, 13) | 3 |
+
+THE GPU'S TIME DID NOT MOVE; THE LATE FRAMES DID: 1 of 4,386 frames before the step, 32 of 3,502 lit frames
+after it (about 1 %), no dark frame late in either. THE PLANNER'S READING, UNVERIFIED: the pass runs on the loop
+thread before the swap at every new revision, so on every moving frame, and that small CPU time tips frames past
+whatever the cutoff is; with the reading above (frames go late where the GPU's time passes about 14 ms, at
+either beat) it says the app hands its frame over with very little room. THIS PAIR OF BUILDS IS A SWITCH FOR THE
+HUNT: the same script, the same GPU time, about 0 % late against about 1 % (`ruled_not_built.md`, section 4,
+ONE NUMBER UNEXPLAINED; the investigation is next session's first work by his plan). NOT MEASURED: either build
+under his pen; his glass on Magnify 01 at this beat: "It looks great and works great. It feels great at 45."
+
+THE TWO-BUILD COMPARE (`34b004e6` against `22c1ebe1`, the same launch view and key sequence): Magnify DARK byte
+for byte in all four states; Magnify LIT differing in 2.5 to 4.0 % of the canvas's pixels, the core solid again
+and, on the planner's captures side by side, close to the picture of the second family of bars (`975452d9`).
+
 ### 18.5 What the captures say, and what was ruled
 
 - **Every lit run under his pen is GPU-bound, on both engines; both dark runs are on time.** Lit: 30 to 42 ms
@@ -2420,7 +2452,10 @@ every grow the key admits (0 to 8); the first launch linked every program.
   untouched (render.h's WHY THE CORE IS A SWITCH OF COLOR AND NOT A SECOND BAR DRAWN; gl_canvas.cpp's
   `kListCoreFragmentShader` head, THE COST). By injected swipes (§18.4's captures of 2026-12-07) the lit frame
   is 10.3 to 15.0 ms at the 22.2 ms beat, where the second family read 17.4 and 18.9; NOT YET UNDER HIS PEN.
-  The beat stays 30 by default until he rules (`g_frame_beat`'s block).
+  The beat stays 30 by default until he rules (`g_frame_beat`'s block). Since Magnify 02, `22c1ebe1`, the same
+  day, the core's band is grown sideways on the CPU as well as vertically in the shader (gl_canvas.cpp's
+  `upload_list`, THE CORE'S BAND GROWN SIDEWAYS): the GPU's time unchanged, about 1 % of the lit frames late at
+  the 22.2 ms beat (§18.4, rows E and F).
 - **The scrim's cost** (rows 13 to 15, Round 10 at the 22.2 ms beat): about 4 ms of GPU a frame at full
   coverage (12.4 to 16.2 ms mean, 16 to 20 at the 95th), the cadence unchanged in all three; the scrim held
   that beat. WITH THE CORE AT THE 33.3 ms BEAT (rows 17 and 18, Round 11): 20.3 ms alone, 23.7 ms with the

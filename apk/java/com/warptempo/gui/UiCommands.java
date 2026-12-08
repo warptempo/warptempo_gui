@@ -30,7 +30,10 @@ import java.nio.charset.StandardCharsets;
  * OverlayAct). A surface therefore keeps, with each view it shows,
  * the session of the model it showed. keyTap carries no session: its door
  * judges the key as last published and the glyph it was tapped on
- * (src/gui/ui_command.h's head).
+ * (src/gui/ui_command.h's head). THE ONE EXCEPTION to a page's session is the
+ * leave of the render player and of the score viewer: the opener's own
+ * keyTap, with no session (architect 2026-12-07; PageShell.tapOpener owns it
+ * and its reason).
  */
 final class UiCommands {
 

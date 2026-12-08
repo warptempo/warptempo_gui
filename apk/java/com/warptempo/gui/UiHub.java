@@ -65,7 +65,9 @@ import java.util.List;
  * SESSION OF THE MODEL THE VIEW WAS BUILT FROM (UiCommands' class comment
  * says which field); the native side drops a command sent from a page that
  * has since changed, so a surface needs no guard of its own against a stale
- * tap. A ROSTER KEY is bound by UiKeys.bind(hub, button, "Save", icons),
+ * tap. THE ONE EXCEPTION is the leave of the render player and of the score
+ * viewer, the opener's own keyTap with no session (architect 2026-12-07;
+ * PageShell.tapOpener owns it and its reason). A ROSTER KEY is bound by UiKeys.bind(hub, button, "Save", icons),
  * which owns its whole behavior (the face, the tap, the hold, the
  * tooltip and the accessibility label); a surface that shows roster keys calls it once a key and writes
  * no listener of its own on that button.
