@@ -450,10 +450,7 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //     and the skips, whose camera is Center's —, the reseat's keep-visible
 //     edge-align — a step that pages, a jump —, apply_zoom_change — `c`
 //     and the skips —, apply_zoom_to_start — the span framer: a
-//     preset's apply, a group restore's zoom-out —, THE ZOOM STEP,
-//     Viewport::zoom_step — Zoom In and Zoom Out (architect 2026-12-05),
-//     a zoom about the viewport's centre column, through
-//     apply_zoom_to_start — and A MOVING FLAG'S
+//     preset's apply, a group restore's zoom-out — and A MOVING FLAG'S
 //     HELD COLUMN, Viewport::hold_subject_column_after_nudge asked to fly by
 //     the marker nudge and by the undo / redo singleton restore whose focus
 //     the step moves (architect 2026-12-04, of the nudge under the hold:
@@ -573,13 +570,12 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //       THE FLUSH: the playhead step's plate-basis read, the history lane's
 //       republish and the history view's selector arm) publishes the landing's
 //       plate to the reader after it. The hold
-//       posture, follow's suspension and the zoom step's held pivot
-//       (AppState::zoom_step_pivot) are the brain's own and
+//       posture and follow's suspension are the brain's own and
 //       stand as the acts leave them; no frame of the flight writes them. So
 //       an act pressed mid-flight decides as if the move had landed, and its
 //       own move flies from the picture as shown;
-//   (b) IN THE SNAPSHOT'S PUBLISH (the KEYS section: Zoom In's and Zoom
-//       Out's faces, SAVE's liveness through the settings text, PLAY's start gate under
+//   (b) IN THE SNAPSHOT'S PUBLISH (the KEYS section: SAVE's liveness
+//       through the settings text, PLAY's start gate under
 //       RESTRICT), under the same seat without the rebuild
 //       (land_camera_for_reading) and put back after;
 //   (c) IN A FRAME'S OWN DECISION, RESTRICT's stop at the window's right
@@ -623,7 +619,7 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // spring's own, minimal, and the mechanism stands as built): for every move
 // that runs past one —
 // the skips, a walk or a march onto a marker near an end, a step that pages,
-// CENTER near a wall, the zoom step against the zoom's limit, an undo's
+// CENTER near a wall, a framing against the zoom's limit, an undo's
 // landing, the car's alike —, one rule and no list of keys. EACH FRAME THE PATH GIVES THE
 // UNCLAMPED CAMERA (GuiCameraFlight::path: the level linear in s with no
 // clamp, and the start the path gives at the level the picture shows, so the

@@ -69,7 +69,6 @@ struct GuiTargetRender;
 // THE STATES) plus the always-visible cursor on the focus, so neither owes a
 // collapse (`t` re-expressing the focus its playhead rests on, `c` jumping
 // to the focus).
-// The zoom step (`=` / `-`) is a PURE VIEWPORT MOVE.
 // REACHABILITY: the ONLY producers of a resting
 // 2+ selection are the multi-select click (the ctrl toggle, the barrel's or
 // the add-to-selection lamp's), the

@@ -7,10 +7,12 @@
      over standing blank under the bottom row; the system's bars hidden
      (MainActivity's class comment, THE SYSTEM'S BARS ARE HIDDEN). No
      Toolbar view (each row laid by hand, on the page's one ground: ONE
-     GROUND, below), no state line, no title bar, no name of the piece.
-     MainPageSurface binds every key and owns the rows' behavior; its class
-     comment is the rows' statement (which key stands where, the dot, the
-     history view's seats).
+     GROUND, below; what the spec calls the top row: WHAT THE TOP ROW IS,
+     below), no state line, no title bar of the window's; the piece's name
+     is the top row's title (THE PIECE'S NAME, below). MainPageSurface binds
+     every key and owns the rows' behavior; its class comment is the rows'
+     statement (which key stands where, the name, the dot, the history
+     view's seats).
 
      THE PAGE NEVER RELAYS THE CANVAS: the two rows are fixed heights, 40 dp
      each, the keys' own (the 40 dp key is ruled, architect 2026-11-29), so
@@ -51,16 +53,18 @@
      members each, Widget.Warptempo.Pair (the source / target and warp /
      phase reset glyphs) and Widget.Warptempo.Pair.Letter (A and B).
 
-     THE ROWS AS RULED (architect 2026-12-05; MainPageSurface's class comment
-     names every key in its seat): EACH ROW'S PLAIN KEYS STAND AS ONE RUN,
-     cell against cell, no gap, each key a child of its row (architect
-     2026-12-01: "there should be no spacing between button sections ...
-     They should all just go into one grouping with, of course, the top right
-     ones keeping their current look"; Material's App bars, Specs, read: "App
-     bar icon spacing 0dp"). THE TOP ROW: its run FROM THE ROW'S START,
-     History its last key, the row's spare room (a stock Space of weight 1),
-     then, flush right, THE THREE PAIRS, 8 dp before each pair so that their
-     containers read as three pairs, the A / B pair ending the row.
+     THE ROWS AS RULED (architect 2026-12-05, the top row 2026-12-08;
+     MainPageSurface's class comment names every key in its seat): EACH
+     ROW'S PLAIN KEYS STAND AS ONE RUN, cell against cell, no gap, each key a
+     child of its row (architect 2026-12-01: "there should be no spacing
+     between button sections ... They should all just go into one grouping
+     with, of course, the top right ones keeping their current look";
+     Material's App bars, Specs, read: "App bar icon spacing 0dp"). THE TOP
+     ROW (architect 2026-12-08): OPEN, the leading key, at the row's start;
+     THE PIECE'S NAME, whose cell is the row's spare room (below); then the
+     plain run, Save its first key and History its last, TRAILING AGAINST
+     THE THREE PAIRS, which stand flush right, 8 dp before each pair so that
+     their containers read as three pairs, the A / B pair ending the row.
      THE HISTORY KEY'S SEAT (architect 2026-12-07: "keep history where it is
      by keeping enough icons on the page so that history doesn't move, and
      then letting history go back to sitting right next to the Bluetooth
@@ -80,11 +84,45 @@
      padding 4dp"), the timestamp 16 dp in. The Toolbars guidelines' sentence
      opens with a condition: "As long as there's a minimum of 16dp padding on
      the leading and trailing edge, arrange controls inside however you see
-     fit" (Toolbars, Guidelines, read). The main page's rows are bars of the
-     app bar's figure, not toolbars, and keep the app bar's 4 dp ends (the
+     fit" (Toolbars, Guidelines, read). The main page's rows are no
+     toolbars (WHAT THE TOP ROW IS, below) and keep the app bar's 4 dp ends (the
      rows' own paddings below: 4 dp each end on the top row, 16 dp at the
      bottom row's start for the timestamp and 4 dp at its end), so how the
      room inside a row is laid is the app's.
+
+     WHAT THE TOP ROW IS, BY THE SPEC (read 2026-12-08): ITS LEADING END IS
+     THE SMALL APP BAR'S FIGURE, the leading button, then the headline in
+     Title Large (App bars, Guidelines, read: "Use an app bar to provide
+     content and actions related to the current page, such as page
+     navigation actions, headlines, images, and 1–2 essential actions");
+     ITS COUNT OF ACTIONS IS A TOOLBAR'S, NOT AN APP BAR'S (the same page,
+     read: "App bars should only have one action, two if necessary"; "If
+     the product has many actions, place those in a toolbar."), a knowing
+     departure (a line of stock_deviations.md); and ITS HEIGHT IS THE KEY'S
+     40 dp where the small app bar's is 64 dp (the standing departure of a
+     key's touch target). So it is neither the spec's app bar nor a toolbar,
+     and it is laid by hand, no Toolbar view.
+
+     THE PIECE'S NAME (architect 2026-12-08: the title after Open; "about as
+     long as it's going to get ... give or take one more character"): the
+     BAR section's `title` (write_bar), MainPageSurface's to set; a stock
+     TextView in Title Large (?attr/textAppearanceTitleLarge, the top app
+     bar's title face), colorOnSurface as the theme gives it (its
+     textColorPrimary, values/themes.xml's head), ONE LINE ENDED
+     BY THE STOCK ELLIPSIS where it does not fit, weight 1 (the row's spare
+     room, so the run after it stands against the pairs whatever the name's
+     length), centered in the row's 40 dp by the row's gravity. ITS START
+     STANDS 8 dp AFTER OPEN'S CELL, so 16 dp from Open's glyph: the small
+     app bar's figure as it falls on our 40 dp key (App bars, Specs, "Small
+     app bar padding and size measurements", read 2026-12-08: 4 dp, the
+     leading button's 48 dp box around its 24 dp icon, 4 dp, the title, so
+     the title stands 12 + 4 = 16 dp from the leading glyph), our key being
+     that button in a 40 dp cell, 8 dp around its glyph. 8 dp is the
+     planner's reading, put to him (the mock he picked shows it); his ruling
+     of 2026-12-02 on the earlier row was 4 dp after the cell, the spec's
+     4 dp gap read literally. No margin at its end: Save's cell carries its
+     own 8 dp around its glyph. IT PRESSES NOTHING: no click, no focus, no
+     hover (HoverLayer seats the buttons alone), no tooltip.
 
      THE TIMESTAMP, BodyLarge, NEVER CHANGES WIDTH WITH ITS WORDS: its words
      change at every beat of a play, and a set text asks the window for a
@@ -254,6 +292,18 @@
             app:icon="@drawable/ic_folder_open_toggle"
             app:toggleCheckedStateOnClick="false" />
 
+        <!-- THE PIECE'S NAME, the row's spare room (the head's THE PIECE'S
+             NAME). -->
+        <TextView
+            android:id="@+id/piece_name"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="?attr/textAppearanceTitleLarge" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/key_save"
             style="@style/Widget.Warptempo.Key"
@@ -297,20 +347,6 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             app:icon="@drawable/ic_fiber_manual_record_filled" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/key_zoom_in"
-            style="@style/Widget.Warptempo.Key"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            app:icon="@drawable/ic_zoom_in_filled" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/key_zoom_out"
-            style="@style/Widget.Warptempo.Key"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            app:icon="@drawable/ic_zoom_out_filled" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/key_magnify"
@@ -458,13 +494,6 @@
             android:checkable="true"
             app:icon="@drawable/ic_history_toggle"
             app:toggleCheckedStateOnClick="false" />
-
-        <!-- THE TOP ROW'S SPARE ROOM, before the pairs (the head's THE
-             ROWS AS RULED). -->
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_weight="1" />
 
         <com.google.android.material.button.MaterialButtonGroup
             android:id="@+id/pair_audio"

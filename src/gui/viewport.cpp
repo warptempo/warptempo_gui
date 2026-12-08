@@ -934,19 +934,19 @@ void Viewport::apply_zoom_to_start(double new_zoom_level, int64_t new_start) {
     // re-applies the identical clamp as the chokepoint.
     new_zoom_level = clamp_zoom_level(app, audio, new_zoom_level);
 
-    // Set the level, then the start EXPLICITLY (the span's left edge or the
-    // step's placed pivot, not a playhead recenter), and funnel through the
-    // clamp chokepoint: a landing lands Exact.
+    // Set the level, then the start EXPLICITLY (the span's left edge, not a
+    // playhead recenter), and funnel through the clamp chokepoint: a landing
+    // lands Exact.
     app.zoom_level = new_zoom_level;
     app.viewport_start_sample = new_start;
     clamp_viewport_start(app, audio, ViewportLattice::Exact);
 
     // Past the head's return either the level or the start really moved, so
     // this is a zoom, a pan, or both at once — the span framing
-    // (run_span_framing_command), the zoom-out-to-fit arm of
+    // (run_span_framing_command) and the zoom-out-to-fit arm of
     // land_and_frame_active_markers
-    // (the group undo/redo restore and the phase-reset pastes' landing) and
-    // the zoom step (zoom_step below) being what reach here.
+    // (the group undo/redo restore and the phase-reset pastes' landing)
+    // being what reach here.
 
     invalidate_waveform_area();
     // Nothing of the timestamp, as at apply_zoom_change.
@@ -960,103 +960,6 @@ void Viewport::apply_zoom_to_start(double new_zoom_level, int64_t new_start) {
     // publish the displayed fingerprint now so the top-strip flags and the
     // playhead column do not jump a frame ahead of the waveform.
     kick_waveform_sync();
-}
-
-// THE ZOOM STEP ZOOMS ABOUT THE VIEWPORT'S CENTRE (architect 2026-10-27;
-// the keys' return 2026-12-05), AN EXACT LANDING
-// (ViewportLattice::Exact, architect 2026-11-15, the no-grid arc — the start
-// that puts the pivot at the center is the rest, its held pivot below curing
-// the run's accumulation): the frame painted at the
-// waveform's centre column before the run's first press (below) is placed at
-// that same column after each press of the run — the pinch's and the barrel
-// drag's own "hold this frame at this column" placement, here with the
-// column fixed at the centre, the frame read on the painted grid
-// (painter_samples_per_pixel) and the start solved on the painted grid of the
-// landing's level (painter_quantized_spp over samples_per_pixel_at, the step
-// that level paints at). No playhead and no scanner term: the step is a
-// camera act about what the user is looking at. clamp_viewport_start,
-// inside the applier, still wins — near the song's ends the centre frame
-// slides off the centre column, and at the ceiling the whole song is
-// visible.
-//
-// IT FLIES (canvas_scroll.h's THE CAMERA IN FLIGHT, architect 2026-12-05:
-// the keys' move is a key's camera move over the same picture): the landing
-// goes down through apply_zoom_to_start, whose mark (animated_write) makes
-// the act's end fly the camera from the picture shown to it on the theme's
-// default spatial spring — a zoom about one fixed point, the rule's 2, which
-// is the centre column's frame wherever the clamp did not slide it. The
-// landing is the step's alone; the flight is presentation. Against the
-// floor or the whole song the step saturates (zoom_step_level), so the
-// landing stands at the limit and the spring's overshoot past it is that
-// limit's give (the rule's 3).
-//
-// IT IS A ZOOM LIKE EVERY OTHER, WITH NO EXEMPTION SPELLED HERE (architect
-// 2026-09-25: "every zoom clears the camera hold"; 2026-10-27): the
-// applier pays what every discrete zoom pays (the synchronous rebuild, the
-// damage, the predictor resync while playing), the chokepoint's compare puts
-// the HOLD out and suspends a following play's scroll (AppState::camera_hold,
-// follow_suspended), and it puts out no lamp (a zoom puts out none, architect
-// 2026-11-25).
-// THE LEADING RETURN IS THE ONE OWNER the two keys' enabled bits read
-// (zoom_step_actionable, app_state.h): at its wall the step is a consumed,
-// silent no-op and the key greys there.
-//
-// THE PIVOT IS SEATED ONCE PER RUN OF PRESSES (architect 2026-10-28; the
-// record and its reason are at AppState::zoom_step_pivot): the first press
-// reads the centre frame off the rest, and each following press reuses that
-// same frame while the live camera (start, level, tab, audio view, lattice
-// origin) still rests exactly where the previous press left it and the
-// waveform area is still the width it had. A PRESS MID-FLIGHT reads the
-// landing the last press left — the act's entry seats it (the rule's 1 (a))
-// — so a run of quick presses keeps its pivot and each retargets the flight
-// toward its own landing (the rule's 5). So each press lands the held frame
-// at the centre column to one frame — the start's own whole-frame rounding,
-// never the sum of the run's — and IN then OUT returns to the prior start
-// wherever neither press met a wall or a level bound (a whole-level step off
-// the bounds is exact in the level's double; the origin is that start's
-// own). A pan, Center, a tab switch, an S/T flip, a contact that stops the
-// flight or any other camera writer between presses moves the compared
-// fields and ends the run; the next press seats afresh. The test is posture
-// identity, so a detour that returns the five fields to exactly the step's
-// own copy — a tab switch to the other tab and back, which restores that
-// tab's saved start and level — is indistinguishable from the run and
-// continues it: the held frame sits where the run left it on the rest the
-// detour returned to — within a frame of the centre column off the walls,
-// so the reuse costs nothing and keeps IN then OUT reversible across the
-// detour; and where a wall slid it off the centre (a Zoom Out that reached
-// the whole song), the next press zooms about that same frame where it
-// stands, the posture compare's own consequence, as the run would without
-// the detour. A window resize ends the
-// run too, since the centre column itself moved: the next press zooms about
-// the frame centred now. Near a wall the clamp slides the held frame off the
-// centre column and the run keeps that same frame, so the run is reversible
-// off the walls as the barrel drag's anchor is.
-void Viewport::zoom_step(double levels) {
-    if (!zoom_step_actionable(app, audio, levels)) return;
-    const GuiRect wf_area = waveform_area(app);
-    const double spp = painter_samples_per_pixel(app, audio, wf_area);
-    if (wf_area.w <= 0 || spp <= 0.0) return;
-    const double centre_col = static_cast<double>(wf_area.w) / 2.0;
-    const AppState::CameraPostureIdentity live{
-        app.viewport_start_sample, app.zoom_level,
-        app.active_tab_view, app.active_audio_view,
-        app.viewport_lattice_origin};
-    const AppState::ZoomStepPivot& held = app.zoom_step_pivot;
-    const double pivot_frame =
-        (held.valid && held.left == live && held.width == wf_area.w)
-            ? held.frame
-            : static_cast<double>(app.viewport_start_sample) +
-                  centre_col * spp;
-    const double level = zoom_step_level(app, audio, levels);
-    const double landing_spp = painter_quantized_spp(
-        samples_per_pixel_at(level, audio.working_column()));
-    apply_zoom_to_start(level, static_cast<int64_t>(std::nearbyint(
-                                   pivot_frame - centre_col * landing_spp)));
-    app.zoom_step_pivot = {true, pivot_frame,
-                           {app.viewport_start_sample, app.zoom_level,
-                            app.active_tab_view, app.active_audio_view,
-                            app.viewport_lattice_origin},
-                           wf_area.w};
 }
 
 // THE TWO LANDING PLACEMENTS, spelled once each for the cameras that share

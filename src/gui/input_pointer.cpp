@@ -107,20 +107,9 @@ constexpr ToolbarChord kToolbarChords[] = {
     // rows' order so nobody reads a mismatch here as the layout's truth;
     // that truth is the chrome's (res/layout/main.xml and MainPageSurface,
     // the rows' keys).
-    // ZOOM IN AND ZOOM OUT (architect 2026-10-27; their return 2026-12-05,
-    // after Render): bare `=` and bare `-`, the zoom step one level
-    // about the viewport's centre (Viewport::zoom_step), two momentary
-    // navigation chords. NEITHER ADMITS A MODIFIER (architect 2026-11-08).
-    // Both stay LIVE in the `h` view and under
-    // both locks — the chords are on all three allowlists (is_zoom_step_key)
-    // — so the derived partition answers live with nothing hand-listed.
-    {RedesignButton::IconZoomIn,
-     GuiKeys::Equal,  false, false, false},                             // bare =
-    {RedesignButton::IconZoomOut,
-     GuiKeys::Minus,  false, false, false},                             // bare -
     // WAVEFORM MAGNIFICATION (architect 2026-09-22) — the bare
-    // backtick, a TOGGLE with a lamp, its key in the top row after Zoom
-    // Out (architect 2026-12-03: "mag icon returned to top row"). Live in
+    // backtick, a TOGGLE with a lamp, its key in the top row after Render
+    // (architect 2026-12-03: "mag icon returned to top row"). Live in
     // both audio views, on a locked tab and under the read-only lock (a
     // display posture on that allowlist), and in the `h` view, whose
     // allowlist admits it (architect 2026-10-12). No modifier.
@@ -802,8 +791,7 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 //   Commit, the checkpoint act, its hover name "Force Save and Commit", its own arm in
 //   redesign_button_enabled greying it on the GitHub status or a checkpoint
 //   in flight (history_checkpoint_actionable), greyed rather than
-//   relabelled); ZOOM IN AND ZOOM OUT (`=` / `-` on the
-//   allowlist through is_zoom_step_key);
+//   relabelled);
 //   the load-in-place opener (bare `'`, which in this mode loads THE VIEWED
 //   WALK'S MEMBER in place — the commit's sidecars on the Remote tab, the
 //   timeline state on the Local one — a session-dependent entry, dead on a
@@ -4977,8 +4965,7 @@ bool GuiInputHandler::handle_history_mode_press(
         }
     }
     // THE WAY TO SEE A WHOLE DELTA is to zoom out and come back: the zoom is
-    // the mode's (the barrel's drag and the pinch, and the zoom step on its
-    // allowlist) and the delta's flags are laid across the whole
+    // the mode's (the barrel's drag and the pinch) and the delta's flags are laid across the whole
     // piece, so a full zoom out shows all of it — the product's own navigation
     // rather than a gesture that meant something different in one mode.
     const GuiRect lane = marker_lane_press_area(app);

@@ -130,8 +130,8 @@
        the canvas's lane and its waveform, both rows of keys and the blank
        room under the bottom row, the system's two bars hidden there
        (MainActivity's class comment; the window's items below say why, and
-       which window's bars wear which role); the timestamp colorOnSurface
-       (textColorPrimary); a key of the main page, the standard icon button
+       which window's bars wear which role); the piece's name and the
+       timestamp colorOnSurface (textColorPrimary); a key of the main page, the standard icon button
        (values/styles.xml's Widget.Warptempo.Key), no container in any
        state, its icon colorOnSurfaceVariant, a lit key's colorPrimary, a
        greyed key's colorOnSurface at Material's disabled opacity, and its

@@ -221,12 +221,6 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
     const bool is_home_end =
         ((key == GuiKeys::Home || key == GuiKeys::End) &&
          !ctrl && !alt);
-    // THE ZOOM STEP, `=` / `-` bare (architect 2026-10-27; the keys' return
-    // 2026-12-05, through the shared predicate the dispatch reads): the
-    // camera about the viewport's centre, writing no store, so it is
-    // admitted here and under the grid-iterations lock, whose gate falls
-    // through to this list.
-    const bool is_zoom_step = is_zoom_step_key(key, mods);
     // WAVEFORM MAGNIFICATION, the bare backtick (architect 2026-09-22): a
     // display
     // posture about the picture, authoring nothing the lock protects, so it
@@ -458,7 +452,6 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
              is_play_pause || is_ab_audition ||
              is_playhead_step ||
              is_home_end ||
-             is_zoom_step ||
              is_waveform_magnification ||
              is_center || is_follow || is_restrict ||
              is_view_selector || is_tab_selector ||
@@ -2372,14 +2365,6 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 // own navigation press rather than a scrub, and the one entry owner stops a session that was already running
 // (open_history_mode_fresh), since a view that consumes Space could not otherwise
 // stop one.
-//   - = / - (bare)          → the zoom step (architect 2026-10-27; the
-//                             keys' return 2026-12-05): one level in / out
-//                             about the viewport's centre, the live tab's
-//                             camera — the mode owns no navigation state. It
-//                             is NAVIGATION, which is the mode's whole
-//                             vocabulary: the delta is laid out on the
-//                             viewport, so zooming it is reading it
-//                             (is_zoom_step below).
 //   - 1 / 2 / 3 / 4 (bare)  → THE VIEW SWITCHES (architect 2026-08-04), which
 //                             run the `t` and `p` handler bodies. THE
 //                             DELTA IS
@@ -2670,14 +2655,10 @@ bool history_mode_key_blocked(GuiKey key, GuiInputState mods,
     const bool shift = mods.shift;
     const bool alt   = mods.alt;
     const bool bare  = !ctrl && !shift && !alt;
-    // THE ZOOM STEP (`=` / `-`, bare only; architect 2026-10-27, the keys'
-    // return 2026-12-05): the camera, as the barrel's drag zoom the view
-    // already admits is — so the Zoom In and Zoom Out keys stand live in the
-    // view by the derived partition. (RESET TRIM, Shift+T, the PRESETS key's
-    // hold, is not admitted: the view names neither `t` chord — the key is
-    // greyed here, bare `t`'s refusal its one road's — so the view refuses
-    // it as it refuses every trim write.)
-    const bool is_zoom_step = is_zoom_step_key(key, mods);
+    // RESET TRIM, Shift+T, the PRESETS key's hold, is not admitted: the
+    // view names neither `t` chord — the key is greyed here, bare `t`'s
+    // refusal its one road's — so the view refuses it as it refuses every
+    // trim write.
     // THE LOAD-IN-PLACE IS EITHER WALK'S ACT (architect 2026-08-08: a local
     // member is a STATE of
     // this session's timeline, and loading a state in place is exactly what the
@@ -2815,8 +2796,7 @@ bool history_mode_key_blocked(GuiKey key, GuiInputState mods,
     // so the view admits it and the key stands live in here by the derived
     // partition.
     const bool is_release_lamp = is_release_lamp_key(key, mods);
-    return !(is_zoom_step ||
-             is_view_selector || is_add_to_selection || is_tab_selector ||
+    return !(is_view_selector || is_add_to_selection || is_tab_selector ||
              is_load_in_place || is_revert_act ||
              is_save || is_publish || is_open_project ||
              is_revert_project ||
@@ -3004,7 +2984,7 @@ void GuiInputHandler::run_publish_chord() {
 // frozen side is honest about AUTHORED state — the mode's gates refuse every
 // route that could change a marker or an engine setting — but the settings file
 // also carries the per-tab VIEW BAND, and both allowlists admit routes that move
-// it (2026-10-30): zoom, the zoom step,
+// it (2026-10-30): zoom,
 // the touch pan and pinch on the mode's whole navigation surface, and the
 // mode's own cursor-moving acts
 // — the diff-flag click, the deferred click act and the walk's Tab cycle,

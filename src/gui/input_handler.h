@@ -4096,8 +4096,8 @@ private:
     //     store writes, or a pull's; the partition is at the owner).
     //   THE MODE WRITES NO VIEWPORT ANYWHERE and has no framing route of its
     //     own: the window is the USER'S from before `h` until after it; the
-    //     zoom step runs there as it runs on the main page
-    //     (Viewport::zoom_step).
+    //     barrel's drag and the pinch zoom there as they zoom on the main
+    //     page.
     //   * open_history_mode_fresh is the ONE entry owner, and "fresh" is the
     //     whole of it: a new session, a new commit walk and a now side
     //     captured at this instant — OPENING ON THE

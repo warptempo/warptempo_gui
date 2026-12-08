@@ -375,8 +375,6 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     //                              (playhead_in_marker_lane)
     //   - Home/End (bare or      → playhead to trim region bounds (bare)
     //     Shift)                   or to the piece's ends (Shift, 2026-10-24)
-    //   - = / - (no mods)        → the zoom step, one level in / out about
-    //                              the viewport's centre (Viewport::zoom_step)
     //   - c (no mods)            → focused-marker jump (when present) +
     //                              working zoom; with no focused marker,
     //                              working zoom centered on the playhead;
@@ -1042,27 +1040,14 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         return;
     }
 
-    // THE ZOOM STEP ON `=` AND `-` (architect 2026-10-27; Zoom In and Zoom
-    // Out, their return 2026-12-05): `=` steps the horizontal ZOOM in and
-    // `-` out, ONE LEVEL, bare only (is_zoom_step_key / zoom_step_levels,
-    // gui_input.h; no shifted step, architect 2026-11-08), ABOUT THE
-    // VIEWPORT'S CENTRE (Viewport::zoom_step, whose head owns what the step
-    // does to the hold and follow, and how it flies). No modifier binds, one
-    // spelling per act. Each is a SILENT consumed no-op at its wall — `=` at
-    // the floor, `-` at the whole song, the benign one-dimensional refusal —
-    // and its key greys there (zoom_step_actionable, the act's own leading
-    // return). A pure viewport move: it stops nothing, writes no selection
-    // and puts out no lamp (architect 2026-11-25; darken_sweep_lamps).
-    // One-shot. C is the DIRECT working-zoom-and-center gesture, while the
-    // Tab family changes no zoom (2026-08-05). DIGITS 1 TO 4 are the
-    // ABSOLUTE VIEW SELECTORS, one axis each (architect 2026-10-14; their
-    // block is up beside the axis handlers they compose); 0 and 7..9 are
-    // unbound. RESET TRIM is Shift+T, the PRESETS key's hold (architect
-    // 2026-11-08; is_trim_reset_key, its arm further down this body).
-    if (is_zoom_step_key(key, mods)) {
-        viewport.zoom_step(zoom_step_levels(key));
-        return;
-    }
+    // NO KEY STEPS THE ZOOM (architect 2026-12-08): the zoom is the S Pen's
+    // barrel-held drag and the two-finger pinch. C is the DIRECT
+    // working-zoom-and-center gesture, while the Tab family changes no zoom
+    // (2026-08-05). DIGITS 1 TO 4 are the ABSOLUTE VIEW SELECTORS, one axis
+    // each (architect 2026-10-14; their block is up beside the axis handlers
+    // they compose); 0 and 7..9 are unbound. RESET TRIM is Shift+T, the
+    // PRESETS key's hold (architect 2026-11-08; is_trim_reset_key, its arm
+    // further down this body).
 
     // Ctrl+Z undo / Ctrl+Shift+Z redo — the WHOLE family, SHIFT the one
     // meaningful bit (which is why this arm is one of strict modifier
@@ -2454,7 +2439,7 @@ void land_and_frame_active_markers(AppState& app, const GuiAudio& audio,
 void GuiInputHandler::run_span_framing_command() {
     // ONE CALLER: a trim preset's apply (no gesture on the canvas frames the
     // trim, architect 2026-12-03; trim_presets_apply). It ZOOMS TO A SPAN,
-    // its own route beside the zoom step and `c`'s marker-jump working zoom.
+    // its own route beside `c`'s marker-jump working zoom.
     // It only ever FRAMES a span,
     // never the fine working zoom. TWO ARMS: a proper trim
     // SUB-WINDOW, else the whole song (full zoom-out — which is also where the

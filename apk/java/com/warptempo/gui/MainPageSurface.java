@@ -19,24 +19,20 @@ import java.util.Set;
  * Material 3 components; "I like layout 2"): the two rows of res/layout/
  * main.xml around the canvas (CanvasView, the native side's to paint).
  *
- * <p>THE ROWS AS RULED (architect 2026-12-05; res/layout/main.xml's head
- * says how they are laid, a run of plain keys with no gap in each row).
- * THE TOP ROW, from its start: Open, Save, Undo, Redo, Render, Zoom In,
- * Zoom Out, Magnify, Follow, Restrict, Trim, Presets, BPM Iterations, Grid
- * Iterations, Flatten, Play Renders, Read-Only, Score, Settings, Release,
- * History; the row's spare room; then flush right the three PAIRS, Source /
- * Target, Warp / Phase Reset and A / B (architect 2026-12-07, of History:
- * "letting history go back to sitting right next to the Bluetooth icon, the
- * release"; main.xml's head, THE HISTORY KEY'S SEAT, owns the seat and the
- * spec as read). NO NAME OF THE
- * PIECE stands on it (architect 2026-12-05: "does material say that we have
- * to have the project title up in the top left? Because if not, let's just
- * remove that"; Material's App bars, Guidelines, read: "Use an app bar to
- * provide content and actions related to the current page, such as page
- * navigation actions, headlines, images, and 1–2 essential actions", a
- * headline among what it can hold), and no info key or three-dot menu
- * beside it (his word: "open can stand as the informational one"). THE
- * BOTTOM ROW: the timestamp
+ * <p>THE ROWS AS RULED (architect 2026-12-05, the top row 2026-12-08;
+ * res/layout/main.xml's head says how they are laid, a run of plain keys
+ * with no gap in each row). THE TOP ROW, from its start: Open, the leading
+ * key; THE PIECE'S NAME, the row's title and its spare room (below); then
+ * Save, Undo, Redo, Render, Magnify, Follow, Restrict, Trim, Presets, BPM
+ * Iterations, Grid Iterations, Flatten, Play Renders, Read-Only, Score,
+ * Settings, Release, History, trailing against the three PAIRS flush right,
+ * Source / Target, Warp / Phase Reset and A / B (architect 2026-12-07, of
+ * History: "letting history go back to sitting right next to the Bluetooth
+ * icon, the release"; main.xml's head, THE HISTORY KEY'S SEAT, owns the
+ * seat and the spec as read). No key steps the zoom (architect 2026-12-08):
+ * the pen's barrel and the pinch zoom, the name's cell pushing the run to
+ * the right. No info key or three-dot menu stands beside the name (his word:
+ * "open can stand as the informational one"). THE BOTTOM ROW: the timestamp
  * at its start (the TIMESTAMP section) and THE UPDATE'S INDICATOR beside it
  * (below); the row's spare room; then, against the row's end ("The bottom
  * must be right aligned because that's where my hand goes"), Copy, Paste,
@@ -47,6 +43,14 @@ import java.util.Set;
  * icon returned to top row"): with the magnification's inner core its lamp
  * is a display mode read with the waveform, and what is read stands at the
  * top, what is pressed at the bottom.
+ *
+ * <p>THE PIECE'S NAME (architect 2026-12-08: the title after Open, cut with
+ * an ellipsis where it does not fit): the BAR section's `title` (write_bar,
+ * the open project's folder name, empty with no piece open), set only where
+ * it differs from what the view shows; res/layout/main.xml's head, THE
+ * PIECE'S NAME, owns its face, its seat and the spec as read, and WHAT THE
+ * TOP ROW IS what the spec calls the row it heads. It presses nothing,
+ * takes no focus, wears no tooltip and no hover.
  *
  * <p>NO DROP-DOWN ON THE PAGE (architect 2026-12-05: "play mode is gone.
  * Correct"; of a lit Play Mode key, "there's no on-screen feedback" which of
@@ -161,8 +165,6 @@ final class MainPageSurface implements UiSurface {
             .put("DialogCancel", R.drawable.ic_cancel_filled)
             .put("DocumentRevert", R.drawable.ic_restore_page_filled)
             .put("DialogOkApply", R.drawable.ic_check_filled)
-            .put("ZoomIn", R.drawable.ic_zoom_in_filled)
-            .put("ZoomOut", R.drawable.ic_zoom_out_filled)
             .put("ZoomInY", R.drawable.ic_volume_up_toggle)
             .put("GoJump", R.drawable.ic_step_toggle)
             .put("TimelineUseZoneOn", R.drawable.ic_own_restrict_toggle)
@@ -213,7 +215,7 @@ final class MainPageSurface implements UiSurface {
     private static final int[] KEY_VIEWS = {
         R.id.key_open, R.id.key_save, R.id.key_undo, R.id.key_revert,
         R.id.key_redo, R.id.key_load_in_place, R.id.key_render,
-        R.id.key_zoom_in, R.id.key_zoom_out, R.id.key_magnify,
+        R.id.key_magnify,
         R.id.key_follow, R.id.key_cumulative, R.id.key_restrict,
         R.id.key_session, R.id.key_trim, R.id.key_presets,
         R.id.key_bpm, R.id.key_grid, R.id.key_flatten,
@@ -232,7 +234,7 @@ final class MainPageSurface implements UiSurface {
     private static final String[] KEY_NAMES = {
         "OpenProject", "Save", "Undo", "HistoryRevert",
         "Redo", "IconLoadInPlace", "Render",
-        "IconZoomIn", "IconZoomOut", "IconWaveformMagnification",
+        "IconWaveformMagnification",
         "IconFollow", "HistoryCumulative", "IconRestrict",
         "SessionHistory", "IconTrimArm", "IconTrimPresets",
         "IconBpm", "IconIter", "IconFlatten",
@@ -266,10 +268,14 @@ final class MainPageSurface implements UiSurface {
     public void attach(UiHub hub) {
         this.hub = hub;
         final ViewGroup root = hub.root();
+        final TextView name = root.findViewById(R.id.piece_name);
         final TextView timestamp = root.findViewById(R.id.timestamp);
         final LoadingIndicator update = root.findViewById(R.id.update_indicator);
         seatTimestampCell(timestamp, root.findViewById(R.id.bottom_main), update);
         hub.subscribe(UiModels.Bar.class, bar -> {
+            // THE PIECE'S NAME, set only where it differs (the section crosses
+            // at every edge of the update bit, the name the same).
+            if (!bar.title.contentEquals(name.getText())) name.setText(bar.title);
             historyStands = bar.page == UiModels.Bar.PAGE_HISTORY;
             syncBack();
             // THE UPDATE'S INDICATOR, at the bit's two edges alone: a second

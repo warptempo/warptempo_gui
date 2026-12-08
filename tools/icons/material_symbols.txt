@@ -75,8 +75,6 @@ undo                        filled    Undo
 redo                        filled    Redo
 fiber_manual_record         filled    Render
 cancel                      filled    Render, face while rendering: Cancel
-zoom_in                     filled    Zoom In
-zoom_out                    filled    Zoom Out
 volume_up                   lit       Magnify
 step                        lit       Follow
 #own restrict               lit       Restrict

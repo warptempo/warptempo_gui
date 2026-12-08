@@ -110,7 +110,6 @@ const char* roster_key_name(RedesignButton b) {
         case RedesignButton::name: return #name;
         WT_ROSTER_NAME(OpenProject) WT_ROSTER_NAME(Save)
         WT_ROSTER_NAME(Undo) WT_ROSTER_NAME(Redo) WT_ROSTER_NAME(Render)
-        WT_ROSTER_NAME(IconZoomIn) WT_ROSTER_NAME(IconZoomOut)
         WT_ROSTER_NAME(IconWaveformMagnification)
         WT_ROSTER_NAME(IconFollow) WT_ROSTER_NAME(IconRestrict)
         WT_ROSTER_NAME(IconTrimArm) WT_ROSTER_NAME(IconTrimPresets)
@@ -364,8 +363,14 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
     }
 }
 
-// SECTION 2, BAR. THE LAYOUT (no name of the piece: the top row holds
-// none, architect 2026-12-05, "let's just remove that"):
+// SECTION 2, BAR. THE LAYOUT:
+//   str title     THE PIECE'S NAME, the top row's title after Open
+//                 (architect 2026-12-08; res/layout/main.xml's head, THE
+//                 PIECE'S NAME): AppState::project_name verbatim, the
+//                 project folder's name as the picker lists it; empty with
+//                 no piece open. It crosses in this section, the main
+//                 page's own (the planner's lay, 2026-12-08, his to
+//                 correct); it changes only at an open
 //   u8  page      0 the main page, 1 the history view
 //   u8  updating  1 WHILE THE TARGET'S PREVIEW UPDATES IN TARGET VIEW
 //                 (architect 2026-12-04: the target's update shows an
@@ -383,6 +388,7 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
 //                 LINE (ui_snapshot.h's head).
 void write_bar(std::vector<std::byte>& out, const AppState& app,
                const GuiTargetRender& target_render) {
+    put_str(out, app.project_name);
     put_u8(out, app.history_mode.active ? 1 : 0);
     put_bool(out, app.active_audio_view == 'T' && target_render.is_updating());
 }
