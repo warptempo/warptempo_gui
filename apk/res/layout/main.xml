@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE MAIN PAGE (architect 2026-11-29, the port to real Material 3
      components; "I like layout 2"; 2026-12-08, the system's bars hidden and
-     the waveform's height a device key): THE STATUS ROW'S SEAT, ONE TOP ROW
+     the waveform's height a device key): THE STATUS ROW, ONE TOP ROW
      OF KEYS, CanvasView (the SurfaceView on which the painted canvas stands
      and takes its touches), and ONE BOTTOM ROW, top to bottom, the room left
      over standing blank under the bottom row; the system's bars hidden
@@ -27,7 +27,7 @@
      canvas: it wears its view's size, and the frame after each resize is
      painted whole at it (architect 2026-12-05;
      src/gui/platform_android.cpp's GuiPlatform::adopt_window). THE ROOT (UiHub's root) holds the page
-     (main_page: the status row's seat, the two rows and the canvas). As a
+     (main_page: the status row, the two rows and the canvas). As a
      full-screen page comes and goes, main_page slides and fades beside the
      page's window over the window's own surface, and the canvas fades on
      its own alpha with it, never hidden and never relaid (PageShell's THE
@@ -203,11 +203,18 @@
      status bar's place and height, and the top row of keys is always flush
      under it): main_page is a stock ConstraintLayout whose children hang
      top to bottom, each from the foot of the one above, the bottom row
-     from the canvas's foot. THE STATUS ROW'S SEAT (status_row) is a plain
-     FrameLayout at the screen's top, its height THE SYSTEM STATUS BAR'S,
+     from the canvas's foot. THE STATUS ROW (status_row) is one stock
+     LinearLayout at the screen's top, its height THE SYSTEM STATUS BAR'S,
      read through the platform while the bar is hidden and seated once
-     before the first layout (MainActivity.seatPage); in this layout it
-     holds nothing and wears no ground of its own.
+     before the first layout (MainActivity.seatPage), wearing no ground of
+     its own. IT IS OURS, STANDING WHERE THE SYSTEM'S OWN BAR STANDS HIDDEN
+     (architect 2026-12-08: "as close to the real Samsung one as
+     possible"): THE CLOCK and THE DATE at its start, two TextClocks, and
+     THE BATTERY'S PILL at its end, every part of it its child, so the row
+     is shown or hidden whole; StatusRow's class comment owns what it
+     shows, its three battery states, its measured sizes and places (dp,
+     not sp: the system's bar ignores the font scale) and its tones, and
+     the row's behavior. It presses nothing.
 
      THE CANVAS'S HEIGHT (architect 2026-12-08: the waveform's height a
      device key, "If we just make it a config key, there's no need for
@@ -231,7 +238,7 @@
      The canvas's size is the layout's alone.
 
      ONE GROUND (architect 2026-12-07: "everything would just be the canvas
-     color, the top row and the bottom row"): the status row's seat and the
+     color, the top row and the bottom row"): the status row and the
      two rows wear no ground of their own and stand on the window's surface,
      as the canvas between them does and the blank room under the bottom
      row is, under both palettes (values/themes.xml's
@@ -260,16 +267,88 @@
     android:layout_height="match_parent"
     android:splitMotionEvents="false">
 
-    <!-- THE STATUS ROW'S SEAT, empty, its height seated by
-         MainActivity.seatPage (the head's THE PAGE HANGS FROM THE STATUS
-         ROW'S SEAT). -->
-    <FrameLayout
+    <!-- THE STATUS ROW, its height seated by MainActivity.seatPage (the
+         head's THE PAGE HANGS FROM THE STATUS ROW'S SEAT); its content, its
+         places and its sizes are StatusRow's class comment's (the clock and
+         the date on one baseline 23 dp under the row's top, the pill 11 dp
+         under it and 21 dp from the screen's end). -->
+    <LinearLayout
         android:id="@+id/status_row"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="parent">
+
+        <TextClock
+            android:id="@+id/status_clock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="21dp"
+            android:firstBaselineToTopHeight="23dp"
+            android:format12Hour="h:mm"
+            android:format24Hour="H:mm"
+            android:maxLines="1"
+            android:textColor="?attr/colorOnSurface"
+            android:textFontWeight="430"
+            android:textSize="15dp" />
+
+        <TextClock
+            android:id="@+id/status_date"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="11dp"
+            android:firstBaselineToTopHeight="23dp"
+            android:maxLines="1"
+            android:textColor="?attr/colorOnSurface"
+            android:textFontWeight="430"
+            android:textSize="15dp" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:id="@+id/status_battery"
+            android:layout_width="wrap_content"
+            android:layout_height="14dp"
+            android:layout_marginTop="11dp"
+            android:layout_marginEnd="21dp"
+            android:background="@drawable/status_battery_pill"
+            android:baselineAligned="false"
+            android:gravity="center"
+            android:importantForAccessibility="yes"
+            android:minWidth="30dp"
+            android:orientation="horizontal"
+            android:paddingStart="1dp"
+            android:paddingEnd="3dp">
+
+            <ImageView
+                android:id="@+id/status_battery_glyph"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:importantForAccessibility="no"
+                android:visibility="gone"
+                app:tint="?attr/colorSurfaceContainerHigh" />
+
+            <TextView
+                android:id="@+id/status_battery_level"
+                android:layout_width="wrap_content"
+                android:layout_height="13dp"
+                android:layout_marginTop="0.5dp"
+                android:fontFamily="sans-serif"
+                android:fontFeatureSettings="tnum"
+                android:importantForAccessibility="no"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="?attr/colorSurfaceContainerHigh"
+                android:textFontWeight="600"
+                android:textSize="11dp" />
+        </LinearLayout>
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/top_row"

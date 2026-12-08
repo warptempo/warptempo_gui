@@ -94,7 +94,9 @@ import java.nio.charset.StandardCharsets;
  * the chrome's own (UiHub, UiModels, UiCommands, UiKeys, UiSurface, HoverLayer
  * and one class a surface, PresetsBpmRows beside its own; PageShell, the
  * pages' one shell, with PageBarLift, and ScrubFoot, the scrub's foot row,
- * beside the pages). The MediaSession.Callback and
+ * beside the pages); and StatusRow, the status row of ours at the page's
+ * top (the clock, the date, the battery), which is no surface and crosses
+ * nothing of the contract. The MediaSession.Callback and
  * the focus listener stay inner classes here, each its framework's own
  * listener shape. onDestroy's last act still ENDS THE PROCESS, so every launch
  * is cold (the reason at that act), and onCreate still asks for UNBUFFERED
@@ -290,6 +292,9 @@ public class MainActivity extends AppCompatActivity {
     // ---------------------------------------------------------------------
     private volatile UiHub hub;
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    // THE STATUS ROW (StatusRow; nothing of it crosses the contract), made in
+    // onCreate, started at onStart and stopped at onStop.
+    private StatusRow statusRow;
 
     // THE SURFACES, THE CHROME'S ONE REGISTRATION SITE: ONE LINE A SURFACE,
     // each a class of its own (UiSurface) with its own layout files. Each is
@@ -469,6 +474,10 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.main);
         hideSystemBars();
         seatPage();
+        // THE STATUS ROW (StatusRow's class comment): made once here; its
+        // battery receiver is registered at onStart and unregistered at
+        // onStop, so it stands while the activity is started.
+        statusRow = new StatusRow(this);
         hub = new UiHub(this);
         for (UiSurface surface : surfaces()) surface.attach(hub);
 
@@ -791,6 +800,9 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
+        // THE STATUS ROW'S BATTERY RECEIVER IS REGISTERED (StatusRow.start),
+        // first, whatever the session's arm below decides.
+        statusRow.start();
         synchronized (this) {
             if (released || !steppedAside) return;
             steppedAside = false;
@@ -875,6 +887,9 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onStop() {
         super.onStop();
+        // THE STATUS ROW'S BATTERY RECEIVER IS UNREGISTERED (StatusRow.stop),
+        // first, whatever the session's gate below decides.
+        statusRow.stop();
         synchronized (this) {
             if (released || session == null) return;
 

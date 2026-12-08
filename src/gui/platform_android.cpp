@@ -1295,16 +1295,15 @@ void GuiPlatform::adopt_window(bool fire_resize, bool resize_callback) {
     // nativeSurfaceChanged) for a landscape-ONLY activity — either
     // landscape is admitted, never portrait — whose layout never relays the
     // canvas and whose 180° flip keeps the size, so most adoptions move
-    // nothing. A WAKE MOVED IT WHILE THE DECOR FITTED THE SYSTEM WINDOWS
-    // (measured on the tablet, 2026-12-05): as the screen woke, from the
-    // power key or the cover, the taskbar was absent from the window for a
-    // moment, the surface grew by its height (2304x1124 to 2304x1220) and
-    // 15 to 30 ms later shrank back; the page is laid over the whole
-    // window and no inset reaches the canvas (architect 2026-12-08,
-    // MainActivity's class comment), so a move is the window's own, and
-    // the rule below stands for any. Only a real move owes the resize callback (which force-ends
-    // every pointer gesture and rebuilds the layout) and the line; the
-    // surface's re-making below is owed by the resize callback itself.
+    // nothing. A WAKE MOVES NOTHING (seen on the tablet 2026-12-08: a sleep
+    // and a wake brought no adoption with a move): the page is laid over the
+    // whole window and no inset reaches the canvas (architect 2026-12-08,
+    // MainActivity's class comment), so the bars' coming and going is no
+    // resize of it. A MOVE IS THE WINDOW'S OWN, a resize of the window
+    // itself, and the rule below stands for any. Only a real move owes the
+    // resize callback (which force-ends every pointer gesture and rebuilds
+    // the layout) and the line; the surface's re-making below is owed by
+    // the resize callback itself.
     const bool moved = (surf_w != width_ || surf_h != height_ ||
                         !has_initial_configure_);
 
@@ -1327,15 +1326,14 @@ void GuiPlatform::adopt_window(bool fire_resize, bool resize_callback) {
     // resize has its size. The one that may not is the buffer the driver
     // dequeued BEFORE it: the frame painted at the new size fills only its
     // foot rows (GL's origin is the bottom left), and the compositor scales
-    // the whole buffer into the view — at a wake's shrink a black band under
-    // the top row over a picture squeezed by 1124/1220, standing until the
-    // next frame, which an idle canvas never asks. THE SAMPLE IS NO TEST OF
-    // IT: the callback posts no size (the glue's THE SAME SURFACE,
-    // CHANGED), and the adoption reads the size as it stands when the loop
-    // takes the command, so where the loop is inside a frame while the
-    // wake's grow and shrink both arrive, both adoptions read the final size
-    // and see no move, while a buffer dequeued in the grown interval can
-    // still take the next frame. eglDestroySurface lets that buffer go:
+    // the whole buffer into the view — at a shrink a black band under the
+    // top row over a squeezed picture, standing until the next frame, which
+    // an idle canvas never asks. THE SAMPLE IS NO TEST OF IT: the callback
+    // posts no size (the glue's THE SAME SURFACE, CHANGED), and the adoption
+    // reads the size as it stands when the loop takes the command, so where
+    // the loop is inside a frame while a grow and a shrink both arrive, both
+    // adoptions read the final size and see no move, while a buffer
+    // dequeued in the grown interval can still take the next frame. eglDestroySurface lets that buffer go:
     // libEGL disconnects the window (egl_surface_t::disconnect,
     // native_window_api_disconnect; Surface::disconnect frees every buffer),
     // and the new surface's first dequeue is at the size as it stands. A
@@ -1350,16 +1348,15 @@ void GuiPlatform::adopt_window(bool fire_resize, bool resize_callback) {
     // THE COST of a re-making, read and not measured: eglDestroySurface,
     // eglCreateWindowSurface, a make current, the fixed state and the swap
     // interval (ensure_gl_surface), and the queue's buffers reallocated at
-    // the new surface's first dequeues; at a wake, two re-makings a few ms
-    // apart, accepted.
+    // the new surface's first dequeues; one re-making a resize, accepted.
     // THE EDGE LEFT STANDING (architect 2026-12-06: "In that first frame, I'm
     // not able to use the app anyways ... My inclination is to let things
-    // settle as I wake the tablet."): the adoption samples the surface's size
-    // once, so where the surface grows and shrinks back within a few ms (the
-    // wake's move above), a frame painted at the grown size
-    // can meet a buffer dequeued after the shrink — one frame at the wrong
-    // size — which the shrink's own adoption replaces within a beat (it
-    // re-makes the surface, below, and declares full damage, at the tail).
+    // settle"): the adoption samples the surface's size once, so where the
+    // surface grows and shrinks back within a few ms, a frame painted at the
+    // grown size can meet a buffer dequeued after the shrink — one frame at
+    // the wrong size — which the shrink's own adoption replaces within a
+    // beat (it re-makes the surface, below, and declares full damage, at the
+    // tail).
     // Reading the size back from the driver at the present is what
     // GuiPlatform::present avoids on purpose (its note on the viewport).
     if (resize_callback && surface_kept) {
@@ -2402,9 +2399,9 @@ void GuiPlatform::on_app_cmd(int32_t cmd) {
             // one producer. The activity is landscape-ONLY — either
             // landscape, never portrait — and resizeableActivity="false": a
             // 180° flip keeps the surface's size and moves nothing but its
-            // transform, which the compositor owns. THE SYSTEM MOVES THE SIZE
-            // FOR A MOMENT AT A WAKE (adopt_window's THE GEOMETRY EDGE), and
-            // this arm is where that move arrives. It adopts, because the
+            // transform, which the compositor owns, and a wake moves nothing
+            // (adopt_window's THE GEOMETRY EDGE); a resize of the window
+            // itself is the move this arm meets. It adopts, because the
             // surface is the window (width_'s rule) and a re-read is how a
             // move is seen, and the adoption RE-MAKES THE KEPT SURFACE
             // whether or not the size moved (adopt_window's THE FRAME AFTER A

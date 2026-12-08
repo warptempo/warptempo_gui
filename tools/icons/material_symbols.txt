@@ -16,6 +16,9 @@
 # icon when selected."; architect 2026-12-01, "Accept all"):
 #   `filled`, the filled face alone, for an icon button that never stands
 #     lit, a default icon button: a key's door or verb, a page's back arrow;
+#     and for an icon that is no icon button but is drawn filled where it
+#     stands: the status row's battery glyphs, drawn on the pill as the
+#     system's own bar draws its battery's (StatusRow's class comment);
 #   `lit`, the outlined face, the filled one and the toggle selector between
 #     them, for a key that can stand LIT, a toggle icon button: the lamps,
 #     the radio pairs' members, the overlays' openers and the player's Repeat
@@ -65,8 +68,12 @@
 # A PICK MARKED `nearest` is the closest glyph the set holds by its name, not
 # its own drawing; the architect re-picks by editing a line and rerunning.
 
+## The status row
+bolt                        filled    The battery's pill, plugged and charging (no icon button)
+verified_user               filled    The battery's pill, plugged and not charging (no icon button)
+
 ## The top row
-folder_open                 lit       Open Project (door)
+folder_open                lit       Open Project (door)
 save                        filled    Save
 commit                      filled    Save, history view face: Force Save and Commit
 cloud_download              filled    Save, history view face: Pull

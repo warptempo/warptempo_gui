@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE STATUS ROW'S OWN WORDS (StatusRow). -->
+<resources>
+    <!-- The battery's content description: the level's number with a
+         percent sign (StatusRow's THE ROW PRESSES NOTHING). -->
+    <string name="status_row_battery">%1$d%%</string>
+</resources>

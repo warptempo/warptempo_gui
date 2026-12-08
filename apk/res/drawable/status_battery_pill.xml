@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE BATTERY'S PILL (StatusRow's class comment owns the rule): two pill
+     shapes of the platform's own drawables, the track in colorOutline, the
+     filled part in colorOnSurface laid over it in a ClipDrawable that
+     StatusRow cuts at the level (its level the battery's percent in the
+     platform's 0..10000) and recolors colorError while the platform says
+     the battery is low. The radius is half the pill's 14 dp height. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="7dp" />
+            <solid android:color="?attr/colorOutline" />
+        </shape>
+    </item>
+    <item android:id="@+id/status_battery_fill">
+        <clip
+            android:clipOrientation="horizontal"
+            android:gravity="start">
+            <shape android:shape="rectangle">
+                <corners android:radius="7dp" />
+                <solid android:color="?attr/colorOnSurface" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>

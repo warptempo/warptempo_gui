@@ -593,9 +593,12 @@ inline std::optional<int> parse_waveform_grow(std::string_view v) {
 inline constexpr int kWaveformHeightFillDp    = 0;
 inline constexpr int kWaveformHeightMaxDp     = 9999;
 inline constexpr int kWaveformHeightDefaultDp = 514;
+// THE REASON IS ONE SHORT CLAUSE (2026-12-08): the settings editor's error
+// line is one line, cut on the tablet past its width, so the reason names
+// the range alone and this paragraph keeps the rest (0 fills, no leading
+// zero).
 inline constexpr const char* kWaveformHeightGrammarReason =
-    "must be a whole number of dp from 0 to 9999, 0 filling, with no "
-    "leading zero";
+    "must be a whole number from 0 to 9999";
 inline std::string format_waveform_height(int dp) {
     return std::to_string(dp);
 }
