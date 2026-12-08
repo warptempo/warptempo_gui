@@ -121,12 +121,19 @@
      app bar padding and size measurements", read 2026-12-08: 4 dp, the
      leading button's 48 dp box around its 24 dp icon, 4 dp, the title, so
      the title stands 12 + 4 = 16 dp from the leading glyph), our key being
-     that button in a 40 dp cell, 8 dp around its glyph. 8 dp is the
-     planner's reading, put to him (the mock he picked shows it); his ruling
-     of 2026-12-02 on the earlier row was 4 dp after the cell, the spec's
-     4 dp gap read literally. No margin at its end: Save's cell carries its
-     own 8 dp around its glyph. IT PRESSES NOTHING: no click, no focus, no
-     hover (HoverLayer seats the buttons alone), no tooltip.
+     that button in a 40 dp cell, 8 dp around its glyph. THE 8 dp START IS
+     SETTLED (architect 2026-12-08, on full-frame mocks with Open's 40 dp
+     circle outlined, the title at 8 dp and at 4 dp: "I agree with your call
+     on the spacing"): the spec's 48 dp leading button is the 40 dp circle
+     with 4 dp of touch padding each side, so the spec's title stands
+     4 + 4 = 8 dp from that circle; our key is the circle alone in its 40 dp
+     cell, so 8 dp after the cell is the same distance. ITS END STANDS 8 dp
+     BEFORE SAVE'S CELL, the start's own distance mirrored (architect
+     2026-12-08; symmetry): a name cut by the ellipsis ends 8 dp before
+     Save's cell and 16 dp from Save's glyph, as it starts 16 dp from
+     Open's; the name's cell is the row's spare room less the two margins.
+     IT PRESSES NOTHING: no click, no focus, no hover (HoverLayer seats the
+     buttons alone), no tooltip.
 
      THE TIMESTAMP, BodyLarge, NEVER CHANGES WIDTH WITH ITS WORDS: its words
      change at every beat of a play, and a set text asks the window for a
@@ -377,6 +384,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"

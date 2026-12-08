@@ -452,7 +452,8 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 // refreshes by injected swipes (2026-12-07, the numbers at render.h's WHY THE
 // CORE IS A SWITCH OF COLOR), NOT YET MEASURED UNDER HIS PEN, and THREE
 // STAYS THE SAFE VALUE UNTIL HE RULES ON IT. MEASURED by
-// timestats' per-layer post2acquire, the app's swap to the GPU's fence
+// timestats' per-layer post2acquire, SurfaceFlinger's receipt of the buffer
+// (moments after the app's swap) to the GPU's fence
 // (docs/engineering/android_notes.md §18, the instrument), the core a
 // second family of bars in both: at two
 // refreshes, 22.2 ms, 30 to 42 ms in every lit run under his pen
@@ -650,10 +651,12 @@ int64_t monotonic_now_ns() {
 //      E + k · P) — consecutive frames show exactly the beat apart, whatever
 //      each cost inside its budget.
 //   THE STAMP IS THAT TIME LESS P / 2: SurfaceFlinger shows a stamped
-//      buffer at its first refresh whose expected time is at or after the
-//      stamp; half a period under the wanted refresh, no drift between T
-//      and the display's own model can push the stamp past it, and no
-//      earlier refresh is at or after it.
+//      buffer at its first refresh whose expected time is strictly after
+//      the stamp (it holds the buffer while the stamp is at or after the
+//      refresh's expected present, transactionReadyTimelineCheck); half a
+//      period under the wanted refresh, no drift between T and the
+//      display's own model can push the stamp past it, and no earlier
+//      refresh is strictly after it.
 // A STAMP ALREADY PAST HOLDS NOTHING (a frame that overran, a callback
 // served late): the buffer shows at the first refresh after it is queued,
 // as an unstamped one does.
