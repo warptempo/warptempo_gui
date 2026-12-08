@@ -2322,6 +2322,56 @@ other scratch build on the same constant (2026-12-03): "30 fps may be acceptable
 mitigated by the 4dp thickness"; "30fps might still drop frames, esp with scrim, but it masks that even more by
 being naturally very low fps."
 
+THE CAPTURES OF 2026-12-07 (session 227; Round 31, `rounds_log.md`): THE CORE AS A SECOND FAMILY OF BARS AGAINST
+THE CORE AS A SWITCH OF THE ONE WAVE'S COLOR (render.h's WHY THE CORE IS A SWITCH OF COLOR AND NOT A SECOND BAR
+DRAWN), AND THE SWITCH AT BOTH BEATS. THE INSTRUMENT: §18.2's per-layer block on the canvas's layer, driven by
+adb: 14 injected swipes with their flings a run (alternating directions, 220 ms each, 1.1 s apart), piece
+`550 - 1`, `waveform_grow=1`, palette `system`, tab B, the phase column, Magnify set for each run. THE SAME
+SCRIPT ON BOTH BUILDS. "Late" is `desired2present` at 16 ms or more (a refresh or more after the stamp); the
+beat in ms.
+
+| # | Build | Beat | View | Magnify | Frames | `post2acquire` mean (5 % .. 95 %, max) | Late |
+|---|---|---|---|---|---|---|---|
+| A1 | `e2ceceb5` (the core a second family of bars) | 33.3 | target, his reset at 04:26.586 | lit | 594 | 16.6 (16 .. 17, 18) | 6 |
+| A2 | the same | 33.3 | the same | DARK | 593 | 11.0 (8 .. 14, 16) | 0 |
+| A3 | the same | 33.3 | three zoom steps out | lit | 579 | 20.2 (20 .. 21, 21) | 6 |
+| A4 | the same | 33.3 | three zoom steps in | lit | 596 | 16.4 (14 .. 18, 18) | 6 |
+| A5 | the same | 33.3 | source view | lit | 593 | 17.4 (17 .. 18, 18) | 5 |
+| B1 | `f9af077f` (the switch of color) | 33.3 | target, his reset at 05:14.448 | lit | 594 | 10.9 (9 .. 13, 13) | 1 (44 ms) |
+| B2 | the same | 33.3 | the same | DARK | 596 | 9.6 (7 .. 12, 13) | 0 |
+| B3 | the same | 33.3 | three zoom steps out | lit | 584 | 11.4 (9 .. 13, 15) | 0 |
+| B4 | the same | 33.3 | three zoom steps in | lit | 595 | 10.5 (8 .. 13, 16) | 0 |
+| B5 | the same | 33.3 | source view | lit | 596 | 11.0 (9 .. 13, 13) | 0 |
+| C1 | `f9af077f` | 22.2 | target, 05:14.448 | lit | 879 | 13.9 (13 .. 15, 16) | 7 |
+| C2 | the same | 22.2 | the same | DARK | 880 | 10.1 (7 .. 13, 15) | 0 |
+| C3 | the same | 22.2 | three zoom steps out | lit | 881 | 15.0 (14 .. 16, 16) | 9 |
+| C4 | the same | 22.2 | three zoom steps in | lit | 881 | 10.3 (8 .. 12, 15) | 0 |
+| C5 | the same | 22.2 | source view | lit | 885 | 10.7 (9 .. 12, 13) | 0 |
+| D1 | `975452d9` (the second family; the fade's revert alone over `e2ceceb5`) | 22.2 | target, 05:14.448 | lit | 881 | 17.4 (16 .. 19, 20) | 14 |
+| D3 | the same | 22.2 | three zoom steps out | lit | 880 | 18.9 (18 .. 20, 22) | 8 |
+
+`present2present` one hump at the beat in every run (33 ms in A and B, 22 ms in C and D). Rows A and B stand at
+different places of the piece (he moved between them), so A against B compares the builds only roughly; C
+against D is the same view. NOT MEASURED: any of it under his pen (§18.3: an injected swipe measures the GPU's ms
+a frame and proves nothing of the feel); the core as a second family of bars under his pen at 22.2 read 30 to
+42 ms (the lit rows 3 to 6 and 8 to 10 above, 2026-12-02), under these swipes 17 to 19: the picture each run
+stood on, as §18.3 says.
+
+THE PLANNER'S READING OF THE LATE FRAMES, UNVERIFIED: in every run of the table a frame is shown late only where
+`post2acquire` runs about 14 ms or more, AT EITHER BEAT (A and D at 16 to 20 ms: about 1 %; C1 and C3 at 14 to
+15 ms: about 1 %; every run at 9 to 11 ms: none but B1's one), so the margin a frame has is not the beat less the
+GPU's time: it looks like a fixed lead between the app's swap and the compositor's taking of the frame, which
+points at WHEN IN THE BEAT THE APP SWAPS. This is the "ONE NUMBER UNEXPLAINED" of `ruled_not_built.md` (row 19's
+above, and Round 12's proofs below) seen from a new side; the read-only study that would read the app's
+scheduling and AOSP's latch rules against it was started and stopped on his word and WAITS FOR HIS WORD.
+
+THE TWO-BUILD COMPARE (`975452d9` against `f9af077f`, the same launch view, the same key sequence, the canvas
+rows of each capture): Magnify DARK byte for byte in all four states (as found in target view, source view,
+three zoom steps in, three out); Magnify LIT differing in 2.4 to 3.9 % of the canvas's pixels, all inside the
+core's rows, along its flanks. The planner's eye on the captures: the core reads a little thinner and less
+solid, having no sideways grow. The shader's two sources pass `glslangValidator` as ES 3.00 fragment shaders at
+every grow the key admits (0 to 8); the first launch linked every program.
+
 ### 18.5 What the captures say, and what was ruled
 
 - **Every lit run under his pen is GPU-bound, on both engines; both dark runs are on time.** Lit: 30 to 42 ms
@@ -2354,14 +2404,23 @@ being naturally very low fps."
   ground by the leveler's gain (the dim left that evening). The modes ruled that morning (a raw picture beside a
   magnified one) and a readout of the level were dropped the same day (closed_questions.md, "The port
   adopted"). Built in Round 3: the producer handed no inner, and the inner's code left.
-- **What stands, 2026-12-03 (Round 11): THE CORE IS BACK AT A 33.3 ms BEAT** (architect: "i lean 30fps with
+- **What stood from 2026-12-03 (Round 11) to 2026-12-07 (Round 31): THE CORE IS BACK AT A 33.3 ms BEAT** (architect: "i lean 30fps with
   core"; "inner core is very helpful for orientation and the spring is also for style cohesiveness, so both
   should coexist"). Row 16 measured it: the last build with the core, with only `kFrameBeat` 3 changed, under
   his pen, 19.7 ms from the swap to the fence where the same core read 30 to 42 ms at 22.2 ms; the GPU fits the
   33.3 ms beat and the queue no longer backs up. So the beat is 30 (`g_frame_beat`'s block; the device's `frame_beat` since 2026-12-04, 3 by default) and Magnify lit is
-  two bars again, the core on its own program, the dark picture's program untouched (render.h's WHY TWO BARS ARE
-  DRAWN AT THIS BEAT; gl_canvas.cpp's THE TWO PROGRAMS). Still out: a mode, a readout, a dim or a color by the
+  two bars again, the core on its own program, the dark picture's program untouched (render.h's paragraph of
+  the reason, then WHY TWO BARS ARE DRAWN AT THIS BEAT, now WHY THE CORE IS A SWITCH OF COLOR AND NOT A SECOND
+  BAR DRAWN; gl_canvas.cpp's THE TWO PROGRAMS). Still out: a mode, a readout, a dim or a color by the
   magnification, the split frame rate.
+- **What stands, 2026-12-07 (Round 31): THE CORE IS A SWITCH OF THE ONE WAVE'S COLOR** (architect: "we draw only
+  one wave, and where the inner core would overlap with the outer, we switch the color"; "the goal is 45 a
+  second ... an extremely smooth 30 or a decent 45 is the goal"; Magnify 01, `f9af077f`): lit, the levelled
+  bar alone, its ink inside the core's band in the core's tone, on the core program, the dark picture's program
+  untouched (render.h's WHY THE CORE IS A SWITCH OF COLOR AND NOT A SECOND BAR DRAWN; gl_canvas.cpp's
+  `kListCoreFragmentShader` head, THE COST). By injected swipes (§18.4's captures of 2026-12-07) the lit frame
+  is 10.3 to 15.0 ms at the 22.2 ms beat, where the second family read 17.4 and 18.9; NOT YET UNDER HIS PEN.
+  The beat stays 30 by default until he rules (`g_frame_beat`'s block).
 - **The scrim's cost** (rows 13 to 15, Round 10 at the 22.2 ms beat): about 4 ms of GPU a frame at full
   coverage (12.4 to 16.2 ms mean, 16 to 20 at the 95th), the cadence unchanged in all three; the scrim held
   that beat. WITH THE CORE AT THE 33.3 ms BEAT (rows 17 and 18, Round 11): 20.3 ms alone, 23.7 ms with the

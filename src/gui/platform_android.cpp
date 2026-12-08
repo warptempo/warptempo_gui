@@ -446,8 +446,10 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 // on what he finds "okay enough at 45" and for a faster tablet. THE CORE
 // AS A SWITCH OF THE ONE WAVE'S COLOR (architect 2026-12-07; render.h's WHY
 // THE CORE IS A SWITCH OF COLOR owns the reason) aims at a lit frame inside
-// two refreshes, "a decent 45"; NOT MEASURED, and the default is his word
-// on the measurements here. MEASURED by
+// two refreshes, "a decent 45"; the lit frame so is MEASURED inside two
+// refreshes by injected swipes (2026-12-07, the numbers at render.h's WHY THE
+// CORE IS A SWITCH OF COLOR), NOT YET MEASURED UNDER HIS PEN, and THE DEFAULT
+// STAYS 3 UNTIL HE RULES ON IT. MEASURED by
 // timestats' per-layer post2acquire, the app's swap to the GPU's fence
 // (docs/engineering/android_notes.md §18, the instrument), the core a
 // second family of bars in both: at two

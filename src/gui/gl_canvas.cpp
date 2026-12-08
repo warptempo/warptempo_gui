@@ -1189,7 +1189,8 @@ constexpr const char* kListFragmentShader =
 //     tone's the same. Whether its frames hold the beat is measured on the
 //     tablet (g_frame_beat, platform_android.cpp; render.h's WHY THE CORE
 //     IS A SWITCH OF COLOR owns the reason and the measurements behind it);
-//     NOT MEASURED: a frame of this program's text.
+//     a lit frame of this program's text is measured there (2026-12-07,
+//     injected swipes, the GPU's ms a frame), not yet under his pen.
 constexpr const char* kListCoreFragmentShader =
     "#version 300 es\n"
     // THE ONE SUBSTITUTION POINT (list_fragment_source), the list

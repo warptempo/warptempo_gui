@@ -3545,7 +3545,24 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // dilation a pixel, with a few comparisons for the tone and the band's own
 // arithmetic on the pixels its edge crosses alone
 // (kListCoreFragmentShader's head, THE COST). THE AIM IS THE 22.2 ms BEAT
-// WITH MAGNIFY LIT. NOT MEASURED: a lit frame drawn so. THE TRIM'S SCRIM IS
+// WITH MAGNIFY LIT, AND THE LIT FRAME DRAWN SO IS MEASURED (2026-12-07, the
+// same instrument, driven by adb: 14 injected swipes with their flings a
+// run, the piece 550 - 1, waveform_grow 1, the same script on the build with
+// the second family of bars and on the build with the switch). AT THREE
+// REFRESHES, 33.3 ms: the lit frame as the switch 10.5 to 11.4 ms (the four
+// runs' means: target view 10.9, three zoom steps out 11.4, three in 10.5,
+// source view 11.0) beside the dark frame's 9.6; as the second family of
+// bars 16.4 to 20.2 ms beside the dark frame's 11.0 (another place of the
+// piece); frames shown a refresh after their stamp, 1 of 2369 lit frames as
+// the switch, 23 of 2362 as the second family, none of the dark frames in
+// either. AT TWO REFRESHES, 22.2 ms: the lit frame as the switch 10.3 to
+// 15.0 ms (target view 13.9, three zoom steps out 15.0, three in 10.3,
+// source view 10.7), 99.0 to 100 % of each run's frames shown on their
+// stamp, every step 22 ms but a handful, beside the dark frame's 10.1; as the
+// second family of bars 17.4 ms (target view) and 18.9 ms (three zoom steps
+// out). AN INJECTED SWIPE MEASURES THE GPU'S MS A FRAME AND PROVES NOTHING OF
+// THE FEEL UNDER HIS PEN (android_notes.md §18.3): THE LIT FRAME'S RUN UNDER
+// HIS PEN AT TWO REFRESHES IS NOT MADE. THE TRIM'S SCRIM IS
 // NO SECOND SHADING OF THE PIXELS IT DIMS: a scrim drawn as tint records
 // over the first pass, every pixel under it shaded once more, read 23.7 ms
 // beside the lit frame's own 20.3 ms (the core a second family of bars), a

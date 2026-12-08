@@ -165,7 +165,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE PHASE-RESET LEAD-IN IS ONE TONAL BAND, the focused reset's alone, in the theme's text highlight (render.h's THE PHASE-RESET LEAD-IN BAND; `paint_phase_reset_lead_in_band`, `phase_reset_overlay_band`).
 - THE PLATE'S BARS ARE ANCHORED TO THE AUDIO AND DRAWN STRETCHED; EVERY SNAP IS RULED OUT; DETERMINISM HAS ONE SEAT, THE VIEWPORT (render.h's THE PLATE'S BARS).
 - THE PLATE IS ANTIALIASED by the GL shaders alone; `waveform_grow` is a permanent key (`kListFragmentShader`, `kListCoreFragmentShader`; `render_waveform_columns`).
-- MAGNIFY IS ONE ON / OFF LAMP ON BOTH CHANNELS: lit, the levelled bar in the ink and THE CORE over it; no dim, shade or color; at the lamp's edge both ride the default spatial spring (render.h's THE VISUAL MAGNIFICATION and THE CORE; `waveform_gain.{h,cpp}`; `AppState::magnify_spring`).
+- MAGNIFY IS ONE ON / OFF LAMP ON BOTH CHANNELS: lit, ONE WAVE, the levelled bar, THE CORE A SWITCH OF ITS TONE in it; no dim or shade; at the lamp's edge both ride the default spatial spring (render.h's THE VISUAL MAGNIFICATION and THE CORE; `waveform_gain.{h,cpp}`; `AppState::magnify_spring`).
 - THE BEAT IS ONE NUMBER FOR EVERY FRAME, THE DEVICE'S: `frame_beat` refreshes of the pinned 90 Hz panel, 3 by default (30 a second) or 2 (45); NEVER a split frame rate (`g_frame_beat`'s block, platform_android.cpp).
 - EVERY FRAME IS DRAWN WHOLE AND SWAPPED PLAIN; EVERY GPU-VISIBLE CHANGE OWES DECLARED DAMAGE (`GuiGlCanvas::present_frame`; canvas_sink.h's contract).
 
@@ -177,7 +177,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - A KEY'S CAMERA MOVE FLIES TO ITS LANDING ON THE THEME'S DEFAULT SPATIAL SPRING: THE BRAIN DECIDES ON THE LANDING; the overshoot at a song wall is that wall's stretch, at a zoom limit its give; a contact stops it; WHERE AN ACT'S MOTIONS CONFLICT THE LARGER SHOWS (canvas_scroll.h's THE CAMERA IN FLIGHT, THE LADDER; `AppState::camera_flight`, `camera_flight_deciding_basis`).
 - A MAP CHANGE IN TARGET VIEW MOVES on that spring, kept bars placed stretched as the zoom's (canvas_scroll.h's THE MAP'S BLEND).
 - THE TWO SWITCHES BETWEEN WHOLE PICTURES SLIDE THE CANVAS COLUMN, by any road: A left of B, Source above Target; THE ACT IS AT ONCE AND THE SLIDE IS PRESENTATION ALONE (canvas_scroll.h's THE SLIDE; `AppState::canvas_slide`). A VIEW SWITCH NEVER MOVES THE PLAYHEAD (`switch_active_audio_view_to`).
-- THE FADE: an open's picture fades in on the empty page, on the default effects spring; NOT A LOAD IN PLACE (canvas_scroll.h's THE FADE).
+- THE FADE: an open's picture fades in on the empty page, on the slow effects spring; NOT A LOAD IN PLACE (canvas_scroll.h's THE FADE).
 
 ### The tones, the icons, text
 
