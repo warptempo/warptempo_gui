@@ -72,16 +72,17 @@ struct GuiInputHandler;
 // The editor is the line front-end to THE EDITABLE KEYS THE SETTINGS PAGE
 // LISTS whose domain is no short list: the piece's `title`, `notes`, `url`
 // and `cover` and the score's folder `score_path`, and every editable key
-// of the per-device config without a value list — projects_repo and
-// projects_path; the keys with a value list, waveform_grow, palette and
-// frame_beat, commit through this editor's own body from their lists.
+// of the per-device config without a value list — projects_repo,
+// projects_path and waveform_height; the keys with a value list,
+// waveform_grow, palette and frame_beat, commit through this editor's own
+// body from their lists.
 // (The config's key last_project is the program's own and has no editor,
 // and lit_lamps is the sticky lamps' own keys', the main-page rule at
 // kSettingsEditorKeys.) It
 // funnels each key into the SAME code its other door uses (no parallel
 // writers). commit() routes the open's key through:
 // 1. The device keys — projects_repo, projects_path, waveform_grow,
-//    palette and frame_beat — in ONE body,
+//    waveform_height, palette and frame_beat — in ONE body,
 //    apply_device_setting (commit_device_setting the line's door onto it,
 //    the value list the other, a listed key reaching it through its
 //    list alone): the key's own grammar owner in device_config.h decides (a
@@ -93,7 +94,10 @@ struct GuiInputHandler;
 //    next launch, the open project staying open, and the commit says so on a
 //    card; waveform_grow at once, applied live at the list's tap,
 //    the window repainted (GuiInputHandler::apply_waveform_grow), no card
-//    (the waveform is the answer); palette at the next launch, which reads
+//    (the waveform is the answer); waveform_height at the next launch,
+//    which reads it before the main page's first layout (device_config.h's
+//    list), no card, its settings row saying so always (READ AT THE
+//    LAUNCH); palette at the next launch, which reads
 //    it before the activity's theme is final (device_config.h's list), no
 //    card and nothing on screen changing before then (architect
 //    2026-12-04: no notice, no restart prompt, no live re-theming), its
@@ -128,13 +132,13 @@ struct GuiInputHandler;
 // IS NO CHOICE EDITOR EITHER (2026-10-28): its other rows commit nothing,
 // each opening this line editor.
 //
-// THE EDITABLE KEYS — ONE TABLE, THE TEN (2026-12-04): the
+// THE EDITABLE KEYS — ONE TABLE, THE ELEVEN (2026-12-08): the
 // five
 // PIECE keys a hand edits (the
 // piece's metadata, the engine keys of engine_settings.h, and the score
 // folder, the score viewer's file's, typed only for another movement's
 // folder, architect 2026-10-26), then the DEVICE
-// CONFIG's five editable keys in that file's
+// CONFIG's six editable keys in that file's
 // writer order (kDeviceConfigKeys, device_config.cpp — `last_project` has
 // no editor, nor have the sticky lamps, below). THE TABLE IS THE SETTINGS PAGE'S
 // EDITABLE ROSTER, EXACTLY, AND THE ONLY KEYS THIS EDITOR WRITES (architect
@@ -160,9 +164,11 @@ struct GuiInputHandler;
 //
 // READ AT THE LAUNCH (`read_at_launch`; architect 2026-12-04, "yes, add it
 // next time"): a key whose committed value takes effect only at the next
-// start — `palette`, which the launch reads before the activity's theme is
-// final, and `frame_beat`, which the launch seats before the loop runs
-// (commit()'s item 1 above). ITS SETTINGS ROW SAYS SO, kSettingsNextStartNote
+// start — `waveform_height`, which the launch reads before the main page's
+// first layout (architect 2026-12-08; the mark the planner's, 2026-12-08),
+// `palette`, which the launch reads before the activity's theme is final,
+// and `frame_beat`, which the launch seats before the loop runs (commit()'s
+// item 1 above). ITS SETTINGS ROW SAYS SO, kSettingsNextStartNote
 // on its supporting text's second line (ui_snapshot.cpp's write_overlay, the
 // one reader); no row of a key in force at once says anything.
 // `projects_path` is not marked: it is in force for the next Open project
@@ -176,8 +182,8 @@ inline constexpr SettingsEditorKey kSettingsEditorKeys[] = {
     {"url", false},           {"cover", false},
     {"score_path", false},
     {"projects_repo", false}, {"projects_path", false},
-    {"waveform_grow", false}, {"palette", true},
-    {"frame_beat", true},
+    {"waveform_grow", false}, {"waveform_height", true},
+    {"palette", true},        {"frame_beat", true},
 };
 // THE PIECE KEYS' COUNT — the table's first five; the rest are the device
 // config's. The page's two runs of rows split the table here, and the asserts pin
@@ -236,7 +242,7 @@ consteval bool settings_page_piece_keys_pinned() {
 }
 static_assert(settings_page_piece_keys_pinned());
 
-// THE KEYS WITH A VALUE LIST — ONE TABLE, TWO KEYS (architect 2026-10-28,
+// THE KEYS WITH A VALUE LIST — ONE TABLE, THREE KEYS (architect 2026-10-28,
 // 2026-10-31 for `waveform_grow`, 2026-12-04 for `palette` and `frame_beat`): the settings page's row for one of these swaps the folder overlay's content to THE
 // KEY'S VALUES (GuiInputHandler::build_value_list_rows, its rows from
 // GuiSettingsEditor::value_choices below), and a row's tap commits that value
@@ -282,6 +288,7 @@ inline constexpr SettingsKeyName kSettingsKeyNames[] = {
     {"projects_repo", "Projects Repository"},
     {"projects_path", "Projects Path"},
     {"waveform_grow", "Waveform Grow"},
+    {"waveform_height", "Waveform Height"},
     {"palette", "Palette"},
     {"frame_beat", "Frame Rate"},
 };
@@ -430,8 +437,8 @@ struct GuiSettingsEditor {
     void commit();
     // THE DEVICE KEYS' COMMIT — ONE BODY, TWO DOORS (architect 2026-10-25,
     // 2026-10-28 for the value lists' keys): the line editor's commit
-    // (commit_device_setting, below, the editor's door) for `projects_repo`
-    // and `projects_path`, and a VALUE LIST's pick
+    // (commit_device_setting, below, the editor's door) for `projects_repo`,
+    // `projects_path` and `waveform_height`, and a VALUE LIST's pick
     // (GuiInputHandler::value_list_commit) for `waveform_grow`, `palette`
     // and `frame_beat`, each key
     // reaching it by

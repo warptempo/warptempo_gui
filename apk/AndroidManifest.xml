@@ -78,12 +78,11 @@
          and dark following the system. The starting window wears this theme under
          either palette, its ground the tablet's own surface from API 34 (the
          theme's head, THE STARTING WINDOW).
-         THE SYSTEM'S BARS ARE SHOWN (architect 2026-11-29), each on the
-         main page's one ground, colorSurface, as the row of keys beside it
-         (the theme's window items, architect 2026-12-07), and the window is
-         laid inside them, targetSdk
-         being 34
-         (deps/toolchain/00_env.sh owns that number).
+         THE SYSTEM'S BARS ARE HIDDEN ON THE MAIN PAGE (architect
+         2026-12-08), the page laid over the whole window
+         (MainActivity's class comment owns the rule and its measured
+         reason), targetSdk being 34 (deps/toolchain/00_env.sh owns that
+         number).
 
          No windowLayoutInDisplayCutoutMode: the default never lays a landscape
          window into a cutout, and this panel has none anyway.

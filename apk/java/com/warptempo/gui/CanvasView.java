@@ -27,8 +27,10 @@ import android.widget.Scroller;
  * a resize and returns at once); surfaceDestroyed waits until the loop has let
  * the window go (nativeSurfaceDestroyed), the SurfaceHolder contract. Neither
  * is called under any lock. surfaceCreated does nothing: a surfaceChanged
- * always follows it. The layout never relays this view, so a resize is the
- * system's alone, a moment at each wake (res/layout/main.xml's head). THE
+ * always follows it. The layout never relays this view, its height seated
+ * once before the page's first layout (the waveform's height a device key,
+ * MainActivity.seatPage), and no bar's coming or going reaches it, so a
+ * resize is the window's own alone (res/layout/main.xml's head). THE
  * VIEW'S ALPHA is PageShell's alone (its THE MOTION: the canvas fades on its
  * own alpha as a page comes and goes, the surface untouched).
  *

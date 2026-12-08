@@ -22,9 +22,15 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewConfiguration;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.google.android.material.color.DynamicColors;
 import java.nio.charset.StandardCharsets;
 
@@ -47,21 +53,41 @@ import java.nio.charset.StandardCharsets;
  * player and its state back up (the block at the end of this comment); and
  * the system clipboard.
  *
- * <p>THE SYSTEM'S BARS ARE SHOWN (architect 2026-11-29): the window is laid
- * inside the status bar and the taskbar (targetSdk 34; deps/toolchain/00_env.sh
- * owns the number and says why it stays), each bar wearing the page's one
- * ground, colorSurface, as the row of keys beside it does (architect
- * 2026-12-07: no band on the main page, under either palette), by the
- * theme's own items (res/values/themes.xml's Base.Theme.Warptempo.Window,
- * which says why and which window's bars wear which role). Nothing here hides, sizes
- * or colors a bar and nothing here names a color: the manifest's theme is
- * Google's own default scheme, the config's palette `material`; onCreate lays the
- * tablet's own over it, by Material dynamic color, where the config's
- * palette is `system`, the default; the theme's bar items then read those roles (the theme's head says who wins where). THE DECOR FITS THE SYSTEM WINDOWS, the platform's
- * default (setDecorFitsSystemWindows is never called): the window's own
- * content root takes the bars' insets and consumes them, so no view of the
- * layout hears an inset dispatch, and none needs one (the editors are
- * dialogs, each a window of its own).
+ * <p>THE SYSTEM'S BARS ARE HIDDEN ON THE MAIN PAGE (architect 2026-12-08,
+ * approved): the status bar and the taskbar are hidden on this activity's
+ * window (hideSystemBars, at onCreate and again at every focus gain, the
+ * window's own request restated). THE MEASURED REASON: with the bars shown,
+ * SurfaceFlinger composed a system layer on the GPU behind the canvas's lit
+ * frame (19 ms) and frames came late; with the bars hidden the late frames
+ * went (2, 2, 2 late of about 980 steps; docs/engineering/android_notes.md
+ * §18 holds the record). A BAR SWIPED
+ * IN is the platform's transient bar (BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE,
+ * the controller's stock behavior for a hidden bar the user may reach); the
+ * swipe-in's own behavior is not yet ruled and stands at that stock
+ * behavior. THE DECOR FITS NO SYSTEM WINDOW (WindowCompat
+ * .setDecorFitsSystemWindows(window, false), before setContentView): the
+ * page is laid over the whole window whether a bar shows or not, so a bar
+ * swiped in moves nothing of the page (res/layout/main.xml's head: the page
+ * never relays the canvas); no view of the layout takes an inset, and the
+ * status row's seat at the page's top has the status bar's height read
+ * once (seatPage). The window's bar colors stay the theme's own items
+ * (res/values/themes.xml's Base.Theme.Warptempo.Window, which says which
+ * window's bars wear which role), and nothing here names a color: the
+ * manifest's theme is Google's own default scheme, the config's palette
+ * `material`; onCreate lays the tablet's own over it, by Material dynamic
+ * color, where the config's palette is `system`, the default (the theme's
+ * head says who wins where). The full-screen pages and the dialogs are
+ * windows of their own and ask nothing of the bars here (targetSdk 34;
+ * deps/toolchain/00_env.sh owns the number and says why it stays).
+ *
+ * <p>THE PAGE IS SEATED ONCE, BEFORE ITS FIRST LAYOUT (seatPage, from
+ * onCreate after the layout is inflated): the status row's seat takes the
+ * system status bar's height and the canvas its maximum height, the
+ * waveform's height a device key (architect 2026-12-08; the device config's
+ * `waveform_height`, read at the launch by nativeCanvasHeight;
+ * res/layout/main.xml's head, THE CANVAS'S HEIGHT, owns the lay). A change
+ * of the key is the next launch's: the settings page writes it and nothing
+ * here reads it again.
  *
  * <p>THE CLASSES BESIDE THIS ONE: CanvasView, the surface's view, whose head
  * says what it forwards; CanvasScheme, the canvas's colors' one sender; and
@@ -171,6 +197,18 @@ public class MainActivity extends AppCompatActivity {
     // numbers (the config carries the words).
     private static final int PALETTE_SYSTEM   = 0;
     private static final int PALETTE_MATERIAL = 1;
+
+    // THE CANVAS'S HEIGHT AT THE LAUNCH (from onCreate ONCE, by seatPage,
+    // after the layout is inflated and before its first layout pass; the
+    // contract's nativeCanvasHeight): the canvas's height in DEVICE PX, the
+    // lane's 48 U plus the device config's `waveform_height`
+    // (src/gui/device_config.h), each rounded as the canvas rounds at
+    // `density`, clamped up to the canvas's floor; 0 where the key is 0,
+    // "fill", -1 where the config's read refuses. The native side adds the
+    // lane, rounds and clamps, so no length of the canvas is stated or
+    // converted here.
+    static native int nativeCanvasHeight(AssetManager assets, String filesDir,
+                                         float density);
 
     // ---------------------------------------------------------------------
     // THE ACTIVITY BRIDGE'S NATIVES, declared exactly as the JNI contract
@@ -421,9 +459,16 @@ public class MainActivity extends AppCompatActivity {
         // the contract's head).
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
+        // THE DECOR FITS NO SYSTEM WINDOW (the class comment's THE SYSTEM'S
+        // BARS ARE HIDDEN ON THE MAIN PAGE), asked before the content is
+        // set, so the page is laid over the whole window from its first
+        // layout.
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         // THE CHROME FIRST, then the loop: the loop's thread may publish at
         // once, and the hub must stand to take it.
         setContentView(R.layout.main);
+        hideSystemBars();
+        seatPage();
         hub = new UiHub(this);
         for (UiSurface surface : surfaces()) surface.attach(hub);
 
@@ -550,6 +595,67 @@ public class MainActivity extends AppCompatActivity {
     protected void onPause() {
         nativeActivityResumed(false);
         super.onPause();
+    }
+
+    // THE BARS' REQUEST RESTATED AT EVERY FOCUS GAIN (the class comment's
+    // THE SYSTEM'S BARS ARE HIDDEN ON THE MAIN PAGE): a page or a dialog in
+    // front is a window of its own and asks for the bars its own way, so
+    // the main page's window restates its request when it has the focus
+    // again; restating a standing request changes nothing.
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideSystemBars();
+    }
+
+    // THE BARS HIDDEN (the class comment's THE SYSTEM'S BARS ARE HIDDEN ON
+    // THE MAIN PAGE): the window's insets controller hides both, the status
+    // bar and the taskbar, a swipe showing them for a moment (the stock
+    // transient behavior).
+    private void hideSystemBars() {
+        final WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(
+                getWindow(), getWindow().getDecorView());
+        bars.setSystemBarsBehavior(
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        bars.hide(WindowInsetsCompat.Type.systemBars());
+    }
+
+    // THE PAGE SEATED ONCE, BEFORE ITS FIRST LAYOUT (the class comment's
+    // THE PAGE IS SEATED ONCE; res/layout/main.xml's head owns the lay):
+    // - THE STATUS ROW'S SEAT takes THE SYSTEM STATUS BAR'S HEIGHT, read by
+    //   the platform's own road for a bar that is hidden: the window's
+    //   metrics' insets IGNORING VISIBILITY (WindowInsets
+    //   .getInsetsIgnoringVisibility(statusBars()), API 30, the inset a
+    //   bar takes whether it shows or not), its top in px, so the row
+    //   stands at the real bar's place and height, shown or hidden
+    //   (architect 2026-12-08). Read once: nothing reseats it.
+    // - THE CANVAS takes its MAXIMUM HEIGHT (matchConstraintMaxHeight, the
+    //   stock constraint's) from nativeCanvasHeight, in device px as it
+    //   answers them, handed the display's density as nativeDisplayDensity
+    //   will send it (the native rounds the lane and the waveform as the
+    //   canvas does and clamps a small value up to the canvas's floor);
+    //   0, "fill", and -1, a refused read (the native launch's own refusal
+    //   follows), seat no maximum, so the canvas takes the span. A maximum
+    //   past the span is the layout's clamp.
+    private void seatPage() {
+        final View statusRow = findViewById(R.id.status_row);
+        final WindowInsets windowInsets =
+                getWindowManager().getCurrentWindowMetrics().getWindowInsets();
+        final ViewGroup.LayoutParams statusParams = statusRow.getLayoutParams();
+        statusParams.height = windowInsets.getInsetsIgnoringVisibility(
+                WindowInsets.Type.statusBars()).top;
+        statusRow.setLayoutParams(statusParams);
+
+        final int canvasPx = nativeCanvasHeight(
+                getAssets(), getFilesDir().getAbsolutePath(),
+                getResources().getDisplayMetrics().density);
+        if (canvasPx > 0) {
+            final View canvas = findViewById(R.id.canvas);
+            final ConstraintLayout.LayoutParams canvasParams =
+                    (ConstraintLayout.LayoutParams) canvas.getLayoutParams();
+            canvasParams.matchConstraintMaxHeight = canvasPx;
+            canvas.setLayoutParams(canvasParams);
+        }
     }
 
     // THE SNAPSHOT'S UPCALL (GuiPlatform::publish_ui), ON THE LOOP'S THREAD:

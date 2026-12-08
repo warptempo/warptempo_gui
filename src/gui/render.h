@@ -812,6 +812,15 @@ void   set_gui_scale_percent(int percent);
 // (set_canvas_scheme's shape, gui_theme.h).
 void   set_display_density(double density);
 
+// THE PERCENT A DENSITY GIVES, its one rounding (to the nearest whole
+// percent): set_display_density's store, and the one reader that needs the
+// canvas's scale before the density is sent, the canvas's height at the
+// launch (nativeCanvasHeight, platform_android.cpp), so both read one
+// number off one density.
+inline int gui_scale_percent_of_density(double density) {
+    return static_cast<int>(std::lround(density * 100.0));
+}
+
 // THE PERCENT THE DENSITY GIVES, gui_main's one read for its application
 // above. A start whose density was never sent is a program bug: this is its
 // one tripwire, a FATAL line written to logcat directly and abort
@@ -922,12 +931,21 @@ inline GuiFont gui_font(GuiFace face) {
 // ONE ROAD: every U-authored constant in the tree (`k…U`, program_spec.h's
 // fields) and every `k…Px` constant scale through
 // it alike.
-inline int scaled_px(double authored) {
-    const double f   = authored * gui_scale_factor();
+// THE CONVERSION AT A GIVEN FACTOR, scaled_px's one body: scaled_px is this
+// at the seated factor (gui_scale_factor). Its other reader is the canvas's
+// height at the launch (nativeCanvasHeight, platform_android.cpp), which
+// runs before the density is sent and seated and so passes the factor of
+// the density it is handed (gui_scale_percent_of_density / 100), seating
+// nothing: the same arithmetic, never a second spelling of it.
+inline int scaled_px_at(double authored, double factor) {
+    const double f   = authored * factor;
     const int    res = static_cast<int>(f >= 0.0 ? f + 0.5 : f - 0.5);
     if (res != 0) return res;
     if (authored == 0.0) return 0;
     return authored > 0.0 ? 1 : -1;
+}
+inline int scaled_px(double authored) {
+    return scaled_px_at(authored, gui_scale_factor());
 }
 // The floored form: `floor_px` is the PER-METRIC minimum the accessor states,
 // so a small factor cannot zero a structural dimension. Each floor is a

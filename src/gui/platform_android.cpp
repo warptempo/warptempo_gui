@@ -3,6 +3,7 @@
 #include "canvas_sink.h"   // GuiCanvasDrawList, the GL canvas's frame
 #include "gui_font.h"
 #include "gui_main.h"
+#include "render.h"        // the lane, scaled_px_at and the floor the canvas's height adds
 
 #include <android/asset_manager.h>
 #include <android/asset_manager_jni.h>
@@ -45,6 +46,7 @@
 #include <filesystem>
 #include <fstream>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -877,9 +879,9 @@ read_asset_whole(AAssetManager* mgr, const std::string& path) {
 }
 
 // THE SHIPPED DEFAULTS FILE, READ AND JUDGED (2026-11-09; the body of
-// GuiPlatform::device_config_defaults below, and of the palette's read at
-// the launch, nativePalette, which runs before android_main parks the
-// manager): the APK's root asset `device_config_defaults` read whole through
+// GuiPlatform::device_config_defaults below, and of the config's read at
+// the launch, launch_device_config, which runs before android_main parks
+// the manager): the APK's root asset `device_config_defaults` read whole through
 // `mgr` and parsed by the config's own reader. Its account is the template's,
 // below.
 static std::expected<DeviceConfig, std::string>
@@ -924,32 +926,27 @@ std::expected<DeviceConfig, std::string> GuiPlatform::device_config_defaults() {
     return shipped_device_config_defaults(mgr);
 }
 
-// THE PALETTE AT THE LAUNCH (architect 2026-12-04; the `palette` key's rule
-// at device_config.h's head; the native's contract at the JNI CONTRACT,
-// android_bridge_glue.cpp's head): MainActivity's `static native int
-// nativePalette(AssetManager assets, String filesDir)`, called from onCreate
-// BEFORE super.onCreate, before every other native and before android_main
-// exists, so the activity's theme can take the palette before its decor is
-// made. ONE GRAMMAR, THE CONFIG'S OWN: the file the loop will load
-// (device_config_path_in under `filesDir`, the very directory android_main
-// points XDG_CONFIG_HOME at, `internalDataPath` being nativeCreate's
-// `filesDir`), judged by the config's own reader whole; and where no file
-// stands yet, A FIRST RUN, the shipped defaults file judged by the same
-// reader (shipped_device_config_defaults above), the very template
+// THE CONFIG AT THE LAUNCH (architect 2026-12-04, the palette's read;
+// 2026-12-08, the waveform's height's): the one read under MainActivity's
+// two launch natives, nativePalette and nativeCanvasHeight below, each
+// called from onCreate before android_main exists. ONE GRAMMAR, THE
+// CONFIG'S OWN: the file the loop will load (device_config_path_in under
+// `filesDir`, the very directory android_main points XDG_CONFIG_HOME at,
+// `internalDataPath` being nativeCreate's `filesDir`), judged by the
+// config's own reader whole; and where no file stands yet, A FIRST RUN, the
+// shipped defaults file judged by the same reader
+// (shipped_device_config_defaults above), the very template
 // load_device_config stamps on the same test (std::filesystem::exists), so
-// the first run's answer is the word the first run writes. Reads only, writes
-// nothing (the first run's stamp and the canonical rewrite are the loop's,
-// load_device_config). ANSWERS DevicePalette's number (MainActivity's
-// PALETTE_* constants, the one table by number), or -1 WHEN THE READ REFUSES
-// — a config the launch will refuse (a missing or unknown key, a bad word),
-// or a defaults asset that will not read — and then says nothing: the
-// refusal is the native launch's own, gui_main's one line and no window, and
-// Java takes the theme as it stands (no second error road).
-extern "C" JNIEXPORT jint JNICALL
-Java_com_warptempo_gui_MainActivity_nativePalette(JNIEnv* env,
-                                                  jclass /*clazz*/,
-                                                  jobject assets,
-                                                  jstring files_dir) {
+// the first run's answer is the value the first run writes. Reads only,
+// writes nothing (the first run's stamp and the canonical rewrite are the
+// loop's, load_device_config). NOTHING WHERE THE READ REFUSES — a config the
+// launch will refuse (a missing or unknown key, a bad word), or a defaults
+// asset that will not read — and then it says nothing: the refusal is the
+// native launch's own, gui_main's one line and no window, and Java takes
+// its own state as it stands (no second error road).
+static std::optional<DeviceConfig> launch_device_config(JNIEnv* env,
+                                                        jobject assets,
+                                                        jstring files_dir) {
     std::string home;
     if (files_dir) {
         const char* chars = env->GetStringUTFChars(files_dir, nullptr);
@@ -958,7 +955,7 @@ Java_com_warptempo_gui_MainActivity_nativePalette(JNIEnv* env,
             env->ReleaseStringUTFChars(files_dir, chars);
         }
     }
-    if (home.empty()) return -1;
+    if (home.empty()) return std::nullopt;
     const std::filesystem::path path = device_config_path_in(home);
     std::error_code ec;
     std::expected<DeviceConfig, std::string> cfg =
@@ -969,11 +966,73 @@ Java_com_warptempo_gui_MainActivity_nativePalette(JNIEnv* env,
     } else {
         AAssetManager* mgr = assets ? AAssetManager_fromJava(env, assets)
                                     : nullptr;
-        if (!mgr) return -1;
+        if (!mgr) return std::nullopt;
         cfg = shipped_device_config_defaults(mgr);
     }
+    if (!cfg) return std::nullopt;
+    return *cfg;
+}
+
+// THE PALETTE AT THE LAUNCH (architect 2026-12-04; the `palette` key's rule
+// at device_config.h's head; the native's contract at the JNI CONTRACT,
+// android_bridge_glue.cpp's head): MainActivity's `static native int
+// nativePalette(AssetManager assets, String filesDir)`, called from onCreate
+// BEFORE super.onCreate, before every other native and before android_main
+// exists, so the activity's theme can take the palette before its decor is
+// made. The config's read is launch_device_config's above. ANSWERS
+// DevicePalette's number (MainActivity's PALETTE_* constants, the one table
+// by number), or -1 WHEN THE READ REFUSES.
+extern "C" JNIEXPORT jint JNICALL
+Java_com_warptempo_gui_MainActivity_nativePalette(JNIEnv* env,
+                                                  jclass /*clazz*/,
+                                                  jobject assets,
+                                                  jstring files_dir) {
+    const std::optional<DeviceConfig> cfg =
+        launch_device_config(env, assets, files_dir);
     if (!cfg) return -1;
     return static_cast<jint>(cfg->palette);
+}
+
+// THE CANVAS'S HEIGHT AT THE LAUNCH (architect 2026-12-08; the
+// `waveform_height` key's rule at device_config.h's head; the native's
+// contract at the JNI CONTRACT, android_bridge_glue.cpp's head):
+// MainActivity's `static native int nativeCanvasHeight(AssetManager assets,
+// String filesDir, float density)`, called from onCreate after the layout
+// is inflated and before its first layout pass, so the canvas's view is
+// laid at its height from its first layout on. The config's read is
+// launch_device_config's above. ANSWERS THE CANVAS'S HEIGHT IN DEVICE PX:
+// 0 where the key is 0, "fill" (kWaveformHeightFillDp: the canvas takes
+// all the room); -1 WHEN THE READ REFUSES; otherwise THE LANE'S TWO STRIPS
+// AND THE WAVEFORM, EACH ROUNDED AT THE ELEMENT and summed (render.h's
+// scaled_px rule: kRulerU, kMarkerLaneU and the key's dp, each its own
+// rounded length, as ruler_h_px and marker_lane_h_px round the strips;
+// their floor of 1 binds no positive length), CLAMPED UP TO THE CANVAS'S
+// FLOOR, kMinWindowHeightPx (render.h; the geometry's clamp_dims,
+// main.cpp, lays a shorter surface as if it were that tall), so no value
+// the grammar admits lays a canvas the painter cannot draw whole (a domain
+// clamp, never an error; the planner's, 2026-12-08). `density` is the
+// display's density as nativeDisplayDensity sends it later; THIS ANSWER
+// ALONE READS IT, at the factor the canvas will run at
+// (gui_scale_percent_of_density / 100 through scaled_px_at), and NOTHING IS
+// SEATED: the density's one write is nativeDisplayDensity's, before the
+// loop, and this call comes first, before the layout. So Java states no
+// length of the canvas's own and converts nothing.
+extern "C" JNIEXPORT jint JNICALL
+Java_com_warptempo_gui_MainActivity_nativeCanvasHeight(JNIEnv* env,
+                                                       jclass /*clazz*/,
+                                                       jobject assets,
+                                                       jstring files_dir,
+                                                       jfloat density) {
+    const std::optional<DeviceConfig> cfg =
+        launch_device_config(env, assets, files_dir);
+    if (!cfg) return -1;
+    if (cfg->waveform_height_dp == kWaveformHeightFillDp) return 0;
+    const double factor =
+        gui_scale_percent_of_density(static_cast<double>(density)) / 100.0;
+    const int canvas_px =
+        scaled_px_at(kRulerU, factor) + scaled_px_at(kMarkerLaneU, factor) +
+        scaled_px_at(static_cast<double>(cfg->waveform_height_dp), factor);
+    return static_cast<jint>(std::max(canvas_px, kMinWindowHeightPx));
 }
 
 bool GuiPlatform::init(int width, int height) {
@@ -1236,11 +1295,14 @@ void GuiPlatform::adopt_window(bool fire_resize, bool resize_callback) {
     // nativeSurfaceChanged) for a landscape-ONLY activity — either
     // landscape is admitted, never portrait — whose layout never relays the
     // canvas and whose 180° flip keeps the size, so most adoptions move
-    // nothing. THE SYSTEM MOVES IT AT A WAKE (measured on the tablet,
-    // 2026-12-05): as the screen wakes, from the power key or the cover,
-    // the taskbar is absent from the window for a moment, the surface grows
-    // by its height (2304x1124 to 2304x1220) and 15 to 30 ms later shrinks
-    // back. Only a real move owes the resize callback (which force-ends
+    // nothing. A WAKE MOVED IT WHILE THE DECOR FITTED THE SYSTEM WINDOWS
+    // (measured on the tablet, 2026-12-05): as the screen woke, from the
+    // power key or the cover, the taskbar was absent from the window for a
+    // moment, the surface grew by its height (2304x1124 to 2304x1220) and
+    // 15 to 30 ms later shrank back; the page is laid over the whole
+    // window and no inset reaches the canvas (architect 2026-12-08,
+    // MainActivity's class comment), so a move is the window's own, and
+    // the rule below stands for any. Only a real move owes the resize callback (which force-ends
     // every pointer gesture and rebuilds the layout) and the line; the
     // surface's re-making below is owed by the resize callback itself.
     const bool moved = (surf_w != width_ || surf_h != height_ ||
@@ -1293,8 +1355,8 @@ void GuiPlatform::adopt_window(bool fire_resize, bool resize_callback) {
     // THE EDGE LEFT STANDING (architect 2026-12-06: "In that first frame, I'm
     // not able to use the app anyways ... My inclination is to let things
     // settle as I wake the tablet."): the adoption samples the surface's size
-    // once, so at a wake, where the system grows the surface by the
-    // taskbar's height and shrinks it back, a frame painted at the grown size
+    // once, so where the surface grows and shrinks back within a few ms (the
+    // wake's move above), a frame painted at the grown size
     // can meet a buffer dequeued after the shrink — one frame at the wrong
     // size — which the shrink's own adoption replaces within a beat (it
     // re-makes the surface, below, and declares full damage, at the tail).

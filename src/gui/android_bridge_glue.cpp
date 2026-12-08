@@ -45,6 +45,25 @@
 //       the read refuses (the launch's own refusal follows, at gui_main).
 //       Defined in platform_android.cpp beside the defaults' read, whose
 //       comment holds the road.
+//   static native int nativeCanvasHeight(
+//       android.content.res.AssetManager assets, String filesDir,
+//       float density);
+//       THE CANVAS'S HEIGHT AT THE LAUNCH (architect 2026-12-08;
+//       device_config.h's `waveform_height` owns the rule): from onCreate
+//       ONCE, after setContentView and before the page's first layout pass
+//       (and before nativeDisplayDensity and nativeCreate), `assets` and
+//       `filesDir` nativePalette's own, `density` the activity's
+//       getResources().getDisplayMetrics().density, the value
+//       nativeDisplayDensity sends later. Touches no bridge and no loop, as
+//       nativePalette: the same read (platform_android.cpp's
+//       launch_device_config), and SEATS NOTHING, the density read for this
+//       answer alone. Answers THE CANVAS'S HEIGHT IN DEVICE PX: the lane's
+//       two strips (render.h's kRulerU, kMarkerLaneU) and the key's waveform
+//       height, each rounded at the element as scaled_px rounds at that
+//       density, summed, and CLAMPED UP TO THE CANVAS'S FLOOR
+//       (render.h's kMinWindowHeightPx); 0 where the key is 0 ("fill"), -1
+//       where the read refuses (the launch's own refusal follows, at
+//       gui_main). Defined in platform_android.cpp beside nativePalette.
 //   static native void nativeCanvasScheme(int[] roles, float hoverOpacity,
 //                                         float pressedOpacity,
 //                                         float draggedOpacity,
@@ -217,7 +236,7 @@
 //       bridge is a no-op; nativeAnimatorsEnabled, which writes its one
 //       atomic and touches no bridge, still writes it.
 //   (Declared beside them: nativeMediaCommand, platform_android.cpp, where
-//   nativePalette, above, is defined too.)
+//   nativePalette and nativeCanvasHeight, above, are defined too.)
 //   No START / STOP / FOCUS / CONFIG_CHANGED native exists: on_app_cmd
 //   reads none of them (its arms are INIT_WINDOW, TERM_WINDOW,
 //   WINDOW_RESIZED, RESUME, PAUSE and DESTROY; a configuration's change

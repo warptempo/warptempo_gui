@@ -49,7 +49,7 @@ final class CanvasScheme {
     private static final int[] ROLES = {
         // THE CANVAS'S GROUND, THE LANE'S AND THE WAVEFORM'S (architect
         // 2026-12-04, the canvas on one ground; 2026-12-07, the rows of
-        // keys and the system's bars round it on the same ground): the role
+        // keys round it on the same ground): the role
         // the window wears behind the canvas and the rows,
         // res/values/themes.xml's Base.Theme.Warptempo.Window.
         com.google.android.material.R.attr.colorSurface,

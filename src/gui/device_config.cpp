@@ -19,9 +19,9 @@
 namespace {
 
 // The file's key set, in on-disk order — the writer's order, and THE
-// REQUIRED SET, every one of them: SEVEN keys (architect 2026-11-22 /
+// REQUIRED SET, every one of them: EIGHT keys (architect 2026-11-22 /
 // 2026-11-26: a tuning number he has settled is a constexpr of the program,
-// not a key, device_config.h's head; 2026-11-29: no key sizes the GUI, the
+// not a key, device_config.h's head; 2026-11-29: no key scales the GUI, the
 // scale being the display's density). THE ORDER IS THE
 // ARCHITECT'S OWN (2026-08-30): projects_repo, projects_path,
 // last_project. The scanner takes it as a SET: it checks that each key
@@ -36,8 +36,12 @@ namespace {
 // last_project, the first display key — a permanent key, the canvas's one
 // scaling concession (device_config.h's head).
 //
+// THE WAVEFORM'S HEIGHT (architect 2026-12-08; its seat the planner's,
+// 2026-12-08, his to correct): `waveform_height` FOLLOWS `waveform_grow`,
+// the waveform's two keys together.
+//
 // THE PALETTE AND THE BEAT (architect 2026-12-04): `palette` and then
-// `frame_beat` FOLLOW `waveform_grow`, the display keys together.
+// `frame_beat` FOLLOW the waveform's keys, the display keys together.
 //
 // THE STICKY LAMPS (architect 2026-11-24): `lit_lamps` FOLLOWS the display
 // keys, the last.
@@ -46,6 +50,7 @@ constexpr const char* kDeviceConfigKeys[] = {
     "projects_path",
     "last_project",
     "waveform_grow",
+    "waveform_height",
     "palette",
     "frame_beat",
     "lit_lamps",
@@ -132,6 +137,10 @@ std::string format_device_config_text(const DeviceConfig& cfg) {
         } else if (k == "waveform_grow") {
             // The grow's canonical decimal (format_waveform_grow).
             s += format_waveform_grow(cfg.waveform_grow_quarters);
+        } else if (k == "waveform_height") {
+            // The height's canonical decimal, 0 filling
+            // (format_waveform_height).
+            s += format_waveform_height(cfg.waveform_height_dp);
         } else if (k == "palette") {
             // The palette's word (format_palette).
             s += format_palette(cfg.palette);
@@ -212,6 +221,17 @@ std::expected<DeviceConfig, std::string> read_device_config_stream(
                 return bad_value(ln, key, value, kWaveformGrowGrammarReason);
             }
             out.waveform_grow_quarters = *quarters;
+            return {};
+        }
+        // THE WAVEFORM'S HEIGHT (2026-12-08): under its one grammar owner
+        // (parse_waveform_height, device_config.h), required like every
+        // key; any other spelling the launch's hard fail.
+        if (key == "waveform_height") {
+            const std::optional<int> dp = parse_waveform_height(value);
+            if (!dp) {
+                return bad_value(ln, key, value, kWaveformHeightGrammarReason);
+            }
+            out.waveform_height_dp = *dp;
             return {};
         }
         // THE PALETTE (2026-12-04, a permanent key): under its one grammar

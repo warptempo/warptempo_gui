@@ -127,8 +127,9 @@
        AppCompat's textColorAlertDialogListItem, textColorSearchUrl,
        tooltipForegroundColor and android:panelBackground.
      - So on screen: ONE GROUND ON THE MAIN PAGE, colorSurface: the window,
-       the canvas's lane and its waveform, both rows of keys and the
-       system's two bars beside them (the window's items below say why, and
+       the canvas's lane and its waveform, both rows of keys and the blank
+       room under the bottom row, the system's two bars hidden there
+       (MainActivity's class comment; the window's items below say why, and
        which window's bars wear which role); the timestamp colorOnSurface
        (textColorPrimary); a key of the main page, the standard icon button
        (values/styles.xml's Widget.Warptempo.Key), no container in any
@@ -177,8 +178,11 @@
              own (layout/main.xml's head), their keys the standard icon
              button, whose container is invisible at rest
              (values/styles.xml's Widget.Warptempo.Key), and THE SYSTEM'S
-             TWO BARS BESIDE THEM WEAR THE SAME SURFACE, these items, so the
-             main page is one ground from edge to edge, under both palettes.
+             TWO BARS ARE HIDDEN ON THE MAIN PAGE, the page laid over the
+             whole window (architect 2026-12-08; MainActivity's class
+             comment), so the main page is one ground from edge to edge,
+             under both palettes; the window's bar items, these, stay
+             surface.
              A PAGE'S FOOT ROW OF KEYS IS A BAND, A TOOLBAR, AND NO APP BAR,
              because an app bar holds one action or two and a row of many is
              the toolbar's (App bars, Guidelines, read: "App bars should only
@@ -206,7 +210,9 @@
              band.
              WHICH WINDOW'S BARS WEAR WHICH ROLE, the one statement:
              - THE MAIN PAGE, the activity's window (these items): both bars
-               surface, the page's one ground.
+               hidden (MainActivity's class comment), their items surface,
+               the page's one ground; what a bar swiped in over the page
+               shows is the platform's transient bar.
              - EVERY FULL-SCREEN PAGE (values/page_shell.xml's overlay): the
                status bar surface, these items' own, beside the page's top
                app bar at rest (the App bars specs' tokens, read: "App bar

@@ -157,8 +157,9 @@ namespace {
 //   U 20..47   THE FLAGS' STRIP    40..95
 //   U 48..     THE WAVEFORM        96 to the surface's last row
 // 48 U above the waveform, 96 device rows. The surface's own height is the
-// chrome's to decide (the window less the system's bars and the two rows
-// of keys).
+// chrome's to decide (the lane plus the device config's `waveform_height`,
+// or the window less the status row's seat and the two rows of keys where
+// that is 0 or more than the room; apk/res/layout/main.xml's head).
 //
 // The strips pack tight — the inter-lane gap kRowGapPx and the outer and
 // waveform-side gaps kFlagBottomLiftPx are all 0 — and the derivation below

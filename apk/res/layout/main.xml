@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE MAIN PAGE (architect 2026-11-29, the port to real Material 3
-     components; "I like layout 2"): ONE TOP ROW OF KEYS, CanvasView (the
-     SurfaceView on which the painted canvas stands and takes its touches),
-     and ONE BOTTOM ROW, under the system's own bars. No
+     components; "I like layout 2"; 2026-12-08, the system's bars hidden and
+     the waveform's height a device key): THE STATUS ROW'S SEAT, ONE TOP ROW
+     OF KEYS, CanvasView (the SurfaceView on which the painted canvas stands
+     and takes its touches), and ONE BOTTOM ROW, top to bottom, the room left
+     over standing blank under the bottom row; the system's bars hidden
+     (MainActivity's class comment, THE SYSTEM'S BARS ARE HIDDEN). No
      Toolbar view (each row laid by hand, on the page's one ground: ONE
      GROUND, below), no state line, no title bar, no name of the piece.
      MainPageSurface binds every key and owns the rows' behavior; its class
@@ -14,18 +17,19 @@
      nothing the rows show or hide inside themselves moves the surface
      (snackbars float over the page in the content frame, the editors and
      the pages are windows of their own, and the soft keyboard is the
-     manifest's adjustNothing). THE
-     SYSTEM MOVES IT FOR A MOMENT AT A WAKE (architect 2026-12-05): the
-     taskbar is absent from the window as the screen wakes and the canvas
-     grows by its height, then shrinks back. The canvas wears its view's
-     size, and the frame after each resize is painted whole at it
-     (src/gui/platform_android.cpp's GuiPlatform::adopt_window). THE
-     ROOT (UiHub's root) holds the page (main_page, the two rows and the
-     canvas, top to bottom). As a full-screen page comes and goes, main_page
-     slides and fades beside the page's window over the window's own
-     surface, the ground of its two system bars too, and the canvas fades
-     on its own alpha with it, never hidden and never relaid (PageShell's
-     THE MOTION).
+     manifest's adjustNothing); its height is seated once, before the
+     page's first layout (THE CANVAS'S HEIGHT, below), and NO BAR'S COMING
+     OR GOING MOVES IT: the page is laid over the whole window and no inset
+     reaches the layout (the decor fits no system window, MainActivity's
+     class comment). A RESIZE OF THE WINDOW ITSELF still reaches the
+     canvas: it wears its view's size, and the frame after each resize is
+     painted whole at it (architect 2026-12-05;
+     src/gui/platform_android.cpp's GuiPlatform::adopt_window). THE ROOT (UiHub's root) holds the page
+     (main_page: the status row's seat, the two rows and the canvas). As a
+     full-screen page comes and goes, main_page slides and fades beside the
+     page's window over the window's own surface, and the canvas fades on
+     its own alpha with it, never hidden and never relaid (PageShell's THE
+     MOTION).
 
      THE KEYS wear Widget.Warptempo.Key (values/styles.xml: Material 3's
      standard icon button in a 40 dp cell with the touch padding off, no
@@ -156,15 +160,45 @@
      model's seats decide which of a seat's two keys stands
      (MainPageSurface).
 
-     THE CANVAS takes the room between the rows (weight 1), so its size is
-     the layout's alone.
+     THE PAGE HANGS FROM THE STATUS ROW'S SEAT (architect 2026-12-08: a
+     status row of the app's own stands at the screen's top at the system
+     status bar's place and height, and the top row of keys is always flush
+     under it): main_page is a stock ConstraintLayout whose children hang
+     top to bottom, each from the foot of the one above, the bottom row
+     from the canvas's foot. THE STATUS ROW'S SEAT (status_row) is a plain
+     FrameLayout at the screen's top, its height THE SYSTEM STATUS BAR'S,
+     read through the platform while the bar is hidden and seated once
+     before the first layout (MainActivity.seatPage); in this layout it
+     holds nothing and wears no ground of its own.
+
+     THE CANVAS'S HEIGHT (architect 2026-12-08: the waveform's height a
+     device key, "If we just make it a config key, there's no need for
+     scratch builds at all"; device_config.h's `waveform_height` owns the
+     key): the canvas spans from the top row's foot to 40 dp above the
+     screen's foot (the bottom row's 40 dp held under it, its bottom
+     margin) at a height of 0 dp, ConstraintLayout's MATCH_CONSTRAINT, its
+     vertical bias 0, so it stands at the span's top; ITS MAXIMUM HEIGHT
+     (matchConstraintMaxHeight) IS THE KEY'S CANVAS, seated once before the
+     first layout from the native side's answer in device px, the lane's 48
+     U plus the key, each rounded as the canvas rounds, A SMALL VALUE
+     CLAMPED UP TO THE CANVAS'S FLOOR (render.h's kMinWindowHeightPx, a
+     domain clamp; MainActivity.seatPage, nativeCanvasHeight). So a key's
+     canvas shorter than the span stands at its height and the room left over
+     stands blank under the bottom row, the page's ground; `0` seats no
+     maximum and the canvas takes the whole span, the bottom row flush at
+     the screen's foot; A KEY PAST THE ROOM IS CLAMPED BY THE LAYOUT, the
+     canvas taking the span as `0` does and the bottom row never leaving
+     the screen (a domain clamp, not an error; the planner's lay,
+     2026-12-08, the stock constraint's maximum, no view class of ours).
+     The canvas's size is the layout's alone.
 
      ONE GROUND (architect 2026-12-07: "everything would just be the canvas
-     color, the top row and the bottom row"): the two rows wear no ground of
-     their own and stand on the window's surface, as the canvas between them
-     does, the system's bar beside each row wearing the same surface, under
-     both palettes (values/themes.xml's Base.Theme.Warptempo.Window owns the
-     rule and its reasons). The rows keep their 40 dp, paddings and seats.
+     color, the top row and the bottom row"): the status row's seat and the
+     two rows wear no ground of their own and stand on the window's surface,
+     as the canvas between them does and the blank room under the bottom
+     row is, under both palettes (values/themes.xml's
+     Base.Theme.Warptempo.Window owns the rule and its reasons). The rows
+     keep their 40 dp, paddings and seats.
 
      THE BOTTOM ROW (bottom_row), 40 dp, holds the main page's row
      (bottom_main). It is the snackbar's anchor while the activity's window
@@ -182,21 +216,34 @@
     android:layout_height="match_parent"
     android:splitMotionEvents="false">
 
-  <LinearLayout
+  <androidx.constraintlayout.widget.ConstraintLayout
     android:id="@+id/main_page"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:splitMotionEvents="false">
+
+    <!-- THE STATUS ROW'S SEAT, empty, its height seated by
+         MainActivity.seatPage (the head's THE PAGE HANGS FROM THE STATUS
+         ROW'S SEAT). -->
+    <FrameLayout
+        android:id="@+id/status_row"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <LinearLayout
         android:id="@+id/top_row"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="40dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="4dp"
-        android:paddingEnd="4dp">
+        android:paddingEnd="4dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/status_row">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/key_open"
@@ -498,16 +545,26 @@
         </com.google.android.material.button.MaterialButtonGroup>
     </LinearLayout>
 
+    <!-- THE CANVAS, its maximum height seated by MainActivity.seatPage
+         (the head's THE CANVAS'S HEIGHT). -->
     <com.warptempo.gui.CanvasView
         android:id="@+id/canvas"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_marginBottom="40dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/top_row"
+        app:layout_constraintVertical_bias="0" />
 
     <FrameLayout
         android:id="@+id/bottom_row"
-        android:layout_width="match_parent"
-        android:layout_height="40dp">
+        android:layout_width="0dp"
+        android:layout_height="40dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/canvas">
 
         <LinearLayout
             android:id="@+id/bottom_main"
@@ -707,5 +764,5 @@
                 app:icon="@drawable/ic_play_arrow_filled" />
         </LinearLayout>
     </FrameLayout>
-  </LinearLayout>
+  </androidx.constraintlayout.widget.ConstraintLayout>
 </FrameLayout>
