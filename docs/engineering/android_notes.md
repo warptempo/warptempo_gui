@@ -2768,3 +2768,17 @@ at the whole piece perhaps a stretched frame at the wall) and its levers (a per-
 ms with the same bytes) are INFERRED, NOT MEASURED; its measuring scratch is deferred by his word. 60 at a
 canvas short enough for it has not been counted on a clean build. What put the hover runs of §18.5 a refresh
 behind throughout was not measured.
+
+THE TWO BEATS ON ONE SCRIPT, EACH LATE FRAME CLASSED (2026-12-08, session 231's close, at his question: "shouldn't
+we run a test at 30fps, to see how many dropped?"; the build of Magnify 03, the count's script above, three runs
+a beat in one sitting, the beat set in the device config and the app relaunched for each). A frame shown a
+refresh after its stamp is counted AFTER A REST where it is the first or the second frame after a gap of more
+than 60 ms in the stamps (the picture stood still: §18.3's first-frames trap, a stamp 4 to 5 ms after the
+callback, no hitch) and MID-PAN otherwise. AT THREE (30 a second; about 657 moving frames a run): after a rest
+4, 3 and 3; MID-PAN 1, 0 and 0; `post2acquire` mean 18.8 ms, no frame over 20 ms. AT TWO (45 a second; about
+981 a run): after a rest 6, 5 and 4; MID-PAN 6, 1 and 0; `post2acquire` mean 19.0 ms with 5, 9 and 3 frames a
+run at 22 to 26 ms. No frame composed on the GPU at either beat. THE READING: the late frames after a rest are
+the count's own bookkeeping, alike at both beats (one or two a swipe); the mid-pan ones at two are the lit
+frame's own GPU job running past the 22.2 ms beat now and then (it has about 3 ms to spare there and 14 ms at
+three), 7 in about 2,945 frames (0.24 %), most of them in one burst of one run; at three, 1 in about 1,970. His
+glass the same day, panning at both: "both seemed smooth. 30 obvsiouly is choppier"
