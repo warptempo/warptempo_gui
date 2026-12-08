@@ -152,11 +152,19 @@ import java.util.Locale;
  * never relays the canvas).
  *
  * <p>ONE VIEW GROUP (status_row): everything of the row is its child, so
- * the row is shown or hidden whole.
+ * the row is shown or hidden whole. IT IS HIDDEN WHILE THE SYSTEM'S OWN
+ * STATUS BAR SHOWS (architect 2026-12-08: "if I pull down ... I'm going to
+ * have two top bars"; MainActivity's class comment, THE SWIPE-IN, the
+ * planner's plan not yet verified on his glass): MainActivity's insets
+ * listener tells it at every insets dispatch (systemStatusBarShown), and
+ * the row is INVISIBLE, never GONE, so its seat is held and nothing
+ * relays; it shows again when the bar is hidden again. At once both ways:
+ * the bar's own slide is the system's, no motion of ours.
  */
 final class StatusRow {
 
     private final Activity activity;
+    private final View row;
     private final View battery;
     private final ImageView glyph;
     private final TextView level;
@@ -182,7 +190,7 @@ final class StatusRow {
 
     StatusRow(Activity activity) {
         this.activity = activity;
-        final View row = activity.findViewById(R.id.status_row);
+        row = activity.findViewById(R.id.status_row);
         final TextClock date = row.findViewById(R.id.status_date);
         final String pattern = DateFormat.getBestDateTimePattern(
                 Locale.getDefault(), "EEEMMMd");
@@ -225,6 +233,13 @@ final class StatusRow {
         if (!started) return;
         started = false;
         activity.unregisterReceiver(receiver);
+    }
+
+    // THE ROW HIDDEN WHILE THE SYSTEM'S STATUS BAR SHOWS (the class
+    // comment's ONE VIEW GROUP): INVISIBLE, never GONE, so no layout moves;
+    // setting a standing visibility changes nothing.
+    void systemStatusBarShown(boolean shown) {
+        row.setVisibility(shown ? View.INVISIBLE : View.VISIBLE);
     }
 
     // THE BATTERY SHOWN (the class comment's three states, its width and its

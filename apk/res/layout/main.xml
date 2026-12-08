@@ -4,8 +4,10 @@
      the page laid where the system lays it with its bars showing): THE
      STATUS ROW, ONE TOP ROW OF KEYS, CanvasView (the SurfaceView on which
      the painted canvas stands and takes its touches), ONE BOTTOM ROW and THE
-     BLANK BAND, top to bottom; the system's bars hidden (MainActivity's
-     class comment, THE SYSTEM'S BARS ARE HIDDEN). No
+     BLANK BAND, top to bottom; the system's bars hidden, a swipe showing
+     them for real over the status row's seat and the blank band, opaque on
+     the page's ground, until the next touch on the page (MainActivity's
+     class comment, THE SYSTEM'S BARS ARE HIDDEN and THE SWIPE-IN). No
      Toolbar view (each row laid by hand, on the page's one ground: ONE
      GROUND, below; what the spec calls the top row: WHAT THE TOP ROW IS,
      below), no state line, no title bar of the window's; the piece's name
@@ -21,9 +23,10 @@
      the pages are windows of their own, and the soft keyboard is the
      manifest's adjustNothing); its height is the room between the rows,
      the page's two system heights seated once before its first layout
-     (THE CANVAS'S HEIGHT, below), and NO BAR'S COMING OR GOING MOVES IT: the page is laid over the whole window and no inset
-     reaches the layout (the decor fits no system window, MainActivity's
-     class comment). A RESIZE OF THE WINDOW ITSELF still reaches the
+     (THE CANVAS'S HEIGHT, below), and NO BAR'S COMING OR GOING MOVES IT: the page is laid over the whole window and no view
+     of the layout takes an inset (the decor fits no system window, and the
+     root's one insets listener reads the bars' visibility and moves
+     nothing; MainActivity's class comment). A RESIZE OF THE WINDOW ITSELF still reaches the
      canvas: it wears its view's size, and the frame after each resize is
      painted whole at it (architect 2026-12-05;
      src/gui/platform_android.cpp's GuiPlatform::adopt_window). THE ROOT (UiHub's root) holds the page
@@ -221,7 +224,9 @@
      SYSTEM'S OWN BAR STANDS HIDDEN (architect 2026-12-08: "as close to the
      real Samsung one as possible"): THE CLOCK and THE DATE at its start,
      two TextClocks, and THE BATTERY'S PILL at its end, every part of it its
-     child, so the row is shown or hidden whole; StatusRow's class comment
+     child, so the row is shown or hidden whole: INVISIBLE, its seat held,
+     while the system's own status bar shows, so there are never two top
+     bars (architect 2026-12-08); StatusRow's class comment
      owns what it shows, its three battery states, its measured sizes and
      places (dp, not sp: the system's bar ignores the font scale) and its
      tones, and the row's behavior. It presses nothing.
