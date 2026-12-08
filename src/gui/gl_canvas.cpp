@@ -8,10 +8,12 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -1076,7 +1078,11 @@ constexpr const char* kListFragmentShader =
 // two words; THE DIFFERENCES, the band's alone, are these:
 //   * A BAR is an ivec4 fetched at a runtime texture coordinate, the four
 //     quarter-row tips {top, bot, i_top, i_bot}: the outer bar's and the
-//     inner's, the inner absent where i_bot <= i_top. bar_at answers the
+//     inner's, the inner absent where i_bot <= i_top. THE INNER WORDS THIS
+//     PROGRAM READS ARE THE BAND'S TIPS GROWN SIDEWAYS ON THE CPU by the
+//     grow (upload_list's THE CORE'S BAND GROWN SIDEWAYS, the rule's home;
+//     architect 2026-12-07), read here as any tips are, so every lemma
+//     below holds of them as written. bar_at answers the
 //     zero texel outside the row — absent in each pair's own test.
 //   * THE SHAPE IS THE OUTER'S ALONE (architect 2026-12-07): the coverage
 //     word wo — the pixel's sixteen subcells the grown outer covers — is the
@@ -1099,17 +1105,21 @@ constexpr const char* kListFragmentShader =
 //     both ends — the vertical grow exactly, since every run of a base is
 //     non-empty, THE BASE's facts, and the grow of a union of runs is the
 //     union of the grown runs — lengthened before range_bits clips it, so
-//     the word is honest on all 32 bits). NO HORIZONTAL DILATION: the band
-//     reads no subcolumn but the pixel's own four, so the inner has no base
-//     beyond them, no array, no disc and no walk of the support. THE BAND'S
-//     HEIGHT IS THE GROWN INNER'S OWN at every subcolumn — the disc's dx = 0
-//     column stands g(0) = GROW rows, the same vertical grow — so beside a
-//     disc-grown inner it lacks the disc's sideways reach alone, GROW
-//     subcells at most at a steep flank; where the wave is solid the height
-//     is the reading (render.h's THE CORE), and the place in time is read
-//     from the wave's own shape ("The precision for timing and horizontal
-//     placement will come from ... the magnified form itself"). wc is the
-//     band's word, the four own subcolumns' pixel nibbles.
+//     the word is honest on all 32 bits). NO HORIZONTAL DILATION IN THE
+//     SHADER: the band reads no subcolumn but the pixel's own four, so the
+//     inner has no base beyond them, no array, no disc and no walk of the
+//     support. THE BAND IS GROWN VERTICALLY HERE AND SIDEWAYS ON THE CPU
+//     (architect 2026-12-07): the inner tips it reads are already the box
+//     dilation of the inner's contour by the grow at each bar's centre
+//     (upload_list's THE CORE'S BAND GROWN SIDEWAYS), so beside a
+//     disc-grown inner the band is the box where the disc is round — a
+//     spike's core flat-topped the grow's width each side — exact in width
+//     where the grow is a whole number of bars and an approximation between;
+//     where the wave is solid the height is the reading (render.h's THE
+//     CORE), and the place in time is read from the wave's own shape ("The
+//     precision for timing and horizontal placement will come from ... the
+//     magnified form itself"). wc is the band's word, the four own
+//     subcolumns' pixel nibbles.
 //   * THE COMPOSITE, ONE SHAPE IN TWO TONES (the tones architect
 //     2026-11-04: the `waveform_core` tone, the record's word2, and the
 //     `waveform_ink`, its word), source-over in byte space, AREA-CORRECT ON
@@ -1186,7 +1196,9 @@ constexpr const char* kListFragmentShader =
 //     band_bits for each one they do not certify (with the four own places
 //     where the pixel would have ended at (b)), no fetch. rung_px's is the
 //     head's blend arm's likewise (NF fetches, one place more for eL), the
-//     tone's the same. Whether its frames hold the beat is measured on the
+//     tone's the same; THE BAND'S SIDEWAYS GROW IS NONE OF IT, the pack's
+//     on the CPU (upload_list's THE CORE'S BAND GROWN SIDEWAYS, its cost
+//     there). Whether its frames hold the beat is measured on the
 //     tablet (g_frame_beat, platform_android.cpp; render.h's WHY THE CORE
 //     IS A SWITCH OF COLOR owns the reason and the measurements behind it);
 //     a lit frame of this program's text is measured there (2026-12-07,
@@ -2637,9 +2649,11 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
         // program rebuilt here, once — the sink stamps the key's seat on
         // every list, so the grow moves only at a commit of the key and
         // the compare is false at every other frame — and a commit of the
-        // key is then the next frame's picture with no upload (the tips
-        // do not move), presented whatever its damage
-        // (change_undescribed).
+        // key is then the next frame's picture, presented whatever its
+        // damage (change_undescribed): the dark plate's with no upload (its
+        // tips do not move), the lit plate's with its bounds texture
+        // repacked above, the inner words grown by the new grow (the grow
+        // in upload_list's key, THE CORE'S BAND GROWN SIDEWAYS).
         if (list_instances_ > 0 && list->plate_grow != list_program_grow_) {
             glDeleteProgram(list_program_);
             glDeleteProgram(core_program_);
@@ -2894,6 +2908,7 @@ void GuiGlCanvas::forget() {
     columns_core_        = false;
     columns_revision_    = 0;
     columns_spans_.clear();
+    columns_grow_        = 0;
     upload_seeded_       = false;
     stretch_program_      = 0;
     stretch_rect_uniform_ = -1;
@@ -2959,7 +2974,9 @@ void GuiGlCanvas::forget() {
 //     4 · n bytes.
 //   * THE CORE PROGRAM'S, a plate with an inner: GL_RGBA16I, the client data
 //     GL_RGBA_INTEGER / GL_SHORT, four GLshorts a texel {top, bot, i_top,
-//     i_bot}, the outer's two tips then the inner's (the same table, read
+//     i_bot}, the outer's two tips as gathered then the inner's GROWN
+//     SIDEWAYS (THE CORE'S BAND GROWN SIDEWAYS, below: the only texel words
+//     this pack does not copy) (the same table, read
 //     2026-12-03, pairs GL_RGBA16I with GL_RGBA_INTEGER and GL_SHORT, each
 //     element holding all four components); a row of n texels is 8 · n
 //     bytes.
@@ -2994,28 +3011,179 @@ void GuiGlCanvas::forget() {
 // bar count, a fade-band record's two rows two spans, each distinct span
 // once, so the rows' number
 // too: a row's texture row is its span's place in the list) and the layout
-// (the list's plate_core) — or when the texture holds no upload yet (the
+// (the list's plate_core), and in the core program's layout THE GROW the
+// texels were grown by (the list's plate_grow; the list program's texels
+// read no grow, so the dark plate's key is as it stands without it) — or
+// when the texture holds no upload yet (the
 // seed of ensure_programs, a context remade after forget()). THE KEY IS
 // COMPLETE: every texel a record reads is a function of the spans and the
 // list's columns at those spans in the layout of the list's plate_core (one
 // flag of the plate, so of its revision too, carried in the key all the
-// same: it names the texture's format), and the list's columns are a
+// same: it names the texture's format) and, in the core program's layout,
+// of the grow and the rows' pitches (THE CORE'S BAND GROWN SIDEWAYS), the
+// pitches the records' transforms, which the sink takes from the plate
+// alone, so a function of the revision; and the list's columns are a
 // function of the revision alone — the sink copies the live plate's stored bands into
 // them once per revision, and the live plate's bounds change only at a
 // publication, which takes a new revision (GuiPlateColumns::revision,
-// render.h; GuiCanvasSink::plate). THE CAPACITY IS NO PART OF THE KEY: it
+// render.h; GuiCanvasSink::plate). A COMMIT OF THE GROW KEY, with Magnify
+// lit, is therefore one pack at the next list's draw (its damage the
+// window's whole, GuiInputHandler::apply_waveform_grow). THE CAPACITY IS NO PART OF THE KEY: it
 // never shrinks, and it grows only inside a pack — a row wider than the
 // capacity, or one row more, is a moved span — which rewrites every row, so
 // an unmoved key always finds the texels its pack wrote. THE DRAW TRANSFORM
 // IS NO PART OF IT EITHER: it rides the instances, rewritten whole at every
 // generation. A list with no plate record leaves the texture and its key as
 // they are: nothing samples it, and its texels still answer the key.
+// THE CORE'S BAND GROWN SIDEWAYS, ON THE CPU — THE RULE'S ONE HOME (architect
+// 2026-12-07, of the band grown vertically alone: "even though waveform grow
+// is at 2, this looks like waveform grow 0.5 ... Is there any way to get to
+// waveform grow 1?"; the grow made here, where a lit plate's rows become
+// texels, so the GPU does no extra work and neither shader reads anything
+// new; render.h's THE CORE and kListCoreFragmentShader's THE CORE'S BAND cite
+// it). In the core program's layout a texel's INNER WORDS are THE BAND'S
+// TIPS GROWN SIDEWAYS BY THE GROW: bar j's interval is the hull of THE
+// INNER'S CONTOUR over [X_j − g, X_j + g] — X_j the bar's centre, g the grow
+// in device px (the list's plate_grow, quarters of a device px, over 4) and
+// the contour the one the core program draws between bars on the inner's
+// tips (the head's THE BASE: between two existing brackets their linear
+// interpolation; the nearer flat where the farther is absent; nothing where
+// the nearer is absent, the tie f = 1/2 the farther bracket's). In bars, with
+// p the row's pitch in device px, d = g / p, D = floor(d) and r = d − D, the
+// interval is the hull of
+//   * every EXISTING bar within D bars of j, bar j among them; and
+//   * THE CONTOUR AT EXACTLY d BARS EACH SIDE, where r > 0: on the right
+//     between bars j + D and j + D + 1 at f = r — both existing, their
+//     interpolation there; the farther alone existing, its own tips where
+//     r >= 1/2 (the place on its flat side of the midpoint), nothing where
+//     r < 1/2; the nearer alone existing, its own tips, in the hull already
+//     — and on the left between bars j − D − 1 and j − D at f = 1 − r, the
+//     mirror: both existing, their interpolation; the farther, j − D − 1,
+//     alone existing, its own tips where r >= 1/2.
+// For a linear piece the extreme over a range is at its ends, and every kink
+// of the contour is a bar's centre (a flat's end at a midpoint is a step to
+// or from nothing, whose side the cases above take), so THAT HULL IS THE BOX
+// DILATION OF THE CONTOUR BY g, EVALUATED AT THE BAR'S CENTRE. AN ABSENT BAR
+// (no inner: i_bot <= i_top, the zero texel past the row's ends) takes an
+// existing neighbor's flat tips where the contour's own rule puts that
+// neighbor's flat within g of its centre — d of at least 1/2 for the next
+// bar, a whole bar more for each bar further — and otherwise stays absent;
+// every bar of a lit row has its inner (GuiPlateColumns::core, render.h), so
+// absence meets this rule at the row's two ends alone.
+// THE ROUNDING, STATED ONCE: r is held in 65536ths ROUNDED UP, rq =
+// ceil(r · 65536) (a whole 65536 carried into D), and an interpolation is
+// the integer sum of the two brackets' quarter-row tips weighted rq and 65536
+// − rq (64-bit), the top divided down and the bottom up, so the grown
+// interval never lies inside the true hull: OUTWARD, by at most one subrow.
+// The flat neighbor's test is rq >= 32768 ON BOTH SIDES — at the tie r = 1/2
+// exactly the contour gives the place to the right-hand bar alone, and the
+// left side's taking it too is the outward choice, symmetric.
+// WHAT IT IS AND IS NOT: a box of the grow's width at each bar's centre,
+// interpolated between centres by the shader as any tips are — so a lone
+// spike's core stands with a flat top the grow's width each side, where the
+// wave's own grown spike is the disc's round one; EXACT IN WIDTH WHERE d IS
+// WHOLE (the working zoom at a grow of one px: one bar each side) and an
+// approximation between; the core's reading of loud and quiet, carrying no
+// timing (render.h's THE CORE, his words there). THE VERTICAL GROW STAYS THE
+// SHADER'S (band_bits), so the band is the box in x and the grow in y, and
+// THE OUTER'S TIPS ARE NEVER TOUCHED: the wave's shape, its coverage and the
+// dark picture's texels are the producer's, as gathered.
+// THE ROW'S PITCH is its record's transform's p (bars_pitch, each row of a
+// fade-band record its own: the fine row's bars2_pitch), the plate's own as
+// it was built (GuiCanvasSink::plate takes it from the plate alone), so a
+// plate drawn stretched keeps its grow, in bars, until the next plate. A ROW
+// TWO RECORDS READ — the map's blend's run of pieces on one rung, whose
+// slopes differ — takes THE LEAST of their pitches, the widest d, so no
+// record's band is narrower than its own rule (outward; at rest no two
+// records share a row). THE ROW'S TWO ENDS: a bar past the row is absent here
+// as it is to the shader (bar_at's zero texel), and the stored range's halo
+// is the shader's reach and not this rule's (render.h's THE PLATE'S BARS:
+// kWaveformBarHaloSubcells), so where p + g passes 2 px a bar within g of
+// the row's end takes no grow from the bars past it — the band short of its
+// sideways reach within p + g device px of the plate's two side edges alone
+// (the row's first centre lies at −15/8 px or left of it, so a bar short of
+// its reach stands left of g − 15/8 px and serves subcolumns left of p + g),
+// the wave and the dark picture as they are.
+// THE COST: a pass over every bar of every row a lit pack sends — at most
+// 2D + 1 existing tests and two interpolations a bar, D at most 4 (d under
+// 4: g at most 2 px, every row's p over 1/2; one carry) — at rest at most 6 · (W + 6) bars a
+// plate, 13 860 at the tablet's 2304 px, more under the map's blend by its
+// runs; ONLY WHEN THE KEY MOVES, as every pack: each moving frame's new
+// revision and a commit of the grow key, never at rest.
+namespace {
+struct CoreBandReach {
+    int whole = 0;   // D, the whole bars of d
+    int frac  = 0;   // rq, r in 65536ths rounded up, [0, 65536)
+};
+CoreBandReach core_band_reach(double pitch, int grow) {
+    assert(pitch > 0.0 && grow >= 0);
+    const double d     = (static_cast<double>(grow) * 0.25) / pitch;
+    const double whole = std::floor(d);
+    CoreBandReach r;
+    r.whole = static_cast<int>(whole);
+    r.frac  = static_cast<int>(std::ceil((d - whole) * 65536.0));
+    if (r.frac >= 65536) {
+        ++r.whole;
+        r.frac = 0;
+    }
+    return r;
+}
+// Bar j's grown inner, {i_top, i_bot}, of the row's n bars; {0, 0} where it
+// stays absent. Every existing tip is non-negative (the plate's rows from 0),
+// so an integer quotient's floor is its truncation.
+void core_band_tips(const WaveformColumnRows* row, int n, int j,
+                    CoreBandReach reach, int& i_top, int& i_bot) {
+    const auto exists = [&](int k) {
+        return k >= 0 && k < n && row[k].i_bot > row[k].i_top;
+    };
+    long long top = std::numeric_limits<long long>::max();
+    long long bot = std::numeric_limits<long long>::min();
+    const auto take = [&](long long t, long long b) {
+        top = std::min(top, t);
+        bot = std::max(bot, b);
+    };
+    const int k_lo = std::max(0, j - reach.whole);
+    const int k_hi = std::min(n - 1, j + reach.whole);
+    for (int k = k_lo; k <= k_hi; ++k)
+        if (exists(k)) take(row[k].i_top, row[k].i_bot);
+    if (reach.frac > 0) {
+        const long long w_far  = reach.frac;
+        const long long w_near = 65536 - reach.frac;
+        // The contour at f = w_b / 65536 between a and b, the top down and
+        // the bottom up; or the flat bar `flat` where it alone exists and
+        // the place is on its side of the midpoint.
+        const auto place = [&](int a, int b, long long w_a, long long w_b,
+                               int flat) {
+            if (exists(a) && exists(b)) {
+                const long long t = w_a * row[a].i_top + w_b * row[b].i_top;
+                const long long u = w_a * row[a].i_bot + w_b * row[b].i_bot;
+                take(t / 65536, (u + 65535) / 65536);
+            } else if (exists(flat) && w_far >= 32768) {
+                take(row[flat].i_top, row[flat].i_bot);
+            }
+        };
+        const int right = j + reach.whole;
+        const int left  = j - reach.whole;
+        place(right, right + 1, w_near, w_far, right + 1);
+        place(left - 1, left, w_far, w_near, left - 1);
+    }
+    if (bot > top) {
+        i_top = static_cast<int>(top);
+        i_bot = static_cast<int>(bot);
+    } else {
+        i_top = 0;
+        i_bot = 0;
+    }
+}
+}  // namespace
 constexpr int kColumnsCapacityStep = 1024;
 void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
     static std::vector<CanvasInstance>      instances;
     static std::vector<GLshort>             texels;
     static std::vector<std::pair<int, int>> spans;
+    static std::vector<float>               pitches;
     spans.clear();
+    pitches.clear();
     int max_n = 1;
     // A SPAN'S TEXTURE ROW: its place among the distinct spans in list
     // order, a span two records read (the map's blend's run of pieces on
@@ -3028,10 +3196,19 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
         max_n = std::max(max_n, bars);
         return static_cast<int>(spans.size()) - 1;
     };
+    // A ROW'S PITCH for the core's sideways grow (THE CORE'S BAND GROWN
+    // SIDEWAYS, above): its records' least.
+    const auto note_row = [&](int period, int bars, float pitch) {
+        const std::size_t row = static_cast<std::size_t>(row_of(period, bars));
+        if (row == pitches.size())
+            pitches.push_back(pitch);
+        else
+            pitches[row] = std::min(pitches[row], pitch);
+    };
     for (const GuiCanvasPrimitive& p : list.prims) {
         if (p.kind != GuiCanvasKind::Plate) continue;
-        row_of(p.period, p.bars);
-        if (p.bars2 > 0) row_of(p.period2, p.bars2);
+        note_row(p.period, p.bars, p.bars_pitch);
+        if (p.bars2 > 0) note_row(p.period2, p.bars2, p.bars2_pitch);
     }
     const int plate_rows = static_cast<int>(spans.size());
     const int rows       = std::max(1, plate_rows);
@@ -3040,7 +3217,8 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
     const bool pack =
         plate_rows > 0 &&
         !(columns_uploaded_ && list.plate_revision == columns_revision_ &&
-          spans == columns_spans_ && core == columns_core_);
+          spans == columns_spans_ && core == columns_core_ &&
+          (!core || list.plate_grow == columns_grow_));
     if (pack)
         texels.assign(static_cast<size_t>(max_n) * rows * per_texel, 0);
     const auto texel = [&](int row, int col) {
@@ -3051,15 +3229,26 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
         return static_cast<GLshort>(v);
     };
     const auto pack_row = [&](int to, int period, int bars) {
+        const WaveformColumnRows* row =
+            list.columns.data() + static_cast<size_t>(period);
+        const CoreBandReach reach =
+            core ? core_band_reach(static_cast<double>(
+                                       pitches[static_cast<size_t>(to)]),
+                                   list.plate_grow)
+                 : CoreBandReach{};
         for (int j = 0; j < bars; ++j) {
-            const WaveformColumnRows& c =
-                list.columns[static_cast<size_t>(period + j)];
+            const WaveformColumnRows& c = row[j];
             GLshort* a = texel(to, j);
             a[0] = clamp16(c.top);
             a[1] = clamp16(c.bot);
             if (core) {
-                a[2] = clamp16(c.i_top);
-                a[3] = clamp16(c.i_bot);
+                // The inner's words grown sideways (THE CORE'S BAND GROWN
+                // SIDEWAYS, above), read from the row as gathered.
+                int i_top = 0;
+                int i_bot = 0;
+                core_band_tips(row, bars, j, reach, i_top, i_bot);
+                a[2] = clamp16(i_top);
+                a[3] = clamp16(i_bot);
             }
         }
     };
@@ -3142,6 +3331,7 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
         columns_uploaded_ = true;
         columns_revision_ = list.plate_revision;
         columns_spans_    = spans;
+        columns_grow_     = list.plate_grow;
     }
     list_instances_  = static_cast<int>(instances.size());
     list_generation_ = list.generation;

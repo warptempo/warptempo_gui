@@ -259,9 +259,12 @@ struct GuiCanvasDrawList {
     // THE GROW IS A CONSTANT OF THE PLATE SHADERS' SOURCE, not a uniform
     // (kListFragmentShader's specialization rule, gl_canvas.cpp; 2026-10-31
     // afternoon), so a differing number rebuilds the two programs once
-    // (GuiGlCanvas::present_frame). It is the GPU's alone — no tip moves
-    // with it — so a commit of the key is a rebuild of the records and of
-    // the programs, nothing else.
+    // (GuiGlCanvas::present_frame). No tip of the plate moves with it, so a
+    // commit of the key is a rebuild of the records and of the programs
+    // and, where the plate has a core, a repack of the bounds texture: the
+    // core's band is grown sideways by it where the rows become texels
+    // (GuiGlCanvas::upload_list's THE CORE'S BAND GROWN SIDEWAYS, the grow
+    // in that pack's key).
     int      plate_grow = 0;
     // THE PLATE'S CORE (2026-12-03; GuiPlateColumns::core, render.h): whether
     // the frame's plate carries inner bars. The sink stamps false at every

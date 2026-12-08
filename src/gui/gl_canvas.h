@@ -173,9 +173,11 @@ private:
     // forget()), and the plate revision and the plate records' spans —
     // each row's offset into the list's columns and its bar count, in
     // list order, a fade-band record's two rows two spans — that upload
-    // packed, and THE LAYOUT the texture holds (columns_core_: the core
+    // packed, THE LAYOUT the texture holds (columns_core_: the core
     // program's four tips a texel, else the list program's two; the seed's
-    // the latter).
+    // the latter), and THE GROW the core layout's inner words were grown
+    // sideways by (columns_grow_, the list's plate_grow; upload_list's THE
+    // CORE'S BAND GROWN SIDEWAYS), part of the key in that layout alone.
     unsigned int list_program_        = 0;
     int          list_size_uniform_   = -1;
     int          list_height_uniform_ = -1;
@@ -199,6 +201,7 @@ private:
     bool         columns_core_        = false;
     uint64_t     columns_revision_    = 0;
     std::vector<std::pair<int, int>> columns_spans_;
+    int          columns_grow_        = 0;
     // THE LAST UPLOAD WALK'S CANVAS (present_frame's upload rule): its clip
     // in surface px, and whether the texture has had a walk since it was
     // made (ensure_texture clears it).

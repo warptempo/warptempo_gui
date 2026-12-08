@@ -846,7 +846,9 @@ double gui_scale_factor();
 // pushed by gui_main's startup read of the device config before the window
 // exists and by the settings editor's `waveform_grow=` commit and its value
 // list's tap (GuiInputHandler::apply_waveform_grow, which repaints at once:
-// no plate re-render, the tips do not move). The construction state is 1
+// no plate re-render, the plate's tips do not move; with Magnify lit the GL
+// canvas repacks its bounds texture, the core's band grown sideways by the
+// new grow, GuiGlCanvas::upload_list). The construction state is 1
 // (kWaveformGrowDefaultQuarters), the first-run value the shipped defaults
 // file's. A PERMANENT KEY: this pair stays.
 void set_waveform_grow_quarters(int quarters);
@@ -3458,7 +3460,9 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // tips are CLAMPED to [-1, 1] before they become rows, and each keeps the
 // never-fade floor at both lane edges (a bar clamped whole to an edge is
 // that edge's last subrow, grown to a line). THE WAVE'S SHAPE IS THE
-// OUTER'S ALONE, and where its ink lies inside the inner's band it wears
+// OUTER'S ALONE, and where its ink lies inside the inner's band — the inner
+// grown by the grow, sideways on the CPU and vertically in the shader
+// (architect 2026-12-07) — it wears
 // the core's tone (THE CORE, below): THE READING is the band's height
 // against the wave's, the loudness ("The sole purpose of it is to tell me,
 // am I looking at something that in the source recording is quiet or loud?
@@ -3478,11 +3482,17 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // 2026-12-07) — THE WAVE'S INK INSIDE THE INNER'S BAND WEARS THE
 // `waveform_core` TONE. THE BAND is, at every screen subcolumn, the inner
 // bars' own shape there — the contour between the two inner bars whose
-// centres stand either side of it, a bar's own one-px line — grown
-// vertically by the `waveform_grow` key; a subcell of the grown outer that
+// centres stand either side of it, a bar's own one-px line — GROWN BY THE
+// `waveform_grow` KEY BOTH WAYS (architect 2026-12-07): sideways ON THE CPU,
+// each bar's inner tips the box dilation of the inner's contour by the grow
+// at its centre, where the lit plate's rows become texels
+// (GuiGlCanvas::upload_list's THE CORE'S BAND GROWN SIDEWAYS owns the rule),
+// and vertically in the shader; a subcell of the grown outer that
 // lies in it is the core's and every other the ink's
 // (kListCoreFragmentShader's head owns the arithmetic and its
-// certificates). THE TONE: colorOnSecondary on the colorSecondary ink, the
+// certificates). The plate's own inner tips, the kept pictures and the
+// spring's mix are the producer's, ungrown: the grown tips exist only in
+// what the GPU reads. THE TONE: colorOnSecondary on the colorSecondary ink, the
 // role Material gives a mark on secondary (its line of
 // canvas_tones_from_scheme, gui_theme.h; architect 2026-11-07, on real
 // MAGNIFY-lit captures: a core from a tone the palette already holds, with
@@ -3496,8 +3506,11 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // know how loud or quiet a given section is. Nothing more than that is
 // needed. Certainly no precision is needed."; "The precision for timing and
 // horizontal placement will come from ... the magnified form itself"): its
-// height is the grown inner's own at every subcolumn, and it takes no
-// sideways grow. THE CORE SHOWS ONLY WHERE THE WAVE HAS INK: a column
+// height is the grown inner's own at every subcolumn, and its sideways grow
+// is a box of the grow's width at each bar's centre — a spike's core
+// flat-topped where the wave's own grown spike is round, exact in width
+// where the grow is a whole number of bars, an approximation between, and
+// no reading of timing. THE CORE SHOWS ONLY WHERE THE WAVE HAS INK: a column
 // wholly on one side of zero, whose outer stands clear of its inner (THE
 // ALIGNMENT, below), shows no core in the gap between them ("Yes, I accept
 // slight inaccuracy on certain material."). No inner bar is ever clipped at
@@ -3548,7 +3561,10 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // WITH MAGNIFY LIT, AND THE LIT FRAME DRAWN SO IS MEASURED (2026-12-07, the
 // same instrument, driven by adb: 14 injected swipes with their flings a
 // run, the piece 550 - 1, waveform_grow 1, the same script on the build with
-// the second family of bars and on the build with the switch). AT THREE
+// the second family of bars and on the build with the switch; THE SWITCH'S
+// NUMBERS ARE OF ITS BAND GROWN VERTICALLY ALONE, the band's sideways grow,
+// the CPU's at the pack and no shader's text, not in them —
+// GuiGlCanvas::upload_list's THE CORE'S BAND GROWN SIDEWAYS). AT THREE
 // REFRESHES, 33.3 ms: the lit frame as the switch 10.5 to 11.4 ms (the four
 // runs' means: target view 10.9, three zoom steps out 11.4, three in 10.5,
 // source view 11.0) beside the dark frame's 9.6; as the second family of
@@ -3716,7 +3732,10 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // one-px core, the `waveform_grow` key's grow and each
 // pixel's exact coverage — and, with an inner present, which of the
 // covered subcells wear the core's tone (THE CORE above) — are the
-// fragment shader's, the rule at render_waveform_columns' head.
+// fragment shader's, the rule at render_waveform_columns' head; the inner's
+// sideways grow alone is the CPU's, made where the rows become texels
+// (GuiGlCanvas::upload_list's THE CORE'S BAND GROWN SIDEWAYS), these tips
+// as gathered never grown.
 struct WaveformColumnRows {
     int top, bot;
     int i_top = 0, i_bot = 0;

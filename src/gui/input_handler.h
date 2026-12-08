@@ -3663,9 +3663,12 @@ private:
     // canvas rebuilds the plate's program with it as the shader's GROW
     // constant, once (GuiGlCanvas::present_frame; tens of ms, the key's
     // commit alone pays it). NO PLATE RE-RENDER,
-    // NO CACHE DROPPED AND NO RELAYOUT: the grow is the GPU's
-    // alone — the plate's tips are a function of the audio and the view,
-    // not of the grow (render_waveform_columns' head) — and nothing off the
+    // NO CACHE DROPPED AND NO RELAYOUT: the plate's tips are a function of
+    // the audio and the view, not of the grow (render_waveform_columns'
+    // head); the grow is the GL canvas's alone — its programs, and with
+    // Magnify lit the core's band grown sideways where the plate's rows
+    // become texels, repacked at that frame's draw (GuiGlCanvas::
+    // upload_list's THE CORE'S BAND GROWN SIDEWAYS) — and nothing off the
     // canvas reads it. The settings editor's `waveform_grow=` commit and
     // its value list's tap (one body, apply_device_setting) are the sole
     // callers; it gates the no-op, assigns the live config and persists it;

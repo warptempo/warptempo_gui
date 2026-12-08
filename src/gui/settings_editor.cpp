@@ -573,7 +573,7 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
     // one grammar owner (parse_waveform_grow, device_config.h), APPLIED LIVE AT
     // THE COMMIT — the live struct, then the one live act
     // (GuiInputHandler::apply_waveform_grow: the renderer's seat and the window
-    // repainted, no plate re-render — the grow is the GPU's alone) — and
+    // repainted, no plate re-render — the grow is the GL canvas's alone) — and
     // persisted, so NO CARD: the waveform is the answer. The page opens its
     // VALUE LIST (9 values, kSettingsValueListKeys), its one door
     // (recall_gui_setting_value the list's seat).
