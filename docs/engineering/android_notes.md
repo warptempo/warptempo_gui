@@ -804,7 +804,7 @@ link of a complete object set. `cmake --build build -j$(nproc)` is green.
 
 | Fact | Value |
 |---|---|
-| Device | SM-X520 (Galaxy Tab S10 FE), Android 16 |
+| Device | SM-X520 (Galaxy Tab S10 FE), Android 16; the app's GL is ANGLE on Vulkan 1.3.279 over the Samsung Xclipse 540 (the log's GL line, read 2026-12-08). THE AOSP SOURCES THESE NOTES CITE ARE TAGGED `android-15.0.0_r1`, A VERSION BEHIND THE TABLET: the late-frames study of 2026-12-08 found five of its saved tag-15 files byte-identical to a fresh fetch and re-read every function it relied on at `android-16.0.0_r1`; any AOSP reading here is level 3, Samsung's build being closed |
 | Window handed to the activity | **2304 x 1440**, landscape, 1:1 with the panel (the SURFACE is always this, at every setting tried; from 2026-08-27 the WINDOW was the content rect the framework reports, which on an AWAKE panel EXCLUDED BOTH BARS — 60 px status bar, 96 px taskbar — LESS the 14 px of air added under the bar that evening, so **2304x1270 at (0,74)** under the architect's Screen zoom (override density 320); since 2026-10-01 the activity is full screen and the window is the whole surface again, §12.7) |
 | Panel refresh (active mode) | **90 Hz** at most (60 and 30 also supported); the app pins **90 Hz** since 2026-11-16 (from 2026-08-27; 60 from 2026-11-14 to 2026-11-16); 280 dpi bucket / 248.8 real dpi |
 | Backend tick | **5 ms** since 2026-08-27 (was 8 ms; see below) |
@@ -833,7 +833,9 @@ let's also create a second category"). It was given up 2026-11-14 (his "Agree
 to all") because the plate shader's lit cost under the whole-doubling fade does
 not fit 90 Hz's 11.1 ms; THE BEAT answers that: every frame, whatever it draws,
 is followed by one beat, `g_frame_beat` refreshes of the pinned panel, the device's
-`frame_beat` (architect 2026-12-04: "Yes on the beat key."), 3 by default — 33.3 ms, 30 a
+`frame_beat` (architect 2026-12-04: "Yes on the beat key."), THREE THE SAFE BEAT, no beat
+named the default (architect 2026-12-08: "We can just name the safe one in the comments and
+then let my config file name the default."; which one a device runs is its config's) — 33.3 ms, 30 a
 second (architect 2026-12-03: "i lean 30fps with core",
 so that the GPU finishes Magnify's lit frame with its core inside the beat,
 §18.5; before it, from 2026-11-16, flat 45, two refreshes, 22.2 ms: "we don't
@@ -2187,22 +2189,33 @@ no tablet. Before the port's arc the spike (the activity, the bridge, the
 The first glass of the whole port is the architect's: the launch and the canvas's first frame, the keys, each
 surface, the hover, the editor's row above the system's keyboard (since 2026-12-03 every editor is a dialog, and the row is gone), the fling at the walls.
 
-## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04 / 05 / 07)
+## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04 / 05 / 07 / 08)
 
 The pan hitched under the architect's pen, and for a day the planner read the cause off the wrong instrument and
 asserted three mechanisms that the next capture refuted (per-event work on the loop thread; the system bars'
 GPU composition; "inside the tablet's framework"). The cause was in four lines of a dump already in hand. This
 section records which instrument says what on this tablet, what an on-time and a late run look like, the
 captures, and the rulings they led to. The live rule of the beat is at `g_frame_beat`'s block and
-`presentation_stamp_ns` (`platform_android.cpp`).
+`presentation_stamp_ns` (`platform_android.cpp`). The second of those three came back on 2026-12-08 in another
+form: the hitch of 2026-12-02 was a frame over the beat, which no system layer caused; once the lit frame fit
+the beat, a system layer composed on the GPU behind it is what made the rare late frames left (§18.6).
 
 ### 18.1 One frame's road
 
 The app draws a frame and swaps it, stamped with the time it should show (`presentation_stamp_ns`). The swap
 only queues the buffer: THE GPU FINISHES IT LATER, and says so by a fence. SurfaceFlinger takes ("latches") a
-buffer at a refresh once its fence has signaled and its stamp has come, and the display shows it at the next
-flip. The beat is three refreshes of the pinned 90 Hz panel, 33.3 ms, since 2026-12-03 (two, 22.2 ms, through
-the captures of rows 1 to 15 below): A FRAME WHOSE GPU WORK TAKES LONGER THAN THE BEAT QUEUES BEHIND THE ONE
+buffer at a refresh once its stamp has come, WITHOUT WAITING FOR ITS FENCE, and the display shows it at the next
+flip; the fence is waited on downstream, by the composition and the display, not at the latch. (Until
+2026-12-08 this paragraph said the latch waited for the fence. AOSP latches an unsignaled buffer by default
+where the transaction is a single layer's buffer update (`shouldLatchUnsignaled`, `debug.sf.auto_latch_unsignaled`
+true by default; level 3, read in session 228 at `android-16.0.0_r1`), and the system trace of 2026-12-08 showed
+this tablet latching unsignaled at every frame.) THE STAMP: AOSP holds a buffer while its stamp is at or after
+the refresh's expected present (`transactionReadyTimelineCheck`), so it shows at the first refresh STRICTLY
+after the stamp, where `presentation_stamp_ns`'s comment says "at or after"; with the stamp half a period
+under the refresh it wants, both readings name the same refresh.
+The beat is the device's (`frame_beat` since 2026-12-04): three refreshes of the pinned 90 Hz panel, 33.3 ms,
+the safe beat, in rows 16 to 20 below; two, 22.2 ms, through rows 1 to 15, in the captures of 2026-12-07 marked
+22.2 and in §18.6, his tablet's own setting today: A FRAME WHOSE GPU WORK TAKES LONGER THAN THE BEAT QUEUES BEHIND THE ONE
 BEFORE IT, and from then on every frame shows a refresh or two after its stamp
 until the app skips a beat. The app's own loop stays on the beat throughout, which is why its frame times showed
 nothing.
@@ -2227,12 +2240,17 @@ the tablet's own build is closed), and as they read here:
 
 | Histogram | From, to | On time | Late |
 |---|---|---|---|
-| `post2acquire` | the app's swap to the GPU's fence: THE GPU'S TIME FOR THE FRAME, plus its wait behind the frame before it | tight, 13 to 19 ms, under the beat | 30 to 42 ms mean, spread from 22 to 50 |
+| `post2acquire` | SurfaceFlinger's receipt of the buffer (moments after the app's swap) to the GPU's fence: THE GPU'S TIME FOR THE FRAME, plus its wait behind the frame before it | tight, 13 to 19 ms, under the beat | 30 to 42 ms mean, spread from 22 to 50 |
 | `acquire2present` | the fence to the glass | one hump, around 9 to 14 ms | flat from 0 to 11 ms: the display flips at the first refresh after the fence |
 | `latch2present` | SurfaceFlinger's latch to the glass | 10 ms | 21 and 32 ms: latched on time, the flip one or two refreshes later |
 | `desired2present` | the app's stamp to the glass | 5 ms: shown on the refresh it asked for | 16 ms, 27 ms: one, two refreshes after it |
 | `present2present` | one shown frame to the next | 22 ms | 22 ms and 33 ms mixed |
-| `post2present` | the swap to the glass | 25 to 31 ms | 38 to 54 ms |
+| `post2present` | SurfaceFlinger's receipt of the buffer to the glass | 25 to 31 ms | 38 to 54 ms |
+
+"POST" IS SURFACEFLINGER'S RECEIPT OF THE BUFFER, NOT THE APP'S SWAP (corrected 2026-12-08; AOSP's TimeStats
+stamps it at `setTransactionState`, the BLAST transaction that carries the buffer arriving; level 3, read in
+session 228). The two are close, the gap not measured here; where a block of this section says "from the swap
+to the fence" or "swap-to-glass", it is this column and `post2present`.
 
 READ `post2acquire` FIRST. Under the beat and tight, the GPU keeps up and anything late has another cause. Over
 the beat, the run is GPU-bound and every other number of the dump follows from that. The shown rate of a
@@ -2246,21 +2264,35 @@ saturated run is the GPU's ms per frame: 2.15 refreshes a frame is 24 ms, 2.33 i
   22 to 28 ms BEFORE its stamp, while the per-layer histograms of the same run put the fence 30 to 42 ms after
   the swap and the frame on the glass one or two refreshes late. It behaves as the time of the swap. "Ready
   early, shown late" was read off this column, and it sent the search into the display side for a day. The first
-  two columns are sound (the stamp, and when the frame showed).
+  two columns are sound (the stamp, and when the frame showed). Confirmed 2026-12-08 against a system trace: the
+  third column reads near the queue time, never the frame's own GPU finish; a frame's own fate is read as in §18.6.
 - **The global counters move with the cause and do not name it.** `missedFrames` and `clientCompositionFrames`
   rose with the late runs on the port (408 and 496 under the pen, against 20 and 31 by adb), which pointed at
   the system bars' GPU composition. Hiding both bars took `clientCompositionFrames` to 0 and the pan did not
   improve (row 6 below); the build before the port, which never had a GPU-composed layer, was late the same way
-  (rows 5 and 9).
+  (rows 5 and 9). THAT HELD FOR A FRAME OVER THE BEAT (rows 5, 6 and 9, 30 to 41 ms against 22.2). Once the lit
+  frame fit the beat, the system's GPU composition WAS the cause of the rare late frames left (2026-12-08,
+  §18.6): read `clientCompositionFrames` before and after a run first, and name the layer by the compositor's
+  dump (§18.6, THE TASK HANDLE).
 - **"adb against his pen" was never the pen.** The injected swipes of rows 1 and 2 held the beat where his pen
   did not, and that was read as a property of pen input. It was the picture each run stood on: the GPU's ms per
   frame at that zoom. SO AN INJECTED SWIPE IS A VALID INSTRUMENT FOR THE GPU'S MS PER FRAME: set the Magnify
   lamp and the zoom, swipe, read `post2acquire`. It still proves nothing about the feel under his pen (`input
   swipe` is a finger and waits on each event): the last proof of a cadence change is his own pan.
-- **The zoom map's whole levels are not the plate's rungs.** A whole zoom level (Center's zoom is level 2.0) sits
-  at the same middle place of the plate's doubling as any other, so "a whole level is cheap, between levels is
-  dear" does not follow; the plate's blend arm draws there too (`gl_canvas.cpp`'s fade-band paragraph). What
-  moves the GPU's ms beyond the Magnify lamp is not known.
+- **The zoom map's whole levels ARE the plate's rungs (corrected 2026-12-08, by reading the code).** Until
+  2026-12-08 this trap said the opposite: that a whole zoom level (Center's zoom is level 2.0) sits at the same
+  middle place of the plate's doubling as any other and that the plate's blend arm draws there too. The code
+  says otherwise. The zoom map is spp = column × 2^(level − 2) (`samples_per_pixel_at`, main.cpp; level 2 one
+  working column a pixel) and the plate's rungs are column × 2^n / 2 (`waveform_bar_frames`, render.h), so at a
+  whole level the painters' step q (exact on the sixteenth-frame grid) is itself a rung, the bars' pitch P is
+  exactly 1 px, and the plate is OUT of the fade band (`waveform_fade_band`'s strict test; render.h's THE FADE
+  BAND: "at F = 1 a whole level is the one zoom of each doubling off the band"): one uniform row, one producer query, the cheaper arm.
+  Every zoom between two whole levels is in the band and draws the blend arm, two pictures a pixel. The views
+  the counts of 2026-12-07 and 2026-12-08 stood on are all in the band: the whole piece is the fit level, a
+  fractional one (`fit_zoom_level`), and a pinch or the barrel rests wherever it is let go (the lit-cost study
+  of 2026-12-08, read). So "a whole level is cheaper than between levels" does follow; by how much on this GPU
+  at one view was never measured. What else moves the GPU's ms beyond the Magnify lamp (the picture's content,
+  the canvas's height) is inferred, not measured (§18.6, WHAT IS NOT KNOWN).
 - **A capture taken while `screenrecord` runs is not clean** (row 4): every frame is composited a second time
   into the encoder's display.
 - **The panel idles to 30 Hz 245 ms into any rest**, a contact held still included; the 30 Hz blocks of a dump
@@ -2314,7 +2346,9 @@ shown one or two refreshes after their stamp (row 17 1.1 %, row 18 0.2 %, row 20
 differences from row 17: target view, the phase column's flags crowded zoomed out, deeper zooms, the band. The
 planner's reading, unverified: the compositor takes a frame only if it is ready when it wakes, some ms before the
 refresh, and the suspect is the lane repainting crowded flags; the capture's frames can be split by ready less
-stamp. Not chased.
+stamp. Not chased. (Not supported since 2026-12-08: the compositor latches without waiting for the fence
+(§18.1), so a frame's readiness at the compositor's wake is not the cut, and the standing account of late
+frames is a system layer composed on the GPU behind the app's frame, §18.6; row 19 itself was not re-read.)
 
 His glass, row 7: "Looks smooth, totally smooth ... It's not the fling and it was not the stretch." Row 11:
 "Yes, it was very smooth just now. Not perfect, but something like 96.5% to 99.8%." On Round 10 at 30, the host's
@@ -2357,13 +2391,22 @@ a frame and proves nothing of the feel); the core as a second family of bars und
 42 ms (the lit rows 3 to 6 and 8 to 10 above, 2026-12-02), under these swipes 17 to 19: the picture each run
 stood on, as §18.3 says.
 
-THE PLANNER'S READING OF THE LATE FRAMES, UNVERIFIED: in every run of the table a frame is shown late only where
+THE PLANNER'S READING OF THE LATE FRAMES, REFUTED IN SESSION 228 (the paragraph's own words first, then what
+refuted it): in every run of the table a frame is shown late only where
 `post2acquire` runs about 14 ms or more, AT EITHER BEAT (A and D at 16 to 20 ms: about 1 %; C1 and C3 at 14 to
 15 ms: about 1 %; every run at 9 to 11 ms: none but B1's one), so the margin a frame has is not the beat less the
 GPU's time: it looks like a fixed lead between the app's swap and the compositor's taking of the frame, which
 points at WHEN IN THE BEAT THE APP SWAPS. This is the "ONE NUMBER UNEXPLAINED" of `ruled_not_built.md` (row 19's
 above, and Round 12's proofs below) seen from a new side; the read-only study that would read the app's
 scheduling and AOSP's latch rules against it was started and stopped on his word and WAITS FOR HIS WORD.
+REFUTED (session 228, 2026-12-08: that read-only study, run on these same dumps): every late frame of the 27
+runs of 2026-12-07 (this table's and the next's) was LATCHED AT ITS PROPER REFRESH AND SHOWN A REFRESH LATER
+(`latch2present` at 19 to 22 ms, where 10 is normal, as many times as frames were late, within one, in every
+run), and the late frames'
+swap and fence were as early as the on-time frames' or earlier (in F1 the late frames' fence signaled 17 to
+21 ms before their refresh, the on-time mean 15.6), so no lead between the swap and the compositor's take
+explains them. What tracks the late frames is the LENGTH OF THE APP'S GPU JOB (clean at 11.4 ms or under, late
+at 13.9 or over, at either beat) while another GPU client waits behind it. The standing account is §18.6.
 
 THE TWO-BUILD COMPARE (`975452d9` against `f9af077f`, the same launch view, the same key sequence, the canvas
 rows of each capture): Magnify DARK byte for byte in all four states (as found in target view, source view,
@@ -2392,13 +2435,19 @@ the beat 22.2 ms in every row.
 | F5 | the same | source | lit | 882 | 10.7 (9 .. 13, 13) | 3 |
 
 THE GPU'S TIME DID NOT MOVE; THE LATE FRAMES DID: 1 of 4,386 frames before the step, 32 of 3,502 lit frames
-after it (about 1 %), no dark frame late in either. THE PLANNER'S READING, UNVERIFIED: the pass runs on the loop
+after it (about 1 %), no dark frame late in either. THE PLANNER'S READING, REFUTED IN SESSIONS 228 AND 229 (its
+own words first, then what refuted it): the pass runs on the loop
 thread before the swap at every new revision, so on every moving frame, and that small CPU time tips frames past
 whatever the cutoff is; with the reading above (frames go late where the GPU's time passes about 14 ms, at
 either beat) it says the app hands its frame over with very little room. THIS PAIR OF BUILDS IS A SWITCH FOR THE
 HUNT: the same script, the same GPU time, about 0 % late against about 1 % (`ruled_not_built.md`, section 4,
-ONE NUMBER UNEXPLAINED; the investigation is next session's first work by his plan). NOT MEASURED: either build
-under his pen; his glass on Magnify 01 at this beat: "It looks great and works great. It feels great at 45."
+ONE NUMBER UNEXPLAINED; the investigation is next session's first work by his plan). REFUTED: the on-time
+frames' mean swap-to-glass, old build against new, read 26.84 / 26.74, 27.44 / 27.34, 26.12 / 26.10 and 27.26 /
+27.28 ms, so the pass moved the swap 0.1 ms or less (session 228's study, these dumps); the late F runs carried
+47 to 49 status-bar redraws where the E runs carried 0, 0, 0 and 24; and session 229 ran the two saved builds
+interleaved at his view, late alike (`34b004e6` 11 and 4 late, `22c1ebe1` 6 and 10): THE SWITCH WAS THE
+SESSION, NOT THE BUILD, and the investigation ran in sessions 228 and 229 (§18.6). NOT MEASURED THEN: either
+build under his pen (`22c1ebe1` counted under it in session 228, §18.6); his glass on Magnify 01 at this beat: "It looks great and works great. It feels great at 45."
 
 THE TWO-BUILD COMPARE (`34b004e6` against `22c1ebe1`, the same launch view and key sequence): Magnify DARK byte
 for byte in all four states; Magnify LIT differing in 2.5 to 4.0 % of the canvas's pixels, the core solid again
@@ -2409,7 +2458,9 @@ and, on the planner's captures side by side, close to the picture of the second 
 - **Every lit run under his pen is GPU-bound, on both engines; both dark runs are on time.** Lit: 30 to 42 ms
   from the swap to the fence, the chrome painted by the app (rows 5, 8, 9, 10) and the chrome Android's own
   (rows 3, 4, 6) alike. Dark: 15.2 and 14.4 ms, 99.9 % and 98.8 % of frames on their stamp (rows 7 and 11). So
-  the hitch was not Android's Material chrome, not the system bars, not the fling and not the stretch.
+  the hitch was not Android's Material chrome, not the system bars, not the fling and not the stretch. (That
+  hitch was a frame over the beat. The rare late frames of a lit frame inside the beat, about 1 % at 22.2 ms,
+  are another matter, and there the system bars' GPU composition was the cause: §18.6.)
 - **By the code's reading the cost was the lit picture's second bar, the core** (the picture of these captures; it left
   the code on 2026-12-02). With the lamp dark the plate
   drew one family of bars and no inner (`n_i = 0`); lit it drew two, the outer in the ink and the inner as the
@@ -2440,7 +2491,7 @@ and, on the planner's captures side by side, close to the picture of the second 
   core"; "inner core is very helpful for orientation and the spring is also for style cohesiveness, so both
   should coexist"). Row 16 measured it: the last build with the core, with only `kFrameBeat` 3 changed, under
   his pen, 19.7 ms from the swap to the fence where the same core read 30 to 42 ms at 22.2 ms; the GPU fits the
-  33.3 ms beat and the queue no longer backs up. So the beat is 30 (`g_frame_beat`'s block; the device's `frame_beat` since 2026-12-04, 3 by default) and Magnify lit is
+  33.3 ms beat and the queue no longer backs up. So the beat is 30 (`g_frame_beat`'s block; the device's `frame_beat` since 2026-12-04, three the safe beat) and Magnify lit is
   two bars again, the core on its own program, the dark picture's program untouched (render.h's paragraph of
   the reason, then WHY TWO BARS ARE DRAWN AT THIS BEAT, now WHY THE CORE IS A SWITCH OF COLOR AND NOT A SECOND
   BAR DRAWN; gl_canvas.cpp's THE TWO PROGRAMS). Still out: a mode, a readout, a dim or a color by the
@@ -2451,8 +2502,10 @@ and, on the planner's captures side by side, close to the picture of the second 
   bar alone, its ink inside the core's band in the core's tone, on the core program, the dark picture's program
   untouched (render.h's WHY THE CORE IS A SWITCH OF COLOR AND NOT A SECOND BAR DRAWN; gl_canvas.cpp's
   `kListCoreFragmentShader` head, THE COST). By injected swipes (§18.4's captures of 2026-12-07) the lit frame
-  is 10.3 to 15.0 ms at the 22.2 ms beat, where the second family read 17.4 and 18.9; NOT YET UNDER HIS PEN.
-  The beat stays 30 by default until he rules (`g_frame_beat`'s block). Since Magnify 02, `22c1ebe1`, the same
+  is 10.3 to 15.0 ms at the 22.2 ms beat, where the second family read 17.4 and 18.9; NOT YET UNDER HIS PEN
+  then (under it since session 228, at his coarse zoom 18.6 ms: §18.6). Three (30 a second) is the safe beat and
+  no beat is named the default (architect 2026-12-08: "We don't need to name a default, I guess."); which one a
+  device runs is its config's (`g_frame_beat`'s block). Since Magnify 02, `22c1ebe1`, the same
   day, the core's band is grown sideways on the CPU as well as vertically in the shader (gl_canvas.cpp's
   `upload_list`, THE CORE'S BAND GROWN SIDEWAYS): the GPU's time unchanged, about 1 % of the lit frames late at
   the 22.2 ms beat (§18.4, rows E and F).
@@ -2514,7 +2567,9 @@ and, on the planner's captures side by side, close to the picture of the second 
   - THE CHROME'S OWN WINDOW DRAWS ON EVERY PRESS (timestats, per layer): about 40 frames a press at 90 Hz, the
     stock press ripple and the button group's morph, sharing the GPU with the canvas; even dark, a quarter of
     the slide's frames were shown one refresh late with the GPU done in about 11 ms. The host's suspect for
-    frames ready early and shown late, unproven.
+    frames ready early and shown late, unproven. (Since 2026-12-08 the account of frames ready early and shown
+    late is §18.6, another GPU client's job waiting behind the app's; the chrome's own drawing is one more such
+    client by session 228's study, INFERRED, not measured.)
 - **Round 13's proofs, measured** (the host, 2026-12-04, by adb unless named, the build of `972dd46b`, piece
   `550 - 1`, Magnify lit; `post2acquire` mean and its bins, "on stamp" from timestats, the steps at three refreshes
   of the 30 beat):
@@ -2544,7 +2599,8 @@ and, on the planner's captures side by side, close to the picture of the second 
     refreshes 21 %, 1 refresh 51 %, 2 refreshes 27 %: the queue runs one to two frames deep, so from pen to glass
     a frame shows about three refreshes after it is asked for, about the 30 beat's own delay, while the rhythm is
     mostly 45. His glass: "It looked fine to me"; then "It looks fine at 45 ... much smoother visually". The
-    tablet stands at `frame_beat=2`, his choice; the default stays 3 (`g_frame_beat`'s block).
+    tablet stands at `frame_beat=2`, his choice; three stays the safe beat, and no beat is named the default
+    (architect 2026-12-08; `g_frame_beat`'s block).
 - **THE HOVER, before and after its state layer (2026-12-05; `d6e864b3` against `c66953a5`).** The instrument: a
   `uinput` stylus hovering (tool pen, no touch) gliding along one row between x 300 and 2000 device px, a
   triangle of 4 s, a report every 8 ms, about 20 s measured: timestats on the canvas's layer and every thread's
@@ -2556,8 +2612,12 @@ and, on the planner's captures side by side, close to the picture of the second 
   without (the lane's two small boxes repainted cost about 0.7 ms), the UI thread 4.7 to 5.0, the process 12.7
   to 13.9. A layer in place of an opaque line costs nothing that shows: the same record at another percent on
   the GPU, a blend in place of a store on about 10 by 92 px of the lane. (desired2present read 5 ms in some
-  runs and 16 in others on the same build: the compositor's queue showing the frame a refresh earlier, no cost
-  of the app's.) THE BAND'S BYTES on a capture, the ground #141218 under #CAC4D0 at 8 %: the lane (35, 32, 39),
+  runs and 16 in others on the same build. Read then as the compositor's queue showing the frame a refresh
+  earlier; CORRECTED 2026-12-08 by session 228's study: a run whose frames read 16 ms throughout is a run shown
+  a refresh LATE throughout, a standing state of the compositor's (after a late frame Samsung's composer keeps
+  the following frames one behind, §18.6). The swap-to-fence times alike, so still no cost of the app's; what put
+  those runs a refresh behind was not measured (the system's hover pointer drawn for the stylus is a candidate,
+  unverified).) THE BAND'S BYTES on a capture, the ground #141218 under #CAC4D0 at 8 %: the lane (35, 32, 39),
   the exact mix rounded once; the waveform (34, 33, 39), a blend unit stepping its premultiplied source and its
   alpha as bytes; one byte step apart in two channels, left as it is.
 - **THE WAKE'S RESIZE AND THE BLACK BAND (2026-12-05; his report of session 214: after closing and reopening the cover,
@@ -2587,3 +2647,124 @@ and, on the planner's captures side by side, close to the picture of the second 
   ms. A full target-view producer pass a frame is in the noise of a lit frame, under the 33.3 ms beat; the blend
   was built on it (canvas_scroll.h's THE MAP'S BLEND, ITS COST), and Motion 02 then took the producer out of
   every moving frame but the first (render.h's THE PLATE'S BARS UNDER THE MAP'S BLEND).
+
+### 18.6 The late frames' cause and its cure (2026-12-08, sessions 228, 229 and 231)
+
+WHAT WAS SEEN. Once the lit frame fit the 22.2 ms beat (Magnify's core a switch of the one wave's color, Round
+31), about 1 % of the lit frames were still shown a refresh late by injected swipes (§18.4, rows C, E and F),
+in bursts. UNDER HIS PEN AT 45 (session 228, `22c1ebe1`, his coarse zoom, the whole piece on the screen;
+timestats over his own strokes, nothing injected): 3,907 frames, `post2acquire` mean 18.6 ms (mostly 17 to 20,
+NOT the 10 to 11 of the script's lighter view: §18.3, "adb against his pen"), 44 late (1.1 %: 42 one refresh,
+2 two), 24 steps of 33 ms and 14 of 44; 41 frames with `post2acquire` at 22 ms or more, about the late count
+(histograms, no per-frame join). His glass at 45 earlier that session: "I'm not seeing anything late right now.
+Although granted, the late frames are very few." THE 60 SCRATCH (his idea, never committed: the panel pinned at
+60 Hz and every frame one refresh, 16.7 ms; Motion smoothness at Standard for it): "it felt quite hitchy ... At
+coarse zooms ... a little catchy and hitchy. In fact, quite a good bit", finer zooms smooth; under his pen 5,580
+frames, 70 % on their refresh, 29 % one late, 13.5 % of steps doubled, `post2acquire` mean 23.4 ms (13 to 38):
+at 60 the lit frame queues on the GPU, his eye and the instrument agreeing. In session 229, under his pen with
+the task handle's setting off (below): at 45 "feels quite smooth" (11 late of 872, the status bar redrawn 29
+times); at 60 "very hitchy" (38 % late, the GPU 26 ms).
+
+THE CAUSE (session 229, each frame's own fate, below): the lit frame at his coarse view is ONE GPU JOB OF 18 TO
+20 ms, about 19 of the beat's 22.2. When SurfaceFlinger composes a SYSTEM LAYER ON THE GPU (client composition:
+the status bar at its redraws, One UI's task handle at every touch), the compositor's small RenderEngine job
+waits behind ours (8 ms mean, 21 at most), that display frame is shown a refresh late, and Samsung's composer
+keeps the following frames one behind: a burst of about seven. The app's own job's tail is not it: frames ready
+1 ms before the glass were on time. Session 228's study had pointed there from the dumps and AOSP (level 3; its
+leading explanation, INFERRED until the trace): in the late runs the task's decoration layer took 7 to 26 ms
+from post to fence for its tiny draw and RenderEngine 4 to 21 ms (0 to 1 and 1 to 2 in the clean runs), and lateness followed the app's GPU job, clean at
+11.4 ms or under and late at 13.9 or over, at either beat. In the trace a frame composed on the GPU carries
+`ClientCompositionCacheMiss`, and its job's wait `waiting for RE Completion`. The planner's two readings of
+§18.4 (a fixed lead at the swap; Magnify 02's CPU pass tipping frames) are refuted there.
+
+THE INSTRUMENT: EACH FRAME'S OWN FATE, NO SCRATCH BUILD. A system trace, `atrace --async_start -c -b 98304 gfx
+view input sched freq idle hal` (text, about 90 MB for 25 s), stopped by `atrace --async_stop` into a file,
+together with `dumpsys SurfaceFlinger --latency '<layer>'` polled every 1.3 s (its ring holds 127 frames,
+desired, actual and ready, in monotonic ns; `<layer>` is the canvas's bare name out of `--list`, no
+`RequestedLayerState` wrapper). JOIN BY THE DESIRED STAMP: SurfaceFlinger's slice `not current
+desiredPresentTime: X expectedPresentTime: Y` carries the frame's stamp; the next `latchBuffer ... - N` instant
+names the frame; the app's `Trace GPU completion fence n` and `waiting for GPU completion n` give its queue and
+its GPU finish. The trace's clock is boot time and the ring's monotonic: the offset is a frame begin plus its
+`vsyncIn`, less Y. SurfaceFlinger's main thread is the tid equal to its pid; the app's loop thread is the one
+carrying `AChoreographer_vsyncCallback`. THE TRAPS: the ring's third column is not the GPU's finish (§18.3);
+SurfaceFlinger's `fence at idx: N is X before frame begin` is the EXPECTED present, not the fence's signal; the
+first one or two frames after a rest count late against a stamp 4 to 5 ms after the callback and are not a
+hitch; the latch is unsignaled (§18.1), so a frame's readiness at the latch decides nothing.
+
+THE COUNTS OF SESSION 229 (by adb, Magnify lit, the whole piece, three long drags a run, about 980 frames a
+run): the bars shown and the task handle on, 36, 28 and 41 late; the handle's setting off
+(`multi_window_menu_in_full_screen` 0), 4; THE STRIPS, a scratch never committed (the list's draw as eight
+scissored strips, a fence sync forcing each submission, so another client's job waits for a strip and not for
+the frame; the picture byte for byte; about 2 ms more of the loop thread; four strips did not do it, and a low
+context priority did nothing), with the handle on, 2, 3 and 2; BOTH BARS HIDDEN, the canvas at its height
+(a scratch), 2, 2 and 2, no frame composed on the GPU, the GPU 19.0 ms, no doubled step; both bars hidden and
+the canvas 14 % taller (1280 px), over the beat: 118 of 922 steps doubled. The two saved builds of §18.4's
+rows E and F interleaved at his view: late alike. His word on the strips: "reasonable, but ... a little bit
+like a hack"; with the bars hidden nothing needs them, and they are the fallback if the bars ever stay. Under
+his pen on the bars-hidden scratch: "looks and feels good" (59 late of 1,465 with 271 system compositions: he
+had swiped the bars in to look; not separable).
+
+THE CURE, RULED AND BUILT: THE SYSTEM'S BARS HIDDEN ON THE MAIN PAGE (architect, session 229's end: "Yes, those
+were written on the assumption that the system's bars didn't have this kind of impact ... 2 rules reversed.
+Yes, that's approved"; Round 32, `rounds_log.md`; the rule and its measured reason at `MainActivity`'s class
+comment), the beat 45 on his tablet, 60 dropped for this tablet and 90 out; the page takes the system's own two
+bar heights, and of a canvas too tall for its beat: "If the waveform is too big for the canvas, then we give it
+the frame rate." THE PROOFS, session 231, every build on one script (THE COUNT'S SCRIPT, below); "late" is a
+frame shown more than 11.3 ms after its stamp, a refresh or more, by the canvas layer's `--latency` ring:
+
+| Build | Late, a run | Frames composed on the GPU |
+|---|---|---|
+| Layout 04, `16909d37` (bars hidden, the transient behavior) | 3, 2, 2 of 981, 981, 982; `post2acquire` 18.9, 19.0, 18.9 ms | 0 (`clientCompositionFrames`); missed +3, +4, +4 (hwc) |
+| Layout 05, `a12176d6` (the controller's default behavior, the opaque swipe-in) | 26, 34 of 965, 969 | +119, +117 a run; missed +42, +30 |
+| the round-tops scratch on Layout 05, flat / round | 32, 37, 28, 23 / 29, 23, 30, 26 | (as Layout 05) |
+| Layout 06, `647df59d` (the transient behavior again) | 1, 2, 5 of 982, 982, 981; `post2acquire` 18.9 to 19.0 ms | 0 |
+| the round-tops scratch on Layout 06, flat / round | 4, 5, 2, 9 / 2, 5, 2, 2, each of about 982 | 0 |
+| Magnify 03, `8756a77f` (round tops on the CPU) | 7, 2, 2 of 982, 980, 981 | 0 |
+
+Pooled, without round tops 35 late of 9,819 (0.36 %: Layout 04, Layout 06, the scratch's flat mode), with them
+22 of 6,869 (0.32 %: the scratch's round mode, Magnify 03). A RUN SWINGS 1 TO 9 ON IDENTICAL CODE: three runs do
+not separate two builds, and the round-tops pass does not run on a pan (below).
+
+THE TASK HANDLE. Read in `dumpsys SurfaceFlinger` 0.9 s into a pan on Layout 05: a layer "Caption of Task"
+(its task's number after it), 200 x 56 px at the screen's top center (its display frame 1383 1054 1439 1254 in
+the panel's portrait coordinates), composition type CLIENT (the GPU), gone 3 s in and at rest: One UI's task
+handle, the pill at the top center (the planner's reading: the multi-window handle of session 229, whose
+setting is `multi_window_menu_in_full_screen`). Under the controller's default behavior it shows at every
+touch on the app; under the transient (sticky immersive) behavior it never shows. So Layout 05's truly opaque
+swipe-in brought back the very composition the bars were hidden to remove, and Layout 06 went back to the
+transient bar. TO NAME A LAYER COMPOSED ON THE GPU: `dumpsys SurfaceFlinger` taken 0.9 s into a long injected
+swipe (`input swipe` of 7 s), its "HWC layers" table, the row whose composition type is CLIENT.
+
+THE LIT PACK'S COST (Round 33's scratch, a pack timer never committed; Magnify lit, the whole piece, about
+10,160 bars): about 126 µs a pack with the box (127.9 and 123.5) and 132 µs with round tops (131.8), 200 packs
+each during pinch zooms. A PAN DOES NOT PACK (no pack in about 8,000 panned frames); a zoom packs every frame,
+about 0.13 ms of the loop thread.
+
+THE COUNT'S SCRIPT, as a recipe. Piece `550 - 1`, Magnify lit, `frame_beat=2`; from his saved page tap Source and
+then Warp on the top row, then four injected pinches out reach the whole piece (a relaunch returns his saved
+page after, the camera being unsaved state); then three slow pans of 7 s a run by `input swipe` (a steady
+drag); THE LATE COUNT off the canvas layer's `--latency` ring polled every 1.3 s through the run (its first two
+columns, the stamp and the showing: shown more than 11.3 ms after the stamp is late, the frames the ring's
+rows), and beside it timestats' per-layer block (§18.2, `post2acquire`) and the global `clientCompositionFrames`
+and missed counts, before and after each run. A HEALTHY BUILD READS 1 TO 9 LATE OF ABOUT 981, MOSTLY 2 OR 3, AND NO
+FRAME COMPOSED ON THE GPU. THE INJECTED PINCH: `adb shell uinput -` registers a virtual touchscreen (multi-touch
+protocol B: `BTN_TOUCH`, `ABS_MT_SLOT`, `ABS_MT_TRACKING_ID`, `ABS_MT_POSITION_X` 0..1439 and `_Y` 0..2303 in the
+panel's portrait raw coordinates, a landscape (x, y) being raw (1439 − y, x); `INPUT_PROP_DIRECT`), then BOTH
+FINGERS DOWN IN ONE SYNC FRAME at landscape y 700, 40 steps of 12 ms from x 352 and 1952 to 1052 and 1252, a
+250 ms rest, both tracking ids −1: about 4.5x a pinch, the playhead untouched. THE TRAPS: an `input tap` on the
+waveform or the ruler moves his playhead (never nudge the canvas to wake it); `input text` sends key events, so
+the window leaves touch mode and the canvas wears Android's default focus highlight until the app restarts; a
+long injected swipe from the top edge leaves the notification shade peeking; a wait loop on `pgrep -f` of the
+driving script matches its own shell.
+
+WHAT IS NOT KNOWN OR NOT MEASURED. THE GPU'S VERSION OF THE CORE'S SIDEWAYS GROW (the exact round dilation in
+the shader): an estimate of 4 to 9 ms of GPU a frame from the same-script numbers of §18.4, never built nor
+measured; at 19 of the beat's 22.2 ms it was not taken (`closed_questions.md`, Round 31). HIS PEN ON THE FINAL
+BUILD (Magnify 03, the bars hidden): not counted; his own test, in his words: "The real test will be if I notice
+the late frames at all, which I'm guessing I won't." WHAT MAKES THE WHOLE-PIECE VIEW DEAR: session 229's
+read-only study of the lit frame's cost (every waveform pixel redoing its column's work down the canvas's rows,
+twice in the fade band; lit, a slower road where the core's edge crosses; the cost following the height; a pan
+at the whole piece perhaps a stretched frame at the wall) and its levers (a per-column pre-pass saving 9 to 13
+ms with the same bytes) are INFERRED, NOT MEASURED; its measuring scratch is deferred by his word. 60 at a
+canvas short enough for it has not been counted on a clean build. What put the hover runs of §18.5 a refresh
+behind throughout was not measured.
