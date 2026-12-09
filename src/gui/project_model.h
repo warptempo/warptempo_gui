@@ -40,23 +40,22 @@
 // it: the program makes none of these states, so each is a hand's, refused
 // first error only; the unwalkable-folder and failed-status arms are IO.
 //
-// A WAV IN THE ROOT THAT IS NOT THE SOURCE IS AN OUTPUT OUT OF PLACE. Outputs live
-// outside the project root (the deliverable in `render/`, named by the parser's
-// render_output_naming.h because both products write it; the batch cells in
-// `tmp/`, named by renders_dir.h), so a second wav beside the source is
-// a file that has not moved yet, and the refusal names the move rather than
-// guessing: "Move '<name>.wav' into render/". The folder is not opened until it
-// is done. WHAT `render/` THEN KEEPS IS THE CURRENT TITLE'S DELIVERABLE ALONE
-// (prune_render_folder, renders_dir.h): a wav moved in under a PREVIOUS title
-// is deleted the first time a deliverable publishes into it, so the
-// refusal's move is the right home for the current title's wav and a parking
-// spot for nothing else.
-// BOTH OUTPUT FOLDERS ARE INVISIBLE TO THE SOURCE RULE BY
-// CONSTRUCTION: the walk below reads regular files only, so a directory —
-// `render/`, `tmp/`, `peaks/`, `score/`, `trim/` (the trim presets' file,
+// A WAV IN THE ROOT THAT IS NOT THE SOURCE IS A FILE OUT OF PLACE. The
+// product's outputs have two homes and neither is the project root: the final
+// render in THE ARCHIVE beside the projects folder (named by the parser's
+// render_output_naming.h because both products write it) and the batch cells
+// in the project's `tmp/` (named by renders_dir.h, whose head says what the
+// product writes and where). So a second wav beside the source is a hand's,
+// and the refusal names the file to move rather than guessing where it
+// belongs: "Move '<name>.wav' out of the project folder" — the archive is no
+// parking place for it, holding the final renders alone. The folder is not
+// opened until it is done.
+// THE SOURCE RULE NEVER SEES A DIRECTORY, BY CONSTRUCTION: the walk below
+// reads regular files only, so every directory a project folder holds —
+// `tmp/`, `peaks/`, `score/`, `trim/` (the trim presets' file,
 // trim_presets_file.h, 2026-10-28), `score.incoming/` (a dropped score's
-// unpack, score_zip.h, 2026-12-08) — can never be a candidate and
-// neither folder needs an exclusion rule of its own.
+// unpack, score_zip.h, 2026-12-08) — can never be a candidate and none needs
+// an exclusion rule of its own; the archive is not in a project folder at all.
 //
 // A PROJECT'S NAME MUST BE ONE THE DEVICE CONFIG CAN CARRY. Validity is folder
 // SHAPE (above) AND a config-nameable NAME: every successful open writes the
@@ -74,12 +73,12 @@
 // committed pieces name every file this way, so a `.WAV` is simply not a source, and no case folding or
 // other leniency is offered — strict knowledge required, no fallbacks.
 //
-// WHAT THE MODEL ANSWERS BY ITSELF: which render to print is the deliverable
-// in `render/` (batches are auditions);
+// WHAT THE MODEL ANSWERS BY ITSELF: which render to print is the final
+// render in the archive (batches are auditions);
 // there is no recents list — `last_project`
 // plus a dozen folder names is the whole of it; the picker's candidates are
 // built when it opens and never kept fresh; source versus render is the
-// sidecar stem versus the two output folders; and how the tablet knows the
+// sidecar stem versus the outputs' two homes; and how the tablet knows the
 // current project is that the app remembers it (`last_project`).
 
 // A resolved project: the folder's NAME (the project's name), the folder
@@ -137,8 +136,11 @@ std::expected<GuiProjectSource, std::string> startup_source(
 // THE PROJECT'S REMOVAL, THE MODEL'S ONE WRITE (architect 2026-12-08: "delete
 // I guess should also be an act on the projects page"): the folder
 // `<projects_path>/<name>` removed WHOLE — the source, the sidecars,
-// `render/`, `tmp/`, `peaks/`, `trim/`, `score/` and whatever else stands in
-// it (a link at the name removed as a link, its target untouched) — for a
+// `tmp/` with its batch renders, `peaks/`, `trim/`, `score/` and whatever
+// else stands in it (a link at the name removed as a link, its target
+// untouched); the piece's final render stays in the archive, which lies
+// outside the folder (architect 2026-12-08: a project's Delete leaves its
+// final render; renders_dir.h's head) — for a
 // `name` the membership can carry (project_name_refusal, device_config.h),
 // any other refused before anything is touched. TWO CALLERS, one per case:
 // the projects page's delete of a project that is not open, on the GUI

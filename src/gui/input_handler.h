@@ -2745,8 +2745,9 @@ private:
     //     confirm_project_delete: THE QUESTION'S DELETE, on the parked row.
     //       A PROJECT THAT IS NOT OPEN: its folder removed whole, here, on
     //       the GUI thread (remove_project_folder, project_model.h: the
-    //       source, the sidecars, the renders, the peaks, the trim presets,
-    //       the score) — no worker of this session writes into another
+    //       source, the sidecars, the batch renders, the peaks, the trim
+    //       presets, the score; its final render stays in the archive) — no
+    //       worker of this session writes into another
     //       project's folder, the render player and the car naming the open
     //       project's files alone (its `tmp/`) — then the page LISTED AGAIN
     //       (build_project_rows) with NO ROW LIT (folder_overlay.h's head:

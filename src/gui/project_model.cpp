@@ -202,8 +202,8 @@ std::expected<GuiProjectSource, std::string> resolve_project(
     if (!sidecar_stems.empty()) {
         const std::string& sidecar_stem = sidecar_stems.front();
         // THE SIDECAR NAMES THE SOURCE. The wav must exist, and every OTHER
-        // wav in the root is the legacy layout: an output that has not moved
-        // into render/ yet.
+        // wav in the root is a file out of place (the rule at the head of
+        // project_model.h).
         const bool have_source =
             std::find(wav_stems.begin(), wav_stems.end(), sidecar_stem) !=
             wav_stems.end();
@@ -216,7 +216,8 @@ std::expected<GuiProjectSource, std::string> resolve_project(
                 // Single-quoted like its five sibling refusals in this
                 // function (2026-09-01, the product's one quoting form); the
                 // IMPERATIVE stays — this refusal IS the instruction.
-                return std::unexpected("Move '" + stem + ".wav' into render/");
+                return std::unexpected("Move '" + stem +
+                                       ".wav' out of the project folder");
             }
         }
         return make(sidecar_stem);

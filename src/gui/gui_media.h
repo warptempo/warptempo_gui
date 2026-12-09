@@ -146,7 +146,7 @@ struct GuiMediaState {
     // it sounds — the highlight may have walked somewhere else, and the
     // sounding item's home is the truth — and otherwise the folder the
     // highlight is in, `tmp` at the root and the batch folder's own name
-    // inside one. The player lives inside `tmp/`, so `render/` is not a
+    // inside one. The player lives inside `tmp/`, so `archive` is not a
     // spelling this carries. Never empty, for the title's reason.
     //
     // WITH THE PLAYER CLOSED: THE TAB AND THEN THE VIEW — "A) T+W", the

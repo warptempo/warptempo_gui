@@ -189,9 +189,10 @@ int main(int argc, char** argv) {
     }
 
     // --- output path: the shared composer's wav path, title-named in the
-    // project's `render/` folder — exactly where the GUI writes the same
-    // project's deliverable, from the one composition both products call
-    // (render_output_naming.h). Wav is the only render product. ---
+    // archive beside the projects folder — exactly where the GUI writes the
+    // same project's deliverable, from the one composition both products call
+    // (render_output_naming.h; architect approval 2026-12-08, comment-only).
+    // Wav is the only render product. ---
     const std::string out_path =
         compose_render_output_path(render_output_directory(source_path),
                                    render_output_stem(es))
@@ -439,7 +440,8 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    // --- The deliverable's folder is created here when it is missing, in the
+    // --- The deliverable's folder, the archive, is created here when it is
+    // missing (architect approval 2026-12-08, comment-only), in the
     // GUI dispatch's own place in the order (do_render, render_pipeline.cpp):
     // BELOW every refusal that can still end the run without a render — the
     // map builds, the source load and the projection refusal just above — and
@@ -465,10 +467,10 @@ int main(int argc, char** argv) {
     // --- render into the buffer, then run the shared post-engine chain
     // (crop when trimmed -> peak limiter -> encode to the sibling staging
     // file); success publishes atomically via rename.
-    // THIS PUBLISH WRITES THE WAV AND NO `.fingerprint`, THE CLI'S SECOND
-    // RECORDED ASYMMETRY WITH THE GUI (recorded 2026-09-02; architect
-    // approval 2026-09-02, comment-only — the
-    // first is the missing prune, prune_render_folder). The GUI publishes the
+    // THIS PUBLISH WRITES THE WAV AND NO `.fingerprint`, THE FIRST OF THE
+    // CLI'S RECORDED ASYMMETRIES WITH THE GUI (recorded 2026-09-02; the
+    // inventory retold for the archive, architect approval 2026-12-08,
+    // comment-only). The GUI publishes the
     // deliverable together with its fingerprint sidecar, which is what later
     // lets it recognize that deliverable as current and serve the up-to-date
     // rung; a CLI deliverable therefore can never prove itself current, and
@@ -476,19 +478,23 @@ int main(int argc, char** argv) {
     // it. That is the SAFE direction — the cost is one redundant render, never
     // a stale wav served as fresh — so it is recorded rather than fixed.
     //
-    // THE INVENTORY IS FOUR (re-greped 2026-09-02; architect approval
-    // 2026-09-02, comment-only). (1) NO PRUNE — a CLI render leaves a previous
-    // title's deliverable standing (renders_dir.h). (2) NO `.fingerprint`, the
-    // paragraph above. (3) NO FAILURE DELETION AND NO CARD: the GUI's failed
-    // archival render removes the pair it was to publish and says
-    // `Render failed: <reason>` on a card, while every failure here prints one
-    // stderr line and exits, leaving whatever stood in `render/` — right for a
-    // terminal tool, whose exit code IS its verdict. (4) NO PROJECT MODEL: the
-    // GUI resolves a project folder under `projects_path` and takes its source
-    // from the sidecar stem, while this binary renders whatever source path it
-    // is handed and reads the three sidecars beside it — no folder shape, no
-    // legacy-layout refusal, no `last_project`. Also right for an insurance
-    // render, and unstated until now.
+    // THE INVENTORY IS THREE (re-grepped 2026-12-08; architect approval
+    // 2026-12-08, comment-only), and it is enumerated here and nowhere else.
+    // Nothing prunes the archive in either product (renders_dir.h's head), so
+    // no asymmetry stands there. (1) NO `.fingerprint`, the paragraph above.
+    // (2) NO FAILURE DELETION AND NO CARD: the GUI's failed archival render
+    // removes the pair it was to publish and says `Render failed: <reason>`
+    // on a card, while every failure here prints one stderr line and exits,
+    // leaving whatever stood in the archive — right for a terminal tool,
+    // whose exit code IS its verdict. (3) NO PROJECT MODEL: the GUI resolves
+    // a project folder under `projects_path` and takes its source from the
+    // sidecar stem, while this binary renders whatever source path it is
+    // handed and reads the three sidecars beside it — no folder shape, no
+    // second-wav refusal, no `last_project` — and its archive is the one
+    // render_output_directory composes from that path, `archive` beside the
+    // source's folder's parent as spelled (a path with fewer folders above it
+    // climbs as far as its spelling lets it, render_output_naming.h). Also
+    // right for an insurance render.
     const std::string staging_output_path = render_staging_path(out_path);
     const EngineResult er = run_warptempo_engine(ep);
     if (er != EngineResult::Success) {

@@ -54,7 +54,7 @@
 // greying and lit bits the acts' own predicates (2026-08-28).
 //
 // THE PLAYER LIVES INSIDE `tmp/` AND NEVER RISES ABOVE IT (architect
-// 2026-09-01). HIS RATIONALE: the deliverable in `render/` is a
+// 2026-09-01). HIS RATIONALE: the deliverable in the archive is a
 // NAMING-FOR-SHARING CONVENIENCE OUTSIDE THE GUI'S WORKFLOW — the tablet's
 // engine differs from the laptop's by ULPs, so it is never driven from the
 // glass, and it carries no sidecars, so it cannot be loaded in place
@@ -63,9 +63,9 @@
 // NO LISTING CARRIES A `..` ROW: going up is a BUTTON of the foot row
 // (Up a Folder), its act up(), greying at the
 // root through the wall's one owner (render_player_up_actionable). The
-// deliverable's PUBLISH road and its prune (prune_render_folder,
-// renders_dir.h) are the archival render's; the PLAYER does not look at
-// `render/`. The state it
+// deliverable's PUBLISH road is the archival render's (what stands in the
+// archive is renders_dir.h's head); the PLAYER does not look at the
+// archive. The state it
 // moves is AppState::render_player and AppState::folder_overlay (app_state.h,
 // where every field is described); this struct owns the acts.
 //

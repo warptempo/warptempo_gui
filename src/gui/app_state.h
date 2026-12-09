@@ -2821,7 +2821,8 @@ struct PromptState {
 // being the window (source-view playback runs to the song's end); Home / End
 // land on its bounds, the passage under work; and the `h` view, which auditions
 // nothing and dispatches no render, freezes it. A trimmed Ctrl+Alt+R lands the
-// excerpt under the full title in render/ (architect 2026-09-02, accepted):
+// excerpt under the full title in the archive (architect 2026-09-02,
+// accepted):
 // truthful at the press, the scrim showing the window the render takes in
 // target view (paint_trim_scrim).
 //
@@ -7419,7 +7420,7 @@ struct AppState {
     //              by `batch_dir` — the enumerated batch folder's own path,
     //              taken from the enumeration that listed it. THE PLAYER
     //              LIVES INSIDE `tmp/` (architect 2026-09-01): it never lists
-    //              `render/` and never rises above `tmp/`, and `Root` names
+    //              the archive and never rises above `tmp/`, and `Root` names
     //              the batch root;
     //   `item` / `item_folder` / `item_index` THE TRANSPORT'S ITEM — the wav
     //              decoded and bound (empty path: none yet), the WAV ROWS OF
@@ -15361,7 +15362,7 @@ inline bool redesign_button_glyph_swapped(const AppState& a, RedesignButton b) {
 // shift-enabled gesture whose BARE form has a button admits that button's
 // long press, and says so on its hover name's second line. Each
 // member is here for that one reason, its twin:
-//   * RENDER: Ctrl+Alt+R renders the deliverable into `render/`,
+//   * RENDER: Ctrl+Alt+R renders the deliverable into the archive,
 //     Ctrl+Alt+Shift+R a numbered cell inside a `_miscellaneous` batch
 //     folder under `tmp/`;
 //   * THE WALK'S TWO ARROWS (2026-08-07): the walk's WALL JUMPS — bare `,`

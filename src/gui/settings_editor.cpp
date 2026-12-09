@@ -345,12 +345,12 @@ void GuiSettingsEditor::commit() {
     // Source-clobber guard. An edit that makes the title-named render output
     // resolve to the source file itself would overwrite the source on the next
     // render, and the shared predicate composes and checks that path. What is
-    // reachable, the deliverable landing one folder down, in the
-    // project's `render/`, is stated at the predicate itself
-    // (render_output_source_collision, render_output_naming.h): not a
-    // spelling, but a `render/` or a `render/<title>.wav` that is linked onto
-    // the source. Refused here so the colliding value never reaches
-    // app.engine_settings.
+    // reachable, the deliverable landing in the archive beside the projects
+    // folder, is stated at the predicate itself
+    // (render_output_source_collision, render_output_naming.h): no spelling a
+    // project the GUI opens can have, but an `archive` or an
+    // `<archive>/<title>.wav` that is linked onto the source. Refused here so
+    // the colliding value never reaches app.engine_settings.
     if (render_output_source_collision(candidate, app.source_audio_path)) {
         // The path names its BASENAME on the card, SINGLE-QUOTED as every
         // name is (notifications.h's card rules), and the stderr line names the

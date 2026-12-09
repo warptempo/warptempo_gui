@@ -1,7 +1,6 @@
 #pragma once
 
 #include "app_state.h"
-#include "engine_settings.h"
 #include "failure.h"
 
 #include <filesystem>
@@ -11,28 +10,47 @@
 #include <system_error>
 #include <vector>
 
+// WHAT THE PRODUCT WRITES AND WHERE — this head is the one home of it. A
+// project folder holds its source, the source's sidecar set, `peaks/` and the
+// architect's own local material; everything the product renders lands in one
+// of two homes, the project's own `tmp/` and THE ARCHIVE beside the projects
+// folder.
+//
 // THE BATCH FOLDER (architect 2026-08-27), and this file is the one home of
-// its name and the composition of its path. A project folder holds its source,
-// the source's sidecar set, `peaks/` and the architect's own local material;
-// everything the product WRITES lands in a folder beside them, and `tmp/` is
+// its name and the composition of its path: `tmp/` in the project folder is
 // THE DISPOSABLE BATCH CELLS — the iteration and BPM sweeps, the
 // miscellaneous cell and the trim presets' renders,
 // `<N>_<tag>/<basename>.wav` with their per-cell sidecar
 // sets. Lowercase and named for what they are: scratch, which the `'` load in
-// place deletes wholesale (every batch folder, permanently). The batch cells are the GUI's alone, which is why
-// their folder is named here; THE DELIVERABLE'S FOLDER IS THE PARSER'S, both
-// products writing it — kDeliverableFolderName / render_output_directory,
-// render_output_naming.h. What that folder has here is the PRUNE below, which
-// keeps it to the current title's deliverable alone: the parser NAMES the
-// folder because both products write it, and the GUI KEEPS it because the
-// GUI's own archival render is what publishes into it.
+// place deletes wholesale (every batch folder, permanently). The batch cells
+// are the GUI's alone, which is why their folder is named here; they stay in
+// each project's `tmp/` (architect 2026-12-08: "I agree TMP stays put. And
+// only the archive is shared").
 //
-// The root below is composed from the SOURCE path, whose parent IS the project
-// folder (the parent is "." for a bare filename, exactly as
-// render_output_directory composes it). resolve_project (project_model.h)
-// ignores directories, so neither output folder can be mistaken for a source
-// and neither needs an exclusion rule of its own. A `<title>.wav` in the
-// project root is a layout the project model refuses with the move to make.
+// THE ARCHIVE (architect 2026-12-08) is the PARSER'S, both products writing
+// it — kDeliverableFolderName / render_output_directory,
+// render_output_naming.h: ONE FLAT FOLDER, `archive`, beside the projects
+// folder, EVERY PROJECT'S, holding each piece's final render under its title,
+// `<title>.wav` with its `.fingerprint` beside it. NOTHING PRUNES IT. What
+// removes a file from it is two acts and no third: THE RENDER PLAYER'S DELETE
+// (render_player.h), and A FAILED RENDER'S OWN REMOVAL of the pair it was to
+// publish (GuiInputHandler::dispatch_single_archival_render's completion,
+// input_render_dispatch.cpp). So A RETITLED PIECE'S EARLIER RENDER STANDS
+// beside the new one until he deletes it, and TWO PIECES WITH ONE TITLE WRITE
+// ONE FILE, the later render replacing the earlier, with no guard (his words:
+// "these projects are hundreds of years old. I'm not going to give them new
+// names ... leave the delete key available, and if I make a typo, I can go in
+// the archive and delete the wrong one"; "I agree, no guard"). A project's
+// Delete and a drop's Replace remove the project's folder and leave its final
+// render in the archive, which lies outside it.
+//
+// The batch root below is composed from the SOURCE path, whose parent IS the
+// project folder (the parent is "." for a bare filename, exactly as
+// render_output_directory reads it). resolve_project (project_model.h)
+// ignores directories, so `tmp/` can never be mistaken for a source and needs
+// no exclusion rule of its own; the archive is outside every project folder.
+// A second wav in the project root is a layout the project model refuses,
+// naming the file to move out.
 inline constexpr const char* kBatchFolderName = "tmp";
 
 // `<source parent>/tmp` — the batch root every batch dispatcher creates into,
@@ -113,61 +131,6 @@ inline GuiFailure render_folder_creation_failure(
     return f;
 }
 
-// THE DELIVERABLE FOLDER'S PRUNE (architect 2026-08-29: "player should only
-// list a file if it matches the current title, and delete the rest also").
-//
-// THE DEFINITION: `render/` holds THE CURRENT TITLE'S DELIVERABLE AND NOTHING
-// ELSE — `<title>.wav` and its `<title>.fingerprint` — and THIS IS THE ONE
-// PLACE THAT DEFINITION LIVES. A retitle leaves the previous title's pair
-// standing until this prune takes it off disk.
-//
-// ONE CALLER, named at the site that makes it: THE DELIVERABLE'S PUBLISH (the single archival render's GUI-thread
-// completion, dispatch_single_archival_render in input_render_dispatch.cpp,
-// on Success and on the deliverable arm alone — a batch cell publishes into
-// `tmp/`, a different folder, which is never pruned). The publish's prune runs
-// after do_render has written the wav AND its fingerprint, so the current
-// title's pair is complete on disk before any other title's pair goes. The
-// render player lists `tmp/` alone, never `render/` (the ruling at the head
-// of render_player.h), so a stale pair survives until the next deliverable
-// publishes.
-//
-// WARPTEMPO_CLI GETS NO PRUNE — the FIRST of the CLI's four recorded
-// asymmetries, which are enumerated once at `cli_main.cpp`'s publish and
-// nowhere else: it writes the same
-// `render/<title>.wav` through the same parser owner, but it is the headless
-// insurance render and this is GUI-side machinery — a CLI render leaves a
-// previous title's deliverable standing until the GUI next PUBLISHES into the
-// folder, which is the one moment the definition is asked for.
-//
-// A RUNNING RENDER IS NEVER AT RISK. Every deliverable publishes through the
-// staging name `<title>.wav.tmp` and a rename (render_staging_path), so a wav
-// being written is not a `.wav` at all and no walk here can see it; and a
-// render publishing the CURRENT title's deliverable is the match this keeps.
-// A render publishing a PREVIOUS title's — the title was edited in the
-// settings editor while the render ran, which kills nothing — is the accepted
-// adversarial case recorded at the prune's one trigger
-// (input_render_dispatch.cpp's completion), and that record is the one to
-// read: the whole pair goes at that render's own completion. There is no race
-// to describe here, this trigger being the only one and running on the GUI
-// thread after do_render has written both files.
-//
-// REFUSALS. An empty source path or an empty stem makes the prune a NO-OP that
-// deletes nothing — never "delete everything because nothing matches" (the
-// title's grammar refuses empty at every input surface, validate_engine_setting
-// in engine_settings_io.cpp; this is the breach backstop). A directory that is
-// not there is nothing to prune. The classification runs to completion before
-// the first removal, so no directory_iterator is ever live while its own
-// directory is being changed, and the non-throwing walk's `ec` ends the walk
-// where it stands — every entry it did classify is still a positive
-// identification, so those are removed and nothing beyond them is. A `remove`
-// failure is one stderr line and the loop continues.
-//
-// WHAT IT NEVER TOUCHES: directories, and every extension other than `.wav`
-// and the fingerprint sidecar's (render_cache.h owns that spelling), so a
-// `.peaks`, a staging `.tmp` and the architect's own material in there survive.
-void prune_render_folder(const std::string& source_audio_path,
-                         const EngineSettings& es);
-
 // THE ONE DELETION OF A BATCH FOLDER (architect 2026-09-29): PERMANENT — a
 // native remove_all, never a trash — and BOUNDED: `folder` goes
 // only if it is a directory standing DIRECTLY under `batch_root` (the
@@ -213,8 +176,8 @@ std::vector<std::filesystem::path> batch_cell_file_set(
     const std::filesystem::path& folder, const std::string& basename);
 
 // EVERY DIRECTORY DIRECTLY UNDER `batch_root`, classified WHOLE before the
-// caller removes anything, so no iterator is live while the folder changes
-// (the prune's own shape). Non-throwing (directory_walk.h): `ec` holds the
+// caller removes anything, so no iterator is live while the folder changes.
+// Non-throwing (directory_walk.h): `ec` holds the
 // fault a failed status query or walk met, and the list is what the walk saw.
 // An absent root, or a root that is not a directory, is an empty list with
 // `ec` clear. Entries that are not directories — no product writes a file

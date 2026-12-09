@@ -12,9 +12,8 @@
                                     // promote roads' shared wall guard)
 #include "project_model.h"   // resolve_project / enumerate_project_names
 #include "prompt.h"          // GuiCloseTarget (the Open project picker's reopen)
-#include "render_output_naming.h"  // render_output_directory (the sync act's
-                                   // deliverable folder)
-#include "renders_dir.h"     // project_batch_root (the sync act's batch root)
+#include "renders_dir.h"     // project_batch_root (the sweep's and the load
+                             // in place's batch root)
 #include "history_diff.h"
 #include "phase_reset_clipboard.h"  // warp_marker_label_name / warp_marker_propagates
 #include "phase_reset_propagate.h"  // format_domain_timestamp (the family's one register)
@@ -4741,7 +4740,8 @@ bool GuiInputHandler::handle_render_dispatch_keys(GuiKey key,
     const bool ctrl  = mods.ctrl;
     const bool shift = mods.shift;
     const bool alt   = mods.alt;
-    // Ctrl+Alt+R: single render into the project's `render/` folder using
+    // Ctrl+Alt+R: single render into the archive beside the projects folder
+    // (render_output_directory, render_output_naming.h) using
     // `title` from settings. Empty batch_folder/batch_basename selects the
     // deliverable naming convention inside do_render, which creates that
     // folder if it is missing. A successful deliverable publish emits

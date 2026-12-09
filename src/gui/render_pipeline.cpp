@@ -88,8 +88,8 @@ RenderOutcome do_render(const RenderRequest& req,
     // terminal and the card carry two spellings of ONE composition and
     // neither can drift from the other. The diagnostic keeps the full paths
     // the line always carried; the display names each path THE PROJECT'S
-    // WAY — shown_project_path, the folder and the file (`render/x.wav`,
-    // `render/x.wav.tmp`, `3_bpm/01.settings`, the source under its project
+    // WAY — shown_project_path, the folder and the file (`archive/x.wav`,
+    // `archive/x.wav.tmp`, `3_bpm/01.settings`, the source under its project
     // folder) — with the system's words after it, one clause, because the
     // card clips at three lines and his titles alone run ~90 characters.
     // Each clause is the reason alone — no category word, no trailing period
@@ -179,15 +179,16 @@ RenderOutcome do_render(const RenderRequest& req,
 
     // --- Compose the wav output path. ---
     // Batch renders name into the batch folder with the batch basename;
-    // the DELIVERABLE names into the project's `render/` folder with
+    // the DELIVERABLE names into the archive beside the projects folder with
     // render_output_stem (the title). Wav is the only product, so a render
     // composes exactly one path.
-    //   THE DELIVERABLE'S FOLDER (architect 2026-08-27): the outputs left the
-    // project root, so the title-named wav and its .fingerprint live in
-    // `render/` beside the batch cells' `tmp/` (project_batch_root,
-    // renders_dir.h). The deliverable's folder is composed by the parser's
-    // render_output_directory, which warptempo_cli calls too, so both products
-    // publish the same command's output into the same folder.
+    //   THE DELIVERABLE'S FOLDER IS THE ARCHIVE (architect 2026-12-08): every
+    // project's final render, one flat folder, the title-named wav and its
+    // .fingerprint, while the batch cells stay in the project's `tmp/`
+    // (project_batch_root; what stands where is renders_dir.h's head). The
+    // archive is composed by the parser's render_output_directory, which
+    // warptempo_cli calls too, so both products publish the same command's
+    // output into the same folder.
     const bool batch_render = !req.batch_folder.empty();
     auto compose_deliverable_path = [&]() {
         return compose_render_output_path(
@@ -308,7 +309,7 @@ RenderOutcome do_render(const RenderRequest& req,
     // final name at any gated point. WHAT IT DOES NOT PROMISE, stated exactly
     // (recorded 2026-09-02): every gate is a CHECK BEFORE a publication, not a
     // lock around it, so a kill arriving between the last check and the rename
-    // below produces Success and lets the prune run. That is harmless and
+    // below produces Success. That is harmless and
     // deliberate — the file it publishes is complete and current, and the only
     // thing lost is the cancel's own promptness — but "a killed session never
     // publishes Success" is a statement about partial output, not about the
@@ -580,7 +581,7 @@ RenderOutcome do_render(const RenderRequest& req,
     // map's last anchor target; the encoded length is the crop. It sits HERE,
     // as high as its inputs allow (the trim plan is the last of them), because
     // it is the last refusal that can end this dispatch without a render and
-    // the deliverable folder is created directly below it — a refused render
+    // the archive is created directly below it — a refused render
     // must leave no empty folder behind. The reuse rungs below are downstream
     // of it by that placement: a candidate artifact whose fingerprint matches
     // this recipe could only have been produced by a run that passed this same
@@ -597,22 +598,27 @@ RenderOutcome do_render(const RenderRequest& req,
         return fail_words(v.error());
     }
 
-    // The deliverable's folder is created here when it is missing, the batch
-    // folders' own precedent (their dispatchers create_directories before
-    // handing the queue over). It sits BELOW every refusal that can still end
-    // this dispatch without a render (the projection refusal just above is the
-    // last of them), so a refused render leaves no empty folder behind, and
-    // ABOVE the reuse rungs, which stage a byte copy into the folder before
-    // renaming it to the final name. The buffer route writes no file and asks
-    // for nothing; a creation failure fails the render with its own line
-    // rather than letting the staging write fail with a stranger diagnostic.
+    // The archive is created here when it is missing (a new device has none
+    // until its first final render), the batch folders' own precedent (their
+    // dispatchers create_directories before handing the queue over). It sits
+    // BELOW every refusal that can still end this dispatch without a render
+    // (the projection refusal just above is the last of them), so a refused
+    // render leaves no empty folder behind, and ABOVE the reuse rungs, which
+    // stage a byte copy into the folder before renaming it to the final name.
+    // The buffer route writes no file and asks for nothing; a creation failure
+    // fails the render with its own line rather than letting the staging write
+    // fail with a stranger diagnostic. THE CARD NAMES THE FOLDER BY ITS OWN
+    // NAME, `archive` (a path in a sentence is its basename, failure.h; the
+    // batch folder's twin, render_folder_creation_failure, renders_dir.h):
+    // the archive stands in no project folder, so the folder-and-file form
+    // would name the app's own folder above it, which he never authored.
     if (!batch_render && !req.output_buffer) {
         std::error_code mkec;
         std::filesystem::create_directories(output_path.parent_path(), mkec);
         if (mkec) {
             const std::filesystem::path folder = output_path.parent_path();
             return fail(path_failure("could not create ", folder,
-                                     shown_project_path(folder),
+                                     folder.filename().string(),
                                      ": " + mkec.message()));
         }
     }
@@ -719,9 +725,14 @@ RenderOutcome do_render(const RenderRequest& req,
     if (cancel_requested()) return cancelled_outcome();
     if (!req.output_buffer) {
         // Rung: project artifact candidate. The ONE candidate is the
-        // current-title deliverable in `render/` (the Ctrl+Alt+R output); when
-        // its .fingerprint attests this exact recipe it is published by byte
-        // copy — the highest-integrity reuse there is. This rung serves a
+        // current-title deliverable in the archive (the Ctrl+Alt+R output);
+        // when its .fingerprint attests this exact recipe it is published by
+        // byte copy — the highest-integrity reuse there is. The archive is
+        // every project's, so the file under this title may be another
+        // piece's: the fingerprint keys the source's path and identity
+        // (render_fingerprint, render_cache.h), so that file is a miss, as it
+        // is at the up-to-date rung above, and the render goes on to
+        // replace it. This rung serves a
         // batch/misc cell adopting an existing identical deliverable.
         // final_output_path is skipped (the != guard): the up-to-date rung
         // above owns it, and for a Ctrl+Alt+R one-off the deliverable IS

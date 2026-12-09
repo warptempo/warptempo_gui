@@ -403,9 +403,13 @@ void GuiTargetRender::dispatch_render_now() {
     }
 
     // This rung auditions the current-title archival deliverable only — the
-    // one in the project's `render/` folder (render_output_directory,
+    // one in the archive beside the projects folder (render_output_directory,
     // render_output_naming.h), composed exactly as do_render composes it, and
-    // exactly where warptempo_cli publishes the same deliverable. There is no
+    // exactly where warptempo_cli publishes the same deliverable. The archive
+    // is every project's, so the file under this title may be another
+    // piece's; the fingerprint keys the source's path and identity
+    // (render_fingerprint, render_cache.h), so that file is a miss here and
+    // never this piece's audio. There is no
     // directory scan and no retitle reuse (every engine field is
     // in the key, so a provenance edit changes the fingerprint and simply
     // re-renders). Fresh renders, cache hits, and archival artifact loads all

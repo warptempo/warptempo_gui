@@ -12,20 +12,36 @@
 // producers — the GUI and warptempo_cli — compose identical paths from one
 // implementation.
 
-// THE DELIVERABLE'S FOLDER NAME (architect approval 2026-08-28). The project
-// root holds the source and its sidecars and no output at all, so the
-// title-named wav and its `.fingerprint` live in a folder beside them, named
-// for the command that writes it. project_model.h owns the project-layout
-// ruling. The GUI's disposable batch cells keep their own folder name in
-// renders_dir.h — the batch cells are the GUI's alone, and this owner names
-// only what both products write.
-inline constexpr const char* kDeliverableFolderName = "render";
+// THE DELIVERABLE'S FOLDER NAME: `archive`, ONE FLAT FOLDER BESIDE THE
+// PROJECTS FOLDER, holding the final render of every project (architect
+// 2026-12-08: "create a sibling folder to projects ... Archive would have no
+// subfolders. It would just be a place where all of the final renders are
+// placed"; the name, "yes, archive"; architect approval 2026-12-08). The
+// project root holds the source and its sidecars and no output at all; the
+// title-named wav and its `.fingerprint` stand in the archive, and the
+// project's disposable batch cells stay in its own `tmp/`, whose name
+// renders_dir.h keeps — the batch cells are the GUI's alone, and this owner
+// names only what both products write. What stands in the archive and what
+// removes a file from it is stated once, at renders_dir.h's head.
+// project_model.h owns the project-layout ruling.
+inline constexpr const char* kDeliverableFolderName = "archive";
 
-// The deliverable's directory: the project's `render/` folder — the source's
-// parent directory, or "." when the parent is empty (a bare filename), then
-// the folder name above. The GUI's Ctrl+Alt+R and warptempo_cli's insurance
-// render compose it here and nowhere else, so one command's deliverable lands
-// in one place whichever binary produced it. (architect approval 2026-08-28)
+// The deliverable's directory: THE FOLDER NAMED `archive` BESIDE THE PROJECTS
+// FOLDER. The source's parent is its project's folder, that folder's parent
+// is the projects folder, and the archive stands in the projects folder's
+// parent: `<source parent>/../../archive`, an empty parent (a bare filename)
+// read as ".". COMPOSED PURELY FROM THE PATH AS GIVEN — no filesystem query —
+// and SPELLED LEXICALLY NORMAL, so the two `..` are resolved in the spelling:
+// `<root>/projects/550 - 1/x.wav` gives `<root>/archive`, and a relative path
+// keeps the relative spelling the same arithmetic yields (`x.wav` gives
+// `../../archive`, `550 - 1/x.wav` gives `../archive`). A path with fewer
+// than two parents above the source climbs as far as its spelling lets it:
+// an absolute one stops at the root (`/x.wav` gives `/archive`), a relative
+// one goes on in `..`. The GUI's Render and warptempo_cli's insurance render
+// compose it here and nowhere else, so one command's deliverable lands in one
+// place whichever binary produced it; the CLI renders whatever path it is
+// handed (cli_main.cpp's inventory), and this arithmetic is its answer for
+// every shape. (architect approval 2026-12-08)
 std::filesystem::path render_output_directory(
     const std::string& source_audio_path);
 
@@ -64,30 +80,40 @@ std::string render_staging_path(const std::string& final_path);
 // inode match that only succeeds when both paths exist, and beside it the
 // lexically_normal spelling comparison. An empty source path yields nullopt.
 //
-// WHAT THE PREDICATE STILL GUARDS, now that the deliverable is composed one
-// folder down (architect approval 2026-08-28): NOT a spelling. A title admits
+// WHAT THE PREDICATE GUARDS, with the deliverable composed in the archive
+// beside the projects folder (architect approval 2026-12-08). THE SPELLING
+// ARM matches only where the archive's two `..` cannot climb: a title admits
 // no '/' (validate_engine_setting, engine_settings_io.cpp), so the composed
-// path is always `<source parent>/render/<title>.wav` — one component deeper
-// than `<source parent>/<source name>`, with no `..` reachable to climb back
-// out — and the lexically_normal arm can therefore never match. What stays
-// reachable is the INODE arm, which fires only when both paths already exist:
-// a `render/` that is a symlink to the project folder, or a
-// `render/<title>.wav` (or its staging sibling) that is a hard link or symlink
-// to the source. That is a real way to lose the source, so the predicate and
-// its three boundary refusals stay.
+// path is `<archive>/<title>.wav`, and wherever the source has two folders
+// above it the archive stands beside the projects folder and the composed
+// path is one component SHORTER than the source's spelling — never equal (and
+// a relative source with fewer folders above it composes a path that opens on
+// more `..` than its own). The one spelling that matches is a source
+// standing directly in a folder named `archive` at the filesystem root,
+// `/archive/<title>.wav`, where `/archive/../..` stops at `/` and the archive
+// is that folder itself: no project the GUI opens has that shape (its source
+// lies in `<projects_path>/<name>/`, and the projects path itself lies inside
+// the app's own folder, so the archive is `<app files>/archive`), and the CLI,
+// which renders whatever path it is handed, is refused there rather than
+// overwriting. THE INODE ARM fires only when both paths already exist, and
+// what keeps it reachable is a link made outside the app: an `archive` that is
+// a symlink to the project folder (its `<title>.wav` is then the source when
+// the title is the source's stem), or an `<archive>/<title>.wav` (or its
+// staging sibling) that is a hard link or symlink to the source. That is a
+// real way to lose the source, so the predicate and its three boundary
+// refusals stay.
 //
-// WHAT THE REFUSAL DOES NOT COVER, RECORDED (architect 2026-09-02;
-// architect approval 2026-09-02, comment-only): the
-// dispatcher deletes the deliverable pair on a FAILED archival render, and
-// this refusal is one of the six producers that fail BEFORE the up-to-date
-// rung — so under the inode arm's first shape (`render/` a symlink to the
-// project folder, title == the source's stem) the refusal fires and the
-// removal then resolves through that same symlink and unlinks the source.
-// It is reachable only by symlink work done outside the app after the load,
-// and it is ACCEPTED ADVERSARIAL BREAKAGE on his rubric — adversarial use
-// hardfails and we move on. The promise this predicate makes is unchanged for
-// every road the app offers: a colliding title is refused rather than
-// overwritten, at all three surfaces.
+// WHAT THE REFUSAL DOES NOT COVER, RECORDED (architect 2026-09-02; retold for
+// the archive, architect approval 2026-12-08): the dispatcher deletes the
+// deliverable pair on a FAILED archival render, and this refusal is one of the
+// six producers that fail BEFORE the up-to-date rung — so under the inode
+// arm's first shape (`archive` a symlink to the project folder, title == the
+// source's stem) the refusal fires and the removal then resolves through that
+// same symlink and unlinks the source. It is reachable only by symlink work
+// done outside the app after the load, and it is ACCEPTED ADVERSARIAL
+// BREAKAGE on his rubric — adversarial use hardfails and we move on. The
+// promise this predicate makes holds for every road the app offers: a
+// colliding title is refused rather than overwritten, at all three surfaces.
 //
 // Three boundary callers refuse a collision at their own surface: the settings
 // editor at commit (the colliding state is GUI-uncommittable), and the GUI

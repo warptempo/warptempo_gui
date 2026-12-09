@@ -17,9 +17,9 @@
 // constructor an error_code therefore buys nothing on its own: a folder removed,
 // unmounted or made unreadable WHILE a listing is being built still throws out
 // of the loop, and the GUI has no handler anywhere above it, so the process
-// dies. The events are ordinary here, not adversarial: `l` prunes and lists
-// `render/` and `tmp/` on a project an `adb push` or the wipe is
-// editing under it, a render dispatch scans the batch root.
+// dies. The events are ordinary here, not adversarial: the render player
+// lists `tmp/` on a project an `adb push` or the wipe is editing under it, a
+// render dispatch scans the batch root.
 //
 // THE CONTRACT. Construct with `ec`; walk to the end; increment with `ec` and
 // stop at the FIRST error; hand every entry to `fn` in between. `ec` is the
@@ -36,9 +36,10 @@
 //   THROUGH THIS OWNER
 //     renders_dir.cpp          enumerate_render_entries — the batch roots and,
 //                              per batch, its cells (two walks);
-//                              prune_render_folder — the `render/` folder,
-//                              classified whole and then removed from, so no
-//                              iterator is live while the folder changes; and
+//                              list_batch_folders — the batch root's folders,
+//                              classified whole before a caller removes any,
+//                              so no iterator is live while the folder
+//                              changes; and
 //                              max_renders_batch_index — the batch root's
 //                              numbering, here beside the root it scans so
 //                              the render player's open() and the input

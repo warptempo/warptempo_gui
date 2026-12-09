@@ -2933,8 +2933,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
 // piece being replaced closes and reopens"; file_drop.h's head): the staged
 // file (drop_staging_path) becomes `<projects_path>/<name>/<name>.wav`, THE
 // NAME'S FOLDER REMOVED WHOLE FIRST WHERE ANYTHING STANDS AT THE NAME — A
-// REPLACED PIECE STARTS OVER: its sidecars, renders, peaks, trim presets,
-// score and all — then made anew, and the staged file RENAMED into it (the
+// REPLACED PIECE STARTS OVER: its sidecars, its batch renders in `tmp/`,
+// peaks, trim presets, score and all (its final render stays in the archive,
+// which lies outside the folder: renders_dir.h's head, architect 2026-12-08)
+// — then made anew, and the staged file RENAMED into it (the
 // same filesystem, so no second copy). The loop then resolves and opens the
 // name as it opens any reopen, and the first open writes the template
 // sidecars beside the source (project_model.h's head). ONE ROAD FOR THE
@@ -2956,7 +2958,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
 //     session (the drop's take-up closes a standing viewer first);
 //   * the trim presets' file (trim_presets_file.h): at its list's acts, inside
 //     the session;
-//   * a render's publish into `render/` or `tmp/` and the render cache's
+//   * a render's publish into `tmp/` or the archive and the render cache's
 //     fingerprint sidecar beside a cached render (render_cache.h): the
 //     async renderer's worker, JOINED by the teardown (async_renderer.
 //     shutdown, which kills a render in flight); the render cache's own

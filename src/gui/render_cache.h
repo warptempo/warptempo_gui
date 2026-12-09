@@ -119,11 +119,9 @@ std::vector<uint8_t> render_fingerprint(
     // `trimmed` flag cannot tell a refusal from a plan.
     const TrimPlan* trim_plan);
 
-// THE FINGERPRINT SIDECAR'S EXTENSION — the one spelling of it, and the
-// reason it is in the header rather than beside its writer: the deliverable
-// folder's prune (prune_render_folder, renders_dir.h) classifies a `render/`
-// entry by extension, and a hand-restated ".fingerprint" there would be a
-// second spelling of a name this unit owns.
+// THE FINGERPRINT SIDECAR'S EXTENSION — the one spelling of it. Its reader is
+// fingerprint_sidecar_path below (render_cache.cpp), and every site that
+// names a sidecar composes it through that function, never by the extension.
 inline constexpr char kFingerprintSidecarExtension[] = ".fingerprint";
 
 std::string fingerprint_sidecar_path(const std::string& wav_path);

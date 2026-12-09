@@ -214,7 +214,8 @@ shopt -s nocaseglob
 # belongs to `shell` with mode 770, and the app's uid is neither its owner nor in
 # its group, so the app could not even list it. chmod takes on this storage, so one
 # pass sets every shell-owned directory under projects/ and .git to 777. The app's
-# own directories (render/, tmp/, peaks/) are skipped and not entered: shell may not.
+# own directories (tmp/, peaks/, and the archive beside projects/) are skipped and
+# not entered: shell may not.
 #
 # THE ENVIRONMENT, three WARPTEMPO_* variables and never a literal in here:
 # WARPTEMPO_TABLET_ADDR (the wireless address, below),
@@ -586,8 +587,8 @@ done
 # extensions compared EXACTLY (lowercase `.wav` and the three sidecar spellings;
 # `.WAV` is no source). Then the app's three decisions: SEVERAL sidecar stems
 # refuse; ONE sidecar stem needs exactly its `<stem>.wav` and no other root wav
-# (another is the legacy layout, "Move it into render/"); NO sidecar needs exactly
-# one wav. Prints the source's path and succeeds, or prints the app's own refusal
+# (another is a file out of place, "Move it out of the project folder"); NO sidecar
+# needs exactly one wav. Prints the source's path and succeeds, or prints the app's own refusal
 # (naming the folder) and fails.
 source_wav() {                          # $1 = piece
     local dir="$PROJECTS/$1" f base stem ext s
@@ -620,7 +621,7 @@ source_wav() {                          # $1 = piece
         if (( ! have )); then printf "no '%s.wav' in '%s' for its sidecars" "$stem" "$1"; return 1; fi
         for s in "${wav_stems[@]}"; do
             if [[ "$s" != "$stem" ]]; then
-                printf "'%s' holds '%s.wav' beside its source: move it into render/" "$1" "$s"
+                printf "'%s' holds '%s.wav' beside its source: move it out of the project folder" "$1" "$s"
                 return 1
             fi
         done

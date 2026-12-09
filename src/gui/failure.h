@@ -46,7 +46,7 @@
 //
 // EACH FAMILY KEEPS ITS OWN NAMING RULE and hands the shown spelling in: the
 // project's files through shown_project_path (device_config.h — the folder
-// and the file, `render/x.wav`, `3_bpm/01.settings`), the open
+// and the file, `archive/x.wav`, `3_bpm/01.settings`), the open
 // project's own sidecars by bare basename (save_ops.cpp), a batch folder by
 // its name (renders_dir.h). The three composers below only ASSEMBLE the two
 // clauses from the parts; they decide no name. `plain_failure` is the

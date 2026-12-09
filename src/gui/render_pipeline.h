@@ -139,8 +139,8 @@ struct RenderRequest {
     // artifact.
     // The folder must already exist; do_render does not create it. When
     // `batch_folder` is empty, do_render composes THE DELIVERABLE — the
-    // title-named wav in the project's `render/` folder, the immediate
-    // Ctrl+Alt+R path — and creates that folder if it is missing. A
+    // title-named wav in the archive beside the projects folder, the
+    // immediate Ctrl+Alt+R path — and creates that folder if it is missing. A
     // deliverable publish still emits the `.fingerprint` sidecar; batch-only
     // sidecars are not written on that path.
     std::string batch_folder;
@@ -191,7 +191,7 @@ RenderOutcome do_render(const RenderRequest& req,
 // Output-path composition (render_output_directory / render_output_stem /
 // compose_render_output_path) lives parser-side in render_output_naming.h so
 // the GUI render pipeline and the headless CLI binaries compose byte-identical
-// paths — the deliverable's `render/` folder included — from one
+// paths — the deliverable's folder, the archive, included — from one
 // implementation.
 
 // Assemble a RenderRequest from GUI authoring state. Single construction point

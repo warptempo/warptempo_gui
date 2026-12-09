@@ -50,19 +50,16 @@ void GuiRenderPlayer::refuse_decode(const std::filesystem::path& path,
 // -- The folders ----------------------------------------------------------------
 //
 // THE PLAYER LIVES INSIDE `tmp/` (architect 2026-09-01): it never lists
-// `render/` and never rises above `tmp/`, so every question below is asked of
-// the batch enumeration alone. HIS RATIONALE, recorded here because this is
-// where the listing is built: the deliverable in `render/` is a
+// the archive and never rises above `tmp/`, so every question below is asked
+// of the batch enumeration alone. HIS RATIONALE, recorded here because this
+// is where the listing is built: the deliverable in the archive is a
 // NAMING-FOR-SHARING CONVENIENCE OUTSIDE THE GUI'S WORKFLOW — the tablet's
 // engine differs from the laptop's by ULPs, so the deliverable is never driven
 // from the glass, and it carries no sidecars, so it cannot be loaded in place
 // (the load road's own refusal, 2026-08-28) — while `tmp/`'s batch cells are
-// the player's whole subject.
-//
-// THE PRUNE HAS ONE TRIGGER, the deliverable's publish (the succession is
-// at prune_render_folder, renders_dir.h): the archival render writes
-// `render/<title>.wav` and prunes the folder at its completion. Only the
-// PLAYER does not look at `render/`.
+// the player's whole subject. The archival render writes
+// `<archive>/<title>.wav` (what stands in the archive is renders_dir.h's
+// head); the PLAYER does not look at the archive.
 
 bool GuiRenderPlayer::has_playable_render() const {
     return !renders_dir.enumerate_render_entries().empty();

@@ -31,7 +31,7 @@
 // input_handler.h, which includes renders_dir.h.)
 
 // THE FAILED RENDER'S OWN REMOVAL (architect 2026-09-02) — one body, two
-// subjects: the deliverable pair in `render/` and a batch cell's file set
+// subjects: the deliverable pair in the archive and a batch cell's file set
 // under its `tmp/` folder. Every path is COMPOSED from its own owner
 // (compose_render_output_path, render_staging_path, fingerprint_sidecar_path;
 // a cell's whole set through batch_cell_file_set, renders_dir.h) and never
@@ -318,8 +318,9 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
     app.queue_running          = true;
     // WHICH FOLDER THIS REQUEST PUBLISHES INTO, read before the move: an empty
     // batch_folder selects the deliverable naming convention inside do_render
-    // (`render/<title>.wav`), a set one a batch cell under `tmp/`. It is the
-    // whole of the prune's membership below — Ctrl+Alt+R's plain single render
+    // (`<archive>/<title>.wav`), a set one a batch cell under `tmp/`. It is
+    // the whole of the failed render's removal's membership below —
+    // Ctrl+Alt+R's plain single render
     // is the deliverable arm, and Ctrl+Alt+Shift+R's miscellaneous cell and
     // the trim presets list's Render's cell (architect 2026-11-25), which
     // arrive here with their folder late-bound, are not: a batch cell
@@ -331,9 +332,7 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
     // settings and read before the move for the same reason the flag above is:
     // the failure arm below removes what this render was to write, and a title
     // edited in the settings editor while the render ran must not redirect that
-    // removal onto a pair this render never touched. (The Success prune reads
-    // the LIVE title instead, and deliberately: its definition is "the current
-    // title's deliverable and nothing else" — see the prune's own note.)
+    // removal onto a pair this render never touched.
     const std::filesystem::path deliverable_wav =
         publishes_deliverable
             ? compose_render_output_path(
@@ -348,36 +347,17 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
                 std::fprintf(stderr, "warptempo_gui: Render cancelled\n");
             }
             finalize_render_run();
-            // THE DELIVERABLE'S PUBLISH PRUNES `render/` (architect
-            // 2026-08-29): the folder holds the current title's deliverable
-            // and nothing else, so a retitle's first render takes the previous
-            // title's pair with it (the player showed one in its listing too,
-            // until it moved inside `tmp/` on 2026-09-01). It runs
-            // HERE, on the GUI thread after do_render returned, so the wav and
-            // its .fingerprint are both on disk — do_render writes the
-            // fingerprint last, as the attestation that the set is complete —
-            // before anything else goes. The stem it keeps is the LIVE title,
-            // not the request's: the definition is "the current title's" and
-            // this prune is the ONLY place it lives (prune_render_folder,
-            // renders_dir.h — THIS IS ITS ONE TRIGGER since the player stopped
-            // listing `render/` on 2026-09-01).
-            // A TITLE EDITED IN THE SETTINGS EDITOR WHILE THIS RENDER RAN
-            // TAKES THE RENDER'S OWN DELIVERABLE WITH IT, AND THAT IS
-            // ACCEPTED ADVERSARIAL (architect 2026-09-02): the pair just
-            // published carries the REQUEST's stem while this prune keeps the
-            // LIVE one, so the new pair is in `doomed` and goes at this very
-            // completion — `render/` ends empty, and a Success is silent, so
-            // nothing is said. Retitling mid-render is not a supported act
-            // (the settings editor is not meant to be driven against a
-            // running worker); no card and no policy change were taken for
-            // it. Only Success prunes — a killed or failed
-            // render published nothing — and only the deliverable arm: a batch
-            // cell lands in `tmp/`, a different folder, never pruned.
-            //
-            // THE THREE OUTCOMES ANSWER THE DELIVERABLE FOLDER DIFFERENTLY
-            // (architect 2026-09-02), and the split is the whole ruling:
-            //   SUCCESS   prunes — the folder holds the current title's pair
-            //             and nothing else.
+            // THE THREE OUTCOMES ANSWER THE ARCHIVE DIFFERENTLY (architect
+            // 2026-09-02; the archive, every project's and pruned by nothing,
+            // architect 2026-12-08 — what stands in it and what removes a file
+            // from it is renders_dir.h's head), and the split is the whole
+            // ruling:
+            //   SUCCESS   leaves the archive as do_render published it: the
+            //             request's `<title>.wav` and its `.fingerprint`,
+            //             replacing a pair of that title, and nothing else
+            //             touched. A title edited in the settings editor while
+            //             the render ran changes nothing here — the pair
+            //             carries the REQUEST's title and stands under it.
             //   FAILED    DELETES THE PAIR THIS RENDER WAS TO PUBLISH — "the
             //             missing audio is the clue". The standing file is
             //             stale for every failure PAST THE UP-TO-DATE RUNG:
@@ -397,8 +377,8 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
             //             one rule, one clue, and a re-render restores it.
             //             THE COLLISION SHAPE IS THE ACCEPTED ADVERSARIAL EDGE
             //             (architect 2026-09-02; his rubric: adversarial
-            //             use hardfails and we move on): with `render/` made a
-            //             symlink back to the project folder OUT OF APP and
+            //             use hardfails and we move on): with `archive` made a
+            //             symlink to the project folder OUT OF APP and
             //             the title equal to the source's own stem, the
             //             collision refusal fires and this removal then
             //             resolves through that directory symlink and unlinks
@@ -413,9 +393,6 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
             // (Deletion AT DISPATCH was weighed and not chosen — "no need to
             // overthink": a render that succeeds replaces the pair anyway, and
             // a cancel would then have destroyed it for nothing.)
-            if (success && publishes_deliverable) {
-                prune_render_folder(app.source_audio_path, app.engine_settings);
-            }
             if (o == RenderOutcome::Failed) {
                 // THE REMOVAL IS THE DELIVERABLE ARM'S ALONE. A FAILED
                 // BATCH CELL — the miscellaneous cell or a trim preset's,
@@ -433,7 +410,11 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
                     // spelling of the extension. The staging sibling rides
                     // with them — do_render unlinks its own on nearly every
                     // failure path, and one left by an earlier crash is this
-                    // render's own file by name.
+                    // render's own file by name. The pair lies in the archive,
+                    // every project's: under a title two pieces share, a
+                    // failed render of one removes the pair the other
+                    // published — accepted, it follows from "no guard"
+                    // (architect 2026-12-08; renders_dir.h's head).
                     remove_failed_render_files({
                         deliverable_wav,
                         std::filesystem::path(
