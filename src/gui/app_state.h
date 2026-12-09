@@ -3152,9 +3152,11 @@ inline constexpr int kAuditionSwitchGapMs = 650;
 //         own conditional stops because the S/T flip has already taken the stop
 //         body ahead of them and no other caller reaches them with an act
 //         standing (the reachability argument is written out at both sites).
-//     (4) THE MOVEMENT OWNERS (architect 2026-08-26) — four call sites,
-//         each unconditional at its entry: Viewport::move_playhead_to and its
-//         drag-cadence twin drag_playhead_to (viewport.cpp) and the two land
+//     (4) THE MOVEMENT OWNERS (architect 2026-08-26) — five call sites,
+//         each unconditional at its entry: Viewport::move_playhead_to, its
+//         drag-cadence twin drag_playhead_to and the marker drop's seat
+//         seat_playhead_on_drop, its act with no keep-visible scroll
+//         (viewport.cpp), and the two land
 //         entry points
 //         land_playhead_on_marker / land_playhead_on_domain_frame
 //         (input_pointer.cpp), which do not wrap one another but share a seat
@@ -3522,9 +3524,11 @@ struct AppState {
     //     center becomes the held column and the walk arms the bit, so the
     //     exemption covers what the walk leaves — off the working zoom the
     //     hold stands only on a file too short for it (`c`'s clamped level,
-    //     above), where the marker stands on screen (every pan and zoom
-    //     having put a standing bit out), the walk moves nothing and the
-    //     exemption is unchanged. A dark bit there is not re-armed.
+    //     above), where the seat ordinarily paints on screen, the walk moves
+    //     nothing and the exemption is unchanged; where the walk does center
+    //     an off-screen seat under the bit, the held column is the last word
+    //     (architect 2026-12-08; the meeting at the seat's definition). A
+    //     dark bit there is not re-armed.
     //   * CLEARED by every other camera change (the chokepoint above: the
     //     pans, the drags and the pointer zooms (every zoom clears the
     //     hold), playback's
@@ -3550,8 +3554,9 @@ struct AppState {
     //     the marker under the playhead (Enter, the flag double-click, a
     //     bound cell, `m`) keeps the hold, and so do a marker click, a Tab
     //     step or a collapse landing on that marker; move_playhead_to clears
-    //     at every call (the drop's seat, seat_playhead_on_drop, then arming
-    //     through its walk or re-arming by the third exemption). THE
+    //     at every call, and so does the drop's seat, its act with no
+    //     keep-visible scroll (seat_playhead_on_drop, then arming through its
+    //     walk or re-arming by the third exemption). THE
     //     SELECTION DOES NOT ENTER INTO IT (architect
     //     2026-09-26): the hold is a camera posture on the playhead's column,
     //     so no selection write sets or clears the bit — a click that forms a
@@ -10398,7 +10403,8 @@ bool zoom_to_start_would_move(const AppState& a, const GuiAudio& audio,
 //    under move_playhead_to and reseat_playhead_to (the bar's drag
 //    takes the narrow shape there, above),
 //    the undo / redo restore's re-land (Viewport::translate_playhead_to;
-//    a Load in Place's among it),
+//    a Load in Place's among it), the marker drop's seat
+//    (Viewport::seat_playhead_on_drop),
 //    and the live-domain cursor repair (clamp_display_state_to_live_domain). A
 //    full-area invalidate is ownership-window-proof by construction — it cannot
 //    ride the wrong epoch — and the repaint is affordable at the rate these

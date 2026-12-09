@@ -415,11 +415,12 @@ struct Viewport {
     // (GuiInputHandler::place_playhead_at_click_column); the contract is at
     // the definition (viewport.cpp).
     void drag_playhead_to(int64_t new_sample);
-    // A marker drop's seat of the playhead: move_playhead_to, then the
-    // landing owner's walk over the seated playhead (the drop lands as Tab
-    // does, architect 2026-10-29), keeping a standing hold where the walk did
-    // not center (the posture's third exemption; the rule and body are at
-    // the definition, viewport.cpp).
+    // A marker drop's seat of the playhead: move_playhead_to's act with no
+    // keep-visible scroll (architect 2026-12-08), then the landing owner's
+    // walk over the seated playhead (the drop lands as Tab does, architect
+    // 2026-10-29), keeping a standing hold where the walk did not arm (the
+    // posture's third exemption; the rule and body are at the definition,
+    // viewport.cpp).
     void seat_playhead_on_drop(int64_t new_sample);
     // THE RESEAT — the identical write with NO audition end, for the callers whose write
     // is not a movement (contract at the definition, viewport.cpp). Named rather

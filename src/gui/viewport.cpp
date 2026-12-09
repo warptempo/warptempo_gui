@@ -292,8 +292,9 @@ void Viewport::invalidate_standing_scanner() {
 // keeps the bit across its whole act, the undo/redo singleton restore
 // under the hold, which holds the column after its land and re-arms the bit,
 // and the marker drop where the walk it lands by does not arm
-// (seat_playhead_on_drop, below; at the working zoom that walk arms the bit
-// itself, architect 2026-10-29); the rule is at AppState::camera_hold.
+// (seat_playhead_on_drop, below, this owner's act with no keep-visible
+// scroll; at the working zoom that walk arms the bit itself, architect
+// 2026-10-29); the rule is at AppState::camera_hold.
 void Viewport::move_playhead_to(int64_t new_sample) {
     clear_audition_sequence(app);
     app.camera_hold = false;
@@ -320,7 +321,8 @@ void Viewport::move_playhead_to(int64_t new_sample) {
 // shape and for the tow's reason (tow_playhead_to, below), in place of the
 // whole waveform area. A second entry rather than a flag on the mover, the
 // movement owners' convention; every other caller keeps move_playhead_to
-// and the whole area, being discrete.
+// and the whole area, being discrete (the drop's seat, below, its own entry
+// with no keep-visible scroll).
 void Viewport::drag_playhead_to(int64_t new_sample) {
     clear_audition_sequence(app);
     app.camera_hold = false;
@@ -330,8 +332,18 @@ void Viewport::drag_playhead_to(int64_t new_sample) {
 // THE DROP'S SEAT AND ITS CAMERA, the one owner for every drop body
 // (GuiWarpMarkersOps::drop_marker,
 // GuiPhaseResetMarkersOps::drop_phase_reset_at_position).
-// THE SEAT is the movement owner's (move_playhead_to), which puts the hold
-// out as every movement does.
+// THE SEAT IS A MOVEMENT WITH NO VIEWPORT WRITE (architect 2026-12-08: the
+// drop's landing follows the walk, one owner): the movement owner's act
+// (move_playhead_to above) — the A/B audition's end and the hold put out, at
+// every call — then the cursor on the live-domain clamp with the reseat's
+// no-scroll damage, the whole waveform area, and NO keep-visible edge-align,
+// which would bring an off-screen seat to the edge column and the walk below
+// would then find it on screen; so THE LANDING OWNER DECIDES THE CAMERA, as
+// the walk's own seat leaves it to (land_playhead_on_marker,
+// input_pointer.cpp). A second entry rather than a flag on the mover, the
+// movement owners' convention (drag_playhead_to above). No predictor resync:
+// every drop body stops playback ahead of its insert, so no play is in
+// flight.
 // THE DROP THEN LANDS AS TAB DOES (architect 2026-10-29, "drop should be
 // another action that centers when you're at working zoom … like Tab"): the
 // landing owner's walk (land_subject, LandingKind::Walk) over the playhead
@@ -353,9 +365,10 @@ void Viewport::drag_playhead_to(int64_t new_sample) {
 // seat having put it out) and the exemption asks nothing — no column is held
 // only to be centered over. Off the working zoom the hold stands only on a
 // file too short for it (`c`'s clamped level, AppState::camera_hold), where
-// the marker stands on screen (every pan and zoom having put a standing bit
-// out), so the walk, which centers there only an off-screen landing, moves
-// nothing, and the exemption runs as ruled: the bit, the
+// the seat ordinarily paints on screen (every pan and zoom having put a
+// standing bit out, and the level showing the whole song), so the walk,
+// which centers there only an off-screen landing, moves nothing, and the
+// exemption runs as ruled: the bit, the
 // cursor and the AS-PAINTED item basis are read BEFORE the seat; a seat that
 // moved the cursor (the lead-in drop seats the playhead
 // kPhaseResetLeadInSamples before where it stood) holds the column the cursor
@@ -363,12 +376,25 @@ void Viewport::drag_playhead_to(int64_t new_sample) {
 // (restore_history_entry, undo.cpp), so the bit stays truthful
 // (hold_derived_on_arrival): the playhead paints in the held column; a seat
 // that moved nothing (the warp drop, any same-sample re-affirm) only re-arms.
+// WHERE THE WALK DOES CENTER THERE UNDER A BIT THAT STOOD (a lead-in seat
+// left of the window, which that level reaches only once a target-view map
+// edit has lengthened the domain under the standing level and camera, the
+// bit kept), THE HELD COLUMN IS THE LAST WORD: its write follows the walk's
+// in the one act, and its at-once mark outranks the walk's animated one, so
+// the act's camera stands at once on the held column (canvas_scroll.h's THE
+// CAMERA IN FLIGHT), the playhead in the column it was held in.
 // A dark bit off the working zoom leaves the movement and the walk's answer.
 void Viewport::seat_playhead_on_drop(int64_t new_sample) {
     const bool held = app.camera_hold;
     const int64_t cursor_before = app.playhead_cursor_sample;
     const ItemViewportBasis painted = item_viewport_basis(app, audio);
-    move_playhead_to(new_sample);
+    clear_audition_sequence(app);
+    app.camera_hold = false;
+    if (audio.total_frames() > 0) {
+        app.playhead_cursor_sample =
+            clamp_playhead_to_live_domain(new_sample, app, audio);
+        invalidate_waveform_area();
+    }
     (void)land_subject(app.playhead_cursor_sample, app.playhead_cursor_sample,
                        LandingKind::Walk);
     if (!held || app.camera_hold) return;
@@ -455,7 +481,9 @@ int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
 //     (architect 2026-11-07, the rule at the head of input_trim.cpp), so the
 //     trim's surfaces do not pass through here.
 // EVERY OTHER CALLER GOES THROUGH move_playhead_to — or, the bar's drag,
-// its twin drag_playhead_to — and inherits the audition end.
+// its twin drag_playhead_to — and inherits the audition end; THE MARKER
+// DROP'S SEAT takes neither (seat_playhead_on_drop above: the movement's
+// act, its camera the landing owner's walk).
 //
 // The [0, total - 1] live-domain clamp is the shared ruling spelled at
 // clamp_playhead_to_live_domain (app_state.h) — this gesture route funnels
@@ -467,7 +495,8 @@ void Viewport::reseat_playhead_to(int64_t new_sample) {
 
 // THE RESEAT'S ONE BODY (the contract above), for its two entries:
 // reseat_playhead_to, every reseat and — through move_playhead_to — every
-// discrete movement, and drag_playhead_to, the bar's drag.
+// discrete movement but the drop's seat (seat_playhead_on_drop, which
+// scrolls nothing), and drag_playhead_to, the bar's drag.
 // `own_columns` chooses THE NO-SCROLL BRANCH'S DAMAGE and nothing else: the
 // whole waveform area, or the playhead's own columns (the branch's comment).
 void Viewport::reseat_playhead(int64_t new_sample, bool own_columns) {

@@ -934,7 +934,9 @@ bool history_mode_disables_button(const AppState& app, RedesignButton b) {
 // THE LAND IS A MOVEMENT OWNER: it ENDS THE A/B AUDITION, and that is the
 // land's own act rather than every caller's. The act ends when the playhead's
 // position in the music changes — so the two functions that change it are the
-// two that end it, this one and Viewport::move_playhead_to (the rule and its
+// two that end it, this one and Viewport::move_playhead_to (with its act's
+// two other entries, drag_playhead_to and the drop's seat
+// seat_playhead_on_drop, which scrolls nothing either; the rule and its
 // exemptions at Viewport::move_playhead_to's definition, viewport.cpp; the
 // RESEAT entry points serve the callers whose write is not a movement). What is
 // worth stating at the land is only this: the end sits ABOVE the write, so it
