@@ -33,9 +33,9 @@
 //   THE TRIM PRESETS LIST: the highlight pair, then Save, Save As, Rename,
 //     Delete, Render and Close (TrimPresetsButtonAct's head);
 //   THE BPM FORM: Cancel, then Render (BpmFormButtonAct's head);
-//   THE PROJECT PICKER (the projects page): the highlight pair, Delete, then
-//     its leave word, Cancel (ProjectsButtonAct's head, architect
-//     2026-12-08);
+//   THE PROJECT PICKER (the projects page): the highlight pair, Rename and
+//     Delete, then its leave word, Cancel (ProjectsButtonAct's head,
+//     architect 2026-12-08, Rename 2026-12-09);
 //   THE SETTINGS PAGE, THE VALUE LIST AND THE ADD SCORE LIST: their one
 //     leave word, no act vocabulary of its own (Close under the settings
 //     page, Cancel under the other two: kModalCancelLabel's rule,

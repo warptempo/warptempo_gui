@@ -450,7 +450,8 @@ StandingOverlay standing_overlay(const AppState& app) {
 // rule; the picker's one bit-less button, no enumerator of its own: value 0
 // of family 5, matched by the OverlayAct door like any other and run by
 // run_overlay_button as the leave), 6 the projects page's keys beside its
-// leave word (ProjectsButtonAct, architect 2026-12-08).
+// leave word (ProjectsButtonAct, architect 2026-12-08; its Rename architect
+// 2026-12-09).
 // THE ACT CODE (ui_overlay_button_act) NAMES THE ACT AND THE WORD IT WAS
 // SHOWN WITH (architect 2026-11-29, INPUT ACTS ON THE PICTURE LAST SHOWN):
 // the enumerator's value in the first byte, the family in the second, and
@@ -547,6 +548,7 @@ OverlayButtonId overlay_button_id(const AppState& app,
         switch (b.projects_act) {
             case J::HighlightDown: name = "HighlightDown"; break;
             case J::HighlightUp:   name = "HighlightUp"; break;
+            case J::Rename:        name = "Rename"; break;
             case J::Delete:        name = "Delete"; break;
             case J::None:          break;
         }
@@ -780,7 +782,9 @@ EditorSeen g_editor_seen;
 //                      bit, the bound keys' hover names' words ("Lower Bound
 //                      Up", redesign_button_tooltip's stateful overload);
 //   a dropped file's   "Name", the trim preset's name's word, the nearest
-//   new project's name precedent (architect 2026-12-08; file_drop.h).
+//   new project's name precedent (architect 2026-12-08; file_drop.h);
+//   a project's new    "Name", the dropped file's project's own (architect
+//   name               2026-12-09, the projects page's Rename).
 // Each a string of static storage.
 std::string_view editor_label(const text_editor::State& ed,
                               const GuiInputHandler& input) {
@@ -796,6 +800,7 @@ std::string_view editor_label(const text_editor::State& ed,
         case text_editor::Kind::BpmField:
             return kBpmFieldNames[ed.target];
         case text_editor::Kind::ProjectName:
+        case text_editor::Kind::ProjectRename:
             return "Name";
     }
     return {};
@@ -808,7 +813,8 @@ std::string_view editor_label(const text_editor::State& ed,
 //                    editor commands' session
 //   u8  which        0 a marker's flag, 1 an iteration bound, 2 a settings
 //                    value, 3 a trim preset's name, 4 a BPM form field, 5 a
-//                    dropped file's new project's name (text_editor::Kind;
+//                    dropped file's new project's name, 6 a project's new
+//                    name on the projects page (text_editor::Kind;
 //                    UiModels.Editor's WHICH_*, one list)
 //   str text         the editor's whole text
 //   u32 anchor       the selection's fixed end, a BYTE offset into `text`
@@ -865,6 +871,7 @@ void write_editor(std::vector<std::byte>& out, const AppState& app,
         case text_editor::Kind::TrimPresetName:     which = 3; break;
         case text_editor::Kind::BpmField:           which = 4; break;
         case text_editor::Kind::ProjectName:        which = 5; break;
+        case text_editor::Kind::ProjectRename:      which = 6; break;
     }
     put_u8(out, 1);
     put_u64(out, ed->session);

@@ -151,10 +151,11 @@ void bpm_form_buttons(std::vector<Button>& out, const AppState& app) {
     word(Act::Render, "Render");
 }
 
-// THE PROJECTS PAGE'S FOUR (ProjectsButtonAct's head; architect
-// 2026-12-08): the highlight pair wearing the player's pair's words, Delete,
-// then the page's leave word, Cancel, the picker's own bit-less button
-// (kModalCancelLabel's rule), last as the trim presets' Close is.
+// THE PROJECTS PAGE'S FIVE (ProjectsButtonAct's head; architect
+// 2026-12-08, Rename 2026-12-09): the highlight pair wearing the player's
+// pair's words, Rename and Delete, the presets' order, then the page's leave
+// word, Cancel, the picker's own bit-less button (kModalCancelLabel's rule),
+// last as the trim presets' Close is.
 void projects_buttons(std::vector<Button>& out, const AppState& app) {
     using Act = AppState::ProjectsButtonAct;
     for (const Act act : {Act::HighlightDown, Act::HighlightUp}) {
@@ -167,11 +168,15 @@ void projects_buttons(std::vector<Button>& out, const AppState& app) {
             RenderPlayerHintState{});
         out.push_back(std::move(b));
     }
-    Button del;
-    del.projects_act = Act::Delete;
-    del.tooltip      = "Delete";
-    del.enabled      = projects_button_enabled(app, Act::Delete);
-    out.push_back(std::move(del));
+    const auto word = [&](Act act, std::string_view w) {
+        Button b;
+        b.projects_act = act;
+        b.tooltip      = std::string(w);
+        b.enabled      = projects_button_enabled(app, act);
+        out.push_back(std::move(b));
+    };
+    word(Act::Rename, "Rename");
+    word(Act::Delete, "Delete");
     Button leave;
     leave.tooltip = kModalCancelLabel;
     out.push_back(std::move(leave));

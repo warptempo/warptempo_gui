@@ -2446,9 +2446,10 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
     // THE PROJECTS PAGE'S KEYS (architect 2026-12-08; ProjectsButtonAct's
     // head), the trim presets list's shape: the live plan's bit decides — a
     // dead key is consumed — the highlight pair the band walk alone
-    // (picker_move_highlight), Delete its question on the lit row
-    // (projects_delete). No member admits a hold. The page's leave word
-    // carries no act and falls to the leave arm below.
+    // (picker_move_highlight), Rename its name editor on the lit row
+    // (projects_rename, architect 2026-12-09), Delete its question on the
+    // lit row (projects_delete). No member admits a hold. The page's leave
+    // word carries no act and falls to the leave arm below.
     if (app.picker.active &&
         app.folder_overlay.owner ==
             AppState::FolderOverlay::Owner::ProjectPicker &&
@@ -2460,6 +2461,9 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
                 return true;
             case AppState::ProjectsButtonAct::HighlightUp:
                 picker_move_highlight(-1);
+                return true;
+            case AppState::ProjectsButtonAct::Rename:
+                projects_rename();
                 return true;
             case AppState::ProjectsButtonAct::Delete:
                 projects_delete();

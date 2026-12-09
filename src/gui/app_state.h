@@ -4228,8 +4228,11 @@ struct AppState {
     // no other project can be opened (architect 2026-12-09): A RUN STOP WITH
     // THIS NAME EMPTY IS A REOPEN WITH NO PROJECT, and the loop builds the
     // next object set around none (`no_project` above). That writer is the
-    // only one that can stop a run with the name empty: the other three seat
-    // a judged name before they ask the close.
+    // only one that can stop a run with the name empty: the others seat
+    // a judged name before they ask the close. ITS FIFTH IS THE PROJECTS
+    // PAGE'S RENAME OF THE OPEN PROJECT (architect 2026-12-09;
+    // GuiInputHandler::commit_project_rename): the project's NEW name, with
+    // reopen_renames_project below, the open project reopened under it.
     std::string reopen_project;
     // THE REOPEN IS A DROP'S PLACEMENT (architect 2026-12-08; file_drop.h's
     // head), AND THIS IS THE DROPPED FILE'S NAME IN ITS FOLDER (architect
@@ -4262,6 +4265,23 @@ struct AppState {
     // outlives its own close. Empty on every other reopen. Read by the loop
     // with reopen_project (run_project's tail).
     std::string reopen_deletes_project;
+    // THE REOPEN RENAMES THE PROJECT THAT WAS OPEN (architect 2026-12-09, the
+    // projects page's Rename on the open project's row: "1 next 2 the simple
+    // version 3 agree"): its OLD name, whose folder the loop, after run()
+    // returns and this session is torn down, and BEFORE it resolves
+    // reopen_project (the new name), renames to reopen_project (gui_main,
+    // rename_project_folder) — no writer of the session's lands in a folder
+    // being renamed, every one of them having ended with the teardown; a
+    // rename that fails opens the piece under this old name. SEATED with
+    // reopen_project by the rename's commit alone (GuiInputHandler::
+    // commit_project_rename), just before its request_close (REOPEN, the
+    // unsaved question asked where the session is dirty), and UNSEATED, the
+    // name with it, where that question is answered Cancel (GuiInputHandler::
+    // cancel_reopen_close, through GuiPrompt's Cancel on the REOPEN target):
+    // A SEATED RENAME NEVER OUTLIVES ITS OWN CLOSE, so a later reopen of
+    // another road finds none. Empty on every other reopen. Read by the loop
+    // with reopen_project (run_project's tail).
+    std::string reopen_renames_project;
 
     // Companion files discovered alongside the loaded audio.
     std::string warpmarkers_path;
@@ -5238,16 +5258,24 @@ struct AppState {
     // dispatch vocabulary, THE TRIM PRESETS LIST'S SHAPE TAKEN WHOLE: THE
     // HIGHLIGHT PAIR — the player's two keys, DOWN then UP, their drawings
     // and words the player's and their act the highlight's walk alone
-    // (picker_move_highlight), nothing opened — then ONE WORD BUTTON,
-    // DELETE, which asks "Delete '<name>'?" on the lit row and removes that
+    // (picker_move_highlight), nothing opened — then TWO WORD BUTTONS,
+    // RENAME and DELETE, the presets' two in the presets' order. RENAME
+    // (architect 2026-12-09: "yes, build rename, similar to presets rename.
+    // nothing fancy, reject if name already exists") names the lit row's
+    // project anew through the one-field dialog holding its name, the
+    // tablet's folder alone renamed, GitHub not told
+    // (GuiInputHandler::projects_rename and its commit); DELETE asks
+    // "Delete '<name>'?" on the lit row and removes that
     // project (GuiInputHandler::projects_delete and its answer). NO MAIN ACT:
     // the page's act is a row's tap, which opens that project, the one road
     // to the open. The page's leave word, Cancel, stays the picker's own
     // button (no act of its own, the bit-less arm of run_overlay_button),
-    // shown as the page's back arrow alone; the three stand at the page's
+    // shown as the page's back arrow alone; the four stand at the page's
     // foot, flush right (PickerSettingsSurface.java). The faces are
     // projects_button_enabled's; no member admits a hold.
-    enum class ProjectsButtonAct { None, HighlightDown, HighlightUp, Delete };
+    enum class ProjectsButtonAct {
+        None, HighlightDown, HighlightUp, Rename, Delete
+    };
     struct ModalDialogButton {
         PlayerButtonAct player_act = PlayerButtonAct::None;  // the player's
         ScoreButtonAct  score_act  = ScoreButtonAct::None;   // the score viewer's
@@ -5283,7 +5311,9 @@ struct AppState {
     // from a list ("the dialog editors" in the names here): ONE BUFFER
     // (architect 2026-10-29), the settings editor's, which
     // carries the settings line, the trim preset's name (Kind::TrimPresetName,
-    // 2026-10-28 night) and the BPM form's line (Kind::BpmField), each
+    // 2026-10-28 night), the BPM form's line (Kind::BpmField) and a
+    // project's new name on the projects page (Kind::ProjectRename,
+    // architect 2026-12-09), each
     // returning to its list when it closes, and A DROPPED FILE'S NEW
     // PROJECT'S NAME (Kind::ProjectName, architect 2026-12-08), the one line
     // editor opened from no list and returning to none (file_drop.h's
@@ -5302,7 +5332,7 @@ struct AppState {
             return settings_editor.session;
         return 0;
     }
-    // THE LIVE TEXT EDITOR'S SESSION ID across ALL SIX editor kinds, 0 when
+    // THE LIVE TEXT EDITOR'S SESSION ID across ALL SEVEN editor kinds, 0 when
     // none stands — the accessor above widened by the two top-strip kinds it
     // names as deliberate non-members: every `text_editor::enter` mints a
     // fresh session, so a close, a reopen and a RETARGET of the live flag
@@ -6689,20 +6719,26 @@ struct AppState {
     text_editor::State top_flag_editor;
 
     // THE LINE EDITOR, opened from a row of the settings page, the trim
-    // presets list's Save As or Rename or a row of the BPM form — the
+    // presets list's Save As or Rename, a row of the BPM form or the projects
+    // page's Rename, or by a dropped file's take-up — the
     // Material editor's dialog (EditorSurface.java); separate from
     // top_flag_editor (the in-practice mutual exclusion comes from the flag
     // editor swallowing all keys while active).
-    // THE LINE EDITOR'S ONE BUFFER, THREE KINDS:
+    // THE LINE EDITOR'S ONE BUFFER, FIVE KINDS (their list is
+    // text_editor::Kind's; the two project names' kinds are told there):
     // Kind::SettingsAssignment, the settings editor's value for the row's
     // key, the value alone (architect 2026-11-19; the key the
     // open's, GuiSettingsEditor::open / page_key);
     // Kind::TrimPresetName, the trim preset's name (2026-10-28 night, the
     // trim presets list's Save As and Rename, architect 2026-11-25,
     // GuiInputHandler::open_trim_preset_name_editor);
-    // and Kind::BpmField, one field of the BPM form, its value alone
+    // Kind::BpmField, one field of the BPM form, its value alone
     // (architect 2026-10-29; the value alone 2026-11-19;
-    // GuiInputHandler::bpm_form_commit, `target` the field) — the settings
+    // GuiInputHandler::bpm_form_commit, `target` the field);
+    // Kind::ProjectName, a dropped file's new project's name (architect
+    // 2026-12-08, GuiInputHandler::open_drop_name_editor); and
+    // Kind::ProjectRename, a project's new name (architect 2026-12-09,
+    // GuiInputHandler::open_project_rename_editor) — the settings
     // editor's shape and every road it rides (the EDITOR section, the modal
     // gate), the kind forking the keys' route alone
     // (handle_settings_editor_key). No two stand together: each opens on a
@@ -7532,11 +7568,12 @@ struct AppState {
 
     // THE LINE EDITOR'S ONE WORD OF STATE (architect 2026-11-20; the
     // field's label is editor_label's, ui_snapshot.cpp, architect
-    // 2026-11-30). THE THREE OPENERS OF A
-    // LINE EDITOR — the settings page's row
+    // 2026-11-30). THE FOUR OPENERS OF A
+    // LINE EDITOR FROM A LIST — the settings page's row
     // (GuiInputHandler::settings_page_commit), the trim presets list's Save
-    // As and Rename (open_trim_preset_name_editor, their one open) and the
-    // BPM form's row (bpm_form_commit) —
+    // As and Rename (open_trim_preset_name_editor, their one open), the
+    // BPM form's row (bpm_form_commit) and the projects page's Rename
+    // (open_project_rename_editor, architect 2026-12-09) —
     // each close the list (an overlay and an editor never both stand) and
     // write here, first (seat_value_page), what the
     // editor's buffer does not hold:
@@ -7545,16 +7582,17 @@ struct AppState {
     //             that list's opener key stays lit — and inert, the whole
     //             roster greyed while the editor stands
     //             (redesign_button_enabled's first arm).
-    // THE FOURTH LINE EDITOR, A DROPPED FILE'S NEW PROJECT'S NAME
-    // (GuiInputHandler::open_drop_name_editor, architect 2026-12-08), is
-    // opened from no list: its open writes None here, so no opener stands
+    // THE ONE LINE EDITOR OPENED FROM NO LIST, A DROPPED FILE'S NEW
+    // PROJECT'S NAME (GuiInputHandler::open_drop_name_editor, architect
+    // 2026-12-08): its open writes None here, so no opener stands
     // lit under it.
     // Read only while a line editor stands; the next opener overwrites
     // it. THE FACE ALONE: the list the editor's Enter or Esc returns to is
     // rebuilt by the editor's key route from the route's own seats
     // (GuiInputHandler::handle_settings_editor_key: the settings page on the
     // open's key, the trim presets list on the name, the BPM form on the
-    // field), none of them read from here.
+    // field, the projects page on the project's name), none of them read
+    // from here.
     struct ValuePage {
         FolderOverlay::Owner opener = FolderOverlay::Owner::None;
     };
@@ -7966,15 +8004,17 @@ inline bool is_folder_overlay_opener(const AppState& a, RedesignButton b) {
 // OVERLAY'S, or, while a line editor stands
 // (AppState::dialog_editor_session — the overlay then down, closed at the
 // editor's open), THE LIST THE SUB-PAGE WAS OPENED FROM (AppState::
-// value_page's `opener`, written by the editor's three openers just before
-// their close_picker, read only while the editor stands): the settings page
-// under a settings value, the trim presets list under a preset's name, the BPM form
-// under its field (architect 2026-11-19).
+// value_page's `opener`, written by the editor's four openers from a list
+// just before their close_picker, read only while the editor stands): the
+// settings page under a settings value, the trim presets list under a
+// preset's name, the BPM form under its field (architect 2026-11-19), the
+// projects page under a project's new name (architect 2026-12-09).
 // ONE READER, the roster's face: redesign_button_selected's
 // openers, so the list's opener stays lit under its editor — and, the
 // whole roster greyed under every editor (redesign_button_enabled's first
 // arm, architect 2026-11-20), that opener wears the lit-and-inert look (SETUP under a settings value,
-// PRESETS under a preset's name, BPM under the BPM field). THE FACE ALONE: every key
+// PRESETS under a preset's name, BPM under the BPM field, OPEN under a
+// project's new name). THE FACE ALONE: every key
 // stays dead under the editor's veil (no tap or chord
 // reaches one, keyboard_modal_editor_active), and the input predicates —
 // is_overlay_opener, overlay_admits_button, overlay_leave_word — read the
@@ -8792,7 +8832,8 @@ bool trim_presets_render_all_actionable(const AppState& a);
 // head), THE TRUTHFUL GREY's owner for the page: THE HIGHLIGHT PAIR live
 // exactly where its walk would move the lit row
 // (folder_overlay::move_highlight_actionable, the step's own owner — from
-// none either key takes the first row); DELETE live WHEREVER A ROW IS LIT
+// none either key takes the first row); RENAME AND DELETE ONE FACE (architect
+// 2026-12-09: the rename's face Delete's own), live WHEREVER A ROW IS LIT
 // (after every delete none is, folder_overlay.h's head; in a session with no
 // project none is at the open either, no row reflecting an open project,
 // and the walk pair lights one), ON THE OPEN PROJECT'S ROW AS ON ANY OTHER
@@ -8800,10 +8841,13 @@ bool trim_presets_render_all_actionable(const AppState& a);
 // from the tablet to make space for others"): its act always stands, the
 // open project's delete opening another where one can be opened and leaving
 // the app with no project where none can
-// (GuiInputHandler::confirm_project_delete; no_project_at_rest above). The
+// (GuiInputHandler::confirm_project_delete; no_project_at_rest above), the
+// open project's rename reopening it under its new name (architect
+// 2026-12-09; GuiInputHandler::commit_project_rename). The
 // face reads no file.
-// A publishing checkpoint is no term: Delete on the open project's row cards
-// it (projects_delete), as the open act does. Defined beside the page's acts
+// A publishing checkpoint is no term: Rename and Delete on the open
+// project's row card it (projects_rename, projects_delete), as the open act
+// does. Defined beside the page's acts
 // (input_key_dispatch.cpp). ITS READER is the plan builder (overlay_buttons,
 // overlay_buttons.h); the act asks it again.
 bool projects_button_enabled(const AppState& a,

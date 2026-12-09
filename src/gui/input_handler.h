@@ -1875,6 +1875,15 @@ struct GuiInputHandler {
     // it stood.
     void confirm_project_delete();
     void cancel_project_delete();
+    // A REOPEN'S CLOSE ANSWERED CANCEL (architect 2026-12-09), called by
+    // GuiPrompt when the unsaved-work question of a REOPEN-targeted close
+    // answers Cancel, the question already down: the seated reopen unseated,
+    // the name (AppState::reopen_project) and the open project's rename
+    // seated with it (AppState::reopen_renames_project, the projects page's
+    // Rename, commit_project_rename), so a rename never outlives its own
+    // close; the page standing as it stood. On the Open act's own cancel the
+    // name alone goes, which that act's next press seats again.
+    void cancel_reopen_close();
     // THE PULL CONFIRMATION'S TWO ANSWERS (architect 2026-10-19), called by
     // GuiPrompt through its back-pointer when PULL_CONFIRM answers: Pull runs
     // the parked plan (AppState::pending_history_pull) through
@@ -1900,8 +1909,8 @@ struct GuiInputHandler {
     // caller, exactly as the editors' body above is.
     void close_picker();
     // THE LINE EDITOR'S ONE WORD (AppState::value_page): the standing
-    // list's owner tag, written by the three openers of a line editor before
-    // their close.
+    // list's owner tag, written by the four openers of a line editor from a
+    // list before their close.
     void seat_value_page();
 
     // END every in-flight pointer gesture through its own RELEASE body — a
@@ -2157,7 +2166,7 @@ struct GuiInputHandler {
     // True when ANY text editor is consuming printable keys — the settings
     // editor or the top-strip flag editor in ANY of
     // its kinds (unlike AppState::dialog_editor_session, which names the
-    // line editor — the settings editor's buffer in its three kinds — and
+    // line editor — the settings editor's buffer in its five kinds — and
     // omits the FlagPayload and IterBound kinds, the marker lane's).
     // keyboard_modal_editor_active delegates to this — see there for why the
     // two concepts are necessarily the same set.
@@ -2610,10 +2619,11 @@ private:
     // (playhead_skip_trim_flag) and the centre key's act behind it.
     void run_playhead_end_jump(bool forward, bool whole_piece);
 
-    // Shared key route for EVERY keyboard-modal editor — all six
+    // Shared key route for EVERY keyboard-modal editor — all seven
     // text_editor::Kind kinds: the settings editor, the trim preset's name
-    // editor, the BPM form's line editor and a dropped file's new project's
-    // name (all four on the settings editor's buffer), and the marker lane's
+    // editor, the BPM form's line editor, a dropped file's new project's
+    // name and a project's new name (all five on the settings editor's
+    // buffer), and the marker lane's
     // flag editor (architect
     // 2026-07-28) and iteration bound editor. The modal contract is stated once
     // at the definition; it returns true for every key — NO HATCH:
@@ -2665,8 +2675,9 @@ private:
     // kModalCancelLabel, app_state.h, architect 2026-10-28) —
     // the trim presets list's row the player's shape instead, the BPM
     // form's Cancel and RENDER in that cluster, the project picker's walk
-    // pair and Delete beside its Cancel (architect 2026-12-08, the trim
-    // presets' shape) — and route_picker_key below is its whole
+    // pair, Rename and Delete beside its Cancel (architect 2026-12-08, the
+    // trim presets' shape; Rename 2026-12-09) — and route_picker_key below
+    // is its whole
     // key vocabulary, its opener's chords. SIX CONTENTS (the folder
     // overlay's seven, folder_overlay.h's head, less the render player,
     // whose router is its own) — the project picker, the settings
@@ -2689,6 +2700,10 @@ private:
     //       second picker being what is already on screen. IT OPENS IN A
     //       SESSION WITH NO PROJECT (architect 2026-12-09; no_project_at_rest,
     //       app_state.h): the page needs no piece, and no row is lit there.
+    //       A FRESH OPEN (`return_seat` std::nullopt) is seated on the open
+    //       project's row (build_project_rows); THE RENAME'S RETURN
+    //       (handle_settings_editor_key, architect 2026-12-09) on the row of
+    //       the name it hands over, by name, wherever the order put it.
     //       AN EDITOR HAS NO
     //       ARM (2026-10-25): every editor is a modal, whose veil drops a
     //       key's tap (roster_arm_veiled) and whose gate Ctrl+O, so no road
@@ -2753,7 +2768,68 @@ private:
     //     THE PAGE'S FOOT (architect 2026-12-08: "yes, delete I guess should
     //       also be an act on the projects page"; ProjectsButtonAct's head):
     //       the highlight pair, the band walk alone (picker_move_highlight,
-    //       the trim presets list's), and Delete.
+    //       the trim presets list's), Rename (architect 2026-12-09) and
+    //       Delete.
+    //     projects_rename: RENAME (the button; architect 2026-12-09: "yes,
+    //       build rename, similar to presets rename. nothing fancy, reject if
+    //       name already exists"), on THE LIT ROW, its face Delete's own
+    //       (projects_button_enabled, asked again here). ON THE OPEN
+    //       PROJECT'S ROW A PUBLISHING CHECKPOINT REFUSES FIRST, Delete's own
+    //       card for Delete's own reason (that rename ends the session). Then
+    //       THE NAME EDITOR, the presets' Rename's road, no question before
+    //       it.
+    //     open_project_rename_editor: the page closed (close_picker: an
+    //       overlay and an editor never both stand), the lit row's name kept
+    //       for the commit and the return (project_rename_seat_), and the
+    //       one-field dialog opened HOLDING THAT NAME, selected whole, the
+    //       caret at its end (text_editor::Kind::ProjectRename, the drop's
+    //       name's cap and label).
+    //     commit_project_rename: the editor's Enter, in this order. THE SAME
+    //       NAME BACK IS NO CHANGE (the presets' rule): nothing judged or
+    //       written, the return seated on the row. Then the name judged as
+    //       the drop's is (project_name_refusal, then kDropStagingName),
+    //       refused in the drop's words and shape ("Project name rejected:
+    //       <reason>", the editor standing, the sentence on the field's error
+    //       line); then A TAKEN NAME IS REFUSED the same way ("a project
+    //       named '<name>' exists"; NO Replace question), the storage's own
+    //       answer as the drop asks it (anything at the name, whatever its
+    //       shape, the folder itself included; the commit's test says why).
+    //       A PROJECT
+    //       THAT IS NOT OPEN is renamed here, on the GUI thread
+    //       (rename_project_folder, project_model.h; no worker of this
+    //       session writes into another project's folder, as at
+    //       confirm_project_delete): a rename the storage refuses is the
+    //       editor's refusal, "the storage cannot hold the name" (the
+    //       system's words on stderr), the editor standing; on success one
+    //       stderr line, the editor closed and THE PAGE BACK, LISTED AGAIN,
+    //       THE RENAMED ROW LIT wherever the order put it. THE OPEN PROJECT
+    //       IS RENAMED BETWEEN TWO SESSIONS, its Delete's road with a rename
+    //       in the removal's place: the storage asked whether it can carry
+    //       the new name (the drop's probe, the folder made and removed
+    //       again), the new name seated
+    //       (AppState::reopen_project) with the folder to rename
+    //       (AppState::reopen_renames_project), the editor closed and THE
+    //       PAGE BACK ON THE ROW, then the close asked by open_project_
+    //       commit's road, REOPEN-targeted, THE UNSAVED QUESTION ASKED where
+    //       the session is dirty (architect 2026-12-09; not Delete's
+    //       `question_asked`), standing over the page; its Cancel leaves the
+    //       page standing and nothing renamed, the reopen unseated
+    //       (cancel_reopen_close); its completion ends the session, and the
+    //       loop renames the folder after the teardown and opens the piece
+    //       under its new name, or, the rename failing, under its old one
+    //       with the failure notice "Could not rename '<old name>'"
+    //       (main.cpp). THE RENAME IS THE TABLET'S OWN, as the delete is:
+    //       nothing staged or committed, GitHub keeping the piece and its
+    //       history under the old name, the renamed folder's walk starting
+    //       over at its next commit (continuity rides the folder); a final
+    //       render in the archive keeps its old name.
+    //       THE RETURN is handle_settings_editor_key's one hook, the line
+    //       editor's own: Enter and Esc alike reopen the page
+    //       (open_project_picker with its return seat), seated on the
+    //       renamed row or, after Esc, an unchanged name or the open
+    //       project's commit, the row the editor was opened over (a refused
+    //       name leaves the editor standing and reopens nothing); the quit
+    //       road never passes it.
     //     projects_delete: DELETE (the button), on THE LIT ROW, its face
     //       projects_button_enabled (asked again here): a row lit, the open
     //       project's as any other. ON THE OPEN PROJECT'S
@@ -3097,7 +3173,8 @@ private:
     //       `t` (the PRESETS key's tap), a row's apply after its framing
     //       (trim_presets_apply, architect 2026-11-19), Save As and
     //       Rename ahead of their name editor and Render ahead of its
-    //       dispatch,
+    //       dispatch, the projects page's Rename ahead of its name editor
+    //       (open_project_rename_editor, architect 2026-12-09),
     //       the BPM form's close_bpm_form, its row open ahead of its line
     //       editor and its RENDER ahead of the sweep, and the
     //       same-project no-op all pass through it (a reopen ends the
@@ -3141,10 +3218,26 @@ private:
     // through the one body (GuiSettingsEditor::apply_device_setting), so
     // they cannot drift. THE SETTINGS PAGE IS NO SECOND ROAD: its rows open
     // the one editor or a value list.
-    void open_project_picker();
+    void open_project_picker(
+        std::optional<std::string_view> return_seat = std::nullopt);
     void build_project_rows(AppState::FolderOverlay::Owner owner);
     void open_project_commit(int index);
     void projects_delete();
+    void projects_rename();
+    void open_project_rename_editor();
+    void commit_project_rename();
+    // THE RENAME'S SESSION MEMORY (architect 2026-12-09; the trim preset's
+    // name editor's shape, trim_name_seat_): the name of the row the editor
+    // was opened over — the project the commit renames, and the name the
+    // return seats the page on — become the new name once a project that is
+    // not open has been renamed; and whether the commit has seated the open
+    // project's reopen, the close the return then asks after the page is
+    // back (handle_settings_editor_key). Written by
+    // open_project_rename_editor and the commit alone (the bit cleared by
+    // the return that reads it); the editor is modal, so nothing changes
+    // them between.
+    std::string project_rename_seat_;
+    bool        project_rename_closes_ = false;
     void open_settings_page(std::string_view seat_key);
     void build_settings_page_rows(std::string_view seat_key);
     void settings_page_commit(int index);

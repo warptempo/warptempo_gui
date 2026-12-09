@@ -44,9 +44,10 @@
 // 2026-12-01; PresetsBpmSurface.java) and THE PROJECT PICKER, a page by his
 // word (architect 2026-12-06: a management page, as the player's and the
 // presets'), its rows the player's folder rows, ITS KEYS AT ITS FOOT the
-// trim presets' highlight pair and Delete (architect 2026-12-08: "yes,
-// delete I guess should also be an act on the projects page";
-// AppState::ProjectsButtonAct; PickerSettingsSurface.java), each a top app
+// trim presets' highlight pair, Rename and Delete (architect 2026-12-08:
+// "yes, delete I guess should also be an act on the projects page"; Rename
+// architect 2026-12-09; AppState::ProjectsButtonAct;
+// PickerSettingsSurface.java), each a top app
 // bar whose back arrow and the
 // system's Back leave it. The dialogs: A VALUE LIST, a stock single-choice
 // dialog whose row's tap is the pick (PickerSettingsSurface.java), and THE
@@ -86,10 +87,13 @@
 // project picker, whose lit row is the open project at the open, A TAP
 // NEVER MOVES IT
 // (architect 2026-12-02; folder_overlay_highlight_row), the projects page's
-// walk pair alone moving it, the row its Delete acts on (architect
-// 2026-12-08). THAT EXCEPTION IS THE PROJECTS PAGE'S ALONE: THE ADD SCORE
-// LIST, its rows the same listing and the open project lit at its open, IS
-// A DIALOG YOU PICK FROM AND A TAP LIGHTS ITS ROW, as the value list's does
+// walk pair alone moving it, the row its Rename and Delete act on (architect
+// 2026-12-08), and its Rename's return lighting the project just renamed,
+// or the row it was opened over (architect 2026-12-09;
+// GuiInputHandler::open_project_picker's return seat). THAT EXCEPTION IS
+// THE PROJECTS PAGE'S ALONE: THE ADD SCORE LIST, its rows the same listing
+// and the open project lit at its open, IS A DIALOG YOU PICK FROM AND A TAP
+// LIGHTS ITS ROW, as the value list's does
 // (the planner's ruling 2026-12-08, after the tablet: the pick's Replace
 // question stands over the list with the tapped row checked, and its Cancel
 // returns to the list with that row still checked); every other open seats

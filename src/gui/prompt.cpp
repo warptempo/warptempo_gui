@@ -364,6 +364,11 @@ void GuiPrompt::activate_response(char k) {
             // later reopen finds it.
             if (close_target_ == GuiCloseTarget::Drop && input != nullptr)
                 input->cancel_drop_close();
+            // A REOPEN'S CLOSE CANCELLED UNSEATS THE REOPEN (GuiCloseTarget's
+            // REOPEN): the name and the open project's rename seated with it,
+            // so no later reopen of another road carries the rename.
+            if (close_target_ == GuiCloseTarget::Reopen && input != nullptr)
+                input->cancel_reopen_close();
             return;
         }
         return;

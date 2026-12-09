@@ -24,7 +24,8 @@
 // the three questions the model asks of a filesystem and nothing else: what
 // a folder's SOURCE is, which
 // folders there are, and which one the program opens at startup — and its
-// one write, a project's removal (remove_project_folder). It creates
+// two writes, a project's removal (remove_project_folder) and its rename
+// (rename_project_folder, architect 2026-12-09). It creates
 // nothing and reads no sidecar's CONTENT; the strict readers are the loaders'
 // (file_loader.{h,cpp} and the frozen parser behind it).
 //
@@ -223,8 +224,8 @@ bool project_name_before(std::string_view a, std::string_view b);
 std::expected<std::optional<GuiProjectSource>, std::string> startup_source(
     const DeviceConfig& config);
 
-// THE PROJECT'S REMOVAL, THE MODEL'S ONE WRITE (architect 2026-12-08: "delete
-// I guess should also be an act on the projects page"): the folder
+// THE PROJECT'S REMOVAL, THE MODEL'S FIRST WRITE (architect 2026-12-08:
+// "delete I guess should also be an act on the projects page"): the folder
 // `<projects_path>/<name>` removed WHOLE — the source, the sidecars, the
 // peaks cache, `tmp/` with its batch renders, `trim/`, `score/` and whatever
 // else stands in it (a link at the name removed as a link, its target
@@ -242,3 +243,27 @@ std::expected<std::optional<GuiProjectSource>, std::string> startup_source(
 // standing), nullopt on success.
 std::optional<std::string> remove_project_folder(
     const std::filesystem::path& projects_path, const std::string& name);
+
+// THE PROJECT'S RENAME, THE MODEL'S SECOND WRITE (architect 2026-12-09: "yes,
+// build rename, similar to presets rename. nothing fancy, reject if name
+// already exists"; "the simple version"): the folder `<projects_path>/<from>`
+// renamed to `<projects_path>/<to>` WHOLE, by the storage's own rename,
+// everything in it carried along — the source under its own file name, the
+// sidecars, the peaks cache, `tmp/`, `trim/`, `score/` — and nothing outside
+// it touched: the piece's final render in the archive keeps its old name
+// (`<archive>/<from>.wav` and its fingerprint; renders_dir.h's head). BOTH
+// NAMES the membership can carry (project_name_refusal, device_config.h),
+// either refused before anything is touched. THE CALLER HAS ASKED THE
+// STORAGE that nothing stands at `to` (GuiInputHandler::
+// commit_project_rename). TWO CALLERS, one per case: the
+// projects page's rename of a project that is not open, on the GUI thread
+// (commit_project_rename), and of THE OPEN ONE, between two sessions
+// (gui_main's loop). THE TABLET'S OWN, as the removal is: nothing is staged
+// or committed, so GitHub keeps the piece under its old name and its
+// history; the renamed folder's walk starts over at its next commit
+// (continuity rides the folder, resolve_history_walk_header,
+// history_diff.h). Answers the failure's stderr clause (the two full paths
+// and the system's words), nullopt on success.
+std::optional<std::string> rename_project_folder(
+    const std::filesystem::path& projects_path, const std::string& from,
+    const std::string& to);

@@ -242,7 +242,10 @@ constexpr int kMaxPendingCharsTrimPresetName = 128;
 // fingerprint `<name>.fingerprint` through its own, the longest the name
 // plus 16 — all far inside the 255 bytes a file name may
 // take. The folder's own creation asks the storage the rest at the commit
-// (GuiInputHandler::commit_drop_name).
+// (GuiInputHandler::commit_drop_name). A PROJECT'S NEW NAME ON THE PROJECTS
+// PAGE (Kind::ProjectRename, architect 2026-12-09) takes the same cap for
+// the same names, its commit asking the storage by the rename itself or by
+// the drop's probe (GuiInputHandler::commit_project_rename).
 constexpr int kMaxPendingCharsProjectName = 128;
 
 // Vocabulary the editor holds. Different call sites edit different payload
@@ -262,9 +265,10 @@ constexpr int kMaxPendingCharsProjectName = 128;
 // State::iter_hops says which — one kind because the two are the same surface,
 // the same open, the same modal contract and the same commit route, differing
 // only in what the bytes mean, exactly as the side bit differs in which bound
-// they name. THERE ARE SIX KINDS AND FOUR OF THEM ARE
+// they name. THERE ARE SEVEN KINDS AND FIVE OF THEM ARE
 // THE LINE EDITORS, "the dialog editors" in the names
-// (SettingsAssignment, TrimPresetName, BpmField, ProjectName), ALL FOUR
+// (SettingsAssignment, TrimPresetName, BpmField, ProjectName,
+// ProjectRename), ALL FIVE
 // ON THE SETTINGS EDITOR'S BUFFER (AppState::settings_editor; architect
 // 2026-10-29); the two top-strip kinds (FlagPayload,
 // IterBound) share the flag editor's State, the marker lane's.
@@ -277,6 +281,17 @@ constexpr int kMaxPendingCharsProjectName = 128;
 // text as typed only where the Replace question's Cancel returns to it; its
 // commit the drop's (GuiInputHandler::commit_drop_name), its cancel the
 // drop's end, and its close returns to no list.
+// ProjectRename (architect 2026-12-09: "yes, build rename, similar to
+// presets rename") is A PROJECT'S NEW NAME, the projects page's Rename
+// (GuiInputHandler::projects_rename, one open, open_project_rename_editor):
+// opened over the page, holding the lit row's name selected whole, its
+// commit the rename's (GuiInputHandler::commit_project_rename), its close
+// returning to the page. A KIND OF ITS OWN BESIDE ProjectName, sharing its
+// cap (kMaxPendingCharsProjectName) and its label, because the two differ
+// in what opened them and what they return to, and the chrome must tell
+// them apart (the EDITOR section's `which`: the projects page stands under
+// the rename's dialog, PickerSettingsSurface.java, while the drop's stands
+// over no list).
 // BpmField (architect 2026-10-29) is THE BPM FORM'S LINE EDITOR, a row's tap
 // on the form (GuiInputHandler::bpm_form_commit): opened prefilled with the
 // row's value (architect 2026-11-19), `target` the field
@@ -299,10 +314,11 @@ constexpr int kMaxPendingCharsProjectName = 128;
 // which is a modal owner and not an editor. THIS ENUM IS THE AUTHORITATIVE
 // LIST of the editors, and EVERY ONE IS A MODAL (2026-10-25): the
 // modality predicate (GuiInputHandler::keyboard_modal_editor_active) reads
-// AppState::text_editor_session, which covers all six kinds;
-// AppState::dialog_editor_session names the four LINE kinds
-// (SettingsAssignment, TrimPresetName, BpmField and ProjectName, all on the
-// settings editor's buffer) for the questions only the value sub-page has.
+// AppState::text_editor_session, which covers all seven kinds;
+// AppState::dialog_editor_session names the five LINE kinds
+// (SettingsAssignment, TrimPresetName, BpmField, ProjectName and
+// ProjectRename, all on the settings editor's buffer) for the questions
+// only the value sub-page has.
 enum class Kind {
     FlagPayload,
     SettingsAssignment,
@@ -310,6 +326,7 @@ enum class Kind {
     TrimPresetName,
     BpmField,
     ProjectName,
+    ProjectRename,
 };
 
 // THE MODAL SESSION ID SOURCE — one monotonic counter for the whole program,

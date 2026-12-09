@@ -263,7 +263,8 @@ final class UiModels {
      * PrevPage, NextPage, SkipBack, PlayPause, SkipForward, Reset, SetStart,
      * SetEnd, Delete; the trim presets HighlightDown, HighlightUp, Save, SaveAs,
      * Rename, Delete, Render, Close; the BPM form Cancel, Render; the project
-     * picker, the settings page, a value list and the add score list the one
+     * picker HighlightDown, HighlightUp, Rename, Delete and Leave; the
+     * settings page, a value list and the add score list the one
      * button Leave (its word Cancel or Close). The owner codes are
      * write_overlay's, one list.
      */
@@ -411,6 +412,8 @@ final class UiModels {
         static final int WHICH_PRESET_NAME   = 3;
         static final int WHICH_BPM_FIELD     = 4;
         static final int WHICH_PROJECT_NAME  = 5;
+        /** A project's new name, the projects page's Rename: the page stands under it. */
+        static final int WHICH_PROJECT_RENAME = 6;
 
         /** An editor stands; every other field is its zero when false. */
         final boolean active;

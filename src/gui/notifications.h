@@ -139,10 +139,13 @@
 //     is already defined at another marker`); the Open project picker's
 //     three refusals and Revert's three, the same words for the same
 //     reasons; the projects page's Delete on the open project's row, its
-//     kCheckpointPublishing at the press and, at its answer, "No other
-//     project can be opened" where no other listed project passes the
-//     open's tests (architect 2026-12-08; GuiInputHandler::projects_delete,
-//     confirm_project_delete).
+//     kCheckpointPublishing at the press (architect 2026-12-08;
+//     GuiInputHandler::projects_delete) — its answer cards nothing where no
+//     other listed project passes the open's tests, the app then standing
+//     with no project (architect 2026-12-09; confirm_project_delete,
+//     no_project_at_rest, app_state.h); its Rename on the open project's
+//     row, the same kCheckpointPublishing at the press (architect 2026-12-09;
+//     GuiInputHandler::projects_rename).
 //   * THE RENDER ROAD: "Target render failed" (a cancelled preview says
 //     nothing); the archival road's "Render failed: <reason>" (GuiFailure's
 //     display clause through lowercase_initial) and a sweep's "Rendered N of
@@ -178,7 +181,10 @@
 //     value, a trim preset's name with its "Preset name rejected: …", a BPM
 //     form field, a dropped file's new project's name with its "Project
 //     name rejected: …" (GuiInputHandler::commit_drop_name, architect
-//     2026-12-08): every editor the one-field dialog, architect 2026-12-03)
+//     2026-12-08), and a project's new name on the projects page with the
+//     same words, a taken name's "a project named '<name>' exists" among
+//     them (GuiInputHandler::commit_project_rename, architect 2026-12-09):
+//     every editor the one-field dialog, architect 2026-12-03)
 //     IS NO TIMED NOTICE: its sentence stands on the field's own error line,
 //     Material's text field error (architect 2026-12-01: "we follow the spec
 //     unless there's a reason to discuss it"), the road decided at the one
@@ -287,7 +293,13 @@
 // and for the open one the loop between the sessions, carried into the
 // next session's open, run_project's `carried_failure`), critical because
 // part of the folder may be gone and the listing is all that says what is
-// left; and THE GITHUB CARD below.
+// left; THE PROJECTS PAGE'S RENAME'S (architect 2026-12-09): the open
+// project's folder whose rename between the sessions failed, "Could not
+// rename '<old name>'" (the system's words on stderr; gui_main's loop,
+// carried into the next session's open, which opens the piece under its old
+// name), critical because the act it answers was asked in a session that is
+// gone (a project not open is renamed in the session, its failure the
+// editor's refusal); and THE GITHUB CARD below.
 //
 // THE STRUCK CARD, A STATE NOTIFIED AS IT ARRIVES (architect 2026-11-30,
 // "29 agree": "a snackbar when a strike appears or its count changes; the
@@ -708,7 +720,8 @@ inline const char* authoring_lock_card(const AppState& a) {
 // (which also prints it on stderr); and the Open project picker's open act and
 // the Revert act (revert_project); the projects page's Delete on the open
 // project's row (projects_delete, architect 2026-12-08), whose answer ends
-// the session; and the commit acts' own fork
+// the session, and its Rename there (projects_rename, architect
+// 2026-12-09), whose commit ends it; and the commit acts' own fork
 // (run_publish_chord), the publish chord, reached from the main page's SAVE
 // hold (no `h` view stands while one publishes). All of them meet
 // AppState::history_checkpoint_in_flight.

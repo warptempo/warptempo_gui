@@ -34,7 +34,13 @@
 // already seated by the commit) — and the projects page's delete of the
 // open project's, which asks it with `question_asked` and seats the folder's
 // removal beside the name (AppState::reopen_deletes_project, architect
-// 2026-12-08). The unsaved-work question, its answers,
+// 2026-12-08) — and the projects page's rename of the open project's, which
+// asks the unsaved-work question as Open Project does and seats the folder's
+// rename beside the new name (AppState::reopen_renames_project, architect
+// 2026-12-09). ITS CANCEL UNSEATS THE REOPEN, the name and the rename
+// (activate_response's CLOSE_WINDOW arm, GuiInputHandler::
+// cancel_reopen_close), so no rename outlives its own close; the page stands
+// as it stood. The unsaved-work question, its answers,
 // its Save-failed rung and its session's rule for an answer are IDENTICAL for
 // those two — only the act the answer completes differs, which is why the
 // target is an enum on the request and not a second prompt.
@@ -116,7 +122,8 @@ struct GuiPrompt {
     // Revert share the road; what differs is the target. THE PICKER STAYS
     // UNDER THE REOPEN AND THE REVERT (architect 2026-10-25, an overlay
     // stands under its own question): with a picker up, those two targets
-    // come only from the picker itself (its pick and its Revert), so
+    // come only from the picker itself (its pick, its Delete and Rename of
+    // the open project, and its Revert), so
     // their question stands over its list, Cancel returns to it, and the
     // completion ends it with the session.
     //

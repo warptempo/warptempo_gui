@@ -5639,10 +5639,11 @@ bool GuiInputHandler::load_history_local_entry_in_place(std::size_t member) {
     return true;
 }
 
-// Shared key route for EVERY keyboard-modal editor — all six
+// Shared key route for EVERY keyboard-modal editor — all seven
 // text_editor::Kind kinds: the settings editor, the trim preset's name
-// editor, the BPM form's line editor and a dropped file's new project's name
-// (all four on the settings editor's buffer), and the marker lane's flag
+// editor, the BPM form's line editor, a dropped file's new project's name and
+// a project's new name (all five on the settings editor's buffer), and the
+// marker lane's flag
 // editor and iteration bound editor.
 // All spell ONE modal contract: the on_key gate (modal_editor_key_blocked)
 // admits only the editor's own keys, Esc and Enter — NO HATCH (2026-10-25),
@@ -5686,9 +5687,11 @@ bool GuiInputHandler::route_modal_editor_key(
 // the one caller are at the declaration (input_handler.h).
 //
 // THE SETTINGS EDITOR'S TEARDOWN HERE REOPENS NO PAGE, LIST OR FORM: its
-// return to the settings page, the trim presets list or the BPM form is the
-// editor's key route's (handle_settings_editor_key), which this road never
-// passes, an exit having nothing to return to.
+// return to the settings page, the trim presets list, the BPM form or the
+// projects page is the editor's key route's (handle_settings_editor_key),
+// which this road never passes, an exit having nothing to return to (and a
+// project's rename abandoned here seats nothing: its reopen is seated only
+// by its commit).
 //
 // THE STEP LIVES ON THE CLOSE ROAD (2026-08-28): the PLATFORM'S CLOSE (Back)
 // arrives with no key at all (main.cpp's set_on_close), so a closer on the
@@ -5737,8 +5740,12 @@ void GuiInputHandler::close_modal_editors_no_commit() {
 // and the chrome's Open Project key, whose tap dispatches that
 // chord through on_key (its face at redesign_button_enabled). The guards
 // below serve both — the prompt, the standing picker and the loading
-// refusals, which the key road meets earlier too.
-void GuiInputHandler::open_project_picker() {
+// refusals, which the key road meets earlier too. A THIRD CALLER, THE
+// RENAME'S RETURN (handle_settings_editor_key, architect 2026-12-09), hands
+// over `return_seat`, the name the page comes back lit on; it runs on a
+// closed editor with no prompt or picker standing, so the guards pass.
+void GuiInputHandler::open_project_picker(
+        std::optional<std::string_view> return_seat) {
     // A PROMPT IS SILENT: it VEILS everything and is itself the answer on
     // screen. No editor arm is needed: every editor is a modal, its veil
     // swallowing the Open Project key's press and its key gate Ctrl+O.
@@ -5781,6 +5788,22 @@ void GuiInputHandler::open_project_picker() {
     // the highlight, nothing beside them — no field and no keyboard, the
     // architect's "neither use needs typing" (2026-08-28).
     build_project_rows(AppState::FolderOverlay::Owner::ProjectPicker);
+    // THE RENAME'S RETURN IS SEATED BY NAME (the presets' THE HIGHLIGHT
+    // FOLLOWS, commit_trim_preset_name's return): the renamed row wherever
+    // the order put it, or the row the editor was opened over — never the
+    // open project's seat build_project_rows took, which a rename of
+    // another row would leave lit.
+    if (return_seat) {
+        int seat = -1;
+        const auto& rows = app.folder_overlay.rows;
+        for (std::size_t i = 0; i < rows.size(); ++i) {
+            if (rows[i].name == *return_seat) {
+                seat = static_cast<int>(i);
+                break;
+            }
+        }
+        (void)folder_overlay::set_highlight(app, seat);
+    }
     // A modal OPEN damages the whole window (the settings opener carries the
     // rule).
     viewport.invalidate_all();
@@ -5933,9 +5956,11 @@ void GuiInputHandler::open_project_commit(int index) {
     // destroyed by main.cpp's run_project like the player's and every other
     // per-session posture — dies with that frame, so no close is spelled
     // here and none can carry into the next project's session. The prompt's
-    // Cancel leaves the seated name behind harmlessly: the loop reads it only
-    // after run() returns, and run() returns for a reopen only through this
-    // request's own completion. OVER THE `h` VIEW the question stands over
+    // Cancel unseats the name (cancel_reopen_close, the REOPEN target's
+    // Cancel, architect 2026-12-09: the open project's rename seated beside
+    // it must not outlive its close); the loop reads it only after run()
+    // returns, and run() returns for a reopen only through a request's own
+    // completion. OVER THE `h` VIEW the question stands over
     // the picker over the view, and the view's own load question
     // (history_load_in_place, pending_load_member) is never beside it: no
     // opener runs under a standing prompt, and the view's `'` is the
@@ -5964,6 +5989,7 @@ bool projects_button_enabled(const AppState& a,
             return folder_overlay::move_highlight_actionable(ov, +1);
         case Act::HighlightUp:
             return folder_overlay::move_highlight_actionable(ov, -1);
+        case Act::Rename:
         case Act::Delete: {
             const int h = ov.highlight_row;
             return h >= 0 && h < static_cast<int>(ov.rows.size());
@@ -6040,10 +6066,9 @@ void GuiInputHandler::confirm_project_delete() {
         }
         // THE REOPEN WITH THE REMOVAL SEATED, nothing asked and nothing
         // saved (the declaration's); the page ends with the session. THE
-        // NAME IS WRITTEN EITHER WAY, empty for none: an earlier pick or
-        // Revert whose question was answered Cancel may have left a name
-        // seated (AppState::reopen_project), and this reopen must not carry
-        // it.
+        // NAME IS WRITTEN EITHER WAY, empty for none: an earlier Revert
+        // whose question was answered Cancel may have left a name seated
+        // (AppState::reopen_project), and this reopen must not carry it.
         app.reopen_project         = next ? *next : std::string();
         app.reopen_deletes_project = name;
         if (next) {
@@ -6082,6 +6107,181 @@ void GuiInputHandler::confirm_project_delete() {
 
 void GuiInputHandler::cancel_project_delete() {
     app.folder_overlay.project_pending = -1;
+}
+
+// -- THE PROJECTS PAGE'S RENAME (architect 2026-12-09; the contract is at the
+//    declaration, input_handler.h's THE PICKER) -----------------------------
+
+// RENAME: the name editor on the lit row (the declaration's contract). The
+// greyed button's road is silent — run_overlay_button drops a command on a
+// button the live plan greys — so this guard is the button's own predicate,
+// stated once more at the act (projects_delete's shape).
+void GuiInputHandler::projects_rename() {
+    if (!app.picker.active || app.prompt.active) return;
+    const AppState::FolderOverlay& ov = app.folder_overlay;
+    if (ov.owner != AppState::FolderOverlay::Owner::ProjectPicker) return;
+    if (!projects_button_enabled(app, AppState::ProjectsButtonAct::Rename))
+        return;
+    const std::string& name =
+        ov.rows[static_cast<size_t>(ov.highlight_row)].name;
+    // THE OPEN PROJECT'S RENAME ENDS THE SESSION, whose teardown would lose
+    // the commit worker's verdict: Delete's refusal, in its words. No
+    // checkpoint can start while the editor stands (the roster greyed
+    // whole), so the commit asks it no more.
+    if (name == app.project_name && app.history_checkpoint_in_flight) {
+        std::fprintf(stderr, "warptempo_gui: Rename project refused: %s\n",
+                     kCheckpointPublishing);
+        notifications.notify(AppState::NotificationClass::Normal,
+                             kCheckpointPublishing);
+        return;
+    }
+    open_project_rename_editor();
+}
+
+// THE NAME EDITOR'S OPEN (the declaration's contract), the trim preset's
+// name editor's open for Rename (open_trim_preset_name_editor): the lit
+// row's name kept, the page closed, the editor entered holding the name.
+// The editor's modal stop is a no-op, playback stopped at the page's open;
+// it is spelled for the opener's shape.
+void GuiInputHandler::open_project_rename_editor() {
+    const AppState::FolderOverlay& ov = app.folder_overlay;
+    project_rename_seat_ =
+        ov.rows[static_cast<size_t>(ov.highlight_row)].name;
+    project_rename_closes_ = false;
+    // THE SUB-PAGE'S LIST'S OPENER (AppState::value_page): the projects
+    // page, its OPEN key lit under the editor.
+    seat_value_page();
+    close_picker();
+    playback_lifecycle.stop_playback_for_modal_open();
+    text_editor::enter(app.settings_editor,
+                       /*target=*/0,
+                       /*initial_pending=*/"",
+                       text_editor::Kind::ProjectRename);
+    // THE PREFILL IS THE ROW'S NAME, landing as the presets' Rename's does:
+    // through the one incoming filter into the empty entry, then selected
+    // whole, the caret at its end (text_editor::select_whole_text).
+    (void)text_editor::replace_selection(app.settings_editor,
+                                         project_rename_seat_);
+    text_editor::select_whole_text(app.settings_editor);
+    // A MODAL OPEN damages the whole window (the settings editor's open
+    // carries the rule).
+    viewport.invalidate_all();
+}
+
+// THE NAME EDITOR'S COMMIT (the declaration's contract, its order). The
+// refusal is the drop's name's shape (commit_drop_name): the editor standing
+// as it was, one composed sentence on stderr and the card, which the editor
+// door seats on the field's own error line (GuiInputHandler::on_ui_command).
+void GuiInputHandler::commit_project_rename() {
+    if (!text_editor::is_active(app.settings_editor) ||
+        app.settings_editor.kind != text_editor::Kind::ProjectRename)
+        return;
+    const std::string name = app.settings_editor.pending;
+    const std::string from = project_rename_seat_;
+    // THE SAME NAME BACK IS NO CHANGE (the presets' rule,
+    // commit_trim_preset_name): nothing judged or written, the return seated
+    // on the row.
+    if (name == from) {
+        text_editor::deactivate(app.settings_editor);
+        return;
+    }
+    const auto reject = [&](const std::string& reason) {
+        const std::string refusal = "Project name rejected: " + reason;
+        std::fprintf(stderr, "warptempo_gui: %s\n", refusal.c_str());
+        notifications.notify(AppState::NotificationClass::Normal, refusal);
+    };
+    // THE DROP'S NAME'S TWO TESTS, in its words.
+    if (auto why = project_name_refusal(name)) {
+        reject(*why);
+        return;
+    }
+    if (name == kDropStagingName) {
+        reject("the name is '" + name + "'");
+        return;
+    }
+    const std::filesystem::path projects_path(
+        app.device_config->projects_path);
+    const std::filesystem::path folder = projects_path / name;
+    // A TAKEN NAME IS REFUSED (architect 2026-12-09: "reject if name already
+    // exists"), by THE STORAGE'S OWN ANSWER as the drop asks it: anything at
+    // the name, whatever its shape (the link itself, never its target), a
+    // listed project or not, THE FOLDER ITSELF INCLUDED: on a storage that
+    // folds case, a change of case alone finds the folder itself at the new
+    // name and is refused as a taken name, the storage's own answer
+    // (measured on the tablet 2026-12-09: its rename of a name onto its own
+    // other case answers success and changes nothing).
+    std::error_code ec;
+    const std::filesystem::file_status status =
+        std::filesystem::symlink_status(folder, ec);
+    if (status.type() != std::filesystem::file_type::not_found) {
+        if (ec) {
+            std::fprintf(stderr,
+                         "warptempo_gui: could not ask the storage of '%s': "
+                         "%s\n",
+                         folder.string().c_str(), ec.message().c_str());
+            reject("the storage cannot hold the name");
+            return;
+        }
+        reject("a project named '" + name + "' exists");
+        return;
+    }
+    // A PROJECT THAT IS NOT OPEN, renamed here: THE RENAME IS THE STORAGE'S
+    // ANSWER, a refusal of it the editor's ("the storage cannot hold the
+    // name", the system's words on stderr). On success the return lights
+    // the renamed row (project_rename_seat_, read by the return).
+    if (from != app.project_name) {
+        if (auto failure = rename_project_folder(projects_path, from, name)) {
+            std::fprintf(stderr, "warptempo_gui: %s\n", failure->c_str());
+            reject("the storage cannot hold the name");
+            return;
+        }
+        std::fprintf(stderr,
+                     "warptempo_gui: renamed the project '%s' to '%s'\n",
+                     from.c_str(), name.c_str());
+        project_rename_seat_ = name;
+        text_editor::deactivate(app.settings_editor);
+        return;
+    }
+    // THE OPEN PROJECT: ASK THE STORAGE ITSELF whether it can carry the new
+    // name — the drop's probe, the folder made and removed again — before
+    // the session is asked to end.
+    ec.clear();
+    std::filesystem::create_directory(folder, ec);
+    if (ec) {
+        std::fprintf(stderr,
+                     "warptempo_gui: could not create '%s': %s\n",
+                     folder.string().c_str(), ec.message().c_str());
+        reject("the storage cannot hold the name");
+        return;
+    }
+    // A folder that will not go again is a stderr line and no refusal: the
+    // storage carried the name (commit_drop_name's own rule).
+    std::filesystem::remove(folder, ec);
+    if (ec) {
+        std::fprintf(stderr,
+                     "warptempo_gui: could not remove '%s' again: %s\n",
+                     folder.string().c_str(), ec.message().c_str());
+    }
+    // THE REOPEN WITH THE RENAME SEATED (AppState::reopen_renames_project:
+    // seated here alone, unseated by the question's Cancel). The editor
+    // closes and the return asks the close once the page is back under it
+    // (handle_settings_editor_key): the question stands over the page, never
+    // with the editor.
+    app.reopen_project         = name;
+    app.reopen_renames_project = from;
+    project_rename_closes_     = true;
+    // THE LINE SAYS WHAT IS TRUE NOW: the rename is asked of the close, which
+    // the question may still cancel; the loop's own line reports the act.
+    std::fprintf(stderr,
+                 "warptempo_gui: asking the close to rename the open project "
+                 "'%s' to '%s'\n",
+                 from.c_str(), name.c_str());
+    text_editor::deactivate(app.settings_editor);
+}
+
+void GuiInputHandler::cancel_reopen_close() {
+    app.reopen_project.clear();
+    app.reopen_renames_project.clear();
 }
 
 // -- THE SETTINGS PAGE (architect 2026-10-28; the contract is at the
@@ -7097,9 +7297,9 @@ void GuiInputHandler::revert_project(bool question_asked) {
         return;
     }
     // THE REOPEN, named on the project that is open. The prompt's Cancel
-    // leaves the seated name behind harmlessly, as the picker's does: the loop
-    // reads it only after run() returns, and run() returns for a reopen only
-    // through this request's own completion.
+    // leaves the seated name behind harmlessly: the loop reads it only after
+    // run() returns, and run() returns for a reopen only through a request's
+    // own completion, every other road seating its own name first.
     app.reopen_project = project->name;
     prompt.request_close(GuiCloseTarget::Revert, question_asked);
 }
@@ -7653,8 +7853,8 @@ void GuiInputHandler::picker_move_highlight(int delta) {
 }
 
 // THE LINE EDITOR'S ONE WORD (AppState::value_page, the contract
-// there): the standing list's owner tag — written by the three openers of a
-// line editor just before their close_picker.
+// there): the standing list's owner tag — written by the four openers of a
+// line editor from a list just before their close_picker.
 void GuiInputHandler::seat_value_page() {
     app.value_page.opener = app.folder_overlay.owner;
 }
@@ -9584,6 +9784,15 @@ bool GuiInputHandler::handle_top_flag_editor_key(GuiKey key,
 // Kind::ProjectName forks the route — the drop's commit (commit_drop_name)
 // and its cancel (cancel_drop_name, the drop's end) — and its close reopens
 // nothing, the editor having been opened from no list.
+// THE PROJECTS PAGE'S RENAME RIDES IT AS THE PRESETS' NAME DOES (architect
+// 2026-12-09): Kind::ProjectRename forks the route — the rename's commit
+// (commit_project_rename) — and on the close THE PROJECTS PAGE REOPENS
+// (open_project_picker) seated on the name the commit or the editor's open
+// left (project_rename_seat_: the renamed row, else the row the editor was
+// opened over); where the commit seated the open project's reopen, the
+// close is asked then, REOPEN-targeted, its question over the page back
+// under it (project_rename_closes_). A refused name leaves the editor
+// standing and reopens nothing.
 bool GuiInputHandler::handle_settings_editor_key(GuiKey key,
                                                  GuiInputState mods) {
     const bool was_active = text_editor::is_active(app.settings_editor);
@@ -9606,6 +9815,11 @@ bool GuiInputHandler::handle_settings_editor_key(GuiKey key,
                     app.settings_editor, key, mods,
                     [this] { commit_drop_name(); },
                     [this] { cancel_drop_name(); });
+            case text_editor::Kind::ProjectRename:
+                return route_modal_editor_key(
+                    app.settings_editor, key, mods,
+                    [this] { commit_project_rename(); },
+                    [this] { settings_editor.exit_no_commit(); });
             default:
                 return route_modal_editor_key(
                     app.settings_editor, key, mods,
@@ -9624,6 +9838,15 @@ bool GuiInputHandler::handle_settings_editor_key(GuiKey key,
             case text_editor::Kind::ProjectName:
                 // OPENED FROM NO LIST, IT RETURNS TO NONE: its commit went on
                 // to the question or the copy, its cancel ended the drop.
+                break;
+            case text_editor::Kind::ProjectRename:
+                open_project_picker(project_rename_seat_);
+                // THE OPEN PROJECT'S RENAME ASKS ITS CLOSE NOW, the page back
+                // under the question (the declaration's contract).
+                if (project_rename_closes_) {
+                    project_rename_closes_ = false;
+                    prompt.request_close(GuiCloseTarget::Reopen);
+                }
                 break;
             default:
                 open_settings_page(settings_editor.page_key());

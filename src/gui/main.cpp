@@ -1007,13 +1007,17 @@ namespace {
 // name (place_dropped_source). `deletes` names the project whose folder the loop
 // removes before it resolves the reopen (AppState::reopen_deletes_project:
 // the projects page's delete of the open project), empty on every other
-// reopen.
+// reopen. `renames` names the project whose folder the loop renames to
+// `reopen` before it resolves the reopen (AppState::reopen_renames_project:
+// the projects page's rename of the open project, architect 2026-12-09),
+// empty on every other reopen.
 struct GuiProjectOutcome {
     int         exit_status = 0;
     bool        reopens     = false;
     std::string reopen      = {};
     std::string drop_file   = {};
     std::string deletes     = {};
+    std::string renames     = {};
 };
 
 // THE STICKY LAMPS' ONE WRITER (architect 2026-11-24: the sticky lamps are
@@ -1071,7 +1075,8 @@ void refresh_lit_lamps(AppState& app, GuiSettingsEditor& settings_editor,
 // `carried_failure`: a failure of the loop's own between the previous
 // session and this one, one clause, raised as a failure notice to be
 // acknowledged at this session's open (the open project's delete whose
-// removal failed, gui_main's loop); empty with none.
+// removal failed, or its rename whose rename failed, gui_main's loop); empty
+// with none.
 GuiProjectOutcome run_project(GuiPlatform&            gui,
                               DeviceConfig&           device_config,
                               int&                    held_display_width_px,
@@ -2943,7 +2948,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // project picker's choice, Revert's current project, a drop's name
     // with its placement, or the project opened in place of the open one
     // deleted, with the removal — EMPTY where that delete found no other to
-    // open) is the
+    // open — or the open project's new name, with the rename) is the
     // project to reopen, an empty one none (the loop contract, platform.h;
     // GuiProjectOutcome).
     GuiProjectOutcome outcome;
@@ -2952,6 +2957,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         outcome.reopen    = app.reopen_project;
         outcome.drop_file = app.reopen_drop_file;
         outcome.deletes   = app.reopen_deletes_project;
+        outcome.renames   = app.reopen_renames_project;
     }
     // A REFUSED LOAD EXITS 1, a clean quit 0 — the loop's own reopen refusal
     // below returns 1 too, and startup's does, so one refusal class has one
@@ -3255,8 +3261,9 @@ int gui_main() {
     // around none, the session with no project (run_project's head) — and
     // torn down before it returns. run() returns for two reasons — an exit,
     // and a REOPEN (the Open project picker's, Revert's naming the
-    // project already open, a drop's, or the open project's delete, which
-    // names another project or none) — and the outcome carries which. WHAT IS
+    // project already open, a drop's, the open project's delete, which
+    // names another project or none, or the open project's rename, which
+    // names it anew) — and the outcome carries which. WHAT IS
     // PER-PROCESS BESIDES THESE, by inventory: the one signal disposition
     // (SIGPIPE's, above), the renderer's file-scope scale, grow and palette
     // (set_gui_scale_percent, set_waveform_grow_quarters, install_palette),
@@ -3290,7 +3297,10 @@ int gui_main() {
     // (GuiInputHandler::confirm_project_delete), and the removal touches no
     // other folder; WHERE IT FOUND NONE TO OPEN (architect 2026-12-09) the
     // reopen names no project, nothing is resolved and nothing can refuse:
-    // the next session stands with no project.
+    // the next session stands with no project. THE OPEN PROJECT'S RENAME
+    // (architect 2026-12-09) keeps it too: the piece it reopens is the one
+    // this session loaded, its folder renamed whole (or, the rename failing,
+    // left as it stood), so only a change on disk in between can refuse it.
     std::optional<GuiProjectSource> project = *first;
     bool window_up   = false;
     int  exit_status = 0;
@@ -3330,6 +3340,33 @@ int gui_main() {
                              outcome.deletes.c_str());
             }
         }
+        // THE OPEN PROJECT'S RENAME, HERE AND NOWHERE ELSE (architect
+        // 2026-12-09; AppState::reopen_renames_project; GuiInputHandler::
+        // commit_project_rename owns the act): the old session torn down —
+        // every writer into that folder ended with it, place_dropped_source's
+        // inventory — and the next, the same piece under its new name, not yet
+        // resolved. A RENAME THAT FAILS DOES NOT STOP THE NEXT SESSION: the
+        // piece opens under its OLD name, its folder standing as it stood, the
+        // failure one stderr line with the system's words and, carried into
+        // the next session, one failure notice to be acknowledged, "Could not
+        // rename '<old name>'" (the delete's shape). `last_project` follows by
+        // the open's own write (run_project's load tail), the name the folder
+        // then carries.
+        std::string reopen = outcome.reopen;
+        if (!outcome.renames.empty()) {
+            if (auto failure = rename_project_folder(
+                    std::filesystem::path(device_config.projects_path),
+                    outcome.renames, outcome.reopen)) {
+                std::fprintf(stderr, "warptempo_gui: %s\n", failure->c_str());
+                carried_failure = "Could not rename '" + outcome.renames + "'";
+                reopen = outcome.renames;
+            } else {
+                std::fprintf(stderr,
+                             "warptempo_gui: renamed the project '%s' to "
+                             "'%s'\n",
+                             outcome.renames.c_str(), outcome.reopen.c_str());
+            }
+        }
         // A DROP'S PLACEMENT, HERE AND NOWHERE ELSE (place_dropped_source):
         // the old session torn down, the next not yet resolved.
         if (!outcome.drop_file.empty()) {
@@ -3344,13 +3381,12 @@ int gui_main() {
         // A REOPEN THAT NAMES NO PROJECT (GuiProjectOutcome; the open
         // project's delete with no other to open): the next session is
         // built around none.
-        if (outcome.reopen.empty()) {
+        if (reopen.empty()) {
             project.reset();
             continue;
         }
         auto next = resolve_project(
-            std::filesystem::path(device_config.projects_path) /
-            outcome.reopen);
+            std::filesystem::path(device_config.projects_path) / reopen);
         if (!next) {
             std::fprintf(stderr, "warptempo_gui: %s\n", next.error().c_str());
             exit_status = 1;

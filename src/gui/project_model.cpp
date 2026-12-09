@@ -327,3 +327,26 @@ std::optional<std::string> remove_project_folder(
     }
     return std::nullopt;
 }
+
+std::optional<std::string> rename_project_folder(
+        const std::filesystem::path& projects_path, const std::string& from,
+        const std::string& to) {
+    // NAMES OF THE MEMBERSHIP ALONE (the removal's guard), so the rename
+    // never reaches past the projects folder on either side.
+    if (auto why = project_name_refusal(from)) {
+        return "refused to rename the project '" + from + "': " + *why;
+    }
+    if (auto why = project_name_refusal(to)) {
+        return "refused to rename the project '" + from + "' to '" + to +
+               "': " + *why;
+    }
+    const std::filesystem::path old_folder = projects_path / from;
+    const std::filesystem::path new_folder = projects_path / to;
+    std::error_code ec;
+    std::filesystem::rename(old_folder, new_folder, ec);
+    if (ec) {
+        return "could not rename the project '" + old_folder.string() +
+               "' to '" + new_folder.string() + "': " + ec.message();
+    }
+    return std::nullopt;
+}

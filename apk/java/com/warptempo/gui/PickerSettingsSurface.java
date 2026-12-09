@@ -43,7 +43,8 @@ import java.util.function.Consumer;
  * 2026-12-08: "yes, delete I guess should also be an act on the projects
  * page"; AppState::ProjectsButtonAct's head): the model's buttons but the
  * Leave in the model's order, flush right, the highlight's walk pair as
- * keys and Delete the docked toolbar's text button, each an OverlayAct,
+ * keys and Rename and Delete the docked toolbar's text buttons, each an
+ * OverlayAct,
  * greyed as the model greys it (PageFoot, the foot row's one owner; no main
  * act, the page's act being a row's tap). A row's tap is RowTap: the native
  * side reopens that project, or closes the page on the open one. THE LIT ROW
@@ -53,9 +54,18 @@ import java.util.function.Consumer;
  * itself at a click (MaterialCardView: a client calls setChecked), so
  * nothing in the view changes at the tap but the card's stock press; the
  * walk pair moves it, the walked-to row brought into view by the least
- * move. A question over the page (Delete's) is the questions' surface, the
- * page standing under it. Its scroll keeps the lists' rules (showProjects):
- * a delete's re-list keeps it where the rows allow.
+ * move. A question over the page (Delete's, or the unsaved question of the
+ * open project's rename) is the questions' surface, the page standing under
+ * it. Its scroll keeps the lists' rules (showProjects):
+ * a delete's re-list keeps it where the rows allow. THE PAGE STAYS UNDER ITS
+ * OWN EDITOR, Rename's (architect 2026-12-09), by PresetsBpmSurface's rule
+ * of that name (its class comment): the native side closes the page while a
+ * project's new name is edited and reopens it when the editor ends
+ * (GuiInputHandler::handle_settings_editor_key), the renamed row lit; the
+ * page is kept while the EDITOR section says that editor stands
+ * (Editor.WHICH_PROJECT_RENAME), and comes back as a new session's page,
+ * its lit row centered. A dropped file's name dialog
+ * (Editor.WHICH_PROJECT_NAME) is opened from no list and keeps no page.
  *
  * <p>THE VALUE LIST (OWNER_VALUE_LIST, the settings page's sub-page for a key
  * with a short list of values; architect 2026-12-06: "if I click palette or
@@ -227,12 +237,12 @@ final class PickerSettingsSurface implements UiSurface {
         if (owner == UiModels.Overlay.OWNER_SETTINGS_PAGE) {
             showPage(overlay);
         } else if (owner != UiModels.Overlay.OWNER_VALUE_LIST
-                   && !settingsEditorStands(owner)) {
+                   && !editorStands(owner, UiModels.Editor.WHICH_SETTING_VALUE)) {
             closePage();
         }
         if (owner == UiModels.Overlay.OWNER_PROJECT_PICKER) {
             showProjects(overlay);
-        } else {
+        } else if (!editorStands(owner, UiModels.Editor.WHICH_PROJECT_RENAME)) {
             closeProjects();
         }
         if (owner == UiModels.Overlay.OWNER_VALUE_LIST) {
@@ -245,14 +255,15 @@ final class PickerSettingsSurface implements UiSurface {
         }
     }
 
-    // A SETTINGS VALUE'S EDITOR STANDS IN THE PAGE'S PLACE: the native side
-    // closes the page and opens the editor on the row's key, and the page
-    // comes back when the editor ends (settings_page_commit,
-    // handle_settings_editor_key).
-    private boolean settingsEditorStands(int owner) {
+    // A PAGE'S OWN EDITOR STANDS IN THE PAGE'S PLACE: the native side
+    // closes the page and opens the editor, and the page comes back when the
+    // editor ends (handle_settings_editor_key): a settings value's editor
+    // over the settings page (settings_page_commit), a project's new name
+    // over the projects page (projects_rename). `which` names the page's
+    // editor.
+    private boolean editorStands(int owner, int which) {
         return owner == UiModels.Overlay.OWNER_NONE && editor != null
-                && editor.active
-                && editor.which == UiModels.Editor.WHICH_SETTING_VALUE;
+                && editor.active && editor.which == which;
     }
 
     // -- The projects page -------------------------------------------------
