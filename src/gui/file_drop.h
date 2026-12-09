@@ -72,6 +72,7 @@
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <thread>
@@ -208,6 +209,26 @@ inline int64_t offered_size_bytes(int fd) {
 // stalls a pipe never holds a cancel (or the session's teardown, which joins
 // it) longer than one wait.
 //
+// A CANCEL IS A CANCEL AT ANY MOMENT THE PROGRESS PAGE STANDS (the planner's
+// ruling 2026-12-08, after the outside review: a Cancel pressed while the
+// copy's last fsync ran was lost and the file placed). THE LAST POINT OF
+// CANCEL ON EACH ROAD:
+//   * THE COPY asks the bit once more AFTER ITS SYNC AND ITS CLOSE, its last
+//     interruptible step, and answers Cancelled where it is set; A WAV'S
+//     COPY WHOLE IS PLACED BY THE GUI THREAD AFTER THE WORKER HAS ENDED, so
+//     a cancel that lands even later is honored there
+//     (GuiInputHandler::finish_drop_copy reads the drop's own cancel_asked
+//     and places nothing): the WAV's road has no moment the Cancel is lost.
+//   * A SCORE'S SECOND PASS ends its cancel at THE SWAP'S CLAIM
+//     (claim_commit, through add_score_from_zip): under one lock with
+//     request_cancel, the worker either finds the cancel asked and answers
+//     Cancelled, nothing swapped, or commits to the swap, which is not
+//     interruptible (score_zip.h's head) — and every cancel asked after the
+//     claim is REFUSED (request_cancel answers false), so the drop never
+//     holds a cancel it cannot honor: the page's Cancel during the swap's
+//     few renames does nothing, and the score is added.
+// The session's teardown (stop) asks the same cancel and joins either way.
+//
 // THE DESCRIPTOR IS NOT THE WORKER'S TO CLOSE: it reads it and leaves it to
 // the drop that owns it (GuiOfferFd), closed after the join. The staging
 // file IS the worker's: created (truncated where a stale one stands),
@@ -250,6 +271,7 @@ public:
     // Start copying `source_fd` into `staging`. One copy at a time: the
     // caller starts none while one stands (running()).
     void start(int source_fd, std::filesystem::path staging) {
+        committed_ = false;
         cancel_.store(false, std::memory_order_relaxed);
         done_bytes_.store(0, std::memory_order_relaxed);
         total_bytes_.store(-1, std::memory_order_relaxed);
@@ -266,6 +288,7 @@ public:
     void start_score(int source_fd, std::filesystem::path staging,
                      std::filesystem::path project_folder,
                      int64_t offered_size) {
+        committed_ = false;
         cancel_.store(false, std::memory_order_relaxed);
         done_bytes_.store(0, std::memory_order_relaxed);
         total_bytes_.store(offered_size >= 0 ? 2 * offered_size : -1,
@@ -289,7 +312,15 @@ public:
     int64_t total_bytes() const {
         return total_bytes_.load(std::memory_order_relaxed);
     }
-    void request_cancel() { cancel_.store(true, std::memory_order_relaxed); }
+    // ASK THE CANCEL: true where it is taken — always but past a score's
+    // swap's claim (the class comment's last point of cancel), where it is
+    // refused and false.
+    bool request_cancel() {
+        std::lock_guard<std::mutex> lock(gate_);
+        if (committed_) return false;
+        cancel_.store(true, std::memory_order_relaxed);
+        return true;
+    }
     // Join the ended worker and hand its result back.
     Result take_result() {
         if (thread_.joinable()) thread_.join();
@@ -298,11 +329,20 @@ public:
     // Cancel and join whatever stands; a no-op with nothing standing.
     void stop() {
         if (!thread_.joinable()) return;
-        request_cancel();
+        (void)request_cancel();
         thread_.join();
     }
 
 private:
+    // THE SWAP'S CLAIM (the class comment): false where the cancel came
+    // first; true, and every later cancel refused, otherwise.
+    bool claim_commit() {
+        std::lock_guard<std::mutex> lock(gate_);
+        if (cancel_.load(std::memory_order_relaxed)) return false;
+        committed_ = true;
+        return true;
+    }
+
     static constexpr int    kPollMs     = 100;
     static constexpr size_t kChunkBytes = 1u << 20;
 
@@ -316,7 +356,8 @@ private:
         Result r = copy(source_fd, staging);
         if (r.outcome == Outcome::Copied) {
             const GuiScoreAddResult s = add_score_from_zip(
-                staging, project_folder, cancel_, done_bytes_, total_bytes_);
+                staging, project_folder, cancel_, done_bytes_, total_bytes_,
+                [this] { return claim_commit(); });
             r.diagnostic = s.diagnostic;
             switch (s.outcome) {
                 case GuiScoreAddOutcome::Added:
@@ -406,8 +447,12 @@ private:
             return fail("could not sync", err);
         }
         if (::close(out) != 0) return fail("could not close", errno);
+        // THE COPY'S LAST POINT OF CANCEL (the class comment): a cancel asked
+        // while the last read, the sync or the close ran is a cancel.
         Result r;
-        r.outcome = Outcome::Copied;
+        r.outcome = cancel_.load(std::memory_order_relaxed)
+                        ? Outcome::Cancelled
+                        : Outcome::Copied;
         return r;
     }
 
@@ -416,6 +461,10 @@ private:
     std::atomic<bool>    finished_{false};
     std::atomic<int64_t> done_bytes_{0};
     std::atomic<int64_t> total_bytes_{-1};
+    // THE CANCEL'S GATE (request_cancel, claim_commit): the swap's claim and
+    // the cancel decided in one order.
+    std::mutex           gate_;
+    bool                 committed_ = false;
     // Written by the worker before `finished_` is raised, read by the GUI
     // thread after the join.
     Result               result_;

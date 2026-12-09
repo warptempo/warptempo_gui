@@ -1214,11 +1214,13 @@ void Viewport::invalidate_all() {
 // in target view on the warp column the marker nudge is refused upstream
 // (active_column_authoring_allowed) and never arrives, while the playhead step
 // holds there as anywhere. THE ZOOM IS NEVER CHANGED HERE, and every caller
-// reaches this body only under the hold, which stands only at the working
-// zoom (architect 2026-09-28, the rule at Viewport::land_subject), where q is
-// the whole-frame working column and the held offset is a whole number of
-// frames — or, on a file too short for it, at `c`'s clamped level, the one
-// level the drop's seat reaches this body at (architect 2026-10-29).
+// reaches this body only under the hold, at whatever level the hold stands
+// at — the levels it can stand at, the working zoom, a short file's ceiling
+// and the one exception of a lengthening target-view map edit, are stated
+// once at AppState::camera_hold's "THE HOLD STANDS ONLY AT THE WORKING ZOOM"
+// (the drop's seat reaches this body at any of them, Viewport::
+// seat_playhead_on_drop). Nothing here assumes the level: q is the live
+// step, and the held offset is rounded to the whole frame below.
 // THE CAMERA'S MARK (canvas_scroll.h's THE CAMERA IN FLIGHT, WHICH MOVES):
 // A HOLD WHOSE SUBJECT IS A MOVING FLAG FLIES (`flies`; architect 2026-12-04,
 // of the nudge under the hold: "the regular markers already have a slide

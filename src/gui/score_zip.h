@@ -40,13 +40,18 @@
 // each file synced. A stale `score.incoming/` of an earlier death is removed
 // whole first. THE SWAP then renames into `<project>/score/` (created where
 // absent) IN THE SETUP SCRIPT'S ORDER (scripts/warptempo_setup's head, "STEP 6
-// CARRIES EACH PIECE'S SCORE FOLDER TOO"): the pages, then pages.txt LAST OF
-// WHAT THE APP READS, then audio.wav; then THE FOLDER BROUGHT TO THE ZIP'S
-// SHAPE — every `page<NNN>.png` and every `page<NNN>.jpg` the new pages.txt
-// does not name removed, and `audio.wav` removed where the zip holds none;
-// `viewer.txt` and any stray file stay — and `score.incoming/` removed.
-// THE CANCEL is asked between every chunk until the swap; THE SWAP IS NOT
-// INTERRUPTIBLE. Every end but a swap completed removes `score.incoming/`
+// CARRIES EACH PIECE'S SCORE FOLDER TOO"): the pages, then pages.txt, THE
+// PAGE TABLE AFTER THE PAGES IT NAMES, so no reader meets a table naming a
+// page not yet there, then audio.wav, the soundtrack following the table
+// (the app reads it too, GuiScoreAudio::start); then THE FOLDER BROUGHT TO
+// THE ZIP'S SHAPE — every `page<NNN>.png` and every `page<NNN>.jpg` the new
+// pages.txt does not name removed, and `audio.wav` removed where the zip
+// holds none; `viewer.txt` and any stray file stay — and `score.incoming/`
+// removed.
+// THE CANCEL is asked between every chunk until the swap, and LAST AT THE
+// SWAP'S CLAIM (`claim_swap`, the drop's worker's: GuiDropCopy's class
+// comment says how it orders the claim and the cancel); past the claim THE
+// SWAP IS NOT INTERRUPTIBLE. Every end but a swap completed removes `score.incoming/`
 // whole, so a cancel, a refusal or a failure before the swap leaves the
 // project as it stood; a failure inside the swap (the storage refusing a
 // rename) is the IO class and leaves `score/` as far as the swap got, the
@@ -57,6 +62,7 @@
 #include <cstdint>
 #include <expected>
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -97,13 +103,16 @@ uint32_t score_zip_crc32(uint32_t crc, const void* data, std::size_t size);
 // THE WHOLE OF IT ON THE WORKER (the head's order): the staged zip at
 // `staged` read strictly, unpacked into `project_folder`'s score.incoming/
 // and swapped into its score/. `cancel` is the drop's cancel bit, asked
-// between chunks until the swap; `done_bytes` GROWS from where the copy left
+// between chunks until the swap, and `claim_swap` THE LAST POINT OF CANCEL,
+// asked once before the swap: false where the cancel came first (the end is
+// Cancelled, nothing swapped), true where the swap may run, no cancel taken
+// after it; `done_bytes` GROWS from where the copy left
 // it by every byte the unpack writes, and `total_bytes` is SET, once the read
 // knows the entries, to the staged file's size plus theirs (the progress
 // page's one bar over both passes, AppState::BatchProgress's copy arm).
 enum class GuiScoreAddOutcome {
     Added,      // swapped into score/
-    Cancelled,  // the cancel bit seen before the swap
+    Cancelled,  // the cancel seen before the swap's claim
     Refused,    // the strict read refused the zip
     Damaged,    // an entry's bytes did not match the directory's CRC-32
     Failed,     // the IO class: a read, a write, a folder or a rename
@@ -119,4 +128,5 @@ GuiScoreAddResult add_score_from_zip(const std::filesystem::path& staged,
                                      const std::filesystem::path& project_folder,
                                      const std::atomic<bool>&     cancel,
                                      std::atomic<int64_t>&        done_bytes,
-                                     std::atomic<int64_t>&        total_bytes);
+                                     std::atomic<int64_t>&        total_bytes,
+                                     const std::function<bool()>& claim_swap);

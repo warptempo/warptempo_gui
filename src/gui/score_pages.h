@@ -90,6 +90,21 @@ std::expected<GuiScorePages, std::string> parse_score_pages(
 std::filesystem::path score_folder_of(const std::filesystem::path& project_folder,
                                       const std::string&           score_path);
 
+// DOES THE FOLDER A `score_path` NAMES LIE IN `folder` — the folder itself or
+// anything under it — by the same lexical resolution (score_folder_of)
+// against `folder` made lexically normal; false for an empty value. THE ONE
+// QUESTION "DID A CHANGE ON DISK REACH THE OPEN PIECE'S SCORE?", asked by
+// the two acts that change another project's folder while a piece stands
+// open, each then reading the open piece's score again (read_score_table):
+// the Projects page's Delete of a project not open, `folder` the project's
+// folder (GuiInputHandler::confirm_project_delete), and a dropped score
+// swapped into a project not open, `folder` its `score/` (architect
+// 2026-12-08: movements 2 to 4 name `../<movement 1>/score`;
+// GuiInputHandler::seat_added_score).
+bool score_folder_lies_in(const std::filesystem::path& project_folder,
+                          const std::string&           score_path,
+                          const std::filesystem::path& folder);
+
 // THE READ (the head's three outcomes): the error arm is the malformed
 // folder's sentence, naming the fault and, where a line is at fault, its
 // number (the load's advisory line, the editor's refusal); an

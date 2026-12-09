@@ -5740,11 +5740,13 @@ void GuiInputHandler::close_modal_editors_no_commit() {
 
 // -- THE PICKER (the contract is at the declaration) --------------------------
 //
-// Four openers (the project picker's, the settings page's, whose rows for
-// the keys with a value list open that key's value list, the trim presets
-// list's and the BPM form's), five list builders, five open acts, and the
-// machinery the five contents share: the highlight, the close and the key
-// router.
+// The openers, the list builders and the open acts of the picker's contents
+// (AppState::FolderOverlay::Owner, their one enumeration: the project
+// picker, the settings page, whose rows for the keys with a value list open
+// that key's value list, the trim presets list and the BPM form here; the
+// add score list, which no key opens, at THE DROP below, its rows
+// build_project_rows'), and the machinery every content shares: the
+// highlight, the close and the key router.
 
 // The Open project picker's opener. Every guard returns without touching
 // playback (a refused open never interrupts a listening session); the shared
@@ -6072,17 +6074,12 @@ void GuiInputHandler::confirm_project_delete() {
     }
 
     // A PROJECT THAT IS NOT OPEN, removed here. WHERE THE OPEN PROJECT'S
-    // SCORE LAY INSIDE IT, asked before the removal (the lexical resolution
-    // the load's own, score_folder_of), its score is read again after.
+    // SCORE LAY INSIDE IT, asked before the removal (score_folder_lies_in,
+    // the load's own lexical resolution), its score is read again after.
     const std::filesystem::path folder = (projects_path / name).lexically_normal();
     const std::filesystem::path open_folder = score_viewer_project_folder(app);
-    bool score_inside = false;
-    if (!app.score_path.empty()) {
-        const std::filesystem::path score_folder =
-            score_folder_of(open_folder, app.score_path);
-        const std::filesystem::path rel = score_folder.lexically_relative(folder);
-        score_inside = !rel.empty() && *rel.begin() != "..";
-    }
+    const bool score_inside =
+        score_folder_lies_in(open_folder, app.score_path, folder);
     if (auto failure = remove_project_folder(projects_path, name)) {
         std::fprintf(stderr, "warptempo_gui: %s\n", failure->c_str());
         notifications.notify(AppState::NotificationClass::Critical,
@@ -7437,7 +7434,8 @@ void GuiInputHandler::start_drop_copy() {
 
 void GuiInputHandler::cancel_drop_copy() {
     if (drop_.stage != FileDrop::Stage::Copying) return;
-    drop_copy_.request_cancel();
+    // Refused only past a score's swap's claim, which then runs whole.
+    if (drop_copy_.request_cancel()) drop_.cancel_asked = true;
 }
 
 void GuiInputHandler::finish_drop_copy() {
@@ -7445,7 +7443,13 @@ void GuiInputHandler::finish_drop_copy() {
     const std::filesystem::path staging = drop_staging_of(app);
     drop_.fd.reset();
     close_batch_progress();
-    switch (result.outcome) {
+    // A CANCEL TAKEN IS A CANCEL (the declaration's): the WAV's copy whole
+    // is placed nowhere, and a score's failure is not told. A score swapped
+    // in never meets a taken cancel: the swap's claim refuses every cancel
+    // after it and is refused by every cancel before it (GuiDropCopy).
+    const GuiDropCopy::Outcome outcome =
+        drop_.cancel_asked ? GuiDropCopy::Outcome::Cancelled : result.outcome;
+    switch (outcome) {
         case GuiDropCopy::Outcome::Cancelled:
             remove_drop_staging(staging);
             end_file_drop();
@@ -7551,11 +7555,22 @@ void GuiInputHandler::seat_added_score() {
     const fs::path folder =
         fs::path(app.device_config->projects_path) / drop_.name;
     std::error_code ec;
-    if (!fs::exists(score_viewer_file_path(folder), ec)) return;
-    GuiScoreViewerFile file = read_score_viewer_file(folder);
-    if (names_own(folder, file.score_path)) return;
-    file.score_path = "./score";
-    write_score_viewer_file_to(folder, file);
+    if (fs::exists(score_viewer_file_path(folder), ec)) {
+        GuiScoreViewerFile file = read_score_viewer_file(folder);
+        if (!names_own(folder, file.score_path)) {
+            file.score_path = "./score";
+            write_score_viewer_file_to(folder, file);
+        }
+    }
+    // AND THE OPEN PIECE THAT NAMES THAT FOLDER (architect 2026-12-08, his
+    // own layout: movements 2 to 4 name `../<movement 1>/score`) reads its
+    // score again, table and soundtrack, its own `score_path` untouched: it
+    // names the folder the swap has just changed, or created
+    // (score_folder_lies_in, the Projects page's Delete's question too).
+    const fs::path open_folder = score_viewer_project_folder(app);
+    if (score_folder_lies_in(open_folder, app.score_path,
+                             (folder / "score").lexically_normal()))
+        read_score_table(app, open_folder);
 }
 
 void GuiInputHandler::close_for_drop() {
@@ -7693,10 +7708,12 @@ void GuiInputHandler::route_picker_key(GuiKey key, GuiInputState mods) {
     // run_roster_key). Every other act the picker has is its
     // row's tap or a button, reached through the chrome's RowTap and
     // OverlayAct commands (input_ui_commands.cpp), never here.
-    // The five picker contents share this router and the overlay's tag says
+    // Every picker content (AppState::FolderOverlay::Owner) shares this
+    // router and the overlay's tag says
     // whose opener a chord is, so each content's opener chords act under it
     // alone. The settings page and the value list it swaps in share ONE
-    // opener, the Settings key (is_folder_overlay_opener, 2026-10-28).
+    // opener, the Settings key (is_folder_overlay_opener, 2026-10-28); the
+    // add score list has none, so no chord acts under it.
     const bool project_picker =
         app.folder_overlay.owner == AppState::FolderOverlay::Owner::ProjectPicker;
     const bool settings_opener =

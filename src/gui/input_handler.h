@@ -4424,11 +4424,18 @@ private:
     //     into the staging file; A SCORE'S two passes (GuiDropCopy::
     //     start_score), the second unpacking into the chosen project.
     //   cancel_drop_copy: THE PAGE'S CANCEL (cancel_batch_progress's copy
-    //     arm): the worker told to stop; the page stands until it has, a
-    //     wait of one poll at most, and the copy's end removes the staging
-    //     file and closes the descriptor (finish_drop_copy): nothing left.
+    //     arm): the worker told to stop, and THE DROP MARKED CANCELLED
+    //     (FileDrop::cancel_asked) wherever the worker takes it — at any
+    //     moment the page stands but a score's swap, past its claim
+    //     (GuiDropCopy's class comment: the last point of cancel); the page
+    //     stands until the worker has ended, a wait of one poll at most, and
+    //     the copy's end removes the staging file and closes the descriptor
+    //     (finish_drop_copy): nothing left.
     //   finish_drop_copy: THE COPY'S END, on the tick that finds the worker
-    //     done: the worker joined, the descriptor closed, the page down.
+    //     done: the worker joined, the descriptor closed, the page down. A
+    //     DROP WHOSE CANCEL WAS TAKEN ENDS AS CANCELLED WHATEVER THE WORKER
+    //     ANSWERED, so it never places a WAV, seats a score or tells a
+    //     failure the user cancelled out of.
     //     Cancelled: the staging file removed, the drop ended. Failed (a
     //     read or a write refused, the storage full): ONE FAILURE NOTICE TO
     //     BE ACKNOWLEDGED, "The file could not be copied", the system's words
@@ -4458,7 +4465,11 @@ private:
     //     viewer's next open are the new score's with no reopen. ANOTHER
     //     PROJECT: its `score/viewer.txt`, where one stands, rewritten with
     //     `./score`, the other four keys as it read them; absent, it stays
-    //     absent (THE ABSENT ROAD answers `./score`, score_viewer_file.h).
+    //     absent (THE ABSENT ROAD answers `./score`, score_viewer_file.h);
+    //     and WHERE THE OPEN PIECE'S `score_path` NAMES THAT PROJECT'S
+    //     `score/` (score_folder_lies_in: movements 2 to 4 naming
+    //     `../<movement 1>/score`, architect 2026-12-08), the open piece's
+    //     score is read again the same way, its own value untouched.
     //   close_for_drop: THE DROP'S CLOSE, BY THE ONE CLOSE ROAD: the name
     //     seated for the loop with its placement (AppState::reopen_project,
     //     reopen_places_drop) and request_close with the DROP target
@@ -4502,6 +4513,9 @@ private:
         std::string      name;
         bool             replacing_open = false;
         int64_t          size_bytes     = -1;
+        // The progress page's Cancel taken by the worker (cancel_drop_copy):
+        // the copy's end is then a cancel (finish_drop_copy).
+        bool             cancel_asked   = false;
     };
     FileDrop    drop_;
     GuiDropCopy drop_copy_;

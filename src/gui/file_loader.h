@@ -179,13 +179,16 @@ std::optional<GuiFailure> offered_source_dry_run(
 // absent folder, a malformed pages.txt or a page's file missing is no score
 // and ONE stderr line, the SCORE key grey), into AppState::score, and then
 // the soundtrack restarted for it (score_folder_changed). Never refuses.
-// ITS TWO CALLERS: the load, right after the score viewer's own file has set
-// the five keys (GuiFileLoader::load_file), and A DROPPED SCORE'S SEAT on
-// the open project (architect 2026-12-08: "whatever the load read of the old
-// score is read again"; GuiInputHandler::seat_added_score), which never runs
-// with the viewer standing (score_folder_changed's precondition: the drop's
-// take-up closed it, and neither the add score list nor the progress page
-// lets it open).
+// ITS CALLERS: the load, right after the score viewer's own file has set
+// the five keys (GuiFileLoader::load_file); A DROPPED SCORE'S SEAT on the
+// open project, or on another project whose `score/` the open piece's
+// `score_path` names (architect 2026-12-08: "whatever the load read of the
+// old score is read again"; GuiInputHandler::seat_added_score); and THE
+// PROJECTS PAGE'S DELETE of a project the open piece's score lay in
+// (GuiInputHandler::confirm_project_delete). None runs with the viewer
+// standing (score_folder_changed's precondition: the drop's take-up closed
+// it, neither the add score list nor the progress page lets it open, and
+// the Projects page is an overlay of its own).
 void read_score_table(AppState& app,
                       const std::filesystem::path& project_folder);
 

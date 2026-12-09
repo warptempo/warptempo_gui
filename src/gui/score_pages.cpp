@@ -50,6 +50,16 @@ std::filesystem::path score_folder_of(const std::filesystem::path& project_folde
         .lexically_normal();
 }
 
+bool score_folder_lies_in(const std::filesystem::path& project_folder,
+                          const std::string&           score_path,
+                          const std::filesystem::path& folder) {
+    if (score_path.empty()) return false;
+    const std::filesystem::path rel =
+        score_folder_of(project_folder, score_path)
+            .lexically_relative(folder.lexically_normal());
+    return !rel.empty() && *rel.begin() != "..";
+}
+
 std::expected<GuiScoreRead, std::string> read_score_folder(
         const std::filesystem::path& folder) {
     GuiScoreRead out;

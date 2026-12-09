@@ -7944,8 +7944,8 @@ inline const char* overlay_leave_word(const AppState& a) {
 // WHICH ROSTER KEYS ANSWER UNDER A STANDING OVERLAY — THE MEMBERSHIP'S ONE
 // OWNER (architect 2026-11-10): THE OVERLAY'S OPENER ALONE
 // (is_overlay_opener, its lift the overlay's close).
-// Asked with an overlay standing — the render player, the picker's five
-// contents or the score viewer; its two readers ask it there:
+// Asked with an overlay standing — the render player, a picker content
+// (FolderOverlay::Owner) or the score viewer; its two readers ask it there:
 // redesign_button_enabled's overlay arm (the face: every other roster key
 // disabled, a lit one keeping its lit bit and so wearing the lit-but-inert
 // look, architect 2026-11-11 — redesign_button_selected's
@@ -13624,14 +13624,18 @@ inline bool redesign_button_enabled(const AppState& a,
     // predicate, input_handler.h). This is the one record of the rule.
     //
     // THE THREE CLASSES (architect 2026-10-25): THE MODALS above; THE
-    // OVERLAYS, the render player, the picker's five contents (the
-    // project picker, the settings page and the value list it swaps in, the
-    // trim presets list and the BPM form) and the score viewer, which end at
+    // OVERLAYS, the render player, the picker's contents (FolderOverlay::
+    // Owner: the project picker, the settings page and the value list it
+    // swaps in, the trim presets list, the BPM form and the add score list)
+    // and the score viewer, which end at
     // a pick, a row's open or a load and also leave on THEIR OPENER KEY —
     // Play Renders, Open Project, Settings (the page's and the value list's
-    // both), Presets, BPM and Score — and every overlay without a scrub on
-    // its leave button too, the project picker's, the value list's and the
-    // BPM form's Cancel, the settings page's and the trim presets list's
+    // both), Presets, BPM and Score; the add score list, which no key opens,
+    // has none and greys the whole roster (is_folder_overlay_opener) — and
+    // every overlay without a scrub on
+    // its leave button too, the project picker's, the value list's, the
+    // BPM form's and the add score list's Cancel, the settings page's and
+    // the trim presets list's
     // Close (the render player and the score viewer, which have a scrub,
     // leaving by their opener alone: the rule at kModalCancelLabel, architect
     // 2026-11-11; the opener's tooltip naming the leave act
@@ -15141,7 +15145,7 @@ inline bool redesign_button_selected(const AppState& a, int64_t total_frames,
         // the key stands lit while its overlay stands — the
         // history opener's face over its view — the key the overlay
         // leaves live as its way out (redesign_button_enabled's overlay arm).
-        // The KEYS section carries the edge. The five picker contents share the
+        // The KEYS section carries the edge. The picker's contents share the
         // picker's bit,
         // so the tag says whose key is lit (is_folder_overlay_opener) — THE
         // TAG OF THE PAGE WHOSE OPENER THE ROSTER LIGHTS

@@ -41,6 +41,9 @@ constexpr uint16_t kFlagDataDescriptor = 0x0008;
 // no adversarial size is allocated: the central directory (the producer's
 // for its most pages, 65534 entries of a dozen-byte name, is under 4 MiB)
 // and pages.txt (about twenty bytes a page: a 1000-page score's is 20 KiB).
+// THE pages.txt CEILING IS THE ZIP'S PRODUCER'S TOO: tools/score_extract.py's
+// --zip refuses a folder whose pages.txt is larger (ZIP_PAGES_TXT_CEILING,
+// citing this one statement), so the tool writes no zip this read refuses.
 constexpr uint64_t kMaxCentralBytes = 16u << 20;
 constexpr uint64_t kMaxPagesTxtBytes = 1u << 20;
 
@@ -455,7 +458,8 @@ GuiScoreAddResult add_score_from_zip(const fs::path&          staged,
                                      const fs::path&          project_folder,
                                      const std::atomic<bool>& cancel,
                                      std::atomic<int64_t>&    done_bytes,
-                                     std::atomic<int64_t>&    total_bytes) {
+                                     std::atomic<int64_t>&    total_bytes,
+                                     const std::function<bool()>& claim_swap) {
     const int fd = ::open(staged.c_str(), O_RDONLY | O_CLOEXEC);
     if (fd < 0) {
         return end_with(GuiScoreAddOutcome::Failed,
@@ -505,8 +509,9 @@ GuiScoreAddResult add_score_from_zip(const fs::path&          staged,
             return r;
         }
     }
-    // THE LAST CANCEL: past here the swap runs whole.
-    if (cancel.load(std::memory_order_relaxed)) {
+    // THE LAST POINT OF CANCEL, the swap's claim (the head): past here the
+    // swap runs whole and no cancel is taken.
+    if (!claim_swap()) {
         remove_incoming(incoming);
         return end_with(GuiScoreAddOutcome::Cancelled, {});
     }
