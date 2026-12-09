@@ -1454,7 +1454,7 @@ HIS WORDS OF SESSION 232'S CLOSE ON THE WALK'S CAMERA AND THE PAGE-IN, AND OF SE
 HIS ANSWERS AT SESSION 234'S CLOSE TO THE PLANNER'S SET-ASIDES ON THE DROPS (`rounds_log.md`'s ROUND 36; the road's one statement is `src/gui/file_drop.h`'s head).
 
 - **A drop under the name of a folder that holds sidecars but no audio filling in the audio and keeping the markers, with no question (the planner's recommendation: nothing is being replaced)** — not taken, architect 2026-12-08: "1, keep, that's the simpler rule." ONE RULE FOR A TAKEN NAME: the drop asks "Replace '<name>'?" and the piece starts over; the markers come back by the history view's Load of the newest checkpoint. Owner: `GuiInputHandler::commit_drop_name`, `place_dropped_source`.
-- **A Delete of a score alone (the planner's offer: a key in the score page's foot row)** — not built, architect 2026-12-08: "2, leave." A score is replaced by a dropped zip; the Projects page's Delete removes a piece whole. Owner: input_handler.h's THE PICKER; `score_zip.h`.
+- **A Delete of a score alone (the planner's offer: a key in the score page's foot row)** — not built, architect 2026-12-08: "2, leave." REVERSED BY HIM 2026-12-09 (session 238: "I would lean to add a delete button to the score so I can manage it. Just a trash can with a, are you sure? Confirmation."), RULED, NOT BUILT: `ruled_not_built.md`, section 3's first item; this line binds nothing. A score is replaced by a dropped zip; the Projects page's Delete removes a piece whole. Owner: input_handler.h's THE PICKER; `score_zip.h`.
 
 ## Reopened or moot by the port to Material 3, 2026-11-29 / 30
 
