@@ -1,5 +1,6 @@
 #include "score_zip.h"
 
+#include "directory_walk.h"  // for_each_directory_entry
 #include "score_pages.h"   // parse_score_pages, score_page_file_name,
                            // score_folder_of
 
@@ -239,18 +240,23 @@ std::optional<std::string> swap_into_score(const GuiScoreZip& zip,
     const std::set<std::string> named(zip.page_names.begin(),
                                       zip.page_names.end());
     std::vector<fs::path> stale;
-    fs::directory_iterator it(score, ec);
-    for (; !ec && it != fs::directory_iterator(); it.increment(ec)) {
-        const fs::directory_entry& e = *it;
-        const fs::file_status st = e.symlink_status(ec);
-        if (ec) break;
-        if (st.type() != fs::file_type::regular) continue;
+    // THE OWNER'S WALK (directory_walk.h). AN ENTRY'S OWN FAULT ENDS THE
+    // LISTING as the walk's does: its status's error is kept in `entry_ec`,
+    // every later entry passed over, and the failure returned as a fault of
+    // the walk itself is.
+    std::error_code entry_ec;
+    for_each_directory_entry(score, ec, [&](const fs::directory_entry& e) {
+        if (entry_ec) return;
+        const fs::file_status st = e.symlink_status(entry_ec);
+        if (entry_ec) return;
+        if (st.type() != fs::file_type::regular) return;
         const std::string name = e.path().filename().string();
         const bool stale_page = is_stale_page_candidate(name) &&
                                 (name.ends_with(".png") || !named.contains(name));
         const bool stale_audio = name == "audio.wav" && !zip.has_audio;
         if (stale_page || stale_audio) stale.push_back(e.path());
-    }
+    });
+    if (entry_ec) ec = entry_ec;
     if (ec) return "could not list '" + score.string() + "': " + ec.message();
     for (const fs::path& p : stale) {
         fs::remove(p, ec);

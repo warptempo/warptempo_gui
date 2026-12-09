@@ -6750,7 +6750,8 @@ struct AppState {
     // THE FIELD-LESS MODAL OVER THE FOLDER OVERLAY'S LIST — "we're not
     // allowing free-form typing there; the preview doesn't use a text field
     // and it works fine". SIX CONTENTS (the folder overlay's seven, below,
-    // less the render player, whose router is its own): the OPEN PROJECT PICKER (the Open
+    // less the render player, whose router is its own): the OPEN PROJECT
+    // PICKER (the Open
     // Project key, Ctrl+O; the valid project folders as rows, the open act a
     // REOPEN through gui_main's loop); THE SETTINGS PAGE (architect
     // 2026-10-28: the Settings key and bare `;`; the keys of

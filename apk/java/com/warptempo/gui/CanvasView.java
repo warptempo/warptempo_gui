@@ -95,6 +95,8 @@ public final class CanvasView extends SurfaceView implements SurfaceHolder.Callb
         getHolder().addCallback(this);
         setFocusable(true);
         setFocusableInTouchMode(true);
+        // No focus highlight at a key event: FOCUS HAS NO PAINT on the canvas.
+        setDefaultFocusHighlightEnabled(false);
         final ViewConfiguration configuration = ViewConfiguration.get(context);
         minimumFlingVelocity = configuration.getScaledMinimumFlingVelocity();
         maximumFlingVelocity = configuration.getScaledMaximumFlingVelocity();

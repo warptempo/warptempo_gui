@@ -116,10 +116,8 @@ constexpr double kExpanderRatio = 2.0;
 static_assert(kExpanderRatio > 1.0, "the expander reduces under the threshold");
 
 // THE COMPRESSOR'S TWO (waveform_gain.h owns the stage), architect
-// 2026-09-25, settled by eye on the laptop at the close of their tuning phase
-// when the inner was a solid bar, and reconfirmed by eye 2026-09-27 at the
-// close of a second phase with the inner drawn as an outline over the
-// outer's ink; on the leveler's own window loudness L in dBFS. THE CRITERION: the gap
+// 2026-09-25, settled by eye, and reconfirmed by eye 2026-09-27; on the
+// leveler's own window loudness L in dBFS. THE CRITERION: the gap
 // between the inner and the outer bar >= 4.5 dB at the loudest 5 % of hops,
 // the quiet parts untouched. The measured map (the product's leveler and
 // expander re-derived over the three K550 movements, 2026-09-25, at the
@@ -154,10 +152,10 @@ constexpr double kCompressorRatio = 2.0;
 static_assert(kCompressorRatio >= 1.0, "the compressor never expands");
 
 // THE FOREGROUND GAIN (waveform_gain.h owns the stage), architect 2026-09-27,
-// settled by eye on the laptop at the close of the inner bar's second tuning
-// phase: a FLAT LINEAR multiplier on the inner bar alone, folded into every
-// hop's inner scale. At unit gain the inner bar (the core's solid fill in the
-// levelled bar, render.h's THE CORE) would stand too close to the lane top in
+// settled by eye: a FLAT LINEAR multiplier on the inner bar alone, folded
+// into every hop's inner scale. At unit gain the inner bar (the core's solid
+// fill in the levelled bar, render.h's THE CORE) would stand too close to the
+// lane top in
 // the tuttis; the architect picked -6.02 dB by eye and asked for the "actual
 // half", so it is written as exactly 0.5 and never as a decibel power — the
 // multiply below is exact.

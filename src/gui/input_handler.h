@@ -2908,7 +2908,8 @@ private:
     //       `scale` and `bpm` shown as DISABLED rows, architect
     //       2026-10-29) — THE DEVICE KEYS ALONE IN A SESSION WITH NO
     //       PROJECT, the piece rows absent (architect 2026-12-09; the body's
-    //       head says why absent and not disabled); each key a row wearing SETUP's gear whose text is the line
+    //       head says why absent and not disabled); each key a row wearing
+    //       SETUP's gear whose text is the line
     //       the editor would open with, `key=value`
     //       (GuiSettingsEditor::setting_line), Plain for an editable key,
     //       each disabled row inert

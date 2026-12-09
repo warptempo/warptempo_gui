@@ -1,6 +1,7 @@
 #include "git_repo.h"
 
 #include "device_config.h"  // device_config_path — the deploy key sits beside it
+#include "directory_walk.h"  // for_each_directory_entry
 
 #include <git2.h>
 
@@ -1061,13 +1062,15 @@ void GuiGitRepo::clear_stale_locks(const std::string& branch) {
     // temporary `pack_git2_<16 hex>` (git_futils_mktmp) and its index is
     // written through a lock `pack_git2_<12 hex>idx.lock`, both renamed only
     // once whole; the prefix is libgit2's alone (git's own are `tmp_pack_*`).
+    // The owner's walk (directory_walk.h); a listing fault is ignored, a
+    // folder it cannot list having nothing it can clear.
     std::error_code ec;
-    for (fs::directory_iterator it(common / "objects" / "pack", ec), end;
-         !ec && it != end; it.increment(ec)) {
-        if (it->path().filename().string().rfind("pack_git2_", 0) == 0) {
-            stale.push_back(it->path());
-        }
-    }
+    for_each_directory_entry(
+        common / "objects" / "pack", ec, [&](const fs::directory_entry& e) {
+            if (e.path().filename().string().rfind("pack_git2_", 0) == 0) {
+                stale.push_back(e.path());
+            }
+        });
     for (const fs::path& p : stale) {
         std::error_code sec;
         if (!fs::is_regular_file(fs::symlink_status(p, sec))) continue;

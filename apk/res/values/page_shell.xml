@@ -123,7 +123,8 @@
          theme resolves to m3_default_control_background, a ripple of 20 dp
          radius drawn round the button's center
          (Base.V14.Theme.MaterialComponents.Light.Bridge and its dark twin,
-         Material Components 1.14.0, read; HoverLayer.toolbar's). The bar's own 4 dp ends are
+         Material Components 1.14.0, read; HoverLayer.toolbar's). The bar's
+         own 4 dp ends are
          layout/page_shell.xml's; the 4 dp before the title is the toolbar's
          stock titleMargin (Base.V7.Widget.AppCompat.Toolbar, read). -->
     <style name="Widget.Warptempo.PageBar.Navigation" parent="Widget.Material3.Toolbar.Button.Navigation">
