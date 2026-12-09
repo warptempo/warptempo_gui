@@ -40,7 +40,20 @@
 // saves, so a dirty session is asked "Discard unsaved changes and reload?"
 // with Cancel / Reload (REVERT_CONFIRM) instead of Discard / Save,
 // and a clean one reopens with no question at all.
-enum class GuiCloseTarget { Exit, Reopen, Revert };
+// DROP is a dropped file's (architect 2026-12-08; file_drop.h's head;
+// GuiInputHandler::close_for_drop): it COMPLETES AS A REOPEN of the name the
+// user gave the file, the placement seated with it
+// (AppState::reopen_places_drop), and the loop places the staged file
+// between the two sessions before it opens it. Its question is REOPEN'S,
+// asked exactly as the Projects page's open asks it, where the open piece
+// holds unsaved work and is not the piece replaced; WHERE THE PIECE
+// REPLACED IS THE ONE OPEN, the drop asks nothing more (its Replace
+// question was the question: `question_asked`), and nothing of the piece is
+// saved on the way out, Revert's completion. ITS CANCEL ENDS THE DROP: the
+// staging file removed and the placement unseated (activate_response's
+// CLOSE_WINDOW arm, GuiInputHandler::cancel_drop_close), the session as it
+// stood.
+enum class GuiCloseTarget { Exit, Reopen, Revert, Drop };
 
 struct GuiInputHandler;
 
@@ -109,11 +122,13 @@ struct GuiPrompt {
     // asked the discard-only confirmation (open_revert_confirm) where the other
     // two targets ask the unsaved-work question.
     //
-    // `question_asked` SKIPS THE QUESTION, for the one road that has asked its
-    // own already: the pull's reload (architect 2026-09-27), whose
+    // `question_asked` SKIPS THE QUESTION, for the two roads that have asked
+    // their own already: the pull's reload (architect 2026-09-27), whose
     // confirmation "Pull GitHub's newer checkpoint and reload this piece?"
     // (Cancel / Pull) is the discard question, completes its
-    // Revert with no second one.
+    // Revert with no second one; and the drop replacing the piece that is
+    // open (architect 2026-12-08), whose "Replace '<name>'?" was its question
+    // (GuiCloseTarget's DROP).
     void request_close(GuiCloseTarget target, bool question_asked = false);
     void activate_response(char k);
 
@@ -123,8 +138,9 @@ struct GuiPrompt {
     // questions are the unsaved-work question with its save-failed rung, the
     // phase reset paste's confirmation, the load confirmation, the revert
     // confirmation and the pull's, the render player's delete, the score
-    // viewer's reset and the trim presets' save and delete (DialogTrigger,
-    // app_state.h, the one list). The two commit acts, Save and Commit and
+    // viewer's reset, the trim presets' save and delete and the drop's
+    // replace (DialogTrigger, app_state.h, the one list). The two commit
+    // acts, Save and Commit and
     // Force Save and Commit, ask nothing (GuiInputHandler::run_publish_chord,
     // the default title).
     //

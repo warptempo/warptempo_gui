@@ -671,9 +671,10 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
 //                    Cancel's, every question's dismissal whether or not a
 //                    button carries it: fact (ii)): Answer's `a`
 //       str word     the answer's word, the act's own verb
-//   the progress page carries:
-//     str sentence   BatchProgress::sentence
-//     str count      BatchProgress::count, "3 of 11"
+//   the progress page carries (a batch's or the drop's copy's, its two
+//   producers: AppState::BatchProgress's head):
+//     str sentence   BatchProgress::sentence, "Rendering..." or "Copying..."
+//     str count      BatchProgress::count, "3 of 11" or "12 of 48 MB"
 //     f64 done       BatchProgress::done_fraction, 0 to 1
 //     str cancel     its one button's word, kModalCancelLabel
 void write_modal(std::vector<std::byte>& out, const AppState& app) {
@@ -734,7 +735,9 @@ EditorSeen g_editor_seen;
 //                      being edited");
 //   an iteration bound "Lower Bound" or "Upper Bound" by the session's side
 //                      bit, the bound keys' hover names' words ("Lower Bound
-//                      Up", redesign_button_tooltip's stateful overload).
+//                      Up", redesign_button_tooltip's stateful overload);
+//   a dropped file's   "Name", the trim preset's name's word, the nearest
+//   new project's name precedent (architect 2026-12-08; file_drop.h).
 // Each a string of static storage.
 std::string_view editor_label(const text_editor::State& ed,
                               const GuiInputHandler& input) {
@@ -749,6 +752,8 @@ std::string_view editor_label(const text_editor::State& ed,
             return "Name";
         case text_editor::Kind::BpmField:
             return kBpmFieldNames[ed.target];
+        case text_editor::Kind::ProjectName:
+            return "Name";
     }
     return {};
 }
@@ -759,8 +764,9 @@ std::string_view editor_label(const text_editor::State& ed,
 //   u64 session      the editor's session (text_editor::State::session): the
 //                    editor commands' session
 //   u8  which        0 a marker's flag, 1 an iteration bound, 2 a settings
-//                    value, 3 a trim preset's name, 4 a BPM form field
-//                    (text_editor::Kind)
+//                    value, 3 a trim preset's name, 4 a BPM form field, 5 a
+//                    dropped file's new project's name (text_editor::Kind;
+//                    UiModels.Editor's WHICH_*, one list)
 //   str text         the editor's whole text
 //   u32 anchor       the selection's fixed end, a BYTE offset into `text`
 //   u32 caret        its moving end, the caret, a BYTE offset; equal to the
@@ -815,6 +821,7 @@ void write_editor(std::vector<std::byte>& out, const AppState& app,
         case text_editor::Kind::SettingsAssignment: which = 2; break;
         case text_editor::Kind::TrimPresetName:     which = 3; break;
         case text_editor::Kind::BpmField:           which = 4; break;
+        case text_editor::Kind::ProjectName:        which = 5; break;
     }
     put_u8(out, 1);
     put_u64(out, ed->session);

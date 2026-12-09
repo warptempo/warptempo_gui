@@ -170,7 +170,9 @@
 //     in the refused field as it was (architect 2026-11-27). A REFUSED
 //     COMMIT OF AN EDITOR (a marker's flag or iteration bound, a settings
 //     value, a trim preset's name with its "Preset name rejected: …", a BPM
-//     form field: every editor the one-field dialog, architect 2026-12-03)
+//     form field, a dropped file's new project's name with its "Project
+//     name rejected: …" (GuiInputHandler::commit_drop_name, architect
+//     2026-12-08): every editor the one-field dialog, architect 2026-12-03)
 //     IS NO TIMED NOTICE: its sentence stands on the field's own error line,
 //     Material's text field error (architect 2026-12-01: "we follow the spec
 //     unless there's a reason to discuss it"), the road decided at the one
@@ -244,6 +246,13 @@
 // <system words>" (render_player.cpp, one card per folder, since files may
 // be half gone and the listing is all that says which) and its render's
 // "Could not delete '<render>': <system words>" (one card for the render);
+// THE DROP'S TWO (architect 2026-12-08; GuiInputHandler::finish_drop_copy):
+// a copy that failed, "The file could not be copied" (the system's words on
+// stderr), and a copied file the load's own arms refuse, in the dry run's
+// own sentence ("Source open failed: <the probe's words>", "Sample rate N
+// is below the 44100 floor", "The source is not stereo (N channels)";
+// offered_source_dry_run), each critical because the act it answers ran
+// on a worker under the progress page and nothing of it stays to show;
 // and THE GITHUB CARD below.
 //
 // THE STRUCK CARD, A STATE NOTIFIED AS IT ARRIVES (architect 2026-11-30,

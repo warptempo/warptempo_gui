@@ -159,6 +159,20 @@ std::optional<GuiFailure> source_load_dry_run(
     const std::filesystem::path& source,
     const std::filesystem::path& sidecar_dir);
 
+// THE SAME DRY RUN OF A DROPPED FILE, STAGED BUT NO PROJECT'S YET (architect
+// 2026-12-08; file_drop.h's head): `staged` the staging file
+// (drop_staging_path), judged as the load would judge a NEW project's
+// source — every term of the one-argument form, the sidecars asked beside it
+// (none stands there, so the audio's own refusals are the whole of it). ITS
+// SENTENCES NAME NOTHING FALSE: the staging file is no project's file, so
+// where the other forms' display names the source by its project's folder
+// and file, this one's names no file ("Source open failed: <the probe's
+// words>"); its diagnostic, the stderr line's, still names the full staged
+// path. Its one caller is the drop's judge (GuiInputHandler::
+// finish_drop_copy).
+std::optional<GuiFailure> offered_source_dry_run(
+    const std::filesystem::path& staged);
+
 // Apply a parsed settings file's engine block and the scalar session prefs
 // (active_audio_view, active_markers_view, active_tab_view) into `app`. VALUES ONLY — no side effects: the
 // caller runs on_resize itself, owning its own side-effect timing. (The

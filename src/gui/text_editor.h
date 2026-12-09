@@ -230,6 +230,15 @@ constexpr int kMaxPendingCharsSettings = 1024;
 // trim_presets_file.h), so a name the file holds is a name this editor could
 // have committed.
 constexpr int kMaxPendingCharsTrimPresetName = 128;
+// A DROPPED FILE'S NEW PROJECT'S NAME (architect 2026-12-08). A POLICY
+// CEILING, the trim preset's own number for the trim preset's reason — a
+// name is free text with no widest spelling — and one that keeps every file
+// the project's folder will hold under the storage's own bound on a name:
+// the folder `<name>`, the source `<name>.wav` and the longest sidecar,
+// `<name>.phaseresetmarkers`, all far inside the 255 bytes a file name may
+// take. The folder's own creation asks the storage the rest at the commit
+// (GuiInputHandler::commit_drop_name).
+constexpr int kMaxPendingCharsProjectName = 128;
 
 // Vocabulary the editor holds. Different call sites edit different payload
 // shapes; the kind selects only the length cap (replace_selection admits any
@@ -248,12 +257,21 @@ constexpr int kMaxPendingCharsTrimPresetName = 128;
 // State::iter_hops says which — one kind because the two are the same surface,
 // the same open, the same modal contract and the same commit route, differing
 // only in what the bytes mean, exactly as the side bit differs in which bound
-// they name. THERE ARE FIVE KINDS AND THREE OF THEM ARE
+// they name. THERE ARE SIX KINDS AND FOUR OF THEM ARE
 // THE LINE EDITORS, "the dialog editors" in the names
-// (SettingsAssignment, TrimPresetName, BpmField), ALL THREE
+// (SettingsAssignment, TrimPresetName, BpmField, ProjectName), ALL FOUR
 // ON THE SETTINGS EDITOR'S BUFFER (AppState::settings_editor; architect
 // 2026-10-29); the two top-strip kinds (FlagPayload,
 // IterBound) share the flag editor's State, the marker lane's.
+// ProjectName (architect 2026-12-08) is A DROPPED FILE'S NEW PROJECT'S NAME
+// (file_drop.h's head), opened by the drop's take-up over the main page or
+// the `h` view, never from a list (GuiInputHandler::open_drop_name_editor):
+// THE FIELD OPENS EMPTY, nothing prefilled from the file's name (architect
+// 2026-12-08: "the file names have numbers at the beginning, like a track
+// number ... Better just leave everything blank"), and reopens holding the
+// text as typed only where the Replace question's Cancel returns to it; its
+// commit the drop's (GuiInputHandler::commit_drop_name), its cancel the
+// drop's end, and its close returns to no list.
 // BpmField (architect 2026-10-29) is THE BPM FORM'S LINE EDITOR, a row's tap
 // on the form (GuiInputHandler::bpm_form_commit): opened prefilled with the
 // row's value (architect 2026-11-19), `target` the field
@@ -276,16 +294,17 @@ constexpr int kMaxPendingCharsTrimPresetName = 128;
 // which is a modal owner and not an editor. THIS ENUM IS THE AUTHORITATIVE
 // LIST of the editors, and EVERY ONE IS A MODAL (2026-10-25): the
 // modality predicate (GuiInputHandler::keyboard_modal_editor_active) reads
-// AppState::text_editor_session, which covers all five kinds;
-// AppState::dialog_editor_session names the three LINE kinds
-// (SettingsAssignment, TrimPresetName and BpmField, all on the settings
-// editor's buffer) for the questions only the value sub-page has.
+// AppState::text_editor_session, which covers all six kinds;
+// AppState::dialog_editor_session names the four LINE kinds
+// (SettingsAssignment, TrimPresetName, BpmField and ProjectName, all on the
+// settings editor's buffer) for the questions only the value sub-page has.
 enum class Kind {
     FlagPayload,
     SettingsAssignment,
     IterBound,
     TrimPresetName,
     BpmField,
+    ProjectName,
 };
 
 // THE MODAL SESSION ID SOURCE — one monotonic counter for the whole program,

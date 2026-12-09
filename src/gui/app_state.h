@@ -2626,6 +2626,20 @@ enum class DialogTrigger {
     // confirm_trim_preset_save, input_key_dispatch.cpp).
     TRIM_PRESET_DELETE_CONFIRM,
     TRIM_PRESET_SAVE_CONFIRM,
+    // THE DROP'S REPLACE (architect 2026-12-08: "just ask for confirmation,
+    // because a reversal is always a Git pull away ... users should be able
+    // to delete and replace folders and zips, including by dropping a new one
+    // and giving it a name of something existing"): "Replace '<name>'?",
+    // Cancel / Replace, raised where a dropped file's name is TAKEN — the
+    // path stands under the projects path, by the storage's own answer,
+    // whatever its shape (GuiInputHandler::commit_drop_name). Replace starts
+    // the copy, and the piece of that name STARTS OVER at the placement (its
+    // folder removed whole and made new, its sidecars the templates again);
+    // Cancel returns to the name's editor holding the text as typed (a
+    // question never stands with an editor, modal_page_stands, so the
+    // editor opens again; GuiInputHandler::answer_drop_replace /
+    // cancel_drop_replace).
+    DROP_REPLACE_CONFIRM,
 };
 
 // Modal prompt state. When `active` is true, THE QUESTION STANDS AS THE
@@ -2639,7 +2653,7 @@ enum class DialogTrigger {
 // could. The answers are a PromptAnswer table (below): each answer's
 // dispatch char (`key`, what activate_response forks on) and its button's
 // PLAIN WORD (`word` — "Save", "Discard", "Cancel", "Retry", "Reload",
-// "Pull", "Load", "Reset", "Paste", "Delete": the act's own verb, the answer
+// "Pull", "Load", "Reset", "Paste", "Delete", "Replace": the act's own verb, the answer
 // tables' head). Two facts shape the table:
 //   (i)  TWO ACTIONS, THE DISMISSING ONE LEFT, THE AFFIRMATIVE AT THE RIGHT
 //        END (architect 2026-12-01, "Take the spec"; Material's Dialogs
@@ -2657,7 +2671,8 @@ enum class DialogTrigger {
 //        subjects: the render player's highlighted entry and the `h` view's
 //        viewed walk member), the revert confirmation (Cancel / RELOAD), the
 //        pull's (Cancel / PULL), the score viewer's reset (Cancel / RESET) and
-//        the deletes and the trim preset's save (Cancel / DELETE or SAVE).
+//        the deletes and the trim preset's save (Cancel / DELETE or SAVE)
+//        and the drop's replace (Cancel / REPLACE).
 //   (ii) CANCEL IS EVERY QUESTION'S DISMISSAL, a button only where its table
 //        lists it: Back and a tap outside cancel the dialog (an alert
 //        dialog's defaults, ModalSurface) and send Cancel's '\x1b', which the
@@ -2712,12 +2727,17 @@ inline constexpr PromptAnswer kPromptCancelDelete[] = {
 // act's own word (TRIM_PRESET_SAVE_CONFIRM).
 inline constexpr PromptAnswer kPromptCancelSave[] = {
     {'\x1b', "Cancel"}, {'s', "Save"}};
+// THE DROP'S REPLACE (architect 2026-12-08, DROP_REPLACE_CONFIRM): its
+// answer is the act's own word.
+inline constexpr PromptAnswer kPromptCancelReplace[] = {
+    {'\x1b', "Cancel"}, {'r', "Replace"}};
 // EVERY ANSWER TABLE, THE ONE LIST OF THEM: the well-formedness check below
 // walks it. A table a raise passes must be listed here.
 inline constexpr std::span<const PromptAnswer> kPromptAnswerTables[] = {
     kPromptDiscardSave, kPromptDiscardRetry, kPromptCancelReload,
     kPromptCancelPull, kPromptCancelLoad, kPromptCancelReset,
-    kPromptCancelPaste, kPromptCancelDelete, kPromptCancelSave};
+    kPromptCancelPaste, kPromptCancelDelete, kPromptCancelSave,
+    kPromptCancelReplace};
 // A TABLE IS WELL FORMED when it holds exactly two answers, the dismissing
 // action first and the affirmative last, at the row's right end
 // (PromptState's fact (i)): their dispatch chars distinct, and the last not
@@ -4151,8 +4171,23 @@ struct AppState {
     // name with no exit requested is a reopen, and the loop builds the next
     // object set around that project (the loop contract, main.cpp). Empty
     // until then; it dies with this AppState, which is exactly when it has
-    // been read.
+    // been read. ITS THIRD WRITER IS THE DROP (architect 2026-12-08;
+    // GuiInputHandler::close_for_drop): the name the user gave a dropped
+    // file, with reopen_places_drop below.
     std::string reopen_project;
+    // THE REOPEN IS A DROP'S PLACEMENT (architect 2026-12-08; file_drop.h's
+    // head): the loop, after run() returns and this session is torn down,
+    // and BEFORE it resolves reopen_project, places the staged file at
+    // `<reopen_project>/<reopen_project>.wav`, the name's folder removed
+    // whole first where one stands (gui_main, place_dropped_source).
+    // SEATED with the name by the drop's close alone
+    // (GuiInputHandler::close_for_drop), just before its request_close
+    // (GuiCloseTarget::Drop), and UNSEATED, the name with it, where that
+    // close's question is answered Cancel (GuiInputHandler::
+    // cancel_drop_close): A SEATED PLACEMENT NEVER OUTLIVES ITS OWN CLOSE, so
+    // a later reopen of another road (the Projects page's, Revert's) finds
+    // none. Read by the loop with reopen_project (run_project's tail).
+    bool reopen_places_drop = false;
 
     // Companion files discovered alongside the loaded audio.
     std::string warpmarkers_path;
@@ -5128,7 +5163,10 @@ struct AppState {
     // (architect 2026-10-29), the settings editor's, which
     // carries the settings line, the trim preset's name (Kind::TrimPresetName,
     // 2026-10-28 night) and the BPM form's line (Kind::BpmField), each
-    // returning to its list when it closes. The
+    // returning to its list when it closes, and A DROPPED FILE'S NEW
+    // PROJECT'S NAME (Kind::ProjectName, architect 2026-12-08), the one line
+    // editor opened from no list and returning to none (file_drop.h's
+    // head). The
     // field-less PICKER is a modal owner and not an editor (AppState::Picker).
     // The marker lane's editor is deliberately not one in
     // either of its kinds — FlagPayload or IterBound, on top_flag_editor's
@@ -5143,7 +5181,7 @@ struct AppState {
             return settings_editor.session;
         return 0;
     }
-    // THE LIVE TEXT EDITOR'S SESSION ID across ALL FIVE editor kinds, 0 when
+    // THE LIVE TEXT EDITOR'S SESSION ID across ALL SIX editor kinds, 0 when
     // none stands — the accessor above widened by the two top-strip kinds it
     // names as deliberate non-members: every `text_editor::enter` mints a
     // fresh session, so a close, a reopen and a RETARGET of the live flag
@@ -6799,11 +6837,28 @@ struct AppState {
     // under the existing "Rendered N of M" card. A cancel while the batch is
     // still PARKED closes it at the cancel (GuiInputHandler::
     // cancel_batch_progress): the parked batch is disarmed and never runs.
+    // ITS SECOND PRODUCER IS THE DROP'S COPY (architect 2026-12-08; the
+    // planner's design: "the same dialog the batch render's is: generalize
+    // the model the smallest way"): `copy` set, the page stands from the copy's
+    // start to its end (GuiInputHandler::start_drop_copy, tick_file_drop),
+    // its sentence "Copying...", its count the bytes copied of the offered
+    // file's size in whole MB ("12 of 48 MB"; the bytes copied alone, "12
+    // MB", where the descriptor gives no size), its bar that fraction (EMPTY
+    // with no size: the page's bar has no indeterminate arm,
+    // ModalSurface.java), and its Cancel the copy's (cancel_batch_progress's
+    // copy arm). A batch and a copy never both stand: each opens only with
+    // no modal standing.
     struct BatchProgress {
         bool     active  = false;
         uint64_t session = 0;
         int      index   = 0;
         int      total   = 0;
+        // THE COPY'S ARM (the head's second producer): the page is the
+        // drop's copy, its bytes copied and the offered file's size in
+        // bytes, -1 where none is known.
+        bool     copy       = false;
+        int64_t  copy_done  = 0;
+        int64_t  copy_total = -1;
         // THE ELLIPSIS (architect 2026-10-14, his word) is spelled as the
         // product spells every ellipsis it shows: three periods, as
         // "Updating..." and the flag truncation's "..." are.
@@ -6815,11 +6870,31 @@ struct AppState {
         // 2026-10-14, "Rendering 3 of 11...", parted across the two lines
         // (no new word). THE FRACTION the bar shows is the entries done,
         // (index − 1) / total.
-        std::string sentence() const { return "Rendering..."; }
+        // THE COPY'S THREE (the head's second producer): "Copying...", the
+        // render's ellipsis on the copy's own word; the count in WHOLE MB,
+        // the decimal megabyte Android's own file sizes show, the bytes
+        // copied rounded down and the size rounded up, so the count reads
+        // its total only at the copy's end; the fraction the bytes.
+        std::string sentence() const {
+            return copy ? "Copying..." : "Rendering...";
+        }
         std::string count() const {
+            if (copy) {
+                constexpr int64_t kMB = 1000 * 1000;
+                const std::string done_mb = std::to_string(copy_done / kMB);
+                if (copy_total < 0) return done_mb + " MB";
+                return done_mb + " of " +
+                       std::to_string((copy_total + kMB - 1) / kMB) + " MB";
+            }
             return std::to_string(index) + " of " + std::to_string(total);
         }
         double done_fraction() const {
+            if (copy) {
+                return copy_total > 0
+                           ? std::min(1.0, static_cast<double>(copy_done) /
+                                               static_cast<double>(copy_total))
+                           : 0.0;
+            }
             return total > 0 ? static_cast<double>(index - 1) /
                                    static_cast<double>(total)
                              : 0.0;
@@ -7222,6 +7297,10 @@ struct AppState {
     //             that list's opener key stays lit — and inert, the whole
     //             roster greyed while the editor stands
     //             (redesign_button_enabled's first arm).
+    // THE FOURTH LINE EDITOR, A DROPPED FILE'S NEW PROJECT'S NAME
+    // (GuiInputHandler::open_drop_name_editor, architect 2026-12-08), is
+    // opened from no list: its open writes None here, so no opener stands
+    // lit under it.
     // Read only while a line editor stands; the next opener overwrites
     // it. THE FACE ALONE: the list the editor's Enter or Esc returns to is
     // rebuilt by the editor's key route from the route's own seats
@@ -7649,7 +7728,12 @@ inline bool score_viewer_stands(const AppState& a) {
 // modal_editor_key_blocked), and no overlay stands beside an editor (each
 // closes at the editor's open); a batch is dispatched by RENDER's chord or
 // the BPM form's RENDER, dead the same way; the save-failed rung replaces a
-// question standing already.
+// question standing already. THE DROP (architect 2026-12-08; file_drop.h's
+// head) keeps the rule by its order: its name's editor goes down before its
+// Replace question rises and before its copy's progress page opens
+// (GuiInputHandler::commit_drop_name), the question's Cancel opens the
+// editor again after the question is down, and the progress page is down
+// before its close's question can rise (finish_drop_copy).
 inline bool modal_page_stands(const AppState& a) {
     return a.prompt.active || a.batch_progress.active;
 }
@@ -13456,7 +13540,7 @@ inline bool redesign_button_enabled(const AppState& a,
     // make sure the dead buttons are somehow communicated"). While an
     // editor, a question or the progress page stands (roster_greyed_whole:
     // the flag editor in either kind, the iteration bound editor among
-    // them, the three line editors; modal_page_stands) this answers FALSE
+    // them, the four line editors; modal_page_stands) this answers FALSE
     // FOR EVERY ROSTER KEY, NO EXCEPTION — the opener
     // of the list a line editor was opened from and a standing overlay's
     // opener under its own

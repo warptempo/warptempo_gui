@@ -64,16 +64,38 @@ void apply_settings_engine_and_prefs(AppState& app, Viewport& viewport,
     // field.)
 }
 
+static std::optional<GuiFailure> dry_run_body(
+    const std::filesystem::path& source,
+    const std::filesystem::path& sidecar_dir, bool source_has_project);
+
 std::optional<GuiFailure> source_load_dry_run(
         const std::filesystem::path& source) {
     std::filesystem::path parent = source.parent_path();
     if (parent.empty()) parent = std::filesystem::path(".");
-    return source_load_dry_run(source, parent);
+    return dry_run_body(source, parent, /*source_has_project=*/true);
 }
 
 std::optional<GuiFailure> source_load_dry_run(
         const std::filesystem::path& source,
         const std::filesystem::path& sidecar_dir) {
+    return dry_run_body(source, sidecar_dir, /*source_has_project=*/true);
+}
+
+std::optional<GuiFailure> offered_source_dry_run(
+        const std::filesystem::path& staged) {
+    std::filesystem::path parent = staged.parent_path();
+    if (parent.empty()) parent = std::filesystem::path(".");
+    return dry_run_body(staged, parent, /*source_has_project=*/false);
+}
+
+// THE THREE FORMS' ONE BODY (the declarations' contracts, file_loader.h).
+// `source_has_project` false is the dropped file's (offered_source_dry_run):
+// THE SOURCE'S TWO NAMING ARMS, the probe's and the allocation's, then name
+// no file on the display (the staging file is no project's), the
+// diagnostic naming the full path as ever; every other arm is the same.
+static std::optional<GuiFailure> dry_run_body(
+        const std::filesystem::path& source,
+        const std::filesystem::path& sidecar_dir, bool source_has_project) {
     // EVERY REASON BELOW IS TWO CLAUSES (GuiFailure, failure.h — the
     // universal shape, 2026-09-02): the display is a NOTIFICATION
     // CARD'S ONE LINE — the Open project picker's third refusal — so every
@@ -84,11 +106,18 @@ std::optional<GuiFailure> source_load_dry_run(
     // same words on both. The full spelling stays in `path`, which is what
     // the probe and the collision check are ASKED of.
     const std::string path = source.string();
+    // THE SOURCE'S OPEN REFUSAL, its two arms' one composer: the source named
+    // by its project's folder and file, or, for a dropped file that is no
+    // project's yet, by nothing on the display.
+    const auto source_failure = [&](const std::string& words) {
+        GuiFailure f = path_failure("Source open failed for ", source,
+                                    shown_project_path(source),
+                                    ": " + words);
+        if (!source_has_project) f.display = "Source open failed: " + words;
+        return f;
+    };
     auto info = audio_probe(path);
-    if (!info) {
-        return path_failure("Source open failed for ", source,
-                            shown_project_path(source), ": " + info.error());
-    }
+    if (!info) return source_failure(info.error());
     if (info->sample_rate < 44100) {
         return plain_failure("Sample rate " +
                              std::to_string(info->sample_rate) +
@@ -112,9 +141,7 @@ std::optional<GuiFailure> source_load_dry_run(
     if (auto samples = checked_audio_sample_count(info->frames,
                                                   info->channels);
         !samples) {
-        return path_failure("Source open failed for ", source,
-                            shown_project_path(source),
-                            ": " + samples.error());
+        return source_failure(samples.error());
     }
 
     // The sidecars' folder: the source's own on every road but the pull's

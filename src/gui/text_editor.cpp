@@ -129,6 +129,7 @@ int pending_cap(const State& s) {
         case Kind::FlagPayload:        return kMaxPendingChars;
         case Kind::SettingsAssignment: return kMaxPendingCharsSettings;
         case Kind::TrimPresetName:     return kMaxPendingCharsTrimPresetName;
+        case Kind::ProjectName:        return kMaxPendingCharsProjectName;
         // ONE KIND, THREE FIELDS: the session's target names the BPM form's
         // field, and each field has its own tight cap (kMaxPendingCharsBpmField).
         case Kind::BpmField:           return kMaxPendingCharsBpmField[s.target];

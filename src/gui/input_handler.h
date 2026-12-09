@@ -21,6 +21,7 @@
 #include "settings_editor.h"
 #include "target_render.h"
 #include "phase_reset_propagate.h"
+#include "file_drop.h"
 #include "phaseresetmarkers_ops.h"
 #include "marker_drag.h"
 #include "value_drag.h"
@@ -2583,10 +2584,11 @@ private:
     // (playhead_skip_trim_flag) and the centre key's act behind it.
     void run_playhead_end_jump(bool forward, bool whole_piece);
 
-    // Shared key route for EVERY keyboard-modal editor — all five
+    // Shared key route for EVERY keyboard-modal editor — all six
     // text_editor::Kind kinds: the settings editor, the trim preset's name
-    // editor and the BPM form's line editor (all three on the settings
-    // editor's buffer), and the marker lane's flag editor (architect
+    // editor, the BPM form's line editor and a dropped file's new project's
+    // name (all four on the settings editor's buffer), and the marker lane's
+    // flag editor (architect
     // 2026-07-28) and iteration bound editor. The modal contract is stated once
     // at the definition; it returns true for every key — NO HATCH:
     // the on_key gate admits the editor's own keys alone, Esc and Enter, so
@@ -4225,4 +4227,137 @@ public:
     // stands, react to what arrived — damage the window so the lane catches
     // up with a walk that just grew.
     void on_history_prefetch_ready();
+
+    // -- THE DROP (architect 2026-12-08; file_drop.h's head owns the road and
+    //    its order; the bodies are input_key_dispatch.cpp's THE DROP) -------
+    //
+    // THE SESSION'S HALF OF A FILE OPENED WITH, OR SENT TO, THE APP: the
+    // take-up of the offer that waits in the process's slot, the name, the
+    // Replace question, the copy and the close. ONE DROP AT A TIME, its stage
+    // the one fact of where it stands (FileDrop::Stage); AN OFFER MADE MEANWHILE
+    // WAITS IN THE SLOT, the take-up running only from Idle, so a second
+    // offer during the name's editor, the question, the copy or the close's
+    // question is taken up once this drop has ended — cancelled (by this
+    // session) or completed (by the next, its first tick past its open).
+    //
+    //   tick_file_drop: ON EVERY TICK PAST THE OPEN'S RELEASE (main.cpp's
+    //     tick, never under the open's hold). With a copy standing: the page's
+    //     count from the worker, and at its end the judge (finish_drop_copy).
+    //     Idle with an offer waiting: THE TAKE-UP, ON THE FIRST TICK IT CAN —
+    //     a piece loaded, no modal standing (a question or the progress page,
+    //     modal_page_stands; an editor, text_editor_session), and NO
+    //     CHECKPOINT PUBLISHING (the drop's close ends the session, whose
+    //     teardown would join the commit worker past its completion fd and
+    //     lose the verdict the user is owed: open_project_commit's refusal
+    //     for the same reason, here a wait). AN OVERLAY PAGE THAT STANDS IS
+    //     LEFT FIRST (leave_overlay_for_drop), the history view is no page
+    //     and stays, and then: the slot emptied, a stale staging file
+    //     removed, a live pointer gesture ended as every asynchronous modal
+    //     opener ends it (finalize_active_drags: ending is committing), and
+    //     the kind's first step — a WAV's name editor.
+    //   cancel_drop_close: THE CLOSE'S QUESTION ANSWERED CANCEL (GuiPrompt::
+    //     activate_response's CLOSE_WINDOW arm, under the DROP target): the
+    //     placement unseated with its name, the staging file removed, the
+    //     drop ended; the session as it stood.
+    //   answer_drop_replace / cancel_drop_replace: THE REPLACE QUESTION'S
+    //     TWO ANSWERS (GuiPrompt::activate_response's DROP_REPLACE_CONFIRM
+    //     arm): Replace starts the copy; Cancel opens the name's editor again
+    //     holding the name as typed.
+    void tick_file_drop();
+    void cancel_drop_close();
+    void answer_drop_replace();
+    void cancel_drop_replace();
+
+private:
+    //   leave_overlay_for_drop: THE STANDING OVERLAY PAGE LEFT BY ITS OWN LEAVE
+    //     ACT, the act its lit opener's tap runs (is_overlay_opener: the
+    //     opener the overlay's way out, closing it whole) — the render player
+    //     closed (its play stopped), the score viewer closed, the BPM form
+    //     with its mode (close_bpm_form), every other picker content by the
+    //     picker's one close (close_picker). Answers whether none stands now.
+    //   open_drop_name_editor: THE NAME'S EDITOR, the one-field dialog on the
+    //     line editors' buffer (text_editor::Kind::ProjectName), labeled
+    //     "Name" (editor_label), THE FIELD EMPTY at the take-up — NOTHING
+    //     PREFILLED FROM THE FILE'S NAME (architect 2026-12-08) — or holding
+    //     `held`, the name as typed, where the Replace question's Cancel
+    //     returns to it; selected whole, as every editor opens. Opened from no
+    //     list (AppState::value_page's opener None). The shared modal stop.
+    //   commit_drop_name: THE NAME'S COMMIT (the editor's OK and Done). THE
+    //     NAME IS AS TYPED: nothing trimmed, no case folded. REFUSED ON THE
+    //     FIELD'S OWN ERROR LINE (the editor door's road), "Project name
+    //     rejected: <reason>", the trim preset's name's house form: a name the
+    //     device config cannot carry (project_name_refusal, device_config.h:
+    //     the empty name among them), the staging file's own name
+    //     (kDropStagingName), and A NAME THE TABLET'S STORAGE CANNOT CARRY —
+    //     asked of the storage itself, no table of characters, where the
+    //     name is free: its folder created and removed again, the refusal
+    //     one clause of ours, the system's words to stderr. A NAME TAKEN —
+    //     the path stands, by the storage's own answer, whatever its shape —
+    //     IS NOT REFUSED: the editor goes down and "Replace '<name>'?" rises
+    //     (Cancel / Replace). A free name goes on to the copy.
+    //   cancel_drop_name: THE NAME'S EDITOR CANCELLED (its Cancel, Back, a tap
+    //     outside; and the close road's teardown of a standing editor,
+    //     close_modal_editors_no_commit): the editor down, the descriptor
+    //     closed, NOTHING LEFT.
+    //   start_drop_copy: THE COPY'S START, the progress page with it
+    //     (AppState::BatchProgress's copy arm: "Copying...", the bytes in
+    //     whole MB), the offered bytes copied on the worker (GuiDropCopy)
+    //     into the staging file.
+    //   cancel_drop_copy: THE PAGE'S CANCEL (cancel_batch_progress's copy
+    //     arm): the worker told to stop; the page stands until it has, a
+    //     wait of one poll at most, and the copy's end removes the staging
+    //     file and closes the descriptor (finish_drop_copy): nothing left.
+    //   finish_drop_copy: THE COPY'S END, on the tick that finds the worker
+    //     done: the worker joined, the descriptor closed, the page down.
+    //     Cancelled: the staging file removed, the drop ended. Failed (a
+    //     read or a write refused, the storage full): ONE FAILURE NOTICE TO
+    //     BE ACKNOWLEDGED, "The file could not be copied", the system's words
+    //     on stderr, the staging file removed. Copied: THE STAGED FILE IS
+    //     JUDGED AS THE LOAD WOULD JUDGE A NEW PROJECT'S SOURCE
+    //     (offered_source_dry_run, file_loader.h), a refusal the same
+    //     failure notice in the dry run's own sentence (which names no file:
+    //     the staged one is no project's), the staging file removed; a file
+    //     that passes reaches the close.
+    //   close_for_drop: THE DROP'S CLOSE, BY THE ONE CLOSE ROAD: the name
+    //     seated for the loop with its placement (AppState::reopen_project,
+    //     reopen_places_drop) and request_close with the DROP target
+    //     (prompt.h), the question asked where the open piece holds unsaved
+    //     work and is not the piece replaced, and nothing asked — nothing
+    //     saved — where the piece replaced is the one open.
+    //   end_file_drop: the drop back to Idle, its descriptor closed.
+    bool leave_overlay_for_drop();
+    void open_drop_name_editor(const std::string& held);
+    void commit_drop_name();
+    void cancel_drop_name();
+    void start_drop_copy();
+    void cancel_drop_copy();
+    void finish_drop_copy();
+    void close_for_drop();
+    void end_file_drop();
+
+    // THE DROP'S STATE (the block's head), this session's: the stage, the
+    // offer's kind and its descriptor (owned: closed at the drop's end and
+    // at the session's), the name as typed (the question's subject, its
+    // Cancel's held text and the placement's name), whether that name is
+    // the open piece's (the close's question_asked), and the offered file's
+    // size where the descriptor gives one. DECLARED BEFORE THE COPY'S WORKER
+    // so the worker is destroyed — cancelled and joined — before the
+    // descriptor it reads is closed.
+    struct FileDrop {
+        enum class Stage {
+            Idle,      // no drop: an offer waiting is taken up
+            Naming,    // the name's editor stands
+            Asking,    // the Replace question stands
+            Copying,   // the copy runs under the progress page
+            Closing,   // the close asked; its question may stand
+        };
+        Stage            stage          = Stage::Idle;
+        GuiFileOfferKind kind           = GuiFileOfferKind::Wav;
+        GuiOfferFd       fd;
+        std::string      name;
+        bool             replacing_open = false;
+        int64_t          size_bytes     = -1;
+    };
+    FileDrop    drop_;
+    GuiDropCopy drop_copy_;
 };

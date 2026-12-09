@@ -13,7 +13,8 @@
 // an EXIT (request_exit, or the backend's own activity-destroyed end;
 // exit_requested() reads true afterwards and the
 // loop leaves) and a RUN STOP (request_run_stop — a reopen: the Open project
-// picker's, or Revert's on the project already open;
+// picker's, Revert's on the project already open, or a dropped file's, placed
+// between the two sessions (main.cpp's place_dropped_source);
 // the window and the input core stand, and the next iteration's run() picks
 // them up as they are). should_exit_ is process-scoped and never reset,
 // run_stop_requested_ is cleared at the head of every run().

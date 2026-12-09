@@ -5656,10 +5656,11 @@ bool GuiInputHandler::load_history_local_entry_in_place(std::size_t member) {
     return true;
 }
 
-// Shared key route for EVERY keyboard-modal editor — all five
-// text_editor::Kind kinds: the settings editor, the trim preset's name editor
-// and the BPM form's line editor (all three on the settings editor's buffer),
-// and the marker lane's flag editor and iteration bound editor.
+// Shared key route for EVERY keyboard-modal editor — all six
+// text_editor::Kind kinds: the settings editor, the trim preset's name
+// editor, the BPM form's line editor and a dropped file's new project's name
+// (all four on the settings editor's buffer), and the marker lane's flag
+// editor and iteration bound editor.
 // All spell ONE modal contract: the on_key gate (modal_editor_key_blocked)
 // admits only the editor's own keys, Esc and Enter — NO HATCH (2026-10-25),
 // every other chord consumed at the gate — so a NotConsumed key here is
@@ -5721,6 +5722,12 @@ bool GuiInputHandler::route_modal_editor_key(
 // picker leaves it standing under its question, GuiPrompt::request_close).
 void GuiInputHandler::close_modal_editors_no_commit() {
     flag_editor.exit_top_flag_edit_no_commit();
+    // A DROPPED FILE'S NAME'S EDITOR IS ABANDONED BY ITS OWN EXIT BODY, the
+    // drop's end with it (cancel_drop_name), so no descriptor outlives the
+    // editor that named it.
+    if (text_editor::is_active(app.settings_editor) &&
+        app.settings_editor.kind == text_editor::Kind::ProjectName)
+        cancel_drop_name();
     settings_editor.exit_no_commit();
     // THE BPM MODE GOES WITH ITS FORM (architect 2026-10-29): the mode is
     // exactly the form's session — the form standing, which the close road
@@ -6956,6 +6963,273 @@ void GuiInputHandler::revert_project(bool question_asked) {
     // through this request's own completion.
     app.reopen_project = project->name;
     prompt.request_close(GuiCloseTarget::Revert, question_asked);
+}
+
+// -- THE DROP (architect 2026-12-08; file_drop.h's head owns the road, the
+//    contracts at the declarations, input_handler.h's THE DROP) ------------
+
+// The staging file of the device's projects path (file_drop.h).
+static std::filesystem::path drop_staging_of(const AppState& app) {
+    return drop_staging_path(
+        std::filesystem::path(app.device_config->projects_path));
+}
+
+// THE STAGING FILE REMOVED, its name and nothing else (never a folder's
+// contents: a directory standing at the name is no staging file and stays,
+// the copy then refusing to write over it). A removal that fails is a
+// stderr line; the next take-up asks again.
+static void remove_drop_staging(const std::filesystem::path& staging) {
+    std::error_code ec;
+    std::filesystem::remove(staging, ec);
+    if (ec) {
+        std::fprintf(stderr,
+                     "warptempo_gui: could not remove the staging file '%s': "
+                     "%s\n",
+                     staging.string().c_str(), ec.message().c_str());
+    }
+}
+
+void GuiInputHandler::tick_file_drop() {
+    // THE COPY STANDING: the page's count follows the worker; its end is
+    // judged on the tick that finds it.
+    if (drop_.stage == FileDrop::Stage::Copying) {
+        AppState::BatchProgress& bp = app.batch_progress;
+        if (bp.active && bp.copy) bp.copy_done = drop_copy_.done_bytes();
+        if (drop_copy_.finished()) finish_drop_copy();
+        return;
+    }
+    if (drop_.stage != FileDrop::Stage::Idle) return;
+    if (!file_offer_waiting()) return;
+    // THE TAKE-UP'S GATES (the declaration's): a piece loaded, no modal, no
+    // checkpoint publishing. Each waits; the offer stays in the slot.
+    if (app.loading || audio.total_frames() <= 0) return;
+    if (modal_page_stands(app) || app.text_editor_session() != 0) return;
+    if (app.history_checkpoint_in_flight) return;
+    if (!leave_overlay_for_drop()) return;
+    std::optional<GuiFileOffer> offer = take_file_offer();
+    if (!offer) return;
+    drop_.kind = offer->kind;
+    drop_.fd   = GuiOfferFd(offer->fd);
+    std::fprintf(stderr, "warptempo_gui: took up a file offered to the app\n");
+    // A STALE STAGING FILE (the process ended mid-copy or under the close's
+    // question) goes now, before anything of this drop can write one.
+    remove_drop_staging(drop_staging_of(app));
+    finalize_active_drags();
+    // THE KIND'S FIRST STEP, one arm a kind (file_drop.h's GuiFileOfferKind).
+    switch (drop_.kind) {
+        case GuiFileOfferKind::Wav:
+            open_drop_name_editor(std::string());
+            return;
+    }
+}
+
+bool GuiInputHandler::leave_overlay_for_drop() {
+    if (app.render_player.active) render_player.close();
+    if (app.score_viewer.active) close_score_viewer();
+    if (app.picker.active) {
+        if (app.folder_overlay.owner ==
+            AppState::FolderOverlay::Owner::BpmForm)
+            close_bpm_form();
+        else
+            close_picker();
+    }
+    return !app.render_player.active && !app.score_viewer.active &&
+           !app.picker.active;
+}
+
+void GuiInputHandler::open_drop_name_editor(const std::string& held) {
+    // OPENED FROM NO LIST: no opener stands lit under it (AppState::
+    // value_page).
+    app.value_page.opener = AppState::FolderOverlay::Owner::None;
+    playback_lifecycle.stop_playback_for_modal_open();
+    text_editor::enter(app.settings_editor,
+                       /*target=*/0,
+                       /*initial_pending=*/"",
+                       text_editor::Kind::ProjectName);
+    // THE NAME AS TYPED, where the Replace question's Cancel returns to it:
+    // through the one incoming filter into the empty entry, as Rename's
+    // prefill lands (open_trim_preset_name_editor); it passed that filter
+    // at the commit that took it. The take-up's field is empty.
+    if (!held.empty())
+        (void)text_editor::replace_selection(app.settings_editor, held);
+    text_editor::select_whole_text(app.settings_editor);
+    drop_.stage = FileDrop::Stage::Naming;
+    // A MODAL OPEN damages the whole window (the settings editor's open
+    // carries the rule).
+    viewport.invalidate_all();
+}
+
+void GuiInputHandler::commit_drop_name() {
+    if (!text_editor::is_active(app.settings_editor) ||
+        app.settings_editor.kind != text_editor::Kind::ProjectName ||
+        drop_.stage != FileDrop::Stage::Naming)
+        return;
+    const std::string name = app.settings_editor.pending;
+    // THE REFUSAL, the editors' own shape (commit_trim_preset_name's): the
+    // editor standing as it was, one composed sentence on stderr and the
+    // card, which the editor door seats on the field's own error line.
+    const auto reject = [&](const std::string& reason) {
+        const std::string refusal = "Project name rejected: " + reason;
+        std::fprintf(stderr, "warptempo_gui: %s\n", refusal.c_str());
+        notifications.notify(AppState::NotificationClass::Normal, refusal);
+    };
+    if (auto why = project_name_refusal(name)) {
+        reject(*why);
+        return;
+    }
+    if (name == kDropStagingName) {
+        reject("the name is '" + name + "'");
+        return;
+    }
+    const std::filesystem::path folder =
+        std::filesystem::path(app.device_config->projects_path) / name;
+    // THE STORAGE'S OWN ANSWER: is anything at the name, whatever its shape
+    // (the link itself, never its target).
+    std::error_code ec;
+    const std::filesystem::file_status status =
+        std::filesystem::symlink_status(folder, ec);
+    if (status.type() != std::filesystem::file_type::not_found) {
+        if (ec) {
+            std::fprintf(stderr,
+                         "warptempo_gui: could not ask the storage of '%s': "
+                         "%s\n",
+                         folder.string().c_str(), ec.message().c_str());
+            reject("the storage cannot hold the name");
+            return;
+        }
+        // A NAME TAKEN: the question, the editor down first (a question
+        // never stands with an editor).
+        drop_.name           = name;
+        drop_.replacing_open = name == app.project_name;
+        settings_editor.exit_no_commit();
+        drop_.stage = FileDrop::Stage::Asking;
+        // THE QUESTION NAMES THE PIECE, single-quoted and spelled raw, as the
+        // player's delete names its folder. Cancel / Replace, the affirmative
+        // last (PromptState's fact (i)).
+        app.prompt.present("Replace '" + name + "'?", kPromptCancelReplace,
+                           DialogTrigger::DROP_REPLACE_CONFIRM);
+        viewport.invalidate_all();
+        return;
+    }
+    // A FREE NAME: ASK THE STORAGE ITSELF whether it can carry it — the
+    // folder made and removed again, no table of characters of ours.
+    ec.clear();
+    std::filesystem::create_directory(folder, ec);
+    if (ec) {
+        std::fprintf(stderr,
+                     "warptempo_gui: could not create '%s': %s\n",
+                     folder.string().c_str(), ec.message().c_str());
+        reject("the storage cannot hold the name");
+        return;
+    }
+    // A folder that will not go again is a stderr line and no refusal: the
+    // storage carried the name, and the placement removes the name's folder
+    // whole before it makes it anew.
+    std::filesystem::remove(folder, ec);
+    if (ec) {
+        std::fprintf(stderr,
+                     "warptempo_gui: could not remove '%s' again: %s\n",
+                     folder.string().c_str(), ec.message().c_str());
+    }
+    drop_.name           = name;
+    drop_.replacing_open = false;
+    settings_editor.exit_no_commit();
+    start_drop_copy();
+}
+
+void GuiInputHandler::cancel_drop_name() {
+    settings_editor.exit_no_commit();
+    end_file_drop();
+}
+
+void GuiInputHandler::answer_drop_replace() {
+    if (drop_.stage != FileDrop::Stage::Asking) return;
+    start_drop_copy();
+}
+
+void GuiInputHandler::cancel_drop_replace() {
+    if (drop_.stage != FileDrop::Stage::Asking) return;
+    open_drop_name_editor(drop_.name);
+}
+
+void GuiInputHandler::start_drop_copy() {
+    drop_.size_bytes = offered_size_bytes(drop_.fd.get());
+    // A modal surface is opening: the shared modal stop (a no-op, playback
+    // stopped at the name's editor; spelled for the opener's shape,
+    // open_batch_progress's).
+    playback_lifecycle.stop_playback_for_modal_open();
+    AppState::BatchProgress& bp = app.batch_progress;
+    bp            = AppState::BatchProgress{};
+    bp.active     = true;
+    bp.session    = text_editor::next_session_id();
+    bp.copy       = true;
+    bp.copy_done  = 0;
+    bp.copy_total = drop_.size_bytes;
+    drop_copy_.start(drop_.fd.get(), drop_staging_of(app));
+    drop_.stage = FileDrop::Stage::Copying;
+    // A modal OPEN damages the whole window (open_batch_progress's rule).
+    viewport.invalidate_all();
+}
+
+void GuiInputHandler::cancel_drop_copy() {
+    if (drop_.stage != FileDrop::Stage::Copying) return;
+    drop_copy_.request_cancel();
+}
+
+void GuiInputHandler::finish_drop_copy() {
+    const GuiDropCopy::Result result = drop_copy_.take_result();
+    const std::filesystem::path staging = drop_staging_of(app);
+    drop_.fd.reset();
+    close_batch_progress();
+    switch (result.outcome) {
+        case GuiDropCopy::Outcome::Cancelled:
+            remove_drop_staging(staging);
+            end_file_drop();
+            return;
+        case GuiDropCopy::Outcome::Failed:
+            std::fprintf(stderr,
+                         "warptempo_gui: The offered file could not be "
+                         "copied: %s\n",
+                         result.diagnostic.c_str());
+            remove_drop_staging(staging);
+            notifications.notify(AppState::NotificationClass::Critical,
+                                 "The file could not be copied");
+            end_file_drop();
+            return;
+        case GuiDropCopy::Outcome::Copied:
+            break;
+    }
+    if (auto failure = offered_source_dry_run(staging)) {
+        std::fprintf(stderr,
+                     "warptempo_gui: The offered file was refused: %s\n",
+                     failure->diagnostic.c_str());
+        remove_drop_staging(staging);
+        notifications.notify(AppState::NotificationClass::Critical,
+                             failure->display);
+        end_file_drop();
+        return;
+    }
+    close_for_drop();
+}
+
+void GuiInputHandler::close_for_drop() {
+    app.reopen_project     = drop_.name;
+    app.reopen_places_drop = true;
+    drop_.stage = FileDrop::Stage::Closing;
+    prompt.request_close(GuiCloseTarget::Drop,
+                         /*question_asked=*/drop_.replacing_open);
+}
+
+void GuiInputHandler::cancel_drop_close() {
+    if (drop_.stage != FileDrop::Stage::Closing) return;
+    app.reopen_project.clear();
+    app.reopen_places_drop = false;
+    remove_drop_staging(drop_staging_of(app));
+    end_file_drop();
+}
+
+void GuiInputHandler::end_file_drop() {
+    drop_ = FileDrop{};
 }
 
 // THE `h` VIEW'S LOAD IN PLACE — bare `'` there, and its road alone (architect
@@ -8907,6 +9181,10 @@ bool GuiInputHandler::handle_top_flag_editor_key(GuiKey key,
 // read before the close resets it; a refused field leaves the editor
 // standing and reopens nothing. The BPM mode stands across the edit: the form's
 // session is the form or this editor.
+// A DROPPED FILE'S NEW PROJECT'S NAME RIDES IT TOO (architect 2026-12-08):
+// Kind::ProjectName forks the route — the drop's commit (commit_drop_name)
+// and its cancel (cancel_drop_name, the drop's end) — and its close reopens
+// nothing, the editor having been opened from no list.
 bool GuiInputHandler::handle_settings_editor_key(GuiKey key,
                                                  GuiInputState mods) {
     const bool was_active = text_editor::is_active(app.settings_editor);
@@ -8924,6 +9202,11 @@ bool GuiInputHandler::handle_settings_editor_key(GuiKey key,
                     app.settings_editor, key, mods,
                     [this] { flag_editor.commit_bpm_field(); },
                     [this] { settings_editor.exit_no_commit(); });
+            case text_editor::Kind::ProjectName:
+                return route_modal_editor_key(
+                    app.settings_editor, key, mods,
+                    [this] { commit_drop_name(); },
+                    [this] { cancel_drop_name(); });
             default:
                 return route_modal_editor_key(
                     app.settings_editor, key, mods,
@@ -8938,6 +9221,10 @@ bool GuiInputHandler::handle_settings_editor_key(GuiKey key,
                 break;
             case text_editor::Kind::BpmField:
                 open_bpm_form(static_cast<GuiBpmField>(target));
+                break;
+            case text_editor::Kind::ProjectName:
+                // OPENED FROM NO LIST, IT RETURNS TO NONE: its commit went on
+                // to the question or the copy, its cancel ended the drop.
                 break;
             default:
                 open_settings_page(settings_editor.page_key());

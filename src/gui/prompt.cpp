@@ -13,7 +13,9 @@ void GuiPrompt::proceed(DialogTrigger t) {
         // from run() with the window standing, so gui_main's loop can tear
         // this project's object set down and build the next around
         // app.reopen_project (the loop contract, main.cpp). A REVERT completes
-        // as a reopen — its seated name is the project already open. Both are
+        // as a reopen — its seated name is the project already open — and so
+        // does a DROP, its placement seated beside the name for the loop
+        // (AppState::reopen_places_drop). Both are
         // platform requests and nothing else happens here — the teardown
         // order is the loop's own.
         if (close_target_ == GuiCloseTarget::Exit) gui.request_exit();
@@ -26,7 +28,8 @@ void GuiPrompt::proceed(DialogTrigger t) {
     case DialogTrigger::SCORE_RESET_CONFIRM:
     case DialogTrigger::TRIM_PRESET_DELETE_CONFIRM:
     case DialogTrigger::TRIM_PRESET_SAVE_CONFIRM:
-        // All seven are dispatched directly by activate_response, outside
+    case DialogTrigger::DROP_REPLACE_CONFIRM:
+        // All eight are dispatched directly by activate_response, outside
         // proceed.
         break;
     }
@@ -208,6 +211,28 @@ void GuiPrompt::activate_response(char k) {
         return;
     }
 
+    // THE DROP'S REPLACE (architect 2026-12-08; DROP_REPLACE_CONFIRM):
+    // Replace (`r`, its dispatch char) starts the copy of the dropped file
+    // through the input handler (answer_drop_replace); Escape returns to the
+    // name's editor holding the text as typed (cancel_drop_replace). The
+    // prompt closes first either way: the copy's progress page and the
+    // editor each open with no question standing.
+    if (trigger == DialogTrigger::DROP_REPLACE_CONFIRM) {
+        if (k == 'r') {
+            app.prompt.active = false;
+            viewport.invalidate_all();
+            if (input != nullptr) input->answer_drop_replace();
+            return;
+        }
+        if (k == '\x1b') {
+            app.prompt.active = false;
+            viewport.invalidate_all();
+            if (input != nullptr) input->cancel_drop_replace();
+            return;
+        }
+        return;
+    }
+
     // THE SCORE VIEWER'S RESET (2026-10-26): Reset (`r`, its dispatch char)
     // writes the range's two edges through the viewer
     // (GuiScoreViewer::confirm_reset), Cancel leaves it; the viewer stands
@@ -287,6 +312,11 @@ void GuiPrompt::activate_response(char k) {
         if (k == '\x1b') {
             app.prompt.active = false;
             viewport.invalidate_all();
+            // A DROP'S CLOSE CANCELLED ENDS THE DROP (GuiCloseTarget's DROP):
+            // the staging file removed and the placement unseated, so no
+            // later reopen finds it.
+            if (close_target_ == GuiCloseTarget::Drop && input != nullptr)
+                input->cancel_drop_close();
             return;
         }
         return;
@@ -341,7 +371,9 @@ void GuiPrompt::request_close(GuiCloseTarget target, bool question_asked) {
     // picker ends with its session when the reopen completes (AppState dies
     // with run_project's frame, main.cpp). An exit is no question of the
     // picker's — the platform's close — and takes it down before asking, as
-    // it takes the player.
+    // it takes the player. A DROP'S CLOSE meets no overlay: the drop's
+    // take-up left the standing one by its own leave act before its name was
+    // asked (GuiInputHandler::leave_overlay_for_drop).
     if (input != nullptr && target == GuiCloseTarget::Exit)
         input->close_picker();
     // AND THE SCORE VIEWER COMES DOWN FIRST (2026-10-26), the player's step:

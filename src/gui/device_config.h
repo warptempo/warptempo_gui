@@ -581,15 +581,34 @@ inline std::string shown_project_path(const std::filesystem::path& p) {
 // name this predicate refuses is not a project on any road, because every
 // successful open writes that name into this key (enumerate_project_names,
 // project_model.{h,cpp}, is the other caller).
+//
+// THE CLAUSES ARE SPELLED ONCE, WITH THEIR REASONS, at
+// project_name_refusal below, and this predicate is that composer's answer
+// with the empty name admitted (the key's "no project remembered").
+inline std::optional<std::string> project_name_refusal(const std::string& v);
 inline bool is_last_project_name(const std::string& v) {
-    if (v.empty()) return true;
-    if (v == "." || v == "..") return false;
-    if (v.find('/') != std::string::npos) return false;
-    if (v.find('\n') != std::string::npos) return false;
-    if (v.find('\r') != std::string::npos) return false;
+    return v.empty() || !project_name_refusal(v);
+}
+
+// A PROJECT'S NAME, REFUSED IN ITS REASON (architect 2026-12-08, the drop's
+// name: "An unusable name is refused on the field's own error line"): the
+// last_project grammar's clauses above, each answered by its own clause in
+// the refusals' house form (trim_preset_name_refusal's, trim_presets_file.h:
+// "the name is empty"), and THE EMPTY NAME REFUSED, a project having a name.
+// nullopt for a name the device config can carry as a project's. THE ONE
+// OWNER OF THE CLAUSES: is_last_project_name above reads it, and so does the
+// drop's name commit (GuiInputHandler::commit_drop_name), which shows the
+// reason on the field's error line.
+inline std::optional<std::string> project_name_refusal(const std::string& v) {
+    if (v.empty()) return std::string("the name is empty");
+    if (v == "." || v == "..") return "the name is '" + v + "'";
+    if (v.find('/') != std::string::npos)
+        return std::string("the name holds a slash");
+    if (v.find('\n') != std::string::npos || v.find('\r') != std::string::npos)
+        return std::string("the name holds a line break");
     if (is_config_whitespace(v.front()) || is_config_whitespace(v.back()))
-        return false;
-    return true;
+        return std::string("the name begins or ends with a space");
+    return std::nullopt;
 }
 
 // The resolved config path, or an EMPTY path when neither XDG_CONFIG_HOME nor

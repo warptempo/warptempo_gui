@@ -24,7 +24,7 @@
 // (Java_com_warptempo_gui_MainActivity_<name>; no JNI_OnLoad, no
 // RegisterNatives), the class's static initialiser's
 // System.loadLibrary("warptempo_gui") being what makes them findable, as
-// nativeMediaCommand is bound. CanvasView
+// nativeMediaCommand and nativeFileOffer are bound. CanvasView
 // calls the motion, fling and surface natives through the activity class,
 // and CanvasScheme the scheme's. THE
 // ONE is nativeCommand, declared on com.warptempo.gui.UiCommands, the chrome's
@@ -216,8 +216,24 @@
 //       glue's android_app_free). Every native after it that reaches the
 //       bridge is a no-op; nativeAnimatorsEnabled, which writes its one
 //       atomic and touches no bridge, still writes it.
-//   (Declared beside them: nativeMediaCommand, platform_android.cpp, where
-//   nativePalette, above, is defined too.)
+//   static native void nativeFileOffer(int kind, int fd);
+//       A FILE OPENED WITH, OR SENT TO, THE APP (architect 2026-12-08;
+//       file_drop.h's head owns the road): from onCreate (the launch's
+//       intent, after nativeCreate) and onNewIntent (a live activity under
+//       singleTask), for an intent that is an offer and not one handed again
+//       (MainActivity.takeOffer says which are not), `kind` the shared
+//       table's number (file_drop.h's GuiFileOfferKind, MainActivity's
+//       FILE_KIND_*: one table by number), read off the intent's MIME type,
+//       and `fd` a descriptor the activity opened by its content resolver
+//       and detached: from here it is the native side's to close. A
+//       PLATFORM ERRAND, NOT A CHROME COMMAND (the media command's class): no
+//       GuiUiCommand kind and NOT THE ORDERED QUEUE — it is posted to the
+//       offer's one slot, the process's (post_file_offer), under the slot's
+//       own lock, and the session's tick takes it up. Touches no bridge, so
+//       it is legal before the loop's thread runs and after it ends; does
+//       not block. Defined in platform_android.cpp beside the slot.
+//   (Declared beside them: nativeMediaCommand and nativeFileOffer,
+//   platform_android.cpp, where nativePalette, above, is defined too.)
 //   No START / STOP / FOCUS / CONFIG_CHANGED native exists: on_app_cmd
 //   reads none of them (its arms are INIT_WINDOW, TERM_WINDOW,
 //   WINDOW_RESIZED, RESUME, PAUSE and DESTROY; a configuration's change

@@ -597,6 +597,14 @@ void GuiInputHandler::swap_batch_progress_for_player() {
 
 void GuiInputHandler::cancel_batch_progress() {
     if (!app.batch_progress.active) return;
+    // THE PAGE'S SECOND PRODUCER, THE DROP'S COPY (architect 2026-12-08;
+    // AppState::BatchProgress's head): its Cancel is the copy's, the worker
+    // told to stop, and the copy's end takes the page down and leaves
+    // nothing (cancel_drop_copy, finish_drop_copy).
+    if (app.batch_progress.copy) {
+        cancel_drop_copy();
+        return;
+    }
     // THE RENDER CANCEL ROAD, unchanged (cancel_archival_session): the
     // running render interrupted, the batch told to stop at its next
     // completion, and a parked batch command disarmed.

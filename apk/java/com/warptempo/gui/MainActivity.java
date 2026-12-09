@@ -11,9 +11,11 @@ import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.ParcelFileDescriptor;
 import android.os.PowerManager;
 import android.util.Log;
 import android.view.Display;
@@ -49,8 +51,10 @@ import java.nio.charset.StandardCharsets;
  * snapshot's upcall is handed whole to the hub, UiHub, whose class comment is
  * the surfaces' contract, and none of the chrome lives in this class's body);
  * the MediaSession that hands the head unit's buttons down to the render
- * player and its state back up (the block at the end of this comment); and
- * the system clipboard.
+ * player and its state back up (the block at the end of this comment); the
+ * system clipboard; and THE FILE OFFER'S READ (architect 2026-12-08: a WAV
+ * opened with the app or shared to it, the manifest's two filters; takeOffer,
+ * from onCreate and onNewIntent, hands its descriptor down).
  *
  * <p>THE SYSTEM'S BARS ARE HIDDEN ON THE MAIN PAGE (architect 2026-12-08,
  * approved): the status bar and the taskbar are hidden on this activity's
@@ -255,8 +259,8 @@ public class MainActivity extends AppCompatActivity {
 
     // THE LIBRARY IS LOADED HERE, AND THIS LOAD IS WHAT BINDS EVERY NATIVE
     // BELOW BY NAME (Java_com_warptempo_gui_MainActivity_<name>; the library
-    // has no JNI_OnLoad and registers nothing): the activity bridge's natives
-    // and nativeMediaCommand. It also starts nothing: the
+    // has no JNI_OnLoad and registers nothing): the activity bridge's natives,
+    // nativeMediaCommand and nativeFileOffer. It also starts nothing: the
     // loop's thread is nativeCreate's, from onCreate.
     static {
         System.loadLibrary("warptempo_gui");
@@ -399,6 +403,21 @@ public class MainActivity extends AppCompatActivity {
     private static final int MEDIA_FOCUS_LOST_TRANSIENT = 10;
     private static final int MEDIA_FOCUS_GAINED         = 11;
     private static final int MEDIA_KIND_COUNT           = 12;
+
+    // A FILE OPENED WITH, OR SENT TO, THE APP (architect 2026-12-08; the
+    // contract's nativeFileOffer, src/gui/android_bridge_glue.cpp's head;
+    // src/gui/file_drop.h's head owns the road): the offer's kind and a
+    // descriptor this class opened and detached, the native side's to close
+    // from here. Called on the UI thread by takeOffer alone; it posts to the
+    // offer's one slot and returns.
+    private static native void nativeFileOffer(int kind, int fd);
+    // THE KIND TABLE, SHARED WITH THE NATIVE SIDE BY NUMBER: GuiFileOfferKind's
+    // enumerator values (src/gui/file_drop.h), in that order, 0-based, and
+    // FILE_KIND_COUNT is its kGuiFileOfferKindCount. THE TWO TABLES ARE ONE
+    // LIST AND ARE EDITED IN ONE ACT (the media table's rule, below); nothing
+    // persists the numbers.
+    private static final int FILE_KIND_WAV   = 0;
+    private static final int FILE_KIND_COUNT = 1;
 
     // THE ONE ROAD DOWN (Java_com_warptempo_gui_MainActivity_nativeMediaCommand,
     // src/gui/platform_android.cpp): lock, push, wake. Called on the UI thread
@@ -572,6 +591,17 @@ public class MainActivity extends AppCompatActivity {
         // machine exists yet.
         nativeCreate(getAssets(), getFilesDir().getAbsolutePath());
 
+        // THE LAUNCH'S OWN INTENT MAY BE AN OFFER (takeOffer): a WAV opened
+        // with the app, or shared to it, cold-launching it. After
+        // nativeCreate by the contract's order, though the offer's slot is
+        // the process's and stands before the loop's first session
+        // regardless. NOT AFTER A RECREATION: an activity recreated from a
+        // saved state (savedInstanceState non-null) is handed the intent
+        // that first launched its task again, which is no new offer
+        // (takeOffer's comment holds both roads that hand an old intent
+        // back).
+        if (savedInstanceState == null) takeOffer(getIntent());
+
         // NO BACK CALLBACK OF THE ACTIVITY'S OWN: a Back that nothing in front
         // takes is the platform's (finishAfterTransition below says what it
         // does and the one part of it this class replaces).
@@ -666,6 +696,105 @@ public class MainActivity extends AppCompatActivity {
     protected void onPause() {
         nativeActivityResumed(false);
         super.onPause();
+    }
+
+    // A LIVE ACTIVITY'S OFFER: under the manifest's launchMode="singleTask"
+    // a WAV opened with the app, or shared to it, while the activity stands
+    // reaches it here and not at onCreate (Activity.onNewIntent: the intent
+    // that brought a singleTask activity's task to the front). The same read
+    // as the launch's (takeOffer).
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        takeOffer(intent);
+    }
+
+    // THE OFFER'S ONE READ (architect 2026-12-08; src/gui/file_drop.h's head
+    // owns the road), from onCreate (the launch's intent, not after a
+    // recreation) and onNewIntent:
+    // - THE ACTIONS are the manifest's two filters': VIEW, the URI its data
+    //   (getData), and SEND, the URI its stream (EXTRA_STREAM). Any other
+    //   intent (the launcher's MAIN, adb's bare start) is no offer.
+    // - THE KIND CROSSES BY THE INTENT'S MIME TYPE (resolveType: the type
+    //   the intent carries, else the provider's for its data; normalized to
+    //   lower case, as the filter's matching is), the four WAV spellings of
+    //   the filters FILE_KIND_WAV; the filters admit nothing else, and a type
+    //   outside them is no offer. The native side judges the bytes.
+    // - THE BYTES ARE OPENED AT ONCE, HERE, ON THE UI THREAD, by the content
+    //   resolver (openFileDescriptor, read-only), while the intent's grant to
+    //   read the URI stands; the descriptor is DETACHED from its
+    //   ParcelFileDescriptor (detachFd) and the int handed down, the native
+    //   side's to close from there. A URI THAT WILL NOT OPEN (a provider's
+    //   refusal, a file path this app may not read) IS ONE LOGCAT LINE AND
+    //   NOTHING MORE: the app's notices are the native side's (the NOTICES
+    //   section, NoticeSurface), and no road reaches them from here but a new
+    //   one, which the ruling asked for only if none was needed.
+    // AN OLD INTENT IS NEVER TAKEN TWICE. The platform hands the activity an
+    // intent it was handed before on two roads, and neither is an offer
+    // (level 3 of the order of authority, the Android platform as Google
+    // writes it: its documentation and AOSP's behavior as known to the
+    // coder, NOT READ in this round):
+    // - A TASK BROUGHT BACK FROM RECENTS AFTER ITS PROCESS DIED is started
+    //   again with the intent that first launched it, carrying
+    //   Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY (its documentation: "this
+    //   activity is being launched from the history"; AOSP's start from
+    //   Recents adds the flag to the task's own intent): refused here.
+    // - AN ACTIVITY RECREATED FROM A SAVED STATE (savedInstanceState
+    //   non-null at onCreate; Activity.getIntent being "the intent that
+    //   started this activity") reads its task's first intent again: onCreate
+    //   does not call this then.
+    private void takeOffer(Intent intent) {
+        if (intent == null) return;
+        if ((intent.getFlags()
+                & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        final String action = intent.getAction();
+        final Uri uri;
+        if (Intent.ACTION_VIEW.equals(action)) {
+            uri = intent.getData();
+        } else if (Intent.ACTION_SEND.equals(action)) {
+            // getParcelableExtra(String) is deprecated in the API 35 jar this
+            // compiles against; its typed replacement is API 33 and minSdk
+            // is 30 (onMediaButtonEvent's own note).
+            @SuppressWarnings("deprecation")
+            final Uri stream = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            uri = stream;
+        } else {
+            return;
+        }
+        if (uri == null) return;
+        final String type = Intent.normalizeMimeType(intent.resolveType(this));
+        final int kind = fileKind(type);
+        if (kind < 0) {
+            Log.w(TAG, "an offer of type " + type + " is no kind this app takes");
+            return;
+        }
+        final ParcelFileDescriptor pfd;
+        try {
+            pfd = getContentResolver().openFileDescriptor(uri, "r");
+        } catch (Exception e) {
+            Log.w(TAG, "the offered file would not open: " + uri, e);
+            return;
+        }
+        if (pfd == null) {
+            Log.w(TAG, "the offered file would not open: " + uri);
+            return;
+        }
+        nativeFileOffer(kind, pfd.detachFd());
+    }
+
+    // A MIME TYPE'S KIND (the shared table's number), -1 for a type no kind
+    // is: the manifest's four WAV spellings are FILE_KIND_WAV.
+    private static int fileKind(String type) {
+        if (type == null) return -1;
+        switch (type) {
+            case "audio/x-wav":
+            case "audio/wav":
+            case "audio/wave":
+            case "audio/vnd.wave":
+                return FILE_KIND_WAV;
+            default:
+                return -1;
+        }
     }
 
     // THE BARS' REQUEST RESTATED AT EVERY FOCUS GAIN (the class comment's

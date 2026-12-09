@@ -29,7 +29,8 @@ import com.google.android.material.textfield.TextInputLayout;
  * input"): THE PLATFORM'S ONE-FIELD DIALOG (MaterialAlertDialogBuilder at its
  * defaults, its stock dim behind it, layout/editor_surface_dialog.xml), for
  * a marker's flag, an iteration bound, a settings value, a trim preset's
- * name and a BPM form field alike, nothing of it branching on the kind but
+ * name, a BPM form field and a dropped file's new project's name (architect
+ * 2026-12-08: its field opens empty) alike, nothing of it branching on the kind but
  * what the model says (the label, the text, the cap). The platform's own
  * Cancel and OK; OK and the keyboard's Done the commit; Cancel, Back and a
  * tap outside the cancel. A dialog is a window of its own and seats itself
@@ -124,9 +125,10 @@ final class EditorSurface implements UiSurface {
     // a char: a marker's flag (the canonical line, warpmarkers_parse.h's
     // parse_single_canonical_line), an iteration bound (parse_signed_2dp_cents
     // and parse_signed_hops, flag_editor.cpp) and a BPM form field
-    // (read_bpm_beats and read_bpm_tempo, warpmarkers.h). A settings value and
-    // a trim preset's name are free text, UTF-8: their limit is the commit's
-    // refusal alone (input_ui_commands.cpp's editor doors).
+    // (read_bpm_beats and read_bpm_tempo, warpmarkers.h). A settings value,
+    // a trim preset's name and a new project's name are free text, UTF-8:
+    // their limit is the commit's refusal alone (input_ui_commands.cpp's
+    // editor doors).
     private void seatLengthLimit(UiModels.Editor model) {
         final boolean ascii = model.which == UiModels.Editor.WHICH_FLAG
                 || model.which == UiModels.Editor.WHICH_BOUND

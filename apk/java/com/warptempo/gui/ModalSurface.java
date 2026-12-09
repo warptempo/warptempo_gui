@@ -40,7 +40,9 @@ import com.google.android.material.progressindicator.LinearProgressIndicator;
  * sends Cancel's answer, every question's dismissal, a button or not
  * (app_state.h, PromptState's fact (ii)).
  *
- * <p>THE PROGRESS PAGE is the same alert dialog with the batch's sentence as
+ * <p>THE PROGRESS PAGE (a batch's, or a dropped file's copy's: the model
+ * says which by its words alone, AppState::BatchProgress) is the same alert
+ * dialog with the model's sentence as
  * its message, a determinate LinearProgressIndicator on the model's fraction
  * and the count beneath it (res/layout/modal_surface_progress.xml), and one
  * button, the model's Cancel word, its negative. A TAP OUTSIDE DOES NOT

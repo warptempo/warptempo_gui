@@ -1,6 +1,7 @@
 #include "platform_android.h"
 
 #include "canvas_sink.h"   // GuiCanvasDrawList, the GL canvas's frame
+#include "file_drop.h"     // the file offer's slot (nativeFileOffer)
 #include "gui_font.h"
 #include "gui_main.h"
 
@@ -836,6 +837,59 @@ Java_com_warptempo_gui_MainActivity_nativeMediaCommand(JNIEnv* /*env*/,
     cmd.kind        = static_cast<GuiMediaCommand::Kind>(kind);
     cmd.position_ms = static_cast<int64_t>(position_ms);
     AndroidCallbacks::media_command(cmd);
+}
+
+// THE FILE OFFER'S ONE SLOT (file_drop.h's post_file_offer owns the rule:
+// the process's, never dropped, a newer offer replacing an older one not yet
+// taken up). File-scope, so it stands before the first project's session and
+// between any two; no wake is written: the tick, a periodic timer of the
+// loop's that runs at every moment (detect_refresh_rate_ms), asks it
+// (GuiInputHandler::tick_file_drop).
+namespace {
+std::mutex                  g_file_offer_mutex;
+std::optional<GuiFileOffer> g_file_offer;
+} // namespace
+
+void post_file_offer(GuiFileOffer offer) {
+    std::lock_guard<std::mutex> lock(g_file_offer_mutex);
+    if (g_file_offer && g_file_offer->fd >= 0) close(g_file_offer->fd);
+    g_file_offer = offer;
+}
+
+bool file_offer_waiting() {
+    std::lock_guard<std::mutex> lock(g_file_offer_mutex);
+    return g_file_offer.has_value();
+}
+
+std::optional<GuiFileOffer> take_file_offer() {
+    std::lock_guard<std::mutex> lock(g_file_offer_mutex);
+    std::optional<GuiFileOffer> taken = g_file_offer;
+    g_file_offer.reset();
+    return taken;
+}
+
+// THE JNI ENTRY (name-based resolution, no JNI_OnLoad; the contract's
+// nativeFileOffer, android_bridge_glue.cpp's head): MainActivity's
+// `private static native void nativeFileOffer(int kind, int fd)`, A PLATFORM
+// ERRAND AND NO CHROME COMMAND (the media command's class: no GuiUiCommand
+// kind, no ordered queue, no session). `kind` is the shared table's integer
+// (file_drop.h's GuiFileOfferKind and MainActivity's FILE_KIND_*, one table
+// by number) and `fd` a descriptor the activity opened by the content
+// resolver and detached, this side's from here. A kind outside the table is
+// no offer: its descriptor is closed here and nothing is kept. Called on the
+// UI thread; it takes the slot's lock and nothing else, so it may run before
+// the loop's thread exists (a cold launch by the intent) or after it ends.
+extern "C" JNIEXPORT void JNICALL
+Java_com_warptempo_gui_MainActivity_nativeFileOffer(JNIEnv* /*env*/,
+                                                     jclass /*clazz*/,
+                                                     jint kind, jint fd) {
+    if (fd < 0) return;
+    if (kind < 0 || kind >= kGuiFileOfferKindCount) {
+        close(fd);
+        return;
+    }
+    post_file_offer(GuiFileOffer{static_cast<GuiFileOfferKind>(kind),
+                                 static_cast<int>(fd)});
 }
 
 // ---------------------------------------------------------------------------

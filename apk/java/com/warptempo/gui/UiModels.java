@@ -345,7 +345,7 @@ final class UiModels {
         final String text;
         /** A question's answers; empty otherwise. */
         final List<Answer> answers;
-        /** A progress page's count, "3 of 11"; empty otherwise. */
+        /** A progress page's count, "3 of 11" (a batch's) or "12 of 48 MB" (a copy's); empty otherwise. */
         final String count;
         /** A progress page's done fraction, 0 to 1; 0 otherwise. */
         final double done;
@@ -390,6 +390,7 @@ final class UiModels {
         static final int WHICH_SETTING_VALUE = 2;
         static final int WHICH_PRESET_NAME   = 3;
         static final int WHICH_BPM_FIELD     = 4;
+        static final int WHICH_PROJECT_NAME  = 5;
 
         /** An editor stands; every other field is its zero when false. */
         final boolean active;
