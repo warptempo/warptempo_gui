@@ -53,11 +53,11 @@ shopt -s nocaseglob
 # (`unsyncable`), which the banner names as passed by.
 #
 # THE SOURCE IS FOUND AS THE APP FINDS IT (resolve_project), every rule of it: the
-# .wav named by the ONE stem the folder's sidecars (.warpmarkers,
-# .phaseresetmarkers, .settings) share, with no other .wav beside it; or, in a
-# folder with no sidecar yet (a new piece), its one .wav. Any other shape — several
-# sidecar stems, a sidecar stem with no wav, an extra wav beside the source, no wav
-# or several and no sidecar — is a folder the app refuses: setup copies
+# folder's ONE .wav, under whatever name it has; the folder's sidecars are the
+# three fixed names (.warpmarkers, .phaseresetmarkers, .settings) and name no
+# source. Any other shape — a file carrying a sidecar's name under a stem
+# (`<anything>.settings`, a file out of place), no wav, or several — is a
+# folder the app refuses: setup copies
 # nothing for it, says why on its line, and names it again at the end of the run.
 #
 # STEP 6 CARRIES EACH PIECE'S SCORE FOLDER TOO (2026-10-26): after a piece's wav, if
@@ -214,7 +214,7 @@ shopt -s nocaseglob
 # belongs to `shell` with mode 770, and the app's uid is neither its owner nor in
 # its group, so the app could not even list it. chmod takes on this storage, so one
 # pass sets every shell-owned directory under projects/ and .git to 777. The app's
-# own directories (tmp/, peaks/, and the archive beside projects/) are skipped and
+# own directories (tmp/, and the archive beside projects/) are skipped and
 # not entered: shell may not.
 #
 # THE ENVIRONMENT, three WARPTEMPO_* variables and never a literal in here:
@@ -581,56 +581,39 @@ done
 
 # The piece's source .wav, EXACTLY as the app resolves it (resolve_project,
 # project_model.cpp): one listing of the folder's regular files (a symlink to one
-# counts, as the app's is_regular_file follows it; dotfiles included), each split
-# at its LAST dot unless that dot leads the name (std::filesystem's stem and
-# extension: `.warpmarkers` alone has no extension, `.x.wav` is the wav `.x`),
-# extensions compared EXACTLY (lowercase `.wav` and the three sidecar spellings;
-# `.WAV` is no source). Then the app's three decisions: SEVERAL sidecar stems
-# refuse; ONE sidecar stem needs exactly its `<stem>.wav` and no other root wav
-# (another is a file out of place, "Move it out of the project folder"); NO sidecar
-# needs exactly one wav. Prints the source's path and succeeds, or prints the app's own refusal
-# (naming the folder) and fails.
+# counts, as the app's is_regular_file follows it; dotfiles included), each judged
+# by its WHOLE NAME, compared EXACTLY (lowercase; `.WAV` is no source): the three
+# fixed names `.warpmarkers`, `.phaseresetmarkers` and `.settings` are the
+# folder's own sidecars and are passed over; a LONGER name that ends in one of
+# the three carries a sidecar's name under a stem and is a file out of place; a
+# name that ends in `.wav` with something before it is a wav; anything else is
+# unread. Then the app's three refusals, in its order and its words (lowercase
+# here, each appended to a line): a file out of place, the first in plain byte
+# order ("move '<file>' out of the project folder"); no wav; several wavs. Prints
+# the source's path and succeeds, or prints the app's own refusal and fails.
 source_wav() {                          # $1 = piece
-    local dir="$PROJECTS/$1" f base stem ext s
-    local -a wav_stems=() car_stems=()
-    local -A seen=()
+    local dir="$PROJECTS/$1" f base
+    local -a wavs=() out_of_place=()
     shopt -s nullglob dotglob
     local -a entries=( "$dir"/* )
     shopt -u nullglob dotglob
     for f in "${entries[@]}"; do
         [[ -f "$f" ]] || continue
         base="${f##*/}"
-        stem="${base%.*}"
-        [[ "$stem" != "$base" && -n "$stem" ]] || continue     # no extension
-        ext="${base:${#stem}}"
-        case "$ext" in
-            .wav) wav_stems+=( "$stem" ) ;;
-            .warpmarkers|.phaseresetmarkers|.settings)
-                [[ -n "${seen[$stem]:-}" ]] || { seen["$stem"]=1; car_stems+=( "$stem" ); } ;;
+        case "$base" in
+            .warpmarkers|.phaseresetmarkers|.settings) ;;
+            ?*.warpmarkers|?*.phaseresetmarkers|?*.settings) out_of_place+=( "$base" ) ;;
+            ?*.wav) wavs+=( "$base" ) ;;
         esac
     done
-    if [[ "${#car_stems[@]}" -gt 1 ]]; then
-        printf "several sidecar stems in '%s': %s" "$1" \
-            "$(printf '%s\n' "${car_stems[@]}" | LC_ALL=C sort | sed "s/.*/'&'/" | paste -sd, - | sed 's/,/, /g')"
+    if [[ "${#out_of_place[@]}" -gt 0 ]]; then
+        printf "move '%s' out of the project folder" \
+            "$(printf '%s\n' "${out_of_place[@]}" | LC_ALL=C sort | head -n 1)"
         return 1
     fi
-    if [[ "${#car_stems[@]}" -eq 1 ]]; then
-        stem="${car_stems[0]}"
-        local have=0
-        for s in "${wav_stems[@]}"; do [[ "$s" == "$stem" ]] && have=1; done
-        if (( ! have )); then printf "no '%s.wav' in '%s' for its sidecars" "$stem" "$1"; return 1; fi
-        for s in "${wav_stems[@]}"; do
-            if [[ "$s" != "$stem" ]]; then
-                printf "'%s' holds '%s.wav' beside its source: move it out of the project folder" "$1" "$s"
-                return 1
-            fi
-        done
-        printf '%s' "$dir/$stem.wav"
-        return 0
-    fi
-    if [[ "${#wav_stems[@]}" -eq 0 ]]; then printf "no wav in '%s'" "$1"; return 1; fi
-    if [[ "${#wav_stems[@]}" -gt 1 ]]; then printf "several wavs and no sidecar in '%s'" "$1"; return 1; fi
-    printf '%s' "$dir/${wav_stems[0]}.wav"
+    if [[ "${#wavs[@]}" -eq 0 ]]; then printf "no wav in '%s'" "$1"; return 1; fi
+    if [[ "${#wavs[@]}" -gt 1 ]]; then printf "several wavs in '%s'" "$1"; return 1; fi
+    printf '%s' "$dir/${wavs[0]}"
 }
 
 # One laptop file IN, as the app, into the app's private folder: written beside the

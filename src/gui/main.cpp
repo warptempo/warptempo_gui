@@ -995,18 +995,19 @@ namespace {
 // quit and 1 for a FATAL IN-SESSION LOAD REFUSAL — the same status the loop's
 // own reopen refusal and startup's no-project refusal return, so one refusal
 // class has one status on every road (the session's one writer is the
-// fatal-load bit in run_project). `places_drop` says the reopen is A DROP'S
-// PLACEMENT (AppState::reopen_places_drop, read with the name): the loop
-// places the staged file under that name before it resolves it
-// (place_dropped_source). `deletes` names the project whose folder the loop
+// fatal-load bit in run_project). `drop_file`, non-empty, says the reopen is
+// A DROP'S PLACEMENT and is the dropped file's name in its folder
+// (AppState::reopen_drop_file, read with the name): the loop
+// places the staged file as `<reopen>/<drop_file>` before it resolves the
+// name (place_dropped_source). `deletes` names the project whose folder the loop
 // removes before it resolves the reopen (AppState::reopen_deletes_project:
 // the projects page's delete of the open project), empty on every other
 // reopen.
 struct GuiProjectOutcome {
     int         exit_status = 0;
     std::string reopen;
-    bool        places_drop = false;
-    std::string deletes     = {};
+    std::string drop_file = {};
+    std::string deletes   = {};
 };
 
 // THE STICKY LAMPS' ONE WRITER (architect 2026-11-24: the sticky lamps are
@@ -2868,9 +2869,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // project to reopen (the loop contract, platform.h).
     GuiProjectOutcome outcome;
     if (!gui.exit_requested()) {
-        outcome.reopen      = app.reopen_project;
-        outcome.places_drop = app.reopen_places_drop;
-        outcome.deletes     = app.reopen_deletes_project;
+        outcome.reopen    = app.reopen_project;
+        outcome.drop_file = app.reopen_drop_file;
+        outcome.deletes   = app.reopen_deletes_project;
     }
     // A REFUSED LOAD EXITS 1, a clean quit 0 — the loop's own reopen refusal
     // below returns 1 too, and startup's does, so one refusal class has one
@@ -2937,10 +2938,15 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
 
 // THE DROP'S PLACEMENT (architect 2026-12-08: "replace piece starts over. The
 // piece being replaced closes and reopens"; file_drop.h's head): the staged
-// file (drop_staging_path) becomes `<projects_path>/<name>/<name>.wav`, THE
+// file (drop_staging_path) becomes `<projects_path>/<name>/<file_name>`,
+// `file_name` THE DROPPED FILE'S OWN NAME as the drop's close decided it
+// (architect 2026-12-09: the audio keeps its file name;
+// dropped_source_file_name, file_drop.h, the rule's one owner — this body
+// decides nothing of it), THE
 // NAME'S FOLDER REMOVED WHOLE FIRST WHERE ANYTHING STANDS AT THE NAME — A
 // REPLACED PIECE STARTS OVER: its sidecars, its batch renders in `tmp/`,
-// peaks, trim presets, score and all (its final render stays in the archive,
+// peaks cache, trim presets, score and all (its final render stays in the
+// archive,
 // which lies outside the folder: renders_dir.h's head, architect 2026-12-08)
 // — then made anew, and the staged file RENAMED into it (the
 // same filesystem, so no second copy). The loop then resolves and opens the
@@ -2971,8 +2977,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
 //     directory is the process's, keyed by the source's path AND identity
 //     (render_fingerprint), so the new source's bytes never match an old
 //     render;
-//   * the peaks cache (`peaks/`): written by the load alone (GuiAudio::load),
-//     so by the NEXT session's open, of the new source;
+//   * the peaks cache (the one file `<the wav's stem>.peaks` beside the
+//     source, cache_path_for, audio.cpp): written by the load alone
+//     (GuiAudio::load), so by the NEXT session's open, of the new source;
 //   * a checkpoint's commit (the history commit worker): JOINED by the
 //     teardown, and none can stand at a drop (its take-up waits out a
 //     checkpoint publishing, GuiInputHandler::tick_file_drop); the GitHub
@@ -2986,11 +2993,12 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
 // asked for it is already gone, and the app always has a project open.
 // Answers the failure's line, nullopt on success.
 std::optional<std::string> place_dropped_source(
-    const std::filesystem::path& projects_path, const std::string& name) {
+    const std::filesystem::path& projects_path, const std::string& name,
+    const std::string& file_name) {
     namespace fs = std::filesystem;
     const fs::path staging = drop_staging_path(projects_path);
     const fs::path folder  = projects_path / name;
-    const fs::path source  = folder / (name + ".wav");
+    const fs::path source  = folder / file_name;
     std::error_code ec;
     const fs::file_status status = fs::symlink_status(folder, ec);
     if (status.type() != fs::file_type::not_found) {
@@ -3237,10 +3245,10 @@ int gui_main() {
         }
         // A DROP'S PLACEMENT, HERE AND NOWHERE ELSE (place_dropped_source):
         // the old session torn down, the next not yet resolved.
-        if (outcome.places_drop) {
+        if (!outcome.drop_file.empty()) {
             if (auto failure = place_dropped_source(
                     std::filesystem::path(device_config.projects_path),
-                    outcome.reopen)) {
+                    outcome.reopen, outcome.drop_file)) {
                 std::fprintf(stderr, "warptempo_gui: %s\n", failure->c_str());
                 exit_status = 1;
                 break;

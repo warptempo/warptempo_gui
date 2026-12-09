@@ -95,36 +95,40 @@ void read_score_table(AppState& app,
 
 static std::optional<GuiFailure> dry_run_body(
     const std::filesystem::path& source,
-    const std::filesystem::path& sidecar_dir, bool source_has_project);
+    const std::filesystem::path* sidecar_dir);
 
 std::optional<GuiFailure> source_load_dry_run(
         const std::filesystem::path& source) {
     std::filesystem::path parent = source.parent_path();
     if (parent.empty()) parent = std::filesystem::path(".");
-    return dry_run_body(source, parent, /*source_has_project=*/true);
+    return dry_run_body(source, &parent);
 }
 
 std::optional<GuiFailure> source_load_dry_run(
         const std::filesystem::path& source,
         const std::filesystem::path& sidecar_dir) {
-    return dry_run_body(source, sidecar_dir, /*source_has_project=*/true);
+    return dry_run_body(source, &sidecar_dir);
 }
 
 std::optional<GuiFailure> offered_source_dry_run(
         const std::filesystem::path& staged) {
-    std::filesystem::path parent = staged.parent_path();
-    if (parent.empty()) parent = std::filesystem::path(".");
-    return dry_run_body(staged, parent, /*source_has_project=*/false);
+    return dry_run_body(staged, /*sidecar_dir=*/nullptr);
 }
 
 // THE THREE FORMS' ONE BODY (the declarations' contracts, file_loader.h).
-// `source_has_project` false is the dropped file's (offered_source_dry_run):
-// THE SOURCE'S TWO NAMING ARMS, the probe's and the allocation's, then name
-// no file on the display (the staging file is no project's), the
-// diagnostic naming the full path as ever; every other arm is the same.
+// `sidecar_dir` is the folder the project's three sidecars are read from
+// (project_sidecar_path, project_model.h), or NULL FOR A DROPPED FILE
+// (offered_source_dry_run), WHICH IS NO PROJECT'S AND HAS NO SIDECARS: no
+// folder is asked for a set — the staging file's own parent is the projects
+// folder, where the fixed names would be nobody's — and the walls see what a
+// new project's first open stamps, the no-sidecar arm below; and THE SOURCE'S
+// TWO NAMING ARMS, the probe's and the allocation's, name no file on the
+// display (the staging file is no project's), the diagnostic naming the full
+// path as ever.
 static std::optional<GuiFailure> dry_run_body(
         const std::filesystem::path& source,
-        const std::filesystem::path& sidecar_dir, bool source_has_project) {
+        const std::filesystem::path* sidecar_dir) {
+    const bool source_has_project = sidecar_dir != nullptr;
     // EVERY REASON BELOW IS TWO CLAUSES (GuiFailure, failure.h — the
     // universal shape, 2026-09-02): the display is a NOTIFICATION
     // CARD'S ONE LINE — the Open project picker's third refusal — so every
@@ -173,17 +177,6 @@ static std::optional<GuiFailure> dry_run_body(
         return source_failure(samples.error());
     }
 
-    // The sidecars' folder: the source's own on every road but the pull's
-    // reload gate, which hands its scratch staging (the declaration).
-    const std::filesystem::path& parent = sidecar_dir;
-    const std::string stem = source.stem().string();
-    const std::filesystem::path wm_path =
-        sidecar_path(parent, stem, kSidecarWarp);
-    const std::filesystem::path tm_path =
-        sidecar_path(parent, stem, kSidecarPhaseReset);
-    const std::filesystem::path set_path =
-        sidecar_path(parent, stem, kSidecarSettings);
-
     // THE REQUIRED-FILE RULE FIRST, through the load's own owner
     // (sidecar_set_presence, settings_io.h — all three sidecars or none): a
     // partial set refuses here with the load's own "Missing '<file>'", a stat
@@ -215,9 +208,24 @@ static std::optional<GuiFailure> dry_run_body(
         return path_failure(before, file, shown_project_path(file),
                             ": " + (load_reason ? *load_reason : composed));
     };
-    auto presence = sidecar_set_presence(parent, stem);
-    if (!presence) return std::move(presence.error());
-    if (*presence == SidecarSetPresence::All) {
+    // A DROPPED FILE'S SET IS NONE BY WHAT IT IS (the head of this body): no
+    // folder is asked.
+    SidecarSetPresence presence = SidecarSetPresence::None;
+    if (sidecar_dir != nullptr) {
+        auto asked = sidecar_set_presence(*sidecar_dir);
+        if (!asked) return std::move(asked.error());
+        presence = *asked;
+    }
+    if (presence == SidecarSetPresence::All) {
+        // The set's three paths, the fixed names in the sidecars' folder: the
+        // project's own on every road but the pull's reload gate, which hands
+        // its scratch staging (the declaration).
+        const std::filesystem::path wm_path =
+            project_sidecar_path(*sidecar_dir, kSidecarWarp);
+        const std::filesystem::path tm_path =
+            project_sidecar_path(*sidecar_dir, kSidecarPhaseReset);
+        const std::filesystem::path set_path =
+            project_sidecar_path(*sidecar_dir, kSidecarSettings);
         if (auto r = warp.load(wm_path.string(), &load_reason); !r) {
             return sidecar_failure("Invalid warp markers in ", wm_path,
                                    r.error());
@@ -260,9 +268,9 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
                               int& held_display_width_px) {
     const std::string path = project.source.string();
     // NO EXTENSION REFUSAL STANDS HERE, and none is wanted (2026-09-02): a
-    // project's source is `resolve_project`'s own composed `<stem>.wav` on
-    // both roads (startup's remembered/first-valid folder and the picker's
-    // reopen), so nothing can hand this function a peaks path. A stray
+    // project's source is `resolve_project`'s own answer, the folder's one
+    // `.wav`, on both roads (startup's remembered/first-valid folder and the
+    // picker's reopen), so nothing can hand this function a peaks path. A stray
     // `.samples` or `.peaks` file reaching a future road has no RIFF magic and
     // takes the generic unknown-magic refusal below — no special-cased handling.
     //
@@ -388,21 +396,23 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // (NO SCALE RESET HERE: the scale is the DISPLAY's density, and gui_main
     // has already applied it before this load begins, so re-seeding it to 100
     // here would throw away the live value.)
-    // Companion files: discover the three paths (kSidecarExtensions,
-    // sidecar_set.h), and write the three templates for a NEW project alone.
-    // Companion file convention is <source_dir>/<source_basename>.<ext>
-    // (sibling, basename-prefixed), not the legacy hidden `./.warpmarkers`
-    // form.
+    // THE SIDECARS: the three fixed names in the source's folder, the
+    // project's (`.warpmarkers`, `.phaseresetmarkers`, `.settings`:
+    // project_sidecar_path, project_model.h, whose head owns the rule,
+    // architect 2026-12-09), and the three templates written for a NEW
+    // project alone. THE WAV'S OWN STEM names two things and no sidecar: the
+    // peaks cache beside it (cache_path_for, audio.cpp) and, below, a new
+    // project's default title.
     std::filesystem::path apath(path);
     std::filesystem::path parent = apath.parent_path();
     if (parent.empty()) parent = std::filesystem::path(".");
     const std::string stem = apath.stem().string();
     const std::filesystem::path wm_path =
-        sidecar_path(parent, stem, kSidecarWarp);
+        project_sidecar_path(parent, kSidecarWarp);
     const std::filesystem::path tm_path =
-        sidecar_path(parent, stem, kSidecarPhaseReset);
+        project_sidecar_path(parent, kSidecarPhaseReset);
     const std::filesystem::path set_path =
-        sidecar_path(parent, stem, kSidecarSettings);
+        project_sidecar_path(parent, kSidecarSettings);
     app.warpmarkers_path      = wm_path.string();
     app.phaseresetmarkers_path = tm_path.string();
     app.settings_path         = set_path.string();
@@ -436,7 +446,7 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // 2026-09-23). The refusal is this load's own class, FATAL, like every
     // refusal below.
     {
-        auto presence = sidecar_set_presence(parent, stem);
+        auto presence = sidecar_set_presence(parent);
         if (!presence) {
             // An APPENDED reason is lowercase (notifications.h).
             std::fprintf(stderr,
@@ -453,7 +463,8 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
             create_if_missing(tm_path, "");
             // The first-open template stamps the FULL trim window for this
             // source on both tabs, so it needs the loaded total (the grammar
-            // has no unset spelling).
+            // has no unset spelling); its title is the default of the wav's
+            // own stem (format_default_settings_template).
             create_if_missing(set_path,
                               format_default_settings_template(
                                   stem, audio.total_frames()));

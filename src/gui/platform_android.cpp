@@ -856,7 +856,7 @@ std::optional<GuiFileOffer> g_file_offer;
 void post_file_offer(GuiFileOffer offer) {
     std::lock_guard<std::mutex> lock(g_file_offer_mutex);
     if (g_file_offer && g_file_offer->fd >= 0) close(g_file_offer->fd);
-    g_file_offer = offer;
+    g_file_offer = std::move(offer);
 }
 
 std::optional<GuiFileOffer> peek_file_offer() {
@@ -873,7 +873,8 @@ std::optional<GuiFileOffer> take_file_offer() {
 
 // THE JNI ENTRY (name-based resolution, no JNI_OnLoad; the contract's
 // nativeFileOffer, android_bridge_glue.cpp's head): MainActivity's
-// `private static native void nativeFileOffer(int kind, int fd)`, A PLATFORM
+// `private static native void nativeFileOffer(int kind, int fd, byte[]
+// name)`, A PLATFORM
 // ERRAND AND NO CHROME COMMAND (the media command's class: no GuiUiCommand
 // kind, no ordered queue, no session). `kind` is the shared table's integer
 // (file_drop.h's GuiFileOfferKind and MainActivity's FILE_KIND_*, one table
@@ -881,21 +882,37 @@ std::optional<GuiFileOffer> take_file_offer() {
 // resolver and detached, this side's from here — OR NONE, ANY NEGATIVE fd,
 // WHERE THE FILE WOULD NOT OPEN (architect 2026-12-08, "4, agree"): that
 // offer is posted too, as -1, and its take-up tells it on screen
-// (GuiInputHandler::tick_file_drop). A kind outside the table is no offer:
+// (GuiInputHandler::tick_file_drop). `name` IS THE OFFERED FILE'S OWN NAME
+// (architect 2026-12-09; GuiFileOffer::name), UTF-8 BYTES OR NULL (bytes,
+// never a jstring: the contract's rule for text), copied as they are, null
+// posting the empty name: THIS ENTRY JUDGES NOTHING OF
+// IT (dropped_source_file_name, file_drop.h, is the name's one rule). A kind
+// outside the table is no offer:
 // its descriptor, where it has one, is closed here and nothing is kept.
 // Called on the UI thread; it takes the slot's lock and nothing else, so it
 // may run before the loop's thread exists (a cold launch by the intent) or
 // after it ends.
 extern "C" JNIEXPORT void JNICALL
-Java_com_warptempo_gui_MainActivity_nativeFileOffer(JNIEnv* /*env*/,
+Java_com_warptempo_gui_MainActivity_nativeFileOffer(JNIEnv* env,
                                                      jclass /*clazz*/,
-                                                     jint kind, jint fd) {
+                                                     jint kind, jint fd,
+                                                     jbyteArray name) {
     if (kind < 0 || kind >= kGuiFileOfferKindCount) {
         if (fd >= 0) close(fd);
         return;
     }
-    post_file_offer(GuiFileOffer{static_cast<GuiFileOfferKind>(kind),
-                                 fd >= 0 ? static_cast<int>(fd) : -1});
+    GuiFileOffer offer;
+    offer.kind = static_cast<GuiFileOfferKind>(kind);
+    offer.fd   = fd >= 0 ? static_cast<int>(fd) : -1;
+    if (name != nullptr) {
+        const jsize n = env->GetArrayLength(name);
+        if (n > 0) {
+            offer.name.resize(static_cast<size_t>(n));
+            env->GetByteArrayRegion(
+                name, 0, n, reinterpret_cast<jbyte*>(offer.name.data()));
+        }
+    }
+    post_file_offer(std::move(offer));
 }
 
 // ---------------------------------------------------------------------------

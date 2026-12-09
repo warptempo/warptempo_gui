@@ -172,7 +172,7 @@ void GuiHistoryCommitWorker::worker_loop(std::shared_ptr<Shared> shared) {
                 // fetch first, the three writes, the three-path commit, the
                 // push, and every stderr line about them.
                 result.outcome = commit_history_checkpoint(
-                    job.repo_root, job.project_directory, job.base_name,
+                    job.repo_root, job.project_directory,
                     job.projects_repo, job.bytes, job.title, result.github);
             }
         }

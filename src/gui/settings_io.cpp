@@ -3,6 +3,7 @@
 #include "app_state.h"
 #include "device_config.h"
 #include "frame_format.h"
+#include "project_model.h"   // kProjectSidecarStem, a project's set
 #include "value_format.h"
 
 #include <cassert>
@@ -230,11 +231,12 @@ std::expected<bool, GuiFailure> sidecar_present(
 }
 
 // The rule and the verdicts are the core's (sidecar_set_presence_core,
-// sidecar_set.h); this body is the GUI's two-clause composition of its defect
-// and nothing else.
+// sidecar_set.h), asked of a project's set, the empty stem's
+// (kProjectSidecarStem, project_model.h); this body is the GUI's two-clause
+// composition of its defect and nothing else.
 std::expected<SidecarSetPresence, GuiFailure> sidecar_set_presence(
-        const std::filesystem::path& parent, const std::string& stem) {
-    auto presence = sidecar_set_presence_core(parent, stem);
+        const std::filesystem::path& folder) {
+    auto presence = sidecar_set_presence_core(folder, kProjectSidecarStem);
     if (presence) return *presence;
     const SidecarSetDefect& d = presence.error();
     switch (d.kind) {

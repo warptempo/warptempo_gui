@@ -20,13 +20,20 @@
 // GuiFailure-composing wrapper is sidecar_set_presence (settings_io.h) and is
 // the only thing that knows about cards.
 
-// THE ONE LIST: the three files a source carries beside it,
+// THE ONE LIST: the three files of a sidecar set,
 // `<stem><extension>`, as the product writes them (the set is three since the
 // magnification level markers column's deletion, architect approval
-// 2026-09-23). The project model's source rule (resolve_project), the
-// required-file rule below, and the GitHub recheck's per-commit sidecar match,
+// 2026-09-23). TWO KINDS OF SET, ONE COMPOSITION (architect approval
+// 2026-12-09, comment only): A PROJECT'S SET IS THE EMPTY STEM'S — the three
+// fixed names `.warpmarkers`, `.phaseresetmarkers` and `.settings` in the
+// project's folder, each extension below the whole file name, one project one
+// set (the GUI's project model owns that rule and spells the stem,
+// project_model.h); A BATCH CELL'S SET IS ITS CELL BASENAME'S — many cells
+// share one batch folder, each a wav and its three under the cell's own stem
+// (renders_dir.h). The project model's root rule (resolve_project), the
+// required-file rule below, and the GitHub recheck's
 // sidecar-path predicate (is_piece_sidecar_path, the filter the walk, a
-// commit's touched paths and its tree listing hand to their libgit2 reads in
+// commit's tree listing and the pull hand to their libgit2 reads in
 // git_repo.cpp) and checkpoint paths (history_diff.cpp) all read it (architect
 // approval 2026-09-27, comment only), and its ORDER
 // is the order the recheck indexes its per-sidecar arrays by (warp markers,
@@ -43,7 +50,10 @@ inline constexpr std::size_t kSidecarCount = std::size(kSidecarExtensions);
 // included — is unrecognized and unread on every road (the GUI's project open,
 // the argument road, Revert, the picker's dry run, the render-entry
 // batch cells, the history walk). Nothing is load-fatal for being a file the
-// product does not recognize.
+// product does not recognize. (ONE NAME IN A PROJECT'S ROOT IS RECOGNIZED AND
+// REFUSED, by the GUI's project model and not by this preflight: a member's
+// extension under a stem, a file out of place there — project_model.h;
+// architect approval 2026-12-09, comment only.)
 
 // WHICH SIDECAR, NAMED ONCE (architect approval 2026-09-16): the three indices
 // into the list above are the ONE SPELLING OF "WHICH SIDECAR" everywhere. A
@@ -67,7 +77,9 @@ static_assert(std::string_view(kSidecarExtensions[kSidecarSettings]) ==
 
 // The set's i-th path beside `parent`/`stem`, `i` named by the constants
 // above. THE ONE COMPOSITION, so no road spells a sidecar name by hand
-// (architect approval 2026-09-16).
+// (architect approval 2026-09-16). AN EMPTY `stem` COMPOSES A PROJECT'S FIXED
+// NAME, `parent/.settings` (the list's head, architect approval 2026-12-09,
+// comment only); a batch cell hands its cell basename.
 inline std::filesystem::path sidecar_path(const std::filesystem::path& parent,
                                           const std::string&           stem,
                                           std::size_t                  i) {
@@ -77,8 +89,8 @@ inline std::filesystem::path sidecar_path(const std::filesystem::path& parent,
 // SIDECAR PRESENCE IS ONE PREDICATE (the ONE owner). "Present" is EXISTS — not
 // "is a regular file": a load skips its template creation for anything standing
 // at a sidecar's name and then hands that name to the strict reader, so a
-// directory or a socket wearing `<stem>.settings` is a PARSE FAILURE and not an
-// absence, and the answer has to be the same on every road that asks or a
+// directory or a socket wearing a set's `.settings` name is a PARSE FAILURE
+// and not an absence, and the answer has to be the same on every road that asks or a
 // preflight would approve a load the reader then refuses. A stat that FAILS is
 // neither present nor absent: it answers with THE SYSTEM'S OWN WORDS, PATH-FREE
 // (the caller owns the spelling of the path — full on a terminal line, the

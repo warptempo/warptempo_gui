@@ -3,8 +3,10 @@ package com.warptempo.gui;
 import android.animation.ValueAnimator;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.res.AssetManager;
+import android.database.Cursor;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
@@ -17,6 +19,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.os.PowerManager;
+import android.provider.OpenableColumns;
 import android.util.Log;
 import android.view.Display;
 import android.view.InputDevice;
@@ -415,9 +418,11 @@ public class MainActivity extends AppCompatActivity {
     // descriptor this class opened and detached, the native side's to close
     // from here, or FILE_NO_FD where the file would not open (architect
     // 2026-12-08: the offer still crosses, and the native side tells it on
-    // screen; takeOffer). Called on the UI thread by takeOffer alone; it
+    // screen; takeOffer), and THE FILE'S OWN NAME (architect 2026-12-09;
+    // offeredName), UTF-8 bytes or null (bytes, never a String, the
+    // clipboard's rule below). Called on the UI thread by takeOffer alone; it
     // posts to the offer's one slot and returns.
-    private static native void nativeFileOffer(int kind, int fd);
+    private static native void nativeFileOffer(int kind, int fd, byte[] name);
     // THE OFFER WITH NO DESCRIPTOR: a file of a kind the app takes that
     // would not open (takeOffer).
     private static final int FILE_NO_FD = -1;
@@ -733,6 +738,9 @@ public class MainActivity extends AppCompatActivity {
     //   FILE_KIND_SCORE_ZIP (architect 2026-12-08, a score's zip); the
     //   filters admit nothing else, and a type
     //   outside them is no offer. The native side judges the bytes.
+    // - THE FILE'S OWN NAME CROSSES WITH IT (architect 2026-12-09: a dropped
+    //   WAV keeps its file name), read here by offeredName and handed over as
+    //   it is; the native side decides what a name it can place is.
     // - THE BYTES ARE OPENED AT ONCE, HERE, ON THE UI THREAD, by the content
     //   resolver (openFileDescriptor, read-only), while the intent's grant to
     //   read the URI stands; the descriptor is DETACHED from its
@@ -786,20 +794,56 @@ public class MainActivity extends AppCompatActivity {
             Log.w(TAG, "an offer of type " + type + " is no kind this app takes");
             return;
         }
+        final byte[] name = offeredName(uri);
         final ParcelFileDescriptor pfd;
         try {
             pfd = getContentResolver().openFileDescriptor(uri, "r");
         } catch (Exception e) {
             Log.w(TAG, "the offered file would not open: " + uri, e);
-            nativeFileOffer(kind, FILE_NO_FD);
+            nativeFileOffer(kind, FILE_NO_FD, name);
             return;
         }
         if (pfd == null) {
             Log.w(TAG, "the offered file would not open: " + uri);
-            nativeFileOffer(kind, FILE_NO_FD);
+            nativeFileOffer(kind, FILE_NO_FD, name);
             return;
         }
-        nativeFileOffer(kind, pfd.detachFd());
+        nativeFileOffer(kind, pfd.detachFd(), name);
+    }
+
+    // THE OFFERED FILE'S OWN NAME (architect 2026-12-09: "it would be good to
+    // keep the original name of the original source file"; src/gui/
+    // file_drop.h's head), as UTF-8 bytes, or null where there is none to
+    // read. STOCK PLATFORM CALLS ALONE (level 3 of the order of authority,
+    // the Android platform as Google writes it: its documentation as known to
+    // the coder, NOT READ in this round):
+    // - A `content:` URI: the provider's DISPLAY NAME, one query of the
+    //   content resolver for OpenableColumns.DISPLAY_NAME (the column the
+    //   platform's documentation gives for an openable file's name), the
+    //   first row's value. A provider that refuses the query, answers no row
+    //   or holds no name there gives none.
+    // - A `file:` URI: its last path segment (Uri.getLastPathSegment).
+    // - Any other scheme: none.
+    // THE NAME IS HANDED OVER AS READ, nothing trimmed, folded or checked:
+    // the native side decides (file_drop.h's dropped_source_file_name), and
+    // with none the file is placed under its project's name.
+    private byte[] offeredName(Uri uri) {
+        String name = null;
+        final String scheme = uri.getScheme();
+        if (ContentResolver.SCHEME_CONTENT.equals(scheme)) {
+            try (Cursor cursor = getContentResolver().query(
+                    uri, new String[] { OpenableColumns.DISPLAY_NAME },
+                    null, null, null)) {
+                if (cursor != null && cursor.moveToFirst()) {
+                    name = cursor.getString(0);
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "the offered file's name could not be read: " + uri, e);
+            }
+        } else if (ContentResolver.SCHEME_FILE.equals(scheme)) {
+            name = uri.getLastPathSegment();
+        }
+        return name == null ? null : name.getBytes(StandardCharsets.UTF_8);
     }
 
     // A MIME TYPE'S KIND (the shared table's number), -1 for a type no kind

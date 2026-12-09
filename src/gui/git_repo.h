@@ -6,7 +6,7 @@
 // MECHANISM ONLY. This seam answers git questions about one clone and owns
 // libgit2, the push's authentication and its host-key pin; every POLICY
 // question — which paths are this piece's sidecars, what the projects-home
-// guard compares, which directory a commit is about, the five-step checkpoint
+// guard compares, the five-step checkpoint
 // act and every sentence the user reads — stays in history_diff.cpp, its one
 // caller. So the header carries no libgit2 type but the opaque repository
 // handle, and <git2.h> is included by git_repo.cpp alone, the seam's one
@@ -135,7 +135,8 @@ inline bool gui_git_is_ssh_url(std::string_view url) {
 
 // A path predicate over repo-relative paths in git's own spelling (forward
 // slashes, no leading slash). The history module's one sidecar predicate
-// (is_piece_sidecar_path) is the only one ever handed in.
+// (is_piece_sidecar_path: a path that is one of the piece's folder's three
+// fixed names, compared whole) is the only one ever handed in.
 using GuiGitPathFilter = std::function<bool(std::string_view repo_path)>;
 
 // ONE COMMIT THE WALK KEPT (GuiGitRepo::walk_head): its full 40-hex name and
@@ -249,14 +250,6 @@ public:
     bool walk_head(const GuiGitPathFilter& accept,
                    std::vector<GuiGitWalkCommit>& commits,
                    std::string& diag) const;
-
-    // THE PATHS THIS ONE COMMIT CHANGED that `accept` takes — against its
-    // parent, the empty tree for a root commit, and for a merge the paths that
-    // differ from EVERY parent (git's combined-diff reading). A deletion
-    // reports the path it removed. No rename detection. False when the commit
-    // cannot be read.
-    bool changed_paths(const std::string& sha, const GuiGitPathFilter& accept,
-                       std::vector<std::string>& paths) const;
 
     // THE BLOB PATHS IN THIS COMMIT'S TREE that `accept` takes, recursively.
     // False when the tree cannot be read.

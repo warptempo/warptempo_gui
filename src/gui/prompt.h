@@ -45,8 +45,8 @@
 // and a clean one reopens with no question at all.
 // DROP is a dropped file's (architect 2026-12-08; file_drop.h's head;
 // GuiInputHandler::close_for_drop): it COMPLETES AS A REOPEN of the name the
-// user gave the file, the placement seated with it
-// (AppState::reopen_places_drop), and the loop places the staged file
+// user gave the file's project, the placement seated with it
+// (AppState::reopen_drop_file), and the loop places the staged file
 // between the two sessions before it opens it. Its question is REOPEN'S,
 // asked exactly as the Projects page's open asks it, where the open piece
 // holds unsaved work and is not the piece replaced; WHERE THE PIECE

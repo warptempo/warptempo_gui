@@ -232,10 +232,11 @@ constexpr int kMaxPendingCharsSettings = 1024;
 constexpr int kMaxPendingCharsTrimPresetName = 128;
 // A DROPPED FILE'S NEW PROJECT'S NAME (architect 2026-12-08). A POLICY
 // CEILING, the trim preset's own number for the trim preset's reason — a
-// name is free text with no widest spelling — and one that keeps every file
-// the project's folder will hold under the storage's own bound on a name:
-// the folder `<name>`, the source `<name>.wav` and the longest sidecar,
-// `<name>.phaseresetmarkers`, all far inside the 255 bytes a file name may
+// name is free text with no widest spelling — and one that keeps every name
+// the project's name composes under the storage's own bound on a name:
+// the folder `<name>` and `<name>.wav`, the source's name where the offered
+// file brought none the folder can take (dropped_source_file_name,
+// file_drop.h), both far inside the 255 bytes a file name may
 // take. The folder's own creation asks the storage the rest at the commit
 // (GuiInputHandler::commit_drop_name).
 constexpr int kMaxPendingCharsProjectName = 128;

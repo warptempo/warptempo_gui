@@ -4200,16 +4200,19 @@ struct AppState {
     // until then; it dies with this AppState, which is exactly when it has
     // been read. ITS THIRD WRITER IS THE DROP (architect 2026-12-08;
     // GuiInputHandler::close_for_drop): the name the user gave a dropped
-    // file, with reopen_places_drop below. ITS FOURTH IS THE PROJECTS PAGE'S
+    // file's project, with reopen_drop_file below. ITS FOURTH IS THE PROJECTS PAGE'S
     // DELETE OF THE OPEN PROJECT (architect 2026-12-08;
     // GuiInputHandler::confirm_project_delete): the project chosen to open in
     // its place, which has passed the same two tests, with
     // reopen_deletes_project below.
     std::string reopen_project;
     // THE REOPEN IS A DROP'S PLACEMENT (architect 2026-12-08; file_drop.h's
-    // head): the loop, after run() returns and this session is torn down,
+    // head), AND THIS IS THE DROPPED FILE'S NAME IN ITS FOLDER (architect
+    // 2026-12-09: the audio keeps its own file name; decided once, by
+    // dropped_source_file_name, file_drop.h): non-empty, the loop, after
+    // run() returns and this session is torn down,
     // and BEFORE it resolves reopen_project, places the staged file at
-    // `<reopen_project>/<reopen_project>.wav`, the name's folder removed
+    // `<reopen_project>/<reopen_drop_file>`, the name's folder removed
     // whole first where one stands (gui_main, place_dropped_source).
     // SEATED with the name by the drop's close alone
     // (GuiInputHandler::close_for_drop), just before its request_close
@@ -4217,8 +4220,9 @@ struct AppState {
     // close's question is answered Cancel (GuiInputHandler::
     // cancel_drop_close): A SEATED PLACEMENT NEVER OUTLIVES ITS OWN CLOSE, so
     // a later reopen of another road (the Projects page's, Revert's) finds
-    // none. Read by the loop with reopen_project (run_project's tail).
-    bool reopen_places_drop = false;
+    // none. Empty on every other reopen. Read by the loop with
+    // reopen_project (run_project's tail).
+    std::string reopen_drop_file;
     // THE REOPEN REMOVES THE PROJECT THAT WAS OPEN (architect 2026-12-08, the
     // projects page's Delete on the open project's row): its NAME, whose
     // folder the loop, after run() returns and this session is torn down,
@@ -6819,7 +6823,7 @@ struct AppState {
     // this piece?" (DialogTrigger::PULL_CONFIRM, Cancel / Pull,
     // 2026-10-19), and the plan the press made waits here for the answer —
     // Pull runs it (GuiInputHandler::answer_history_pull), Cancel drops it.
-    // Self-contained (it carries the clone, the directory and the base name),
+    // Self-contained (it carries the clone and the piece's directory),
     // so a view closed under the question leaves nothing it needs behind.
     std::optional<GuiHistoryPullPlan> pending_history_pull;
 

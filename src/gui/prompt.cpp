@@ -15,7 +15,7 @@ void GuiPrompt::proceed(DialogTrigger t) {
         // app.reopen_project (the loop contract, main.cpp). A REVERT completes
         // as a reopen — its seated name is the project already open — and so
         // does a DROP, its placement seated beside the name for the loop
-        // (AppState::reopen_places_drop). Both are
+        // (AppState::reopen_drop_file). Both are
         // platform requests and nothing else happens here — the teardown
         // order is the loop's own.
         if (close_target_ == GuiCloseTarget::Exit) gui.request_exit();

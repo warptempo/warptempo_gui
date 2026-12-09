@@ -2757,7 +2757,7 @@ private:
     //     confirm_project_delete: THE QUESTION'S DELETE, on the parked row.
     //       A PROJECT THAT IS NOT OPEN: its folder removed whole, here, on
     //       the GUI thread (remove_project_folder, project_model.h: the
-    //       source, the sidecars, the batch renders, the peaks, the trim
+    //       source, the sidecars, the batch renders, the peaks cache, the trim
     //       presets, the score; its final render stays in the archive) — no
     //       worker of this session writes into another
     //       project's folder, the render player and the car naming the open
@@ -2795,8 +2795,9 @@ private:
     //       leave the work tree and nothing is staged or committed (a
     //       checkpoint stages the open piece's own sidecars alone,
     //       history_diff.cpp), so GitHub keeps the piece and its history. A
-    //       later drop under the same name walks that history again, the
-    //       continuity riding the folder's basename.
+    //       later drop under the same name walks that history again,
+    //       whatever its audio's file name: continuity rides the folder
+    //       (resolve_history_walk_header, history_diff.cpp).
     //
     //   THE SETTINGS PAGE (architect 2026-10-28, on the glass: the list
     //   "yes", the roster the editor's table, "plain press only. retire long
@@ -3498,7 +3499,7 @@ private:
     // cause and the file. No wav is compared (a commit carries no
     // audio — the loaded source is the source), no tmp/ wipe and so
     // no running-render guard, and the mode itself closes as part of the act.
-    // Gated on the mode standing: the sidecar base name is the session's.
+    // Gated on the mode standing: the piece's directory is the session's.
     // Full behaviour paragraph at the definition.
     bool load_history_commit_in_place(std::size_t member);
 
@@ -4501,7 +4502,10 @@ private:
     //     score is read again the same way, its own value untouched.
     //   close_for_drop: THE DROP'S CLOSE, BY THE ONE CLOSE ROAD: the name
     //     seated for the loop with its placement (AppState::reopen_project,
-    //     reopen_places_drop) and request_close with the DROP target
+    //     and reopen_drop_file: THE FILE'S NAME IN ITS FOLDER, the offered
+    //     file's own or the project's, decided here by the rule's one owner,
+    //     dropped_source_file_name, file_drop.h; architect 2026-12-09) and
+    //     request_close with the DROP target
     //     (prompt.h), the question asked where the open piece holds unsaved
     //     work and is not the piece replaced, and nothing asked — nothing
     //     saved — where the piece replaced is the one open.
@@ -4520,8 +4524,11 @@ private:
 
     // THE DROP'S STATE (the block's head), this session's: the stage, the
     // offer's kind and its descriptor (owned: closed at the drop's end and
-    // at the session's), the name as typed or picked (the question's
-    // subject, a WAV's Cancel's held text and its placement's name, a
+    // at the session's), the offered file's own name as the offer carried it
+    // (GuiFileOffer::name; a WAV's placement reads it at the close and
+    // nothing shows it: the Name dialog's field opens empty), the name as
+    // typed or picked (the question's
+    // subject, a WAV's Cancel's held text and its project's name, a
     // score's project), whether that name is
     // the open piece's (the close's question_asked), and the offered file's
     // size where the descriptor gives one. DECLARED BEFORE THE COPY'S WORKER
@@ -4539,6 +4546,7 @@ private:
         Stage            stage          = Stage::Idle;
         GuiFileOfferKind kind           = GuiFileOfferKind::Wav;
         GuiOfferFd       fd;
+        std::string      offered_name;
         std::string      name;
         bool             replacing_open = false;
         int64_t          size_bytes     = -1;

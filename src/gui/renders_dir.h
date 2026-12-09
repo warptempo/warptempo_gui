@@ -11,7 +11,10 @@
 #include <vector>
 
 // WHAT THE PRODUCT WRITES AND WHERE — this head is the one home of it. A
-// project folder holds its source, the source's sidecar set, `peaks/` and the
+// project folder holds its source (the folder's one wav, under its own
+// name), the project's sidecar set (the three fixed names, `.warpmarkers`,
+// `.phaseresetmarkers`, `.settings`: project_model.h's head), the peaks cache
+// (one file beside the wav, `<the wav's stem>.peaks`) and the
 // architect's own local material; everything the product renders lands in one
 // of two homes, the project's own `tmp/` and THE ARCHIVE beside the projects
 // folder.
@@ -21,7 +24,10 @@
 // THE DISPOSABLE BATCH CELLS — the iteration and BPM sweeps, the
 // miscellaneous cell and the trim presets' renders,
 // `<N>_<tag>/<basename>.wav` with their per-cell sidecar
-// sets, each tag one constant below (THE BATCH FOLDERS' TOKENS). Lowercase
+// sets — A CELL'S SET KEEPS ITS CELL'S BASENAME AS ITS STEM
+// (`<basename>.warpmarkers` and its two siblings), many cells sharing one
+// folder, where a project's own set is the folder's three fixed names —
+// each tag one constant below (THE BATCH FOLDERS' TOKENS). Lowercase
 // and named for what they are: scratch, which the `'` load in
 // place deletes wholesale (every batch folder, permanently). The batch cells
 // are the GUI's alone, which is why their folder is named here; they stay in
@@ -54,8 +60,8 @@
 // render_output_directory reads it). resolve_project (project_model.h)
 // ignores directories, so `tmp/` can never be mistaken for a source and needs
 // no exclusion rule of its own; the archive is outside every project folder.
-// A second wav in the project root is a layout the project model refuses,
-// naming the file to move out.
+// A second wav in the project root is a layout the project model refuses
+// ("Several wavs in '<name>'").
 inline constexpr const char* kBatchFolderName = "tmp";
 
 // `<source parent>/tmp` — the batch root every batch dispatcher creates into,

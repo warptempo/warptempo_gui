@@ -83,8 +83,9 @@ struct GuiHistoryCommitJob {
     // The clone the act runs in, derived from the loaded source and captured on
     // the main thread with everything else (history_diff.h owns the derivation).
     std::string       repo_root;
-    std::string       project_directory;  // e.g. "projects/550 - 1"
-    std::string       base_name;          // the sidecar base name
+    std::string       project_directory;  // the piece's folder, e.g.
+                                          // "projects/550 - 1": its three
+                                          // fixed names are what is committed
     std::string       projects_repo;      // the setting's value, verbatim
     std::string       title;              // the commit message (the editor's)
     GuiHistoryNowSide bytes;              // the three sidecar texts to write

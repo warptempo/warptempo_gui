@@ -323,7 +323,8 @@ struct DeviceConfig {
 // REPOSITORY IS ITS OWN, SEPARATE AND PUBLIC (architect 2026-09-27): the
 // pieces' sidecar history lives in warptempo_projects, laid out as
 // `projects/<piece>/` inside it, and this program's own repository ignores
-// `projects/` (the walk's match, is_piece_sidecar_path, history_diff.h).
+// `projects/` (the walk's match, the piece's folder's three paths:
+// history_diff.h's head).
 inline constexpr const char* kDefaultProjectsRepo =
     "github.com/warptempo/warptempo_projects";
 
@@ -537,7 +538,7 @@ inline std::optional<int> parse_waveform_grow(std::string_view v) {
 // HOW A PATH UNDER THE PROJECTS PATH IS NAMED IN A SENTENCE — the basename
 // rule's composer for everything the project model and the loaders say
 // (failure.h). A sentence that carries a path names THE PROJECT FOLDER
-// AND THE FILE — `550 - 1/07 - Menuetto.settings` — and never the projects
+// AND THE FILE — `550 - 1/.settings` — and never the projects
 // path itself, because every one of those sentences is one line on a
 // notification card that CLIPS, and the leading `/home/.../projects/` is the
 // one part of it the reader already knows: it is this file's own key, the

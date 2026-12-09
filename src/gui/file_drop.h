@@ -21,7 +21,8 @@
 //   1. THE OFFER. Warptempo is a stock open-with and send-to target for WAV
 //      files (apk/AndroidManifest.xml's two filters). MainActivity opens the
 //      bytes by the content resolver at once, detaches the descriptor and
-//      hands it down with its kind (the JNI contract's nativeFileOffer,
+//      hands it down with its kind AND THE FILE'S OWN NAME as its provider
+//      gives it (the JNI contract's nativeFileOffer,
 //      android_bridge_glue.cpp's head); from there the descriptor is this
 //      side's to close. IT WAITS IN ONE SLOT OF THE PROCESS'S (below).
 //      A FILE THAT WILL NOT OPEN IS TOLD ON SCREEN (architect 2026-12-08,
@@ -33,17 +34,22 @@
 //      the cause is MainActivity.takeOffer's logcat line).
 //   2. THE TAKE-UP, the session's, on the first tick it can
 //      (GuiInputHandler::tick_file_drop).
-//   3. THE NAME, asked in the one-field editor dialog, the field empty
-//      (text_editor::Kind::ProjectName).
+//   3. THE NAME, THE PROJECT'S (its folder's), asked in the one-field editor
+//      dialog, the field empty (text_editor::Kind::ProjectName).
 //   4. A NAME TAKEN asks "Replace '<name>'?" (DialogTrigger::
 //      DROP_REPLACE_CONFIRM).
 //   5. THE COPY into the staging file on the worker below, under the
 //      progress page (AppState::BatchProgress's copy arm), then the staged
 //      file judged as the load would judge a new project's source.
 //   6. THE CLOSE by the one close road (GuiCloseTarget::Drop, prompt.h), the
-//      placement seated for the loop (AppState::reopen_places_drop), which
-//      places the file between the two sessions and opens it; the first open
-//      writes the template sidecars (project_model.h's head).
+//      placement seated for the loop (AppState::reopen_drop_file), which
+//      places the file between the two sessions and opens it. THE OFFERED WAV
+//      IS PLACED UNDER ITS OWN NAME, `<project>/<the file's name>` (architect
+//      2026-12-09: "it would be good to keep the original name of the
+//      original source file, just so that there's no confusion ever at any
+//      point"; dropped_source_file_name below owns the name's rule); the
+//      first open writes the template sidecars, the folder's three fixed
+//      names (project_model.h's head).
 // THE SCORE ZIP'S WALK, THE SAME ROAD to the take-up and through the copy,
 // the session never ending on it:
 //   1. THE OFFER and 2. THE TAKE-UP, the WAV's own (an overlay page left
@@ -69,12 +75,14 @@
 
 #include <atomic>
 #include <cerrno>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 
@@ -94,7 +102,8 @@
 // THE INTENT'S MIME TYPE (the manifest's filters admit nothing else); this
 // side judges the bytes (the copy's dry run).
 enum class GuiFileOfferKind : int32_t {
-    // A WAV: the new project's source, `<name>/<name>.wav`.
+    // A WAV: the new project's source, `<project>/<the file's own name>`
+    // (dropped_source_file_name below).
     Wav = 0,
     // A SCORE'S ZIP (architect 2026-12-08): tools/score_extract.py's --zip
     // output, unpacked into a chosen project's `score/` (score_zip.h).
@@ -108,10 +117,47 @@ inline constexpr int32_t kGuiFileOfferKindCount = 2;
 // THE DESCRIPTOR: the slot closes only a descriptor it holds, and the
 // take-up answers it with its notice before a drop is begun, so GuiOfferFd,
 // offered_size_bytes and the copy's worker are never handed -1.
+// `name` IS THE OFFERED FILE'S OWN NAME AS THE ACTIVITY READ IT (architect
+// 2026-12-09; MainActivity.offeredName: a content URI's display name, a file
+// URI's last path segment), its bytes as they crossed, EMPTY where the
+// provider gave none. NOTHING JUDGES IT HERE: its one reader is a WAV's
+// placement's name (dropped_source_file_name below); a score's zip has no
+// reader of it.
 struct GuiFileOffer {
     GuiFileOfferKind kind = GuiFileOfferKind::Wav;
     int              fd   = -1;
+    std::string      name = {};
 };
+
+// A DROPPED WAV'S FILE NAME IN ITS PROJECT'S FOLDER, THE NAME'S RULE AND ITS
+// ONE SITE (architect 2026-12-09: the audio keeps its own file name,
+// project_model.h's head). `offered` is the file's name as the offer carried
+// it (GuiFileOffer::name), `project` the project's name as the Name dialog
+// committed it. THE OFFERED NAME IS USED AS GIVEN, byte for byte — no
+// folding, no trimming, no transliteration — where it is A PLAIN FILE NAME
+// (not empty, no `/`, no NUL, not `.` or `..`, at most 255 bytes, a file
+// name's bound) THAT ENDS IN EXACTLY `.wav` WITH SOMETHING BEFORE IT, the
+// one name the project model reads as a source (resolve_project: names
+// compare exactly, so a `.WAV` would place a file the model then finds no
+// wav in). ANY OTHER NAME — none given, one a provider composed with a
+// separator in it, another extension's case — PLACES THE FILE AS
+// `<project>.wav`, a name the folder can always carry (the project's name
+// passed project_name_refusal and its editor's cap, text_editor.h's
+// kMaxPendingCharsProjectName). ONE CALLER, the drop's close
+// (GuiInputHandler::close_for_drop), which seats the answer for the loop's
+// placement (AppState::reopen_drop_file).
+inline std::string dropped_source_file_name(const std::string& offered,
+                                            const std::string& project) {
+    constexpr std::string_view kWav = ".wav";
+    constexpr std::size_t kFileNameMaxBytes = 255;
+    const bool plain = !offered.empty() && offered != "." && offered != ".." &&
+                       offered.size() <= kFileNameMaxBytes &&
+                       offered.find('/') == std::string::npos &&
+                       offered.find('\0') == std::string::npos;
+    const bool wav = offered.size() > kWav.size() &&
+                     std::string_view(offered).ends_with(kWav);
+    return plain && wav ? offered : project + std::string(kWav);
+}
 
 // THE OFFER'S ONE SLOT, THE PROCESS'S AND NOT A SESSION'S (architect
 // 2026-12-08, the planner's design on his go): an offer can arrive before the
@@ -139,7 +185,8 @@ std::optional<GuiFileOffer> take_file_offer();
 
 // THE STAGING FILE'S NAME, ONE REGULAR FILE DIRECTLY UNDER THE PROJECTS PATH
 // (architect 2026-12-08, the planner's design): the copy writes the offered
-// bytes here, and the placement RENAMES it into `<name>/<name>.wav`, the
+// bytes here, and the placement RENAMES it into its project's folder under
+// the file's own name (dropped_source_file_name above), the
 // same filesystem as its destination, so the placement is a rename and never
 // a second copy. A SCORE'S ZIP is staged here too, read in place by the
 // worker's second pass (score_zip.h) and REMOVED BY THE GUI THREAD AFTER

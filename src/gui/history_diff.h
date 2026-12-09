@@ -49,32 +49,27 @@ inline constexpr const char* kHistoryUnavailable = "History is unavailable";
 // The architect commits his working checkpoints of a piece into an
 // ARCHITECT-ONLY corpus in the projects repository (its own, separate from
 // this program's and public, architect 2026-09-27; the pieces sit at
-// `projects/<piece>/` inside it), as the same three sidecars a
-// source WAV carries beside it (`<base>.settings`, `<base>.warpmarkers`,
-// `<base>.phaseresetmarkers`, named by the source's own base name). The
-// recheck reads that history back: for each of the last commits that touched
+// `projects/<piece>/` inside it), as the same three sidecars the piece's
+// folder carries on this disk, under their three fixed names
+// (`projects/<piece>/.warpmarkers`, `.phaseresetmarkers`, `.settings`;
+// project_model.h's head, architect 2026-12-09). The
+// recheck reads that history back: for each of the commits that touched
 // those files, what would change if the committed state were compared against
 // what is authored in memory right now.
 //
-// THE MATCH IS BY FILE NAME WITHIN `projects/` (architect 2026-08-04). The
-// repository layout convention is `<repo>/projects/<piece>/`, so that ONE
-// folder name is the module's only geography and everything below it is found
-// by NAME: the source's sidecar base name is resolved against the COMMITTED
-// TREE of the checked-out branch, and whichever directory under `projects/`
-// holds files by that name belongs to this piece's history, whatever that folder
-// is called and however deeply it nests. WHERE THE PIECE ITSELF LIVES IS A
-// SEPARATE AND SIMPLER QUESTION (2026-08-09): it is the folder the SOURCE is
-// in, required to be under `projects/`, which is where the next checkpoint is
-// written — so the folder decides what is WRITTEN and the name decides what is
-// SEEN, and a folder renamed or made fresh today still walks back through every
-// checkpoint the piece ever had. The commit walk matches a `projects/`-rooted
-// basename, so a piece renamed at some point in the walked range is
-// still followed with no knowledge of what its folder used to be called. Each
-// commit's blobs are then read at the paths THAT commit's own tree gives, the
-// same idea applied per era. (The match is under `projects/` alone, so a
-// foreign copy of a sidecar name elsewhere in the tree cannot make it
-// ambiguous; the commits from before `projects/` are legacy-format
-// checkpoints that refuse the load-in-place anyway.)
+// THE PIECE IS ITS FOLDER (architect 2026-12-09: the folder's name is the
+// piece's identity, on the tablet and on GitHub). The folder the SOURCE is in,
+// required to lie under the clone's `projects/` (the header's
+// `project_directory`, 2026-08-09), names the piece's THREE COMMITTED PATHS
+// (checkpoint_paths, history_diff.cpp), and those three paths are the whole
+// of "this piece's files" for every git question the module asks
+// (is_piece_sidecar_path, the one predicate): the walk keeps exactly the
+// commits that touched one of them, a commit is read at them in its own tree,
+// the checkpoint is written, staged and committed at them, and the pull asks
+// whether it changes them. NOTHING IS MATCHED BY A FILE'S NAME AT ANOTHER
+// DEPTH OR IN ANOTHER FOLDER, so one folder's history never reads another's.
+// CONTINUITY RIDES THE FOLDER (resolve_history_walk_header's body owns the
+// rule and what follows from it).
 //
 // THE BRANCH IS THE LOCAL ONE, `HEAD`, not `origin/main` — because this module
 // WRITES checkpoints (the commit act below) and a checkpoint whose push
@@ -114,7 +109,7 @@ inline constexpr const char* kHistoryUnavailable = "History is unavailable";
 // resolution + scratch staging + three strict frozen loaders the `'` act runs,
 // ONE predicate with no relaxed variant — so every checkpoint the mode can step
 // to is one it can load. A candidate that refuses (a missing sidecar, a parse
-// refusal, an ambiguous per-commit path resolution) leaves the walk, counted on
+// refusal) leaves the walk, counted on
 // one stderr line at the end of the scan. That is what makes both sides of every
 // diff loader-clean text with all three files present: there is no missing-file
 // case, no unparseable line, and no legacy leniency arm anywhere in the diff
@@ -122,10 +117,11 @@ inline constexpr const char* kHistoryUnavailable = "History is unavailable";
 // an old-format checkpoint is hand-edited, never tolerated).
 //
 // ANY OTHER FILE IN A CHECKPOINT IS LEFT UNREAD. The walk reads the THREE
-// MEMBERS OF THE SET (kSidecarExtensions, sidecar_set.h) by name — the
+// MEMBERS OF THE SET (kSidecarExtensions, sidecar_set.h) at the folder's three
+// paths — the
 // walk's one sidecar predicate, the per-commit sidecar match and the blob
-// reads all enumerate that list and no other — so a commit that also carries a
-// `.magnificationlevelmarkers` beside them (older checkpoints do) stays
+// reads all enumerate that list and no other — so a commit that also carries
+// another file beside them stays
 // ELIGIBLE on its three: the extra file is never listed, staged or parsed, as
 // on every live road (sidecar_set.h). A commit that lacks one of the three
 // refuses.
@@ -150,8 +146,8 @@ inline constexpr const char* kHistoryUnavailable = "History is unavailable";
 // goes through the one git road, GuiGitRepo (git_repo.h — libgit2 in process,
 // no subprocess and no shell), and every route in this module but three asks
 // only its READS — discovery, HEAD, the origin's configured URLs, the walk, a
-// commit's changed paths, its tree and its blobs, the branch against
-// `origin/<branch>` — and writes no file, no ref and no index entry. The three writers
+// commit's tree and its blobs, the paths two commits differ in, the branch
+// against `origin/<branch>` — and writes no file, no ref and no index entry. The three writers
 // call the seam's five MUTATORS, which sit in their own section there, so
 // which calls mutate stays answerable by reading the call sites rather than
 // by trusting a runtime guard: THE COMMIT ACT (commit_history_checkpoint,
@@ -226,7 +222,7 @@ enum class GuiHistoryCompare {
 // reading, is the Cumulative lamp (HistoryCumulative).
 //
 //   COMMIT — the checkpoint walk: the piece's committed
-//   sidecar history, matched by name under `projects/` (the file head owns the
+//   sidecar history, its folder's three paths (the file head owns the
 //   whole model). Its members cost git, its membership is the strict load gate,
 //   and it is the DEFAULT at every entry.
 //
@@ -337,9 +333,8 @@ struct GuiHistoryPhaseResetChange {
 // One commit's whole answer. Every commit that gets one is a walk member, and
 // walk membership is the strict whole-set load (the gate at the file head), so
 // the lists below are typed out of loader-clean text on both sides — there is
-// no per-commit "no answer" state and no line accounting beside them (the
-// Ambiguous display machinery and the dropped-line counters died with the
-// gate, 2026-08-04: an ambiguous or unparseable commit never enters the walk).
+// no per-commit "no answer" state and no line accounting beside them (an
+// unparseable commit never enters the walk, 2026-08-04).
 struct GuiHistoryCommitDelta {
     std::string sha;
 
@@ -431,8 +426,9 @@ GuiHistoryCommitDelta compute_commit_delta(
     const std::string& now_phase_reset,
     const std::string& now_settings);
 
-// ONE SIDECAR AS ONE COMMIT CARRIED IT. `path` is the committed path in THAT
-// commit's own tree and is EMPTY when the commit carries no file by that name —
+// ONE SIDECAR AS ONE COMMIT CARRIED IT. `path` is the committed path, the
+// piece's own for that member of the set, and is EMPTY when the commit's tree
+// carries no file there —
 // the distinction the bytes alone cannot make, since a committed empty file and
 // an absent one both read as no bytes.
 struct GuiHistorySidecarBlob {
@@ -476,14 +472,12 @@ std::string short_sha(const std::string& sha);
 // rather than a lookup. It must name a COMMIT in this clone; anything else
 // refuses as naming none.
 //
-// The sidecar directory is the one THIS COMMIT TOUCHED for the base name, the
-// same rule the walk uses, so a commit from before a corpus rename reads with no
-// knowledge of what the directory used to be called. It takes no session
-// directory to break ties with (2026-08-09): a commit that touches TWO
-// directories, or NONE, simply refuses — one may belong to another piece
-// entirely and a whole-state replace out of it would be the worst kind of
-// confident wrong (resolve_commit_paths owns the rules and why the session's
-// own directory is no answer).
+// THE COMMIT IS READ AT THE PIECE'S THREE PATHS (architect 2026-12-09: the
+// piece is its folder): `project_directory` is the session's own
+// (GuiHistoryWalkHeader::project_directory), and each sidecar is the blob the
+// commit's tree carries at `<project_directory>/<its fixed name>`
+// (resolve_commit_paths, history_diff.cpp); no other folder of the tree is
+// looked at and nothing is matched by name.
 //
 // A resolved commit that carries none of the three is NOT a failure here — every
 // blob comes back with an empty path and the CALLER decides what a missing
@@ -497,17 +491,15 @@ std::string short_sha(const std::string& sha);
 // one would pass for the commit's own.
 //
 // False with `reason` set when the clone cannot be opened, when the name is not
-// a commit in it, when the commit CHANGED none of this piece's sidecars, when it
-// changed them in more than one directory, or when a blob could not be read.
-// Nothing here writes anything: this is the commit's diff for the touched
-// directory, then its tree listing and three blob reads — the listing asked only
-// once a directory has been named.
+// a commit in it, or when a blob could not be read.
+// Nothing here writes anything: this is the commit's tree listing over the
+// three paths and three blob reads.
 //
 // `repo_root` is the clone to read in — the session's own derived root
 // (GuiHistoryWalkHeader::repo_root), never a constant.
 bool read_commit_sidecars(const std::string&         repo_root,
                           const std::string&         spelling,
-                          const std::string&         base_name,
+                          const std::string&         project_directory,
                           GuiHistoryCommitSidecars&  out,
                           GuiFailure&                failure);
 
@@ -531,7 +523,8 @@ struct GuiHistoryCommitLoad {
 //
 // The sequence is the `'` act's own validation, whole: read_commit_sidecars
 // resolves the spelling and reads the three blobs out of that commit's own
-// tree; a commit missing ANY of the three refuses (a
+// tree, at the piece's three paths under `project_directory`; a commit
+// missing ANY of the three refuses (a
 // partial checkpoint can neither be loaded in place nor walked to), while any
 // other file beside them is never read (the eligibility paragraph at the head
 // of this file); the bytes are then
@@ -554,7 +547,7 @@ struct GuiHistoryCommitLoad {
 // gating and GuiHistoryDiff::repo_root() hands to the `'` act.
 bool load_commit_sidecars_strict(const std::string&    repo_root,
                                  const std::string&    spelling,
-                                 const std::string&    base_name,
+                                 const std::string&    project_directory,
                                  GuiHistoryCommitLoad& out,
                                  GuiFailure&           failure);
 
@@ -567,8 +560,8 @@ bool load_commit_sidecars_strict(const std::string&    repo_root,
 // prefetch names none of the mutating one.
 
 // WHERE THE PIECE LIVES, or why it cannot be found — the walk's cheap half: the
-// CLONE the source is in, the projects-home guard, the source's base-name
-// derivation and the source's own folder, and no strict load anywhere. Its git is
+// CLONE the source is in, the projects-home guard and the source's own
+// folder, and no strict load anywhere. Its git is
 // the root derivation's discovery and the guard's reads of the origin's
 // configured URLs. `unavailable_reason` carries the one line the mode
 // prints when it refuses, in the exact shape it always had.
@@ -592,19 +585,19 @@ bool load_commit_sidecars_strict(const std::string&    repo_root,
 // rule (architect 2026-08-09): repo-relative, no trailing slash, required to lie
 // strictly under the derived clone's `projects/`, and existing by construction
 // because the source is in it. A source anywhere else REFUSES the view — the
-// header's one source-side refusal, whose fix is a file move. The definition owns
-// the law and the accepted trade.
+// header's one source-side refusal, whose fix is a file move. IT IS THE
+// PIECE'S IDENTITY IN THE REPOSITORY (architect 2026-12-09): it names the
+// three committed paths the walk follows, a commit is read at and a checkpoint
+// is written to. The definition owns the law and the continuity rule.
 struct GuiHistoryWalkHeader {
     bool        ok = false;
     bool        read_failed = false;
     GuiFailure  unavailable_reason;
-    // WHICH CLONE AND WHERE THE PIECE LIVES. Their consumers are the
+    // WHICH CLONE AND WHERE THE PIECE LIVES. Their consumers are the WALK
+    // (its predicate and its load gate), the `'` act, the
     // CHECKPOINT ACT (the commit worker's job, and the title's default off the
     // directory's leaf) and the PULL (its plan).
     std::string repo_root;
-    // THE SIDECAR BASE NAME, derived from the source's own stem: it is what
-    // names the three files inside a checkpoint.
-    std::string base_name;
     std::string project_directory;
 };
 
@@ -700,7 +693,7 @@ struct GuiHistoryScanResult {
 };
 
 // ONE PREFETCH RUN, WHOLE — the header, the UNCAPPED walk from HEAD over every
-// commit that changed one of the piece's sidecars anywhere under `projects/`,
+// commit that changed one of the piece's three committed paths,
 // and per candidate the strict whole-set load gate, in that order.
 //
 // IT REPORTS THROUGH CALLBACKS RATHER THAN RETURNING A LIST, which is what makes
@@ -830,9 +823,10 @@ public:
     const GuiHistoryCommitDelta* delta_at(std::size_t         index,
                                           GuiHistoryCompare   compare);
 
-    // What init() resolved: the CLONE the source is in, the source's sidecar
-    // base name, and the piece's DIRECTORY (e.g. "projects/550 - 1"),
-    // repo-relative — the folder the SOURCE is in. All three are empty when
+    // What init() resolved: the CLONE the source is in and the piece's
+    // DIRECTORY (e.g. "projects/550 - 1"),
+    // repo-relative — the folder the SOURCE is in, the piece's identity in
+    // the repository. Both are empty when
     // unavailable, and available() is the thing to test. The directory is ALWAYS
     // strictly under `projects/` and therefore never empty on an available
     // session, which is what lets the commit act write its checkpoint into a
@@ -844,7 +838,6 @@ public:
     // load-in-place hands it to load_commit_sidecars_strict, Save and commit
     // carries it onto the checkpoint worker, and the pull plans against it.
     const std::string& repo_root() const { return repo_root_; }
-    const std::string& sidecar_base_name() const { return base_name_; }
     const std::string& project_directory() const { return project_directory_; }
 
     // THE FROZEN NOW SIDE, for the visit's OTHER walk. The local walk measures
@@ -874,7 +867,6 @@ private:
     bool              available_ = false;
     GuiFailure        unavailable_reason_;
     std::string       repo_root_;
-    std::string       base_name_;
     std::string       project_directory_;
     GuiHistoryNowSide now_;
 
@@ -1257,9 +1249,9 @@ GuiGitHubStatus check_github(const std::string&       source_audio_path,
 // WRITE THE THREE SIDECARS AND COMMIT THEM. `repo_root` is the clone the act runs
 // in — the session's own derived root (GuiHistoryWalkHeader::repo_root, carried
 // onto the worker with everything else), which is what the three absolute writes
-// resolve against and the clone the act opens. `project_directory` and
-// `base_name` are the session's own match (so the destination is the CURRENT
-// era's spelling, the directory the branch tip carries the sidecars in) and
+// resolve against and the clone the act opens. `project_directory` is the
+// session's own, the piece's folder (the three paths written, staged and
+// committed are checkpoint_paths' of it), and
 // `bytes` is what the three files are to contain. Every step states its own
 // failure on stderr in one line, and this returns how far it got; it prints its
 // own success line too, so the caller reports nothing.
@@ -1302,7 +1294,7 @@ GuiGitHubStatus check_github(const std::string&       source_audio_path,
 // the commit the server accepted, and Ahead when it failed.
 GuiHistoryCommitOutcome commit_history_checkpoint(
     const std::string& repo_root, const std::string& project_directory,
-    const std::string& base_name, const std::string& projects_repo,
+    const std::string& projects_repo,
     const GuiHistoryNowSide& bytes, const std::string& title,
     GuiGitHubStatus& github);
 
@@ -1321,14 +1313,13 @@ GuiHistoryCommitOutcome commit_history_checkpoint(
 // the question).
 
 // WHAT THE PRESS FOUND. `touches_open_piece` is whether the pull changes any
-// of the open piece's three sidecars (its directory's `<base><ext>`), the
+// of the open piece's three sidecars (its directory's three fixed names), the
 // question's one condition and the reload's: the pull that changes the open
 // piece reloads it. The plan carries everything the pull needs, so it can
 // stand parked under the question.
 struct GuiHistoryPullPlan {
     std::string repo_root;
     std::string project_directory;
-    std::string base_name;
     std::string branch;
     std::string from_sha;   // the branch's tip at the press
     std::string to_sha;     // the upstream's remote-tracking tip
@@ -1343,7 +1334,6 @@ struct GuiHistoryPullPlan {
 enum class GuiHistoryPullPlanVerdict { Ready, Moved, Refused, Unreadable };
 GuiHistoryPullPlanVerdict plan_history_pull(const std::string&   repo_root,
                                             const std::string&   project_directory,
-                                            const std::string&   base_name,
                                             GuiHistoryPullPlan&  plan,
                                             GuiGitHubStatus&     reading);
 

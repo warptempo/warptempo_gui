@@ -1543,7 +1543,7 @@ void GuiInputHandler::kick_history_prefetch_if_stale() {
 //     only LOAD_IN_PLACE_CONFIRM reachable under a standing visit is this one.
 //   * THE PULL'S CONFIRMATION (PULL_CONFIRM, 2026-09-27), which is left standing
 //     too: its plan is parked whole on AppState (pending_history_pull — the
-//     clone, the directory, the base name and both commits), so its answers
+//     clone, the directory and both commits), so its answers
 //     need nothing the close takes, and the pull re-reads the refs at the act.
 void GuiInputHandler::on_history_prefetch_ready() {
     const GuiHistoryPrefetch::DrainResult r = history_prefetch.drain();
@@ -2971,7 +2971,7 @@ void GuiInputHandler::run_publish_chord() {
         break;
     }
     const std::string& dir = session->project_directory();
-    if (dir.empty() || session->sidecar_base_name().empty()) return;
+    if (dir.empty()) return;
     run_history_commit(*session, history_checkpoint_title(dir));
 }
 
@@ -3100,9 +3100,7 @@ void GuiInputHandler::run_history_commit(const GuiHistoryDiff& session,
     GuiHistoryCommitJob job;
     job.repo_root         = session.repo_root();
     job.project_directory = session.project_directory();
-    job.base_name         = session.sidecar_base_name();
-    if (job.repo_root.empty() || job.project_directory.empty() ||
-        job.base_name.empty()) {
+    if (job.repo_root.empty() || job.project_directory.empty()) {
         return;
     }
 
@@ -3126,8 +3124,8 @@ void GuiInputHandler::run_history_commit(const GuiHistoryDiff& session,
     job.title         = title;
     job.bytes         = build_history_now_side(app);
 
-    // A STANDING VIEW CLOSES ON THE SAVE, and the session's three strings —
-    // the derived clone, the project directory and the base name — are
+    // A STANDING VIEW CLOSES ON THE SAVE, and the session's two strings —
+    // the derived clone and the project directory — are
     // already captured above, so the close cannot take them with it. (A
     // main-page press has no view to close; its transient session dies with
     // the press.)
@@ -3369,8 +3367,7 @@ void GuiInputHandler::run_history_pull_press(const GuiHistoryDiff& session) {
     GuiHistoryPullPlan              plan;
     GuiGitHubStatus                 reading = app.github_status;
     const GuiHistoryPullPlanVerdict v       = plan_history_pull(
-        session.repo_root(), session.project_directory(),
-        session.sidecar_base_name(), plan, reading);
+        session.repo_root(), session.project_directory(), plan, reading);
     if (v == GuiHistoryPullPlanVerdict::Unreadable) {
         notifications.notify(AppState::NotificationClass::Normal,
                              "Pull failed: nothing was changed");
@@ -5347,7 +5344,7 @@ bool GuiInputHandler::load_render_entry_in_place(
 // missing-sidecar refusals and the STRICT WHOLE-FILE LOADERS in one
 // predicate, and WALK MEMBERSHIP itself (2026-08-04). So a walk member passes
 // by construction and every refusal arm (an unresolvable spelling, a partial
-// checkpoint, an ambiguous per-commit path resolution, a sidecar the loaders
+// checkpoint, a sidecar the loaders
 // refuse) can fire only on a change under the walk between the scan and the
 // act. That strictness is the point
 // rather than a side effect — exactly the parse-gating the architect ruled,
@@ -5392,12 +5389,12 @@ bool GuiInputHandler::load_render_entry_in_place(
 // the mode standing would leave every flag in the lane describing a session that
 // no longer exists.
 bool GuiInputHandler::load_history_commit_in_place(std::size_t member) {
-    // The mode is the route's precondition, not a courtesy: the sidecar base
-    // name comes from the session (init() owns that derivation), and the close
-    // below is part of the act.
+    // The mode is the route's precondition, not a courtesy: the piece's
+    // directory comes from the session (init() owns that derivation), and the
+    // close below is part of the act.
     if (!app.history_mode.active) return false;
-    const std::string base_name =
-        app.history_mode.session.sidecar_base_name();
+    const std::string project_directory =
+        app.history_mode.session.project_directory();
 
     // THE MEMBER'S ADDRESS IS READ HERE, INSIDE THE ACT AND AHEAD OF THE CLOSE
     // (2026-09-17): the close drops the session these accessors read, so the
@@ -5405,12 +5402,10 @@ bool GuiInputHandler::load_history_commit_in_place(std::size_t member) {
     //
     // The address is the store's full SHA and the clone is the session's own,
     // derived from the loaded source at init (history_diff.h), so the `'` act
-    // reads the same repository the lane was built from. The SHA is all the
-    // gate takes: the folder a commit is about is the folder that COMMIT
-    // TOUCHED (2026-08-09), not a tie the session could break — so a commit
-    // touching this base name in two directories refuses instead of resolving
-    // to whichever one this session happens to sit in, and one touching it
-    // nowhere refuses too.
+    // reads the same repository the lane was built from, AT THE PIECE'S OWN
+    // THREE PATHS (architect 2026-12-09: the piece is its folder), the walk's
+    // own predicate: the commit's tree carries the three there or the gate
+    // refuses.
     //
     // VALIDATE BEFORE MUTATE: the strict load runs AGAIN here, at the act,
     // because the clone may have changed since the scan gated this member —
@@ -5420,7 +5415,8 @@ bool GuiInputHandler::load_history_commit_in_place(std::size_t member) {
     GuiFailure           failure;
     const bool           gated = load_commit_sidecars_strict(
         app.history_mode.session.repo_root(),
-        app.history_mode.session.sha_at(member), base_name, loaded, failure);
+        app.history_mode.session.sha_at(member), project_directory, loaded,
+        failure);
     if (!gated) {
         // The two clauses of the one refusal (GuiFailure, failure.h): the
         // line keeps every path in full, the card names a committed sidecar by
@@ -5464,7 +5460,8 @@ bool GuiInputHandler::load_history_commit_in_place(std::size_t member) {
     // first store write — the render-entry load-in-place's placement and its
     // reason (see the
     // paragraph at the head of this function). It also clears the session this
-    // function read its base name from, which is why that read is at the top.
+    // function read its piece's directory from, which is why that read is at
+    // the top.
     // THE VIEW'S LANE IS CAPTURED AHEAD OF IT (capture_flag_lane) and handed
     // to the apply, which asks the lane's motion after its writes: the
     // view's items collapse as the loaded flags expand (the declaration's IT
@@ -5853,7 +5850,7 @@ void GuiInputHandler::open_project_commit(int index) {
     // user can act on: press another row, or Cancel. EACH IS A GuiFailure
     // (failure.h, 2026-09-02): the card raises the display clause and the
     // stderr line prints the diagnostic — the same words for the state
-    // refusal and the project model's (which name folders and stems, never
+    // refusal and the project model's (which name folders and files, never
     // a path), and the FULL PATH where the dry run's clause names a file the
     // card names by the project's folder-and-file form.
     auto refuse = [&](const GuiFailure& failure) {
@@ -7161,8 +7158,9 @@ void GuiInputHandler::tick_file_drop() {
     // A newer offer, with a descriptor, that replaced a descriptor-less one
     // between the look and the take: its page is left now, as above.
     if (waiting->fd < 0) (void)leave_overlay_for_drop();
-    drop_.kind = offer->kind;
-    drop_.fd   = GuiOfferFd(offer->fd);
+    drop_.kind         = offer->kind;
+    drop_.fd           = GuiOfferFd(offer->fd);
+    drop_.offered_name = std::move(offer->name);
     std::fprintf(stderr, "warptempo_gui: took up a file offered to the app\n");
     // A STALE STAGING FILE (the process ended mid-copy or under the close's
     // question) goes now, before anything of this drop can write one.
@@ -7559,8 +7557,12 @@ void GuiInputHandler::seat_added_score() {
 }
 
 void GuiInputHandler::close_for_drop() {
-    app.reopen_project     = drop_.name;
-    app.reopen_places_drop = true;
+    app.reopen_project = drop_.name;
+    // THE FILE'S NAME IN ITS FOLDER, decided here and nowhere else: the
+    // offered file's own where it is one the folder can take as its source,
+    // else the project's (dropped_source_file_name, file_drop.h, the rule).
+    app.reopen_drop_file =
+        dropped_source_file_name(drop_.offered_name, drop_.name);
     drop_.stage = FileDrop::Stage::Closing;
     prompt.request_close(GuiCloseTarget::Drop,
                          /*question_asked=*/drop_.replacing_open);
@@ -7569,7 +7571,7 @@ void GuiInputHandler::close_for_drop() {
 void GuiInputHandler::cancel_drop_close() {
     if (drop_.stage != FileDrop::Stage::Closing) return;
     app.reopen_project.clear();
-    app.reopen_places_drop = false;
+    app.reopen_drop_file.clear();
     remove_drop_staging(drop_staging_of(app));
     end_file_drop();
 }

@@ -45,21 +45,27 @@ bool atomic_write_string_to_path(const std::string& path,
 std::expected<bool, GuiFailure> sidecar_present(
     const std::filesystem::path& p);
 
-// THE REQUIRED-FILE RULE'S GUI FACE — sidecar_set_presence_core (sidecar_set.h,
+// THE REQUIRED-FILE RULE'S GUI FACE, OF A PROJECT'S SET — the three fixed
+// names in `folder` (project_model.h's head: THE SIDECARS ARE THE THREE FIXED
+// NAMES; the empty stem, kProjectSidecarStem) asked of
+// sidecar_set_presence_core (sidecar_set.h,
 // where the rule itself is stated) with its defect composed into a GuiFailure:
 // SOME AND NOT ALL is "Missing '<file>'" naming the first absent member in
 // kSidecarExtensions order, an unreadable name is "Cannot read '<file>':
 // <words>", and nothing is written in any case; a file beside the source that
-// is no member of the set is never asked (sidecar_set.h). Read by BOTH GUI roads that
+// is no member of the set is never asked (sidecar_set.h). `folder` is the
+// project's own on every road but the pull's reload gate, which hands its
+// scratch staging (source_load_dry_run's two-argument form). Read by BOTH GUI roads that
 // must agree — the real load (GuiFileLoader::load_file, where `None` means a
 // NEW project and writes the three templates, and a refusal is fatal) and its
 // strict preview (source_load_dry_run, where the refusal is the picker's and
 // Revert's card). THE OTHER ROAD ASKS THE CORE DIRECTLY, composing its own
 // surface's sentence: the render player's load in place
-// (load_render_entry_in_place, input_key_dispatch.cpp), which authors no
-// template, so `None` refuses there.
+// (load_render_entry_in_place, input_key_dispatch.cpp), of a batch cell's set
+// under the cell's own stem, which authors no template, so `None` refuses
+// there.
 std::expected<SidecarSetPresence, GuiFailure> sidecar_set_presence(
-    const std::filesystem::path& parent, const std::string& stem);
+    const std::filesystem::path& folder);
 
 // Ensure `p` exists with `contents`. If the file already exists, leave it
 // alone. Returns true on success or if file already exists. Failures are
@@ -72,7 +78,9 @@ bool create_if_missing(const std::filesystem::path& p,
 // First-open default `.settings` template. Built by walking the same
 // canonical key list write_settings_file walks, so the template is
 // byte-identical to a save with a default-constructed EngineSettings
-// (title overridden to `<stem>-rendered`), an all-zero ViewState, and the FULL
+// (title overridden to `<stem>-rendered`, `stem` THE SOURCE WAV'S OWN STEM:
+// the audio keeps its file name, project_model.h's head, and a new project's
+// default title follows it), an all-zero ViewState, and the FULL
 // trim window on both tabs. `total_frames` is the just-loaded source's frame
 // count: the full window is [0, total-1], which is not a compile-time constant,
 // so the four trim keys are the template's ONE dynamic stamp — every other

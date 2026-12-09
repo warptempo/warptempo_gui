@@ -165,8 +165,8 @@ bool diff_accepted_paths(git_repository* repo, git_tree* old_tree,
 }
 
 // THE PER-PARENT DIFFS OF ONE COMMIT, one accepted-path list per parent (one
-// list against the empty tree for a root commit). Both readers — the walk's
-// keep rule and the touched-path answer — are derived from these lists.
+// list against the empty tree for a root commit). Its one reader, the walk's
+// keep rule, is derived from these lists.
 bool per_parent_accepted_paths(git_repository* repo, const git_commit* commit,
                                const GuiGitPathFilter&                accept,
                                std::vector<std::vector<std::string>>& out) {
@@ -594,32 +594,6 @@ bool GuiGitRepo::walk_head(const GuiGitPathFilter&        accept,
     if (rc != GIT_ITEROVER) {
         diag = last_error("the revision walk did not finish");
         return false;
-    }
-    return true;
-}
-
-bool GuiGitRepo::changed_paths(const std::string&        sha,
-                               const GuiGitPathFilter&   accept,
-                               std::vector<std::string>& paths) const {
-    paths.clear();
-    Owned<git_commit> commit = lookup_commit(repo_, sha);
-    if (!commit) return false;
-    std::vector<std::vector<std::string>> per_parent;
-    if (!per_parent_accepted_paths(repo_, commit.get(), accept, per_parent)) {
-        return false;
-    }
-    // One parent (or none): its list. A merge: the paths every parent's list
-    // carries, in the first parent's order.
-    for (const std::string& p : per_parent.front()) {
-        bool in_every = true;
-        for (std::size_t i = 1; i < per_parent.size(); ++i) {
-            bool found = false;
-            for (const std::string& q : per_parent[i]) {
-                if (q == p) { found = true; break; }
-            }
-            if (!found) { in_every = false; break; }
-        }
-        if (in_every) paths.push_back(p);
     }
     return true;
 }

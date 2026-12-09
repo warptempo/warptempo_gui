@@ -15,9 +15,8 @@
 //
 // The `h` view's walk is LOAD-GATED — membership is the strict whole-set load
 // itself (history_diff.h) — so building it costs a walk of the history, then a
-// diff for the touched directory + a tree listing + three blob reads + three
-// strict parses PER CANDIDATE (the tree and the blobs skipped where the touched
-// evidence refuses). That ran
+// tree listing + three blob reads + three
+// strict parses PER CANDIDATE. That ran
 // synchronously at every `h`, which is what made the entry stall and what the
 // ruled depth of 20 was really buying. The architect's answer is this class: the
 // whole git half runs ONCE AT STARTUP on a background thread, UNCAPPED, and

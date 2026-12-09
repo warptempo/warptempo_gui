@@ -99,10 +99,10 @@ struct GuiFileLoader {
 // a diagnostic is not, the capitalization sweep's rule (recorded 2026-09-02;
 // the verdict is identical, only the wording differs):
 //
-//   (The peaks-cache path refusal that opened the load's own walk is DELETED,
-//   2026-09-02: it had no producer left once every source became the project
-//   model's composed `<stem>.wav` by that model's exact-extension rule
-//   (project_model.h), which is why it was never mirrored here either.)
+//   (NO PEAKS-CACHE PATH REFUSAL opens the load's walk, 2026-09-02, and none
+//   is mirrored here: it has no producer, every source being the project
+//   model's own answer, the folder's one `.wav` by that model's exact-name
+//   rule (project_model.h).)
 //
 //   * `audio_probe` — the container magic and the malformed-but-recognized WAV
 //     diagnostics. Mirrored (the load's convert-once acquisition hint is the
@@ -117,7 +117,8 @@ struct GuiFileLoader {
 //     the decoder refuses is a corrupt-media fault of the class the load's own
 //     exit answers.
 //   * THE REQUIRED-FILE RULE (architect 2026-09-15), through the load's own
-//     owner `sidecar_set_presence` (settings_io.h): all three sidecars or
+//     owner `sidecar_set_presence` (settings_io.h): all three sidecars — the
+//     folder's three fixed names, project_model.h's head — or
 //     none, any other file beside the source unread, presence being
 //     `sidecar_present`'s EXISTS — so a non-regular object at a sidecar's name
 //     is a parse failure here exactly as it is there — a partial set refusing
@@ -150,8 +151,9 @@ std::optional<GuiFailure> source_load_dry_run(
 // it is, the render-output collision is asked against its real path, and the
 // walls are its frame count and rate. Its one caller is the pull's RELOAD
 // (GuiInputHandler::execute_history_pull, through run_history_pull's reopen
-// gate), which stages the upstream's three sidecars for the open piece in a
-// scratch folder named like the piece's own, so the reopen the pull promises
+// gate), which stages the upstream's three sidecars for the open piece, under
+// their fixed names, in a scratch folder named like the piece's own, so the
+// reopen the pull promises
 // is judged by the very checks the Revert road will run BEFORE the pull writes
 // anything. A sentence naming a sidecar names it by `sidecar_dir`'s leaf and
 // the file — the piece's folder name, by that staging.
@@ -162,8 +164,12 @@ std::optional<GuiFailure> source_load_dry_run(
 // THE SAME DRY RUN OF A DROPPED FILE, STAGED BUT NO PROJECT'S YET (architect
 // 2026-12-08; file_drop.h's head): `staged` the staging file
 // (drop_staging_path), judged as the load would judge a NEW project's
-// source — every term of the one-argument form, the sidecars asked beside it
-// (none stands there, so the audio's own refusals are the whole of it). ITS
+// source. AN OFFERED FILE HAS NO SIDECARS, AND THE AUDIO ALONE IS READ: no
+// folder is asked for a set (the staging file lies directly under the
+// projects path, where the three fixed names would be no project's), so the
+// audio's own refusals are the whole of it — the probe, the rate, the
+// channels, the allocation's ceiling — and the walls see the full window a
+// new project's first open stamps. ITS
 // SENTENCES NAME NOTHING FALSE: the staging file is no project's file, so
 // where the other forms' display names the source by its project's folder
 // and file, this one's names no file ("Source open failed: <the probe's

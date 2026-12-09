@@ -9,6 +9,7 @@
 #include "git_repo.h"
 #include "history_prefetch.h"
 #include "phaseresetmarkers.h"
+#include "project_model.h"   // project_sidecar_name / _path: the fixed names
 #include "settings_io.h"
 #include "warpmarkers.h"
 #include "warpmarkers_parse.h"
@@ -55,11 +56,12 @@ namespace {
 // no reason to hide the older half of a piece's history.
 
 // THE CORPUS FOLDER — the one directory name this module knows (architect
-// 2026-08-04). The repository layout convention is `<repo>/projects/<piece>/`;
-// everything below this prefix is still matched by NAME, never by folder, so a
-// piece may be renamed or nested freely. The trailing slash is part of the
-// constant so the prefix test cannot accidentally match a sibling called
-// `projects_old/`.
+// 2026-08-04). The repository layout convention is `<repo>/projects/<piece>/`:
+// a piece's folder is the source's own, required to lie under this prefix
+// (project_directory_of_source), and the piece's files are that folder's
+// three paths (is_piece_sidecar_path). Its one reader is
+// project_directory_of_source, which compares a path's first component with
+// it less the slash.
 constexpr std::string_view kProjectsPrefix = "projects/";
 
 // WHICH BRANCH THE HISTORY IS. The LOCAL one, not `origin/main`: the commit act
@@ -78,15 +80,15 @@ constexpr std::string_view kProjectsPrefix = "projects/";
 // The projects_repo guard is unaffected either way: it asks which REPOSITORY
 // this clone is, not how fresh it is.
 
-// The sidecars a source carries are the product's one list,
+// The sidecars a piece carries are the product's one list,
 // kSidecarExtensions (sidecar_set.h), whose ORDER indexes this module's
-// per-sidecar arrays. A directory matches if it holds ANY of them under the
-// source's base name — the architect's checkpoints are complete sets, but a
-// partial one should still be FOUND rather than silently missed: the match
-// answers where the piece lives, and the strict load gate is what then refuses
+// per-sidecar arrays. A commit is a candidate if it changed ANY of the
+// piece's three paths — the architect's checkpoints are complete sets, but a
+// partial one should still be FOUND rather than silently missed: the strict
+// load gate is what then refuses
 // a partial commit, at walk entry and at the `'` act alike. THE MATCH READS
 // THE THREE MEMBERS OF THE SET AND NO OTHER NAME: a commit that also carries
-// a `.magnificationlevelmarkers` (a column the app does not have) is
+// another file in the piece's folder is
 // matched, listed and loaded on its three, that file never read — the
 // eligibility paragraph at history_diff.h's head.
 
@@ -382,52 +384,47 @@ void pair_changes_by_frame(std::vector<Entry>&  removed,
 }
 
 // ---------------------------------------------------------------------------
-// filename match over the committed tree
+// the piece's three committed paths
 // ---------------------------------------------------------------------------
 
-// THE MATCH IS BY FILE NAME WITHIN `projects/`. One folder name is known
-// (kProjectsPrefix, the repository's layout convention) and nothing below it is:
-// the recheck looks for the committed file whose BASENAME is one of this
-// source's three sidecars, wherever under that folder it sits. So a piece's
-// directory may be renamed or nested with no era knowledge to keep current,
-// while a sidecar name that happens to occur elsewhere in the tree — an
-// unrelated copy, a pre-`projects/` era — cannot make the match ambiguous
-// or drag foreign commits into the walk.
+// THE PIECE IS ITS FOLDER (architect 2026-12-09; history_diff.h's head). A
+// piece's files in the repository are THREE PATHS and no other:
+// `<project_directory>/.warpmarkers`, `.phaseresetmarkers` and `.settings`,
+// the folder's three fixed names (project_sidecar_name, project_model.h,
+// whose head owns the rule), `project_directory` the repo-relative folder
+// the source is in (project_directory_of_source below). The composer and the
+// predicate below are built from the same two parts, so they cannot come to
+// disagree.
 
-// THE PIECE'S SIDECAR, ONE PREDICATE: a committed path UNDER `projects/`
-// (at any depth, directly inside it included) whose BASENAME is
-// `<base_name>.<one of the three extensions>`. It is the whole of "this piece's
-// files" for every git read in the module — the walk, a commit's touched
-// paths and its tree listing — so the three cannot come to disagree about what
-// they are looking for. The folder test is a plain prefix compare and it is
-// the ONLY geography here: everything past it is the basename rule, so a name
-// is matched byte for byte whatever it holds (spaces, `*`, free UTF-8).
-bool is_piece_sidecar_path(std::string_view path, const std::string& base_name) {
-    if (path.size() <= kProjectsPrefix.size() ||
-        path.substr(0, kProjectsPrefix.size()) != kProjectsPrefix) {
-        return false;
-    }
-    const std::size_t      slash = path.rfind('/');
-    const std::string_view leaf =
-        (slash == std::string_view::npos) ? path : path.substr(slash + 1);
-    for (const char* ext : kSidecarExtensions) {
-        const std::string_view e(ext);
-        if (leaf.size() == base_name.size() + e.size() &&
-            leaf.substr(0, base_name.size()) == base_name &&
-            leaf.substr(base_name.size()) == e) {
-            return true;
-        }
-    }
-    return false;
+// THE i-TH COMMITTED PATH of the piece in `project_directory`, in git's own
+// spelling (forward slashes, no leading slash), `i` one of sidecar_set.h's
+// named indices. THE ONE COMPOSITION of a committed sidecar path.
+std::string committed_sidecar_path(const std::string& project_directory,
+                                   std::size_t        i) {
+    return project_directory + "/" + project_sidecar_name(i);
 }
 
-// The directory part of a committed path. Every path this module considers has
-// passed the `projects/` prefix test, so there is always a separator and the
-// answer is never empty.
-std::string directory_of(const std::string& path) {
-    const std::size_t slash = path.rfind('/');
-    return (slash == std::string::npos) ? std::string()
-                                        : path.substr(0, slash);
+// THE PIECE'S SIDECAR, ONE PREDICATE: a committed path that IS one of the
+// three above, compared whole and byte for byte (the folder's name holds
+// whatever it holds: spaces, `*`, free UTF-8). It is the whole of "this
+// piece's files" for every git read in the module — the walk, a commit's
+// tree listing and the pull's two questions (does it change the open piece,
+// what does the upstream carry of it) — so they cannot come to disagree about
+// what they are looking for. NO MATCH BY LEAF NAME AT ANY DEPTH: a file of a
+// fixed name in another folder, or deeper inside this one, is another
+// piece's or nobody's.
+bool is_piece_sidecar_path(std::string_view   path,
+                           const std::string& project_directory) {
+    if (path.size() <= project_directory.size() + 1 ||
+        path.substr(0, project_directory.size()) != project_directory ||
+        path[project_directory.size()] != '/') {
+        return false;
+    }
+    const std::string_view leaf = path.substr(project_directory.size() + 1);
+    for (std::size_t i = 0; i < kSidecarCount; ++i) {
+        if (leaf == project_sidecar_name(i)) return true;
+    }
+    return false;
 }
 
 // THE PIECE'S DIRECTORY: THE SOURCE'S OWN PARENT FOLDER, repo-relative, or empty
@@ -481,8 +478,8 @@ std::string project_directory_of_source(const std::string& repo_root,
     }
     if (++it == end) return std::string();
     // Forward slashes deliberately: this is a repo-relative path in git's own
-    // spelling, the exact form directory_of hands back for a committed match, so
-    // both arms feed checkpoint_paths the same shape.
+    // spelling, the form committed_sidecar_path composes the three paths
+    // from and is_piece_sidecar_path compares against a committed one.
     return rel.generic_string();
 }
 
@@ -678,155 +675,39 @@ bool clone_is_projects_home(const GuiGitRepo&  repo,
 // ---------------------------------------------------------------------------
 
 // One commit's committed path for each of the three sidecars, empty where that
-// commit carries none. Indexed to match kSidecarExtensions.
-//
-// `ambiguous` is a REFUSAL, not a variant of "carries none": the commit CHANGED
-// this base name in two or more directories, so which piece the blobs belong to
-// has no answer (2026-08-09 — no checkpoint this program makes touches two
-// folders, so it is somebody's hand commit). `no_touch_evidence` below is its
-// sibling and the opposite fact — an answer about the commit versus the absence
-// of one. All three paths are empty in either state and read_commit_sidecars
-// refuses on both — which the walk's load gate counts as ineligibility (neither
-// kind ever enters the walk) and the `'` act prints as its own refusal.
+// commit's tree carries none. Indexed to match kSidecarExtensions.
 struct GuiHistoryCommitPaths {
     std::string path[kSidecarCount];
-    bool        ambiguous = false;
-    // The commit named NO directory it touched for this base name. Distinct
-    // from `ambiguous` because it is a different fact and deserves a different
-    // line: ambiguity is an answer about the commit, this is the absence of one.
-    // It is ONE flag for all of its producers (touched_directories_of_commit
-    // names them), which are indistinguishable by design and must not be
-    // guessed between.
-    bool        no_touch_evidence = false;
 };
 
-// WHICH DIRECTORIES THIS COMMIT ACTUALLY TOUCHED for the base name — the
-// evidence the per-commit path resolution below is built on (2026-08-09).
+// A COMMIT IS READ AT THE PIECE'S THREE PATHS, AND THERE IS NO OTHER RULE
+// (architect 2026-12-09: the piece is its folder). The folder is the
+// session's own `project_directory`, so which folder a commit is about is
+// never a question asked of the commit: its tree either carries a blob at
+// `<project_directory>/<fixed name>` or it does not, one tree listing per
+// commit through the module's one predicate, all three picked out of it.
 //
-// THE TREE ALONE CANNOT ANSWER "WHICH FOLDER IS THIS COMMIT ABOUT", and that is
-// the whole reason this exists: a commit CONTAINS every folder the piece has
-// ever lived in, because the checkpoint act commits only its three paths and
-// never deletes the folder a piece moved out of. So a commit made from a BACKUP
-// copy still carries the original's untouched blobs, and a commit made after a
-// rename still carries the pre-rename folder's. Choosing by containment showed
-// the wrong folder's state for the first and refused the second as ambiguous;
-// choosing by what the commit CHANGED answers both, because a checkpoint changes
-// exactly the folder it was made from.
-//
-// THE QUESTION IS ASKED OF THIS ONE COMMIT (GuiGitRepo::changed_paths: its diff
-// against its parent, a root commit against the empty tree), never of a walk
-// that could move on to an ancestor. RENAME DETECTION IS NEVER ASKED FOR, so the
-// answer does not depend on the clone's `diff.renames`: a `git mv` of a project
-// folder done by hand in a terminal answers BOTH the old and the new directory
-// and takes the ambiguity arm — unsanctioned, blunt, correct — while the
-// sanctioned path costs nothing: a folder renamed in a FILE MANAGER makes no
-// commit at all, and the act's next checkpoint commits the three NEW paths and
-// deletes nothing, so it answers the new directory alone (the old folder stays
-// in the tree, which keeps the pre-rename era's own commits resolvable). A
-// DELETION-only commit answers the folder it emptied; a MERGE answers the paths
-// that differ from every parent.
-//
-// AN EMPTY ANSWER IS NOT AN ANSWER — the module's own "no answer", and the
-// caller treats it as one. TWO PRODUCERS, INDISTINGUISHABLE BY DESIGN: a commit
-// that touched none of these paths (a merge whose differences from its parents
-// never coincide on one path is one of them), and a read that failed. Nothing
-// downstream can tell them apart and nothing should try: each means this
-// program cannot say which folder the commit is about.
-//
-// A PATH DIRECTLY INSIDE `projects/` refuses the whole answer: the layout is
-// one folder per piece, and a sidecar loose in the corpus root belongs to no
-// piece's folder (the walk still sees its commit, and the load gate hides it).
-//
-// IT COSTS ONE DIFF PER CANDIDATE in the prefetch scan, beside the tree listing
-// and the three blob reads the load gate already runs. That is the deliberate
-// price of ONE resolution owner: the walk and the `'` act reach this through the
-// same call, so a member can never display one folder's snapshot and load
-// another's.
-struct GuiHistoryTouchedDirs {
-    // The read ran and named at least one directory, every one strictly below
-    // `projects/`. False covers a read that failed, one that named nothing, and
-    // one that named a loose sidecar — deliberately together.
-    bool                     ok = false;
-    // One entry per directory named, in first-seen order. Its SIZE is the whole
-    // decision at the caller: one is the answer, more is ambiguity.
-    std::vector<std::string> dirs;
-};
-
-GuiHistoryTouchedDirs touched_directories_of_commit(const GuiGitRepo&  repo,
-                                                    const std::string& sha,
-                                                    const std::string& base_name) {
-    GuiHistoryTouchedDirs    out;
-    std::vector<std::string> paths;
-    const auto accept = [&base_name](std::string_view p) {
-        return is_piece_sidecar_path(p, base_name);
-    };
-    if (!repo.changed_paths(sha, accept, paths)) return out;
-    for (const std::string& path : paths) {
-        const std::string dir = directory_of(path);
-        if (dir.size() <= kProjectsPrefix.size()) return GuiHistoryTouchedDirs{};
-        if (std::find(out.dirs.begin(), out.dirs.end(), dir) == out.dirs.end()) {
-            out.dirs.push_back(dir);
-        }
-    }
-    out.ok = !out.dirs.empty();
-    return out;
-}
-
-// THE RULE IS THE DIRECTORY THIS COMMIT TOUCHED, AND THERE IS NO OTHER RULE
-// (2026-08-09). Containment — the session's folder whenever the commit's
-// TREE carries the base name there — would answer about folders the commit
-// never changed, the act never deleting a folder the piece has moved out of:
-// a checkpoint made from a BACKUP copy would display the ORIGINAL folder's
-// unchanged blobs as its own state, and after a rename the pre-rename
-// commits would carry two candidates. Nor is there a containment FALLBACK for
-// "no touch evidence": it would launder silence into success, loading for a
-// commit that touched only unrelated files, or a read that failed, a
-// snapshot the commit is not about.
-//
-// SO THE EVIDENCE RULES ARE EXHAUSTIVE AND THERE ARE THREE:
-//   ONE directory  — that is the answer.
-//   TWO OR MORE    — genuinely ambiguous, and no checkpoint this program makes
-//                    touches two folders, so it is somebody's hand commit; the
-//                    walk hides it on the counted line's terms and `'` refuses.
-//   NONE           — NOT AN ANSWER, whatever produced it (the reader's comment
-//                    owns the producers). Same hide, same refusal, one message.
-//
-// The chosen folder's blobs are then read from THIS COMMIT'S OWN TREE, so no
-// era's directory name is ever needed: one tree listing per commit, all three
-// extensions picked out of it.
-GuiHistoryCommitPaths resolve_commit_paths(const GuiGitRepo&  repo,
-                                           const std::string& sha,
-                                           const std::string& base_name) {
-    GuiHistoryCommitPaths out;
-    const GuiHistoryTouchedDirs touched =
-        touched_directories_of_commit(repo, sha, base_name);
-    if (!touched.ok) {
-        out.no_touch_evidence = true;
-        return out;
-    }
-    if (touched.dirs.size() > 1) {
-        out.ambiguous = true;
-        return out;
-    }
-    // The touched folder must be IN the tree to be read from — it always is for
-    // a commit that added or changed files there, and a commit whose only touch
-    // was a DELETION leaves nothing to load, which the empty `path` entries
-    // below report as the missing sidecar it is (as does a listing that could
-    // not be read).
-    const std::string& chosen = touched.dirs.front();
-
+// A path the tree does not carry stays EMPTY, which the strict gate reports
+// as the missing sidecar it is: a commit whose only touch of the piece was a
+// DELETION (the walk keeps it, having changed a path of the three) leaves
+// nothing to load there, and a listing that could not be read answers the
+// same way. Both hide the commit on the counted line's terms and refuse the
+// `'` act.
+GuiHistoryCommitPaths resolve_commit_paths(
+        const GuiGitRepo& repo, const std::string& sha,
+        const std::string& project_directory) {
+    GuiHistoryCommitPaths    out;
     std::vector<std::string> listed;
     if (!repo.tree_paths(sha,
-                         [&base_name](std::string_view p) {
-                             return is_piece_sidecar_path(p, base_name);
+                         [&project_directory](std::string_view p) {
+                             return is_piece_sidecar_path(p, project_directory);
                          },
                          listed)) {
         return out;
     }
     for (const std::string& path : listed) {
-        if (directory_of(path) != chosen) continue;
         for (std::size_t e = 0; e < kSidecarCount; ++e) {
-            if (path == chosen + "/" + base_name + kSidecarExtensions[e]) {
+            if (path == committed_sidecar_path(project_directory, e)) {
                 out.path[e] = path;
             }
         }
@@ -840,14 +721,15 @@ GuiHistoryCommitPaths resolve_commit_paths(const GuiGitRepo&  repo,
 bool read_commit_sidecars_in(const GuiGitRepo&         repo,
                              const std::string&        repo_root,
                              const std::string&        spelling,
-                             const std::string&        base_name,
+                             const std::string&        project_directory,
                              GuiHistoryCommitSidecars& out,
                              GuiFailure&               failure) {
     out     = GuiHistoryCommitSidecars{};
     failure = GuiFailure{};
     // EVERY REASON HERE IS TWO CLAUSES (GuiFailure, failure.h — 2026-09-02):
-    // the committed sidecar paths are REPO-RELATIVE (`projects/<piece>/x.
-    // settings` is the blob's whole name, there is no fuller spelling of it)
+    // the committed sidecar paths are REPO-RELATIVE
+    // (`projects/<piece>/.settings` is the blob's whole name, there is no
+    // fuller spelling of it)
     // and read alike on both surfaces; the one path on this disk, the clone
     // root, is named in full on the diagnostic and by its folder name on the
     // display.
@@ -856,7 +738,6 @@ bool read_commit_sidecars_in(const GuiGitRepo&         repo,
         return false;
     };
     if (spelling.empty())  return refuse("no commit was named");
-    if (base_name.empty()) return refuse("the source has no sidecar base name");
 
     // THE NAME MUST BE A COMMIT IN THIS CLONE: a full object name the walk
     // handed out, which a history rewritten since (a gc, a force-push fetched
@@ -870,19 +751,10 @@ bool read_commit_sidecars_in(const GuiGitRepo&         repo,
     const std::string& sha = spelling;
     out.sha = sha;
 
-    // That commit's OWN tree decides where the sidecars sit — the same
-    // basename match the walk uses, applied to an arbitrary commit.
+    // That commit's OWN tree, read at the piece's three paths — the walk's
+    // own predicate, applied to one commit (resolve_commit_paths).
     const GuiHistoryCommitPaths paths =
-        resolve_commit_paths(repo, sha, base_name);
-    if (paths.no_touch_evidence) {
-        return refuse("commit " + short_sha(sha) +
-                      " does not touch this piece's sidecars");
-    }
-    if (paths.ambiguous) {
-        return refuse("commit " + short_sha(sha) + " changed '" + base_name +
-                      ".*' in more than one directory, so which piece it "
-                      "names has no answer");
-    }
+        resolve_commit_paths(repo, sha, project_directory);
     // kSidecarExtensions order, through its named indices (sidecar_set.h):
     // the three named slots below and the blob array after them are that list
     // spelled out, so its size is pinned here.
@@ -939,15 +811,15 @@ std::string short_sha(const std::string& sha) {
 
 bool read_commit_sidecars(const std::string&        repo_root,
                           const std::string&        spelling,
-                          const std::string&        base_name,
+                          const std::string&        project_directory,
                           GuiHistoryCommitSidecars& out,
                           GuiFailure&               failure) {
     out     = GuiHistoryCommitSidecars{};
     failure = GuiFailure{};
     const std::optional<GuiGitRepo> repo = open_clone_for(repo_root, failure);
     if (!repo) return false;
-    return read_commit_sidecars_in(*repo, repo_root, spelling, base_name, out,
-                                   failure);
+    return read_commit_sidecars_in(*repo, repo_root, spelling,
+                                   project_directory, out, failure);
 }
 
 namespace {
@@ -1015,7 +887,7 @@ ScratchDirMade make_scratch_dir(const std::string&     stem,
 bool load_commit_sidecars_strict_in(const GuiGitRepo&     repo,
                                     const std::string&    repo_root,
                                     const std::string&    spelling,
-                                    const std::string&    base_name,
+                                    const std::string&    project_directory,
                                     GuiHistoryCommitLoad& out,
                                     GuiFailure&           failure) {
     out     = GuiHistoryCommitLoad{};
@@ -1028,7 +900,7 @@ bool load_commit_sidecars_strict_in(const GuiGitRepo&     repo,
         return false;
     };
 
-    if (!read_commit_sidecars_in(repo, repo_root, spelling, base_name,
+    if (!read_commit_sidecars_in(repo, repo_root, spelling, project_directory,
                                  out.sidecars, failure)) {
         return false;
     }
@@ -1038,19 +910,17 @@ bool load_commit_sidecars_strict_in(const GuiGitRepo&     repo,
     // and inheriting some files from the commit and the rest from nowhere
     // would compose a state no checkpoint ever was. (For the walk the same
     // refusal is simple ineligibility: a checkpoint that cannot be loaded is
-    // not stepped to.) A commit that also carries a
-    // `.magnificationlevelmarkers` is not partial: that name is no member of
+    // not stepped to.) A commit that also carries another file in the piece's
+    // folder is not partial: that name is no member of
     // the set, so it was never resolved into `snap` and nothing here asks it.
-    auto missing = [&](const char* ext) {
-        return refuse("commit " + snap.sha + " carries no '" + base_name +
-                      ext + "'");
+    // The refusal names the file the piece's folder does not carry there.
+    auto missing = [&](std::size_t i) {
+        return refuse("commit " + snap.sha + " carries no '" +
+                      project_sidecar_name(i) + "'");
     };
-    if (snap.warpmarkers.path.empty())
-        return missing(kSidecarExtensions[kSidecarWarp]);
-    if (snap.phaseresetmarkers.path.empty())
-        return missing(kSidecarExtensions[kSidecarPhaseReset]);
-    if (snap.settings.path.empty())
-        return missing(kSidecarExtensions[kSidecarSettings]);
+    if (snap.warpmarkers.path.empty())       return missing(kSidecarWarp);
+    if (snap.phaseresetmarkers.path.empty()) return missing(kSidecarPhaseReset);
+    if (snap.settings.path.empty())          return missing(kSidecarSettings);
 
     // THE COMMITTED BYTES REACH THE LOADERS THROUGH A SCRATCH DIRECTORY,
     // because all three whole-file entry points take a PATH and open the file
@@ -1088,13 +958,14 @@ bool load_commit_sidecars_strict_in(const GuiGitRepo&     repo,
     }
     ScratchDirGuard guard(scratch);
 
-    // Staged under the sidecar's own leaf name, so the loaders see exactly the
-    // filename shape they see beside a source. The reason on failure names the
+    // Staged under the sidecar's own fixed name (project_sidecar_path, the
+    // scratch standing in for the piece's folder), so the loaders see exactly
+    // the filename shape they see in a project. The reason on failure names the
     // COMMITTED path, never the scratch one: the scratch is an implementation
     // detail of this call and nothing the user can act on.
-    auto stage = [&](const GuiHistorySidecarBlob& blob, const char* ext,
+    auto stage = [&](const GuiHistorySidecarBlob& blob, std::size_t i,
                      std::filesystem::path& out_path) {
-        out_path = scratch / (base_name + ext);
+        out_path = project_sidecar_path(scratch, i);
         if (atomic_write_string_to_path(out_path.string(), blob.text)) {
             return true;
         }
@@ -1102,13 +973,10 @@ bool load_commit_sidecars_strict_in(const GuiGitRepo&     repo,
                       snap.sha);
     };
     std::filesystem::path settings_file, warp_file, phase_reset_file;
-    if (!stage(snap.settings, kSidecarExtensions[kSidecarSettings],
-               settings_file))                                   return false;
-    if (!stage(snap.warpmarkers, kSidecarExtensions[kSidecarWarp],
-               warp_file))                                       return false;
-    if (!stage(snap.phaseresetmarkers,
-               kSidecarExtensions[kSidecarPhaseReset],
-               phase_reset_file))                                return false;
+    if (!stage(snap.settings, kSidecarSettings, settings_file)) return false;
+    if (!stage(snap.warpmarkers, kSidecarWarp, warp_file))      return false;
+    if (!stage(snap.phaseresetmarkers, kSidecarPhaseReset,
+               phase_reset_file))                               return false;
 
     // The three STRICT WHOLE-FILE LOADERS are the judges, in the render-entry
     // load-in-place's own order, each refusal naming the committed path and
@@ -1167,7 +1035,7 @@ bool load_commit_sidecars_strict_in(const GuiGitRepo&     repo,
 
 bool load_commit_sidecars_strict(const std::string&    repo_root,
                                  const std::string&    spelling,
-                                 const std::string&    base_name,
+                                 const std::string&    project_directory,
                                  GuiHistoryCommitLoad& out,
                                  GuiFailure&           failure) {
     out     = GuiHistoryCommitLoad{};
@@ -1175,7 +1043,7 @@ bool load_commit_sidecars_strict(const std::string&    repo_root,
     const std::optional<GuiGitRepo> repo = open_clone_for(repo_root, failure);
     if (!repo) return false;
     return load_commit_sidecars_strict_in(*repo, repo_root, spelling,
-                                          base_name, out, failure);
+                                          project_directory, out, failure);
 }
 
 // THE SETTINGS WRITER'S GUI HALF, HELD BY VALUE — the storable form of the
@@ -1343,7 +1211,7 @@ GuiHistoryWalkHeader resolve_history_walk_header(
 
     // Every failure arm lands here: the reason, and the whole header left in
     // its documented empty shape whatever step got as far as filling in (the
-    // folder is resolved after the base name is derived, so a late refusal has
+    // folder is resolved after the clone is derived, so a late refusal has
     // something to clear).
     //
     // EVERY REASON IN THIS FILE IS LOWERCASE, this walk's, the scan's and
@@ -1356,17 +1224,10 @@ GuiHistoryWalkHeader resolve_history_walk_header(
         h.read_failed = read_failed;
         h.unavailable_reason = std::move(why);
         h.repo_root.clear();
-        h.base_name.clear();
         h.project_directory.clear();
         return h;
     };
 
-    // THE SIDECAR BASE NAME IS THE SOURCE'S OWN STEM — the one derivation
-    // rule the loader uses when it builds <base>.warpmarkers and its two
-    // siblings beside the WAV (file_loader.cpp's companion-file block). The
-    // corpus names its files by exactly that, so mirroring the rule is what
-    // makes the filename match work on names full of periods and commas.
-    //
     // THE EMPTY SOURCE REFUSES FIRST, through the clone derivation below, in
     // resolve_repo_root_for_source's own words (`no source is loaded`).
     // THE CLONE FIRST, because every question below it is asked of a repository
@@ -1412,13 +1273,6 @@ GuiHistoryWalkHeader resolve_history_walk_header(
         return unavailable(std::move(guard_reason));
     }
 
-    h.base_name = std::filesystem::path(source_audio_path).stem().string();
-    if (h.base_name.empty()) {
-        const std::filesystem::path given(source_audio_path);
-        return unavailable(path_failure("the source path has no base name: ",
-                                        given, shown_project_path(given), ""));
-    }
-
     // THE SOURCE'S FOLDER IS THE PROJECT DIRECTORY, AND THAT IS THE WHOLE RULE
     // (architect 2026-08-09). A piece lives in its own folder under the clone's
     // `projects/` with its source inside it, so the folder holding the source is
@@ -1433,19 +1287,22 @@ GuiHistoryWalkHeader resolve_history_walk_header(
     // A SOURCE IS UNAFFECTED — this refusal is the history view's alone, and any
     // file anywhere still opens, edits, renders and saves.
     //
-    // CONTINUITY RIDES THE BASENAME, NOT THE FOLDER: the walk keeps every
-    // commit that touched a file by that name ANYWHERE under `projects/`
-    // (is_piece_sidecar_path), so a piece's history follows it, and a folder
-    // renamed, re-nested or created fresh today still walks back through every
-    // checkpoint the piece ever had. The folder decides where the NEXT
-    // checkpoint is written; the name decides what the walk can see.
-    //
-    // THE ACCEPTED TRADE, architect-ruled: nothing refuses a checkpoint made
-    // from a COPY of a piece — a backup folder holding the same source name —
-    // and its commits land in that folder and interleave, by basename, into the
-    // one walk. It is visible in the view, undoable, and the user's own act;
-    // guarding it would be defensive code against a practice the corpus does not
-    // have, which the sanctioned-use model rules out.
+    // CONTINUITY RIDES THE FOLDER (architect 2026-12-09: the folder's name is
+    // the piece's identity, on the tablet and on GitHub). The walk keeps
+    // exactly the commits that touched one of this folder's three paths
+    // (is_piece_sidecar_path), and the next checkpoint is written to those
+    // same three, so what is written and what is seen are one thing:
+    //   * A PROJECT DELETED ON THE TABLET AND MADE AGAIN UNDER THE SAME NAME
+    //     WALKS THE SAME HISTORY — his road for a rebuilt piece: the audio
+    //     dropped in again under the project's name, then the history view's
+    //     Load. The source's own file name plays no part.
+    //   * A FOLDER RENAMED BY HAND STARTS A NEW HISTORY: its three paths are
+    //     new ones, and the commits made under the other name stay with that
+    //     name.
+    //   * A CHECKPOINT WRITTEN UNDER STEMMED NAMES (`<stem>.warpmarkers` and
+    //     its two siblings) IS NOT SEEN: it touched none of the three paths
+    //     (his word, 2026-12-09: "as far as losing the history, if it has to
+    //     be done, now would be a fine time to do it").
     h.project_directory =
         project_directory_of_source(h.repo_root, source_audio_path);
     if (h.project_directory.empty()) {
@@ -1481,16 +1338,13 @@ void scan_history_walk(
         const std::function<void(GuiHistoryScanResult)>&       on_done) {
     GuiHistoryWalkHeader header =
         resolve_history_walk_header(source_audio_path, projects_repo);
-    const std::string repo_root   = header.repo_root;
-    const std::string base_name   = header.base_name;
-    const bool        ok          = header.ok;
-    const bool        read_failed = header.read_failed;
-    const GuiFailure  header_why  = header.unavailable_reason;
-    // The header's project_directory is deliberately not copied here: the scan
-    // needs the base NAME (the walk's predicate and the load gate) and nothing
-    // about where the piece currently lives, each candidate's own touched directory
-    // being what resolves its blobs (2026-08-09). The header carries it for
-    // the checkpoint act, which writes there.
+    const std::string repo_root         = header.repo_root;
+    // THE PIECE'S FOLDER, the scan's one name for the piece: the walk's
+    // predicate and the load gate both read its three paths.
+    const std::string project_directory = header.project_directory;
+    const bool        ok                = header.ok;
+    const bool        read_failed       = header.read_failed;
+    const GuiFailure  header_why        = header.unavailable_reason;
     on_header(std::move(header));
     if (!ok) {
         // A run whose header refuses is FINISHED, not merely stopped: the DONE
@@ -1514,15 +1368,12 @@ void scan_history_walk(
         return;
     }
 
-    // THE COMMIT WALK IS ERA-AGNOSTIC BELOW `projects/`: it keeps every commit
-    // reachable from HEAD that changed a path is_piece_sidecar_path takes — the
-    // basename at any depth under that folder, directly inside it included — so
-    // a commit that renamed or re-nested the piece's directory is followed with
-    // no knowledge of the directory's other names, which is the whole point of
-    // matching by name; what the folder term adds is that a same-named file
-    // OUTSIDE the corpus cannot pull commits into the walk that carry no
-    // checkpoint of this piece at all. The per-commit touched-directory read
-    // asks the same predicate, so the walk and the resolution can never
+    // THE COMMIT WALK FOLLOWS THE FOLDER'S THREE PATHS: it keeps every commit
+    // reachable from HEAD that changed a path is_piece_sidecar_path takes —
+    // `<project_directory>/.warpmarkers`, `.phaseresetmarkers` or `.settings`,
+    // compared whole — and no other (resolve_history_walk_header's CONTINUITY
+    // RIDES THE FOLDER). The per-commit read asks the same predicate of the
+    // commit's tree, so the walk and the resolution can never
     // disagree about what "this piece's files" means.
     //
     // AND IT IS UNCAPPED (2026-08-07): the walk reaches the piece's first
@@ -1535,12 +1386,13 @@ void scan_history_walk(
     // silent — there is no count to explain, only a piece with no checkpoint
     // behind it yet. The two cannot be confused: the walk runs in this process
     // and answers true-with-nothing or false, never a silence to interpret.
-    const auto walk_failed = [&on_done, &base_name](const std::string& diag) {
+    const auto walk_failed = [&on_done,
+                              &project_directory](const std::string& diag) {
         GuiHistoryScanResult failed;
         failed.ok = false;
         failed.unavailable_reason = plain_failure(
-            "could not read the commit history for 'projects/**/" + base_name +
-            ".*'");
+            "could not read the commit history for '" + project_directory +
+            "'");
         if (!diag.empty()) {
             failed.unavailable_reason.diagnostic += " (" + diag + ")";
         }
@@ -1554,8 +1406,8 @@ void scan_history_walk(
     }
     std::vector<GuiGitWalkCommit> candidates;
     if (!repo->walk_head(
-            [&base_name](std::string_view p) {
-                return is_piece_sidecar_path(p, base_name);
+            [&project_directory](std::string_view p) {
+                return is_piece_sidecar_path(p, project_directory);
             },
             candidates, diag)) {
         walk_failed(diag);
@@ -1570,8 +1422,8 @@ void scan_history_walk(
     // the load-in-place gate itself — load_commit_sidecars_strict, the exact
     // resolution + staging + three strict loaders the `'` act runs, one
     // predicate — so every commit the walk carries is one the act can load.
-    // Anything else (a missing sidecar, a parse refusal, an ambiguous
-    // per-commit path resolution) leaves the walk here, counted; the parsed
+    // Anything else (a missing sidecar, a parse refusal) leaves the walk
+    // here, counted; the parsed
     // stores the gate produced are discarded, but each eligible commit's
     // SIDECAR SNAPSHOTS ARE KEPT — they are the walk's then sides in both
     // readings, and the NEW sides too in the iterative one wherever its forward
@@ -1584,20 +1436,20 @@ void scan_history_walk(
     // checkpoints while the older ones are still being read.
     //
     // THE ABANDON CHECK IS THE LOOP'S OWN TOP, and the finest grain that costs
-    // nothing: one candidate is one diff, one tree listing, three blob reads
+    // nothing: one candidate is one tree listing, three blob reads
     // and three strict loads of tiny files, so a supersede or a quit waits out
     // at most that.
     //
     // EACH MEMBER CARRIES ITS COMMIT'S TIME (architect 2026-11-25), the one
-    // the walk read off the commit it had open: the gate's read is by name and
-    // reads no time.
+    // the walk read off the commit it had open: the gate's read is by the
+    // commit's name and reads no time.
     int hidden = 0;
     for (const GuiGitWalkCommit& candidate : candidates) {
         if (abandoned()) break;
         GuiHistoryCommitLoad load;
         GuiFailure           why;
         if (!load_commit_sidecars_strict_in(*repo, repo_root, candidate.sha,
-                                            base_name, load, why)) {
+                                            project_directory, load, why)) {
             ++hidden;
             continue;
         }
@@ -1623,7 +1475,6 @@ bool GuiHistoryDiff::init(const AppState&           app,
     available_ = false;
     unavailable_reason_ = GuiFailure{};
     repo_root_.clear();
-    base_name_.clear();
     project_directory_.clear();
     store_            = nullptr;
     store_generation_ = 0;
@@ -1645,7 +1496,6 @@ bool GuiHistoryDiff::init(const AppState&           app,
     auto unavailable = [this](GuiFailure why) {
         unavailable_reason_ = std::move(why);
         repo_root_.clear();
-        base_name_.clear();
         project_directory_.clear();
         store_            = nullptr;
         store_generation_ = 0;
@@ -1677,7 +1527,6 @@ bool GuiHistoryDiff::init(const AppState&           app,
             return unavailable(prefetch.header().unavailable_reason);
         }
         repo_root_         = prefetch.header().repo_root;
-        base_name_         = prefetch.header().base_name;
         project_directory_ = prefetch.header().project_directory;
     } else {
         const GuiHistoryWalkHeader h =
@@ -1685,7 +1534,6 @@ bool GuiHistoryDiff::init(const AppState&           app,
                                         app.projects_repo);
         if (!h.ok) return unavailable(h.unavailable_reason);
         repo_root_         = h.repo_root;
-        base_name_         = h.base_name;
         project_directory_ = h.project_directory;
     }
 
@@ -2217,15 +2065,17 @@ void recover_stale_locks_once(GuiGitRepo& repo, const std::string& repo_root) {
 }
 
 // THE THREE COMMITTED PATHS a piece's checkpoint occupies, in kSidecarExtensions
-// order (which is what pairs each path with its text). One owner: the act writes
-// them, asks the status about them, stages them and commits them, and all four
+// order (which is what pairs each path with its text): the folder's three
+// fixed names (committed_sidecar_path, the one composition). One owner: the
+// act writes
+// them, asks the status about them, stages them and commits them, and the
+// pull's reload forces them, and all of those
 // steps must be talking about the same three files.
-std::vector<std::string> checkpoint_paths(const std::string& project_directory,
-                                          const std::string& base_name) {
+std::vector<std::string> checkpoint_paths(const std::string& project_directory) {
     std::vector<std::string> paths;
     paths.reserve(kSidecarCount);
-    for (const char* ext : kSidecarExtensions) {
-        paths.push_back(project_directory + "/" + base_name + ext);
+    for (std::size_t i = 0; i < kSidecarCount; ++i) {
+        paths.push_back(committed_sidecar_path(project_directory, i));
     }
     return paths;
 }
@@ -2387,7 +2237,7 @@ std::string history_checkpoint_title(const std::string& project_directory) {
 // `projects/`, and Save and commit does the rest with no step in a terminal.
 GuiHistoryCommitOutcome commit_history_checkpoint(
     const std::string& repo_root, const std::string& project_directory,
-    const std::string& base_name, const std::string& projects_repo,
+    const std::string& projects_repo,
     const GuiHistoryNowSide& bytes, const std::string& title,
     GuiGitHubStatus& github) {
     github = GuiGitHubStatus::Unchecked;
@@ -2499,8 +2349,7 @@ GuiHistoryCommitOutcome commit_history_checkpoint(
     const std::string* texts[kSidecarCount] = {
         &bytes.warpmarkers_text, &bytes.phaseresetmarkers_text,
         &bytes.settings_text};
-    const std::vector<std::string> paths =
-        checkpoint_paths(project_directory, base_name);
+    const std::vector<std::string> paths = checkpoint_paths(project_directory);
 
     // (2) THE BYTES. Through the same atomic writer a Ctrl+S uses — tmp, fsync,
     // rename — so a checkpoint is never half-written, into a directory that
@@ -2733,20 +2582,10 @@ GuiHistoryPullPlanVerdict read_pull_refs(const GuiGitRepo&  repo,
     return GuiHistoryPullPlanVerdict::Ready;
 }
 
-// THE OPEN PIECE'S THREE PATHS, the checkpoint act's own (checkpoint_paths).
-bool is_open_piece_path(const std::vector<std::string>& open,
-                        const std::string&              path) {
-    for (const std::string& p : open) {
-        if (p == path) return true;
-    }
-    return false;
-}
-
 }  // namespace
 
 GuiHistoryPullPlanVerdict plan_history_pull(const std::string&  repo_root,
                                             const std::string&  project_directory,
-                                            const std::string&  base_name,
                                             GuiHistoryPullPlan& plan,
                                             GuiGitHubStatus&    reading) {
     plan = GuiHistoryPullPlan{};
@@ -2772,17 +2611,14 @@ GuiHistoryPullPlanVerdict plan_history_pull(const std::string&  repo_root,
     }
     plan.repo_root         = repo_root;
     plan.project_directory = project_directory;
-    plan.base_name         = base_name;
     // DOES THE PULL CHANGE THE OPEN PIECE — the tree-to-tree diff from the tip
-    // to the upstream over the piece's three paths, the question's one
-    // condition.
-    const std::vector<std::string> open =
-        checkpoint_paths(project_directory, base_name);
+    // to the upstream over the piece's three paths (is_piece_sidecar_path,
+    // the module's one predicate), the question's one condition.
     std::vector<std::string> touched;
     if (!repo->paths_changed_between(
             plan.from_sha, plan.to_sha,
-            [&open](std::string_view p) {
-                return is_open_piece_path(open, std::string(p));
+            [&project_directory](std::string_view p) {
+                return is_piece_sidecar_path(p, project_directory);
             },
             touched)) {
         std::fprintf(stderr,
@@ -2842,15 +2678,15 @@ GuiHistoryPullOutcome run_history_pull(const GuiHistoryPullPlan&   plan,
     // since the last checkpoint. A pull that leaves the open piece alone adds
     // nothing: its three are paths the pull does not change.
     const std::vector<std::string> open =
-        checkpoint_paths(plan.project_directory, plan.base_name);
+        checkpoint_paths(plan.project_directory);
 
     // THE REOPEN GATE, before anything is written (the declaration owns why).
     if (reload && reopen_gate) {
         std::vector<std::string> carried;
         if (!repo->tree_paths(
                 to_sha,
-                [&open](std::string_view p) {
-                    return is_open_piece_path(open, std::string(p));
+                [&plan](std::string_view p) {
+                    return is_piece_sidecar_path(p, plan.project_directory);
                 },
                 carried)) {
             std::fprintf(stderr,
@@ -2862,7 +2698,9 @@ GuiHistoryPullOutcome run_history_pull(const GuiHistoryPullPlan&   plan,
         // THE STAGING, per call like the strict whole-set load's, in a root
         // this call creates exclusively (make_scratch_dir: never a crashed
         // call's leftover, so the dry run judges exactly the files `to_sha`
-        // carries), and inside it a folder named like the piece's own, so a
+        // carries), and inside it a folder named like the piece's own, each
+        // sidecar under its committed leaf, the fixed name the dry run reads
+        // (project_sidecar_path), so a
         // sentence the dry run composes names `<piece>/<file>` exactly as the
         // reopen would.
         std::filesystem::path scratch_root;

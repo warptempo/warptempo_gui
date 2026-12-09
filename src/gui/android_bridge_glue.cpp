@@ -216,7 +216,7 @@
 //       glue's android_app_free). Every native after it that reaches the
 //       bridge is a no-op; nativeAnimatorsEnabled, which writes its one
 //       atomic and touches no bridge, still writes it.
-//   static native void nativeFileOffer(int kind, int fd);
+//   static native void nativeFileOffer(int kind, int fd, byte[] name);
 //       A FILE OPENED WITH, OR SENT TO, THE APP (architect 2026-12-08;
 //       file_drop.h's head owns the road): from onCreate (the launch's
 //       intent, after nativeCreate) and onNewIntent (a live activity under
@@ -229,7 +229,11 @@
 //       NO DESCRIPTOR, where a URI of a kind the app takes would not open
 //       (architect 2026-12-08, "4, agree": the offer still crosses, by this
 //       one native, and its take-up tells it on screen; file_drop.h's head,
-//       step 1). A
+//       step 1). `name` IS THE OFFERED FILE'S OWN NAME as its provider
+//       gives it (architect 2026-12-09; MainActivity.offeredName), UTF-8
+//       bytes or null (bytes, never a jstring), which the native side alone
+//       judges (file_drop.h's dropped_source_file_name: a dropped WAV is
+//       placed under its own name). A
 //       PLATFORM ERRAND, NOT A CHROME COMMAND (the media command's class): no
 //       GuiUiCommand kind and NOT THE ORDERED QUEUE — it is posted to the
 //       offer's one slot, the process's (post_file_offer), under the slot's

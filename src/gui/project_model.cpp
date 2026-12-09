@@ -1,7 +1,6 @@
 #include "project_model.h"
 
 #include "directory_walk.h"   // the one non-throwing listing walk
-#include "settings_io.h"      // kSidecarExtensions, the one sidecar list
 
 #include <algorithm>
 #include <cstddef>
@@ -98,13 +97,41 @@ static_assert(natural_name_before("K64", "K64_x"));
 static_assert(!natural_name_before("550 - 1", "550 - 1"));
 static_assert(natural_name_before("9.wav", "10.wav"));
 
-// A sidecar extension is one of the product's three (kSidecarExtensions,
-// sidecar_set.h — the one list), read by the walk below.
-bool is_sidecar_extension(const std::string& ext) {
-    for (const char* e : kSidecarExtensions) {
-        if (ext == e) return true;
+// A FILE NAME THAT ENDS IN `suffix` WITH SOMETHING BEFORE IT: `x.wav` under
+// `.wav`, `x.settings` under `.settings`, and never the bare suffix itself.
+// THE WALK'S TESTS ARE WRITTEN ON THE FILE NAME, NOT ON
+// std::filesystem::path::extension(), because that splitter gives a name's
+// LEADING dot no extension: `path(".settings").extension()` is empty and its
+// stem is `.settings`, so an extension compare would never see the three
+// fixed names, while `path("x.settings").extension()` is `.settings`. On the
+// name the two cases are told apart by length alone: the name EQUAL to a
+// member of the list is the set's own file, and a LONGER name that ends in
+// one carries it under a stem. For `.wav` the test is extension()'s own
+// answer (a name's last dot, where it does not lead the name).
+bool ends_in_under_a_stem(std::string_view file_name, std::string_view suffix) {
+    return file_name.size() > suffix.size() && file_name.ends_with(suffix);
+}
+
+// The source's suffix, compared exactly (project_model.h's THE NAMES COMPARE
+// EXACTLY).
+constexpr std::string_view kWavSuffix = ".wav";
+
+// WHAT A ROOT FILE'S NAME IS TO THE MODEL (project_model.h's head, the three
+// rules of the names): the folder's source candidate; one of the set's three
+// fixed names (kSidecarExtensions under the empty stem, project_sidecar_name),
+// which the model passes over — whether all three stand is the loaders'
+// question; a sidecar's name under a stem, a file out of place; or anything
+// else, unread.
+enum class RootFileKind { Wav, Sidecar, StemmedSidecar, Other };
+RootFileKind root_file_kind(std::string_view file_name) {
+    for (std::size_t i = 0; i < kSidecarCount; ++i) {
+        if (file_name == project_sidecar_name(i)) return RootFileKind::Sidecar;
+        if (ends_in_under_a_stem(file_name, kSidecarExtensions[i])) {
+            return RootFileKind::StemmedSidecar;
+        }
     }
-    return false;
+    if (ends_in_under_a_stem(file_name, kWavSuffix)) return RootFileKind::Wav;
+    return RootFileKind::Other;
 }
 
 }  // namespace
@@ -134,7 +161,7 @@ std::expected<GuiProjectSource, std::string> resolve_project(
                                (ec ? " (" + ec.message() + ")" : ""));
     }
 
-    // ONE WALK, regular files only, extensions compared exactly. The walk
+    // ONE WALK, regular files only, names compared exactly. The walk
     // refuses out loud: a folder that passes is_directory can still refuse
     // to be enumerated (a mode this uid cannot read), and that is a different
     // fact from "no wav in there", so every error code is read and the
@@ -144,8 +171,8 @@ std::expected<GuiProjectSource, std::string> resolve_project(
     // the walk owner (for_each_directory_entry, directory_walk.h) for exactly
     // that reason: this walk refuses MID-WALK with the offending entry's own
     // sentence, which a void callback cannot return.
-    std::vector<std::string> wav_stems;
-    std::vector<std::string> sidecar_stems;
+    std::vector<std::string> wavs;
+    std::vector<std::string> out_of_place;
 
     std::filesystem::directory_iterator it(folder, ec);
     if (ec) {
@@ -162,12 +189,17 @@ std::expected<GuiProjectSource, std::string> resolve_project(
                                    name + "': " + entry_ec.message());
         }
         if (regular) {
-            const std::string ext  = entry.extension().string();
-            const std::string stem = entry.stem().string();
-            if (ext == ".wav") {
-                wav_stems.push_back(stem);
-            } else if (is_sidecar_extension(ext)) {
-                sidecar_stems.push_back(stem);
+            std::string file_name = entry.filename().string();
+            switch (root_file_kind(file_name)) {
+                case RootFileKind::Wav:
+                    wavs.push_back(std::move(file_name));
+                    break;
+                case RootFileKind::StemmedSidecar:
+                    out_of_place.push_back(std::move(file_name));
+                    break;
+                case RootFileKind::Sidecar:
+                case RootFileKind::Other:
+                    break;
             }
         }
         it.increment(ec);
@@ -176,72 +208,33 @@ std::expected<GuiProjectSource, std::string> resolve_project(
                                    ec.message());
         }
     }
-    // The walk's order is unspecified, so both name sets are sorted before any
-    // message names one — and the sidecar stems are sorted WHOLE and deduped
-    // rather than winnowed to a pair while walking, because a pair chosen by
-    // the walk's order and sorted afterwards would still be the walk's pair:
-    // the same folder always refuses with the same words, at any number of
-    // stems. (A folder holds three sidecar names per piece, so both vectors are
-    // a handful of strings and the sort is free.)
-    std::sort(wav_stems.begin(), wav_stems.end());
-    std::sort(sidecar_stems.begin(), sidecar_stems.end());
-    sidecar_stems.erase(
-        std::unique(sidecar_stems.begin(), sidecar_stems.end()),
-        sidecar_stems.end());
+    // The walk's order is unspecified, so the files out of place are sorted
+    // before the refusal names one: the same folder always refuses with the
+    // same words, on any filesystem. (Both vectors are a handful of names and
+    // the sort is free.)
+    std::sort(out_of_place.begin(), out_of_place.end());
 
-    auto make = [&](const std::string& stem) {
-        GuiProjectSource out;
-        out.name   = name;
-        out.folder = folder;
-        out.source = folder / (stem + ".wav");
-        return out;
-    };
-
-    if (sidecar_stems.size() > 1) {
-        // Several sidecar stems: more than one piece claims one folder, and
-        // there is no honest way to choose between them. The whole sorted set
-        // is named — one spelling at every count above one, so the refusal
-        // reads the same on any filesystem.
-        std::string list;
-        for (size_t i = 0; i < sidecar_stems.size(); ++i) {
-            if (i) list += ", ";
-            list += "'" + sidecar_stems[i] + "'";
-        }
-        return std::unexpected("Several sidecar stems in '" + name + "': " +
-                               list);
+    // A SIDECAR'S NAME UNDER A STEM IS A FILE OUT OF PLACE (the rule at the
+    // head of project_model.h), refused ahead of the wav count: first error
+    // only, the first name in plain byte order. Single-quoted like its
+    // sibling refusals in this function (the product's one quoting form); the
+    // IMPERATIVE stands — this refusal IS the instruction.
+    if (!out_of_place.empty()) {
+        return std::unexpected("Move '" + out_of_place.front() +
+                               "' out of the project folder");
     }
-    if (!sidecar_stems.empty()) {
-        const std::string& sidecar_stem = sidecar_stems.front();
-        // THE SIDECAR NAMES THE SOURCE. The wav must exist, and every OTHER
-        // wav in the root is a file out of place (the rule at the head of
-        // project_model.h).
-        const bool have_source =
-            std::find(wav_stems.begin(), wav_stems.end(), sidecar_stem) !=
-            wav_stems.end();
-        if (!have_source) {
-            return std::unexpected("No '" + sidecar_stem + ".wav' in '" +
-                                   name + "' for its sidecars");
-        }
-        for (const std::string& stem : wav_stems) {
-            if (stem != sidecar_stem) {
-                // Single-quoted like its five sibling refusals in this
-                // function (2026-09-01, the product's one quoting form); the
-                // IMPERATIVE stays — this refusal IS the instruction.
-                return std::unexpected("Move '" + stem +
-                                       ".wav' out of the project folder");
-            }
-        }
-        return make(sidecar_stem);
-    }
-    // NO SIDECAR: a NEW project iff exactly one wav.
-    if (wav_stems.empty()) {
+    // THE SOURCE IS THE FOLDER'S ONE WAV, under whatever name it has.
+    if (wavs.empty()) {
         return std::unexpected("No wav in '" + name + "'");
     }
-    if (wav_stems.size() > 1) {
-        return std::unexpected("Several wavs and no sidecar in '" + name +
-                               "'");
+    if (wavs.size() > 1) {
+        return std::unexpected("Several wavs in '" + name + "'");
     }
-    return make(wav_stems.front());
+    GuiProjectSource out;
+    out.name   = name;
+    out.folder = folder;
+    out.source = folder / wavs.front();
+    return out;
 }
 
 std::vector<std::string> enumerate_project_names(
