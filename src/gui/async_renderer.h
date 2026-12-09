@@ -81,6 +81,12 @@ public:
     // handler to decide whether to deliver a cancel.
     bool is_busy() const;
 
+    // THE RUNNING JOB'S PERCENT, 0 to 100 (architect 2026-12-09; the slot
+    // below): what do_render has reported of the job dispatched last.
+    int progress_percent() const {
+        return progress_percent_.load(std::memory_order_relaxed);
+    }
+
 private:
     enum class State : int { Idle, Running, CompletionPending };
 
@@ -104,6 +110,19 @@ private:
     // shutdown and read anywhere.
     std::shared_ptr<std::atomic<bool>> session_cancel_ =
         std::make_shared<std::atomic<bool>>(false);
+    // THE PERCENT'S SLOT (architect 2026-12-09: "the progress bars should
+    // show the progress of a single render"), the cancel token's companion:
+    // dispatch() stores 0 in it before the worker can start, and the worker
+    // hands its address to do_render (the declaration's `progress_percent`:
+    // the engine's synthesis percent as it prints it, 100 where a reuse rung
+    // serves the render). One slot, not one per session as the token is: a
+    // dispatch waits for the worker to be idle, and do_render writes it only
+    // before it returns, so no session writes past the next one's reset.
+    // Every job writes it, the target view's preview among them; its one
+    // reader (GuiInputHandler::tick_render_progress) reads it only while a
+    // commanded render stands on the worker (queue_running), so the
+    // preview's writes reach nobody.
+    std::atomic<int> progress_percent_{0};
     std::atomic<bool>    stop_worker_{false};
 
     // Job slot. Written by the GUI thread at dispatch (state Idle->Running);

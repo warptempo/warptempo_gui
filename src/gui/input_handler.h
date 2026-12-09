@@ -2272,8 +2272,10 @@ private:
     //   is the Material chrome's (ModalSurface.java), the keys greyed under
     //   it through the KEYS section.
     // set_batch_progress_index: the entry now starting (1-based), from
-    //   dispatch_next_batch_entry at each dispatch; it damages nothing (the
-    //   page is the Material chrome's, ModalSurface.java).
+    //   dispatch_next_batch_entry at each dispatch, its bar back at 0; it
+    //   damages nothing (the page is the Material chrome's, ModalSurface.java).
+    // tick_render_progress (declared among the tick's public members,
+    //   beside tick_file_drop): the running render's bar on every tick.
     // close_batch_progress: the CANCELLED and SHORT (a single render's
     //   FAILED) terminals' close, a parked command's cancel and a parked
     //   command whose late-bound folder cannot be made
@@ -4374,6 +4376,14 @@ public:
     //     WAV's name's editor again holding the name as typed, and leaves a
     //     score's list standing, the row tapped still lit.
     void tick_file_drop();
+    // THE BAR OF A COMMANDED RENDER (architect 2026-12-09), ON EVERY TICK
+    // (main.cpp's tick, the loop's periodic timer, which runs at every
+    // moment): while the progress page stands over a render on the worker
+    // (queue_running), its `percent` read off the worker's slot
+    // (GuiAsyncRenderer::progress_percent); the MODAL section republishes it
+    // where its bytes changed, at most once a percent. Nothing on the copy's
+    // page or a parked command's.
+    void tick_render_progress();
     void cancel_drop_close();
     void answer_drop_replace();
     void cancel_drop_replace();

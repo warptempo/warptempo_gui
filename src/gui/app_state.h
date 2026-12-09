@@ -6923,14 +6923,14 @@ struct AppState {
     // The target view's preview is no commanded render and stays in the
     // background. THE PROGRESS PAGE (architect 2026-11-20; the chrome's own
     // dialog, the MODAL section, ui_snapshot.cpp, architect 2026-11-29) — the
-    // sentence, the bar over the entries done and the count under it, and
+    // sentence, the bar and the count under it, and
     // CANCEL ALONE, the modal's one road (the ProgressCancel command); every
     // roster key greyed while it stands (roster_greyed_whole). The lines are
     // `sentence()` and `count()` below, the count rewritten as each entry
     // starts; a single render is the same model with a total of one, its lines
-    // composed by the same rule: "Rendering..." over an INDETERMINATE bar and
-    // no count line (indeterminate() and count() below: nothing inside one
-    // render can be counted).
+    // composed by the same rule (architect 2026-12-09: "I think 1 of 1 is
+    // fine"): "Rendering..." over the running render's own bar and "1 of 1"
+    // under it (the two lines' comment and THE BAR'S RULE below).
     //   `active`   it stands — from the press (GuiInputHandler::
     //              open_batch_progress: at the render's first dispatch, or at
     //              the park when the command waits out a killed render's
@@ -6941,7 +6941,14 @@ struct AppState {
     //              parked: the first entry is the one it waits to start);
     //   `total`    the run's count, the entries the build produced — the
     //              same M a batch's terminal's "Rendered N of M" counts; 1
-    //              for a single render.
+    //              for a single render;
+    //   `percent`  the entry now rendering's own progress, 0 to 100: the
+    //              engine's synthesis percent as do_render reports it, read
+    //              off the worker on the tick while the run stands
+    //              (GuiInputHandler::tick_render_progress), 0 at the open and
+    //              at each entry's start (set_batch_progress_index), 0 while
+    //              the command is parked, 100 for an entry a reuse rung
+    //              serves.
     // ITS END IS THE RUN'S TERMINAL, one of three (dispatch_next_batch_entry
     // owns a batch's, dispatch_single_archival_render's completion a single
     // render's): COMPLETE — every entry rendered, a single render's success,
@@ -6977,6 +6984,7 @@ struct AppState {
         uint64_t session = 0;
         int      index   = 0;
         int      total   = 0;
+        int      percent = 0;
         // THE COPY'S ARM (the head's second producer): the page is the
         // drop's copy, its bytes copied and the offered file's size in
         // bytes, -1 where none is known.
@@ -6990,15 +6998,17 @@ struct AppState {
         // count under it, 2026-11-19):
         // THE SENTENCE the batch's operation, "Rendering...", the
         // single render's own word with its ellipsis, and THE COUNT the
-        // entry rendering of the batch, "3 of 11" — his sentence of
+        // entry rendering of the run, "3 of 11" — his sentence of
         // 2026-10-14, "Rendering 3 of 11...", parted across the two lines
-        // (no new word). THE FRACTION the bar shows is the entries done,
-        // (index − 1) / total. A RUN OF ONE ENTRY HAS NO COUNT LINE (the
-        // empty count; ModalSurface shows no line for it): "1 of 1" says
-        // nothing, and its bar is indeterminate (the bar's rule below). The
-        // rule reads the total, so a batch whose build made one entry (a
-        // one-cell sweep, Render All over one preset) reads as a single
-        // render does, for the same reason.
+        // (no new word) — "1 of 1" for a single render (architect
+        // 2026-12-09: "I still would think we should place something there,
+        // because otherwise it's empty, whereas it's filled with x out of y,
+        // or x of y in multi-render"; "I think 1 of 1 is fine"). THE COUNT IS
+        // THE ENTRIES AND THE BAR IS THE RENDER (the same day: "the progress
+        // bars should show the progress of a single render, not the amount
+        // of renders completed. That's what the X out of Y is for."): the
+        // fraction the bar shows is the running entry's `percent` / 100,
+        // from 0 again at each entry of a batch.
         // THE COPY'S THREE (the head's second producer): "Copying...", the
         // render's ellipsis on the copy's own word; the count in WHOLE MB,
         // the decimal megabyte Android's own file sizes show, the bytes
@@ -7015,7 +7025,6 @@ struct AppState {
                 return done_mb + " of " +
                        std::to_string((copy_total + kMB - 1) / kMB) + " MB";
             }
-            if (total == 1) return std::string();
             return std::to_string(index) + " of " + std::to_string(total);
         }
         // THE BAR'S RULE (architect 2026-12-08; Material's progress
@@ -7028,27 +7037,29 @@ struct AppState {
         // information about a process becomes available, a progress
         // indicator should change from indeterminate to determinate"): THE
         // BAR IS DETERMINATE WHERE PROGRESS CAN BE COUNTED AND INDETERMINATE
-        // WHERE IT CANNOT. It cannot in TWO cases:
-        //   A RUN OF ONE ENTRY: the run's only measure is its entries, and
-        //     NOTHING INSIDE ONE RENDER IS COUNTED — the engine reports no
-        //     progress to its caller (its live percentage goes to stderr
-        //     alone, synthesis.h; the engine is frozen and the pipeline's
-        //     contract is that every progress report goes to stderr,
-        //     render_pipeline.h's do_render), so an entry's fraction would be
-        //     an empty bar for the whole render;
-        //   A COPY WITH NO SIZE: the bytes copied have no total to be a
-        //     fraction of (the count line still says the bytes alone).
-        // A batch of several entries and a copy with a size stay determinate.
+        // WHERE IT CANNOT (architect 2026-12-09: "indeterminate bar is
+        // appropriate only when it's truly indeterminate, like you're
+        // downloading a file, you can't determine its total size. Here we do
+        // know the size of the single render."). It cannot in ONE case, A
+        // COPY WITH NO SIZE: the bytes copied have no total to be a fraction
+        // of (the count line still says the bytes alone).
+        // EVERY RENDER'S BAR IS DETERMINATE, A SINGLE RENDER'S AS A BATCH'S:
+        // it measures the running entry's synthesis, the engine's own percent
+        // (run_warptempo_engine's `progress_percent`, architect approval
+        // 2026-12-09), the pass that is a render's length; the passes after
+        // it (the limiters, the encode, the write) add nothing, the bar
+        // standing full through them, and an entry a reuse rung serves stands
+        // full at once (do_render's declaration). A copy with a size is
+        // determinate on its bytes.
         // ONE SWITCH HAS A PRODUCER, indeterminate to determinate, the spec's
         // own direction: a dropped score's zip offered with no size learns
         // its total once its second pass has read the zip (GuiDropCopy's
         // class comment), so its page's bar turns determinate where it stood
         // (the library's own switch, ModalSurface). The other has none: a
-        // known total never becomes unknown, and a batch never becomes one
-        // entry. Published in the MODAL section beside the fraction
-        // (ui_snapshot.cpp's write_modal).
+        // known total never becomes unknown. Published in the MODAL section
+        // beside the fraction (ui_snapshot.cpp's write_modal).
         bool indeterminate() const {
-            return copy ? copy_total < 0 : total == 1;
+            return copy && copy_total < 0;
         }
         double done_fraction() const {
             if (copy) {
@@ -7057,9 +7068,7 @@ struct AppState {
                                                static_cast<double>(copy_total))
                            : 0.0;
             }
-            return total > 0 ? static_cast<double>(index - 1) /
-                                   static_cast<double>(total)
-                             : 0.0;
+            return static_cast<double>(percent) / 100.0;
         }
     };
     BatchProgress batch_progress;

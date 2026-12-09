@@ -94,5 +94,11 @@ enum class EngineResult { Success, Failed, Cancelled };
 // `cancel_flag` is optional. When non-null, the synthesis loop checks it
 // at the top of each frame iteration; if set, the engine returns
 // EngineResult::Cancelled without completing the output buffer.
+// `progress_percent` is optional (architect approval 2026-12-09). When
+// non-null, the synthesis pass stores its percent there at the very place it
+// prints it (the same value, the same stride, channel 0 alone), and 100 where
+// it prints 100% — a report beside the render, not a change to it. Left null
+// by warptempo_cli.
 EngineResult run_warptempo_engine(const EngineParams& p,
-                                  const std::atomic<bool>* cancel_flag = nullptr);
+                                  const std::atomic<bool>* cancel_flag = nullptr,
+                                  std::atomic<int>* progress_percent = nullptr);

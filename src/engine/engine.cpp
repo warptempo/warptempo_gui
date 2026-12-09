@@ -167,10 +167,13 @@ bool validate_phase_reset_frame_map_strictly_ascending(const std::vector<double>
 } // namespace
 
 EngineResult run_warptempo_engine(const EngineParams& p,
-                                  const std::atomic<bool>* cancel_flag) {
+                                  const std::atomic<bool>* cancel_flag,
+                                  std::atomic<int>* progress_percent) {
     AudioSTFT audio_stft;
 
     audio_stft.cancel_flag = cancel_flag;
+    // The synthesis percent's report (architect approval 2026-12-09).
+    audio_stft.progress_percent = progress_percent;
 
     init_fftw_threads(audio_stft);
 

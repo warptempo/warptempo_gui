@@ -608,7 +608,23 @@ void GuiInputHandler::set_batch_progress_index(int index) {
     if (!bp.active || bp.index == index) return;
     // A STEP DAMAGES NOTHING: the bar and the count are the Material page's,
     // republished through the MODAL section (ui_snapshot.cpp's write_modal).
-    bp.index = index;
+    // THE BAR STARTS AGAIN WITH THE ENTRY (AppState::BatchProgress's
+    // `percent`): the worker's slot is reset by the entry's dispatch just
+    // after this call, and the page's own copy here, so no publish shows the
+    // last entry's percent under the new count.
+    bp.index   = index;
+    bp.percent = 0;
+}
+
+void GuiInputHandler::tick_render_progress() {
+    AppState::BatchProgress& bp = app.batch_progress;
+    // A COMMANDED RENDER ON THE WORKER ALONE: the copy's page has its own
+    // tick (tick_file_drop), a parked command's bar stands at 0 (the worker
+    // still drains the killed preview, whose writes this never reads), and
+    // queue_running stands exactly from a commanded render's dispatch to its
+    // finalize (finalize_render_run).
+    if (!bp.active || bp.copy || !app.queue_running) return;
+    bp.percent = async_renderer.progress_percent();
 }
 
 void GuiInputHandler::close_batch_progress() {
@@ -755,7 +771,8 @@ void GuiInputHandler::dispatch_next_batch_entry() {
 
     // THE PROGRESS PAGE'S COUNT AND BAR FOLLOW THE ENTRY NOW STARTING
     // (2026-10-14; AppState::BatchProgress's two lines): "X of Y", X this
-    // dispatch's 1-based entry.
+    // dispatch's 1-based entry, and the bar back at 0, the new entry's own
+    // percent to come (architect 2026-12-09).
     set_batch_progress_index(batch_.next_index + 1);
 
     RenderRequest req = std::move(batch_.reqs[batch_.next_index]);

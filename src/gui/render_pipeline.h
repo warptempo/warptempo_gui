@@ -155,8 +155,16 @@ struct RenderRequest {
 };
 
 // Synchronous render. Blocks the caller until the pipeline finishes (or
-// errors out, or is cancelled). All progress / error reporting goes to
-// stderr. Returns RenderOutcome — Success on a complete render (including
+// errors out, or is cancelled). Its progress and error lines go to the
+// terminal; the caller is handed two things beside them, the failure below
+// and THE PERCENT: `progress_percent` (optional, null leaving it unwritten)
+// receives the engine's own synthesis percent as the engine prints it
+// (run_warptempo_engine's `progress_percent`, architect approval
+// 2026-12-09), and 100 where a reuse rung serves the render with no engine
+// run (the up-to-date rung at its match, the artifact and the cache rungs at
+// their publish's rename). The passes after synthesis (the limiters, the
+// encode, the write) add nothing to it: it stands at 100 through them.
+// Returns RenderOutcome — Success on a complete render (including
 // the rename-into-place of the staged output); Failed on every early-return
 // failure path; Cancelled if `cancel_token` (when non-null) was observed set
 // inside the engine. The token is GuiAsyncRenderer's per-dispatch session
@@ -186,7 +194,8 @@ struct RenderRequest {
 RenderOutcome do_render(const RenderRequest& req,
                         std::shared_ptr<const std::atomic<bool>> cancel_token =
                             nullptr,
-                        GuiFailure* failure = nullptr);
+                        GuiFailure* failure = nullptr,
+                        std::atomic<int>* progress_percent = nullptr);
 
 // Output-path composition (render_output_directory / render_output_stem /
 // compose_render_output_path) lives parser-side in render_output_naming.h so

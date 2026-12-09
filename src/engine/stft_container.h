@@ -201,6 +201,14 @@ struct AudioSTFT {
     const std::atomic<bool>* cancel_flag = nullptr;
     bool cancellation_observed = false;
 
+    // Optional progress report (architect approval 2026-12-09). When
+    // non-null, the synthesis pass stores its percent here at the very place
+    // it prints it (the same value, the same stride, channel 0 alone,
+    // relaxed), and 100 where it prints 100% — a report beside the render,
+    // not a change to it. Set by run_warptempo_engine from its optional
+    // parameter — left null by warptempo_cli.
+    std::atomic<int>* progress_percent = nullptr;
+
     // --- Generate the canonical source frame positions ---
     // Centralizes the t_a accumulation logic to prevent floating-point drift
     // between modules. Returns the int64_t sequence of t_a_rounded values:

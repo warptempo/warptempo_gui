@@ -710,14 +710,13 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
 //   the progress page carries (a commanded render's, single or batch, or the
 //   drop's copy's, its two producers: AppState::BatchProgress's head):
 //     str sentence   BatchProgress::sentence, "Rendering..." or "Copying..."
-//     str count      BatchProgress::count, "3 of 11", or "12 of 48 MB" / "12
-//                    MB"; EMPTY for a run of one entry, which shows no
-//                    count line
-//     f64 done       BatchProgress::done_fraction, 0 to 1; not shown while
-//                    the bar is indeterminate
-//     u8  indeterminate  BatchProgress::indeterminate, 1 where nothing can be
-//                    counted (a run of one entry, a copy with no size): the
-//                    bar's mode, the rule at that predicate
+//     str count      BatchProgress::count, the entries for a render, "3 of
+//                    11" or "1 of 1", or "12 of 48 MB" / "12 MB" for a copy
+//     f64 done       BatchProgress::done_fraction, 0 to 1: the running
+//                    render's own percent, or a copy's bytes; not shown
+//                    while the bar is indeterminate
+//     u8  indeterminate  BatchProgress::indeterminate, 1 for a copy with no
+//                    size alone: the bar's mode, the rule at that predicate
 //     str cancel     its one button's word, kModalCancelLabel
 void write_modal(std::vector<std::byte>& out, const AppState& app) {
     if (app.prompt.active) {

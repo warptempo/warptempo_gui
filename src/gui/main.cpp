@@ -2110,6 +2110,13 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         if (open_loaded && !gui.presentation_held())
             input_handler.tick_file_drop();
 
+        // THE RUNNING RENDER'S BAR (architect 2026-12-09;
+        // GuiInputHandler::tick_render_progress): the worker's percent onto
+        // the progress page's model, ahead of the snapshot's publish below,
+        // which sends it where the MODAL section's bytes changed. This tick is
+        // the loop's periodic timer, so no wake of its own is owed.
+        input_handler.tick_render_progress();
+
         // THE MARKER'S HOVER AND ITS FADE'S CLOCK (architect 2026-11-21;
         // AppState::FaceFades, the one owner): the walk, the settle, and
         // each fade stepped to now — a step that moves a cue's stored mix

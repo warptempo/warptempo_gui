@@ -74,7 +74,8 @@ RenderRequest build_render_request(std::string source_audio_path,
 
 RenderOutcome do_render(const RenderRequest& req,
                         std::shared_ptr<const std::atomic<bool>> cancel_token,
-                        GuiFailure* failure) {
+                        GuiFailure* failure,
+                        std::atomic<int>* progress_percent) {
     // Raw view for the pipeline body; the owning token itself travels only
     // into insert_master_floats, whose writer thread outlives this call.
     const std::atomic<bool>* cancel_flag = cancel_token.get();
@@ -503,6 +504,14 @@ RenderOutcome do_render(const RenderRequest& req,
             return result;
         };
 
+    // A REUSE RUNG SERVES THE RENDER WHOLE: the percent the caller reads
+    // (the declaration's `progress_percent`) stands full where one is
+    // decided, no engine run giving it a number of its own.
+    auto report_served = [progress_percent]() {
+        if (progress_percent)
+            progress_percent->store(100, std::memory_order_relaxed);
+    };
+
     auto finish_success = [&](const char* outcome) -> RenderOutcome {
         (void)outcome;
         std::fprintf(stderr, "warptempo_gui: Render complete: %s\n",
@@ -656,6 +665,7 @@ RenderOutcome do_render(const RenderRequest& req,
         std::fprintf(stderr,
             "warptempo_gui: Render up to date (fingerprint match): %s\n",
             final_output_path.c_str());
+        report_served();
         LoadInPlaceCriticalSidecars sidecars =
             publish_load_in_place_critical_batch_sidecars();
         if (!sidecars.ok) {
@@ -785,6 +795,7 @@ RenderOutcome do_render(const RenderRequest& req,
                                             final_output_path, ec);
                 }
                 if (!ec) {
+                    report_served();
                     return finalize_published_wav("reused_artifact",
                                                   candidate_limiter_frames);
                 }
@@ -812,6 +823,7 @@ RenderOutcome do_render(const RenderRequest& req,
             std::error_code ec;
             std::filesystem::rename(staging_output_path, final_output_path, ec);
             if (!ec) {
+                report_served();
                 return finalize_published_wav("reused_cache",
                                               cache_limiter_frames);
             }
@@ -907,7 +919,8 @@ RenderOutcome do_render(const RenderRequest& req,
                 : fail_words("engine failed");
         };
 
-        const EngineResult er = run_warptempo_engine(ep, cancel_flag);
+        const EngineResult er =
+            run_warptempo_engine(ep, cancel_flag, progress_percent);
         if (er != EngineResult::Success) {
             return handle_eng(er);
         }

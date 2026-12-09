@@ -3,8 +3,8 @@
      page's rules): under the dialog's own message (the render's or the
      copy's sentence), a LinearProgressIndicator at its stock style,
      determinate here and set indeterminate by ModalSurface where the model
-     says nothing can be counted, and the count ("3 of 11") beneath it, gone
-     where the model's count is empty. The dialog's custom panel carries no padding of
+     says nothing can be counted, and the count ("3 of 11", "1 of 1", "12 of
+     48 MB") beneath it. The dialog's custom panel carries no padding of
      its own (the library's m3expressive_alert_dialog.xml), so this view takes
      the message's side padding, ?attr/dialogPreferredPadding. The library
      sets no step between a message and a custom view: the bar stands 16 dp

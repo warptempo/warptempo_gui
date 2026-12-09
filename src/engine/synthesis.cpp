@@ -635,6 +635,9 @@ void Synthesis::process_to_buffer(AudioSTFT& stft,
                     std::cout << "\r"
                               << "[pass 2/3] synthesis........................ "
                               << pct << "%" << std::flush;
+                    // The caller's copy (architect approval 2026-12-09).
+                    if (stft.progress_percent)
+                        stft.progress_percent->store(pct, std::memory_order_relaxed);
                     last_pct = pct;
                 }
             }
@@ -688,6 +691,9 @@ void Synthesis::process_to_buffer(AudioSTFT& stft,
 
     std::cout << "\r"
               << "[pass 2/3] synthesis........................ 100%\n";
+    // The caller's copy (architect approval 2026-12-09).
+    if (stft.progress_percent)
+        stft.progress_percent->store(100, std::memory_order_relaxed);
 
     // Interleave the per-channel mono streams straight into the caller's
     // buffer. All channels emit out_frames samples; the buffer is grown ONCE

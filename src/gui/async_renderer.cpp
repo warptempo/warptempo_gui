@@ -62,6 +62,8 @@ void GuiAsyncRenderer::dispatch(RenderRequest req, DoneCallback on_done) {
         // thread still holding a copy keeps a stable, truthful view of its
         // own session's cancellation.
         session_cancel_ = std::make_shared<std::atomic<bool>>(false);
+        // The new job starts at 0 (the slot's comment, the header).
+        progress_percent_.store(0, std::memory_order_relaxed);
         state_.store(static_cast<int>(State::Running));
     }
     cv_.notify_one();
@@ -111,7 +113,8 @@ void GuiAsyncRenderer::worker_loop() {
         // a Success or a Cancel leaves whatever was there.
         last_failure_ = GuiFailure{};
         RenderOutcome outcome =
-            do_render(req, std::move(cancel_token), &last_failure_);
+            do_render(req, std::move(cancel_token), &last_failure_,
+                      &progress_percent_);
         last_outcome_ = outcome;
 
         state_.store(static_cast<int>(State::CompletionPending));

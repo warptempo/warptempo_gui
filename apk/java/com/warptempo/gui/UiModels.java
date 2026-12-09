@@ -360,11 +360,11 @@ final class UiModels {
         final String text;
         /** A question's answers; empty otherwise. */
         final List<Answer> answers;
-        /** A progress page's count, "3 of 11" (a batch's) or "12 of 48 MB" (a copy's); empty for a run of one entry, which shows no count line, and otherwise. */
+        /** A progress page's count, a render's entries, "3 of 11" or "1 of 1", or a copy's "12 of 48 MB"; empty otherwise. */
         final String count;
-        /** A progress page's done fraction, 0 to 1; 0 otherwise. */
+        /** A progress page's done fraction, 0 to 1: the running render's own percent, or a copy's bytes; 0 otherwise. */
         final double done;
-        /** A progress page's bar is indeterminate (nothing to count: a run of one entry, a copy with no size; BatchProgress::indeterminate); false otherwise. */
+        /** A progress page's bar is indeterminate (nothing to count: a copy with no size alone; BatchProgress::indeterminate); false otherwise. */
         final boolean indeterminate;
         /** A progress page's one button's word, "Cancel"; empty otherwise. */
         final String cancelWord;

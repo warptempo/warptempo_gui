@@ -49,14 +49,15 @@ import com.google.android.material.progressindicator.LinearProgressIndicator;
  * button, the model's Cancel word, its negative. THE BAR'S MODE IS THE
  * MODEL'S (its `indeterminate` bit; the rule and the spec's words, read, at
  * BatchProgress::indeterminate): DETERMINATE on the model's fraction where
- * progress is counted (a batch's entries, a copy's bytes of a known size),
- * INDETERMINATE at the library's default animation where nothing can be
- * counted (a run of one entry, a copy with no size), nothing custom. The
- * mode is set at the show; ONE SWITCH HAS A PRODUCER, indeterminate to
- * determinate (a dropped score's zip offered with no size learning its
- * total), and it is the library's own (fill); the other direction has none
- * and is not handled. AN EMPTY COUNT SHOWS NO LINE (a run of one entry:
- * "1 of 1" says nothing). A TAP OUTSIDE DOES NOT
+ * progress is counted (every render, the running render's own percent under
+ * its count of entries, "1 of 1" for a single one, architect 2026-12-09; a
+ * copy's bytes of a known size), INDETERMINATE at the library's default
+ * animation where nothing can be counted (a copy with no size), nothing
+ * custom. The mode is set at the show; ONE SWITCH HAS A PRODUCER,
+ * indeterminate to determinate (a dropped score's zip offered with no size
+ * learning its total), and it is the library's own (fill); the other
+ * direction has none and is not handled. THE COUNT LINE ALWAYS STANDS:
+ * every model carries one. A TAP OUTSIDE DOES NOT
  * DISMISS IT (a render is not stopped by a stray tap); Back cancels it, the
  * stock dismissal, and sends the page's Cancel. A model of the same page
  * (its session unchanged) updates the dialog in place.
@@ -151,7 +152,8 @@ final class ModalSurface implements UiSurface {
     }
 
     // The bar on the model's fraction (of the indicator's stock range) and
-    // the count beneath it; an update animates the bar, the stock way.
+    // the count beneath it; an update that raises the bar animates it, the
+    // stock way (A RISE RIDES ... below).
     // THE BAR'S ACCESSIBILITY LABEL IS THE DIALOG'S MESSAGE, the batch's
     // sentence that names the process (architect 2026-12-07, "5 agree";
     // Progress indicators, Accessibility, read: "write an accessibility
@@ -165,15 +167,25 @@ final class ModalSurface implements UiSurface {
     // the value and changes mode at the end of the animation's cycle), so a
     // determinate model arriving over an indeterminate bar — the one switch
     // with a producer, the class comment — takes the stock switch here, and
-    // nothing else sets the mode after the show. AN EMPTY COUNT IS NO LINE.
+    // nothing else sets the mode after the show.
+    // A RISE RIDES THE LIBRARY'S OWN ANIMATION, A FALL JUMPS (architect
+    // 2026-12-09, the bar the running render's own progress): with
+    // `animated` the library's determinate drawable springs from the length
+    // it shows to the new one in either direction, and without it it jumps
+    // there (setProgressCompat's own fork, the drawable's
+    // jumpToCurrentState). Inside one render the model's fraction only rises
+    // (the engine's percent, then 100), so every update there animates; the
+    // one fall is a batch's next entry starting again at 0, which would
+    // otherwise run the bar visibly backward from full, so it takes the
+    // stock jump. A copy's bar only grows.
     private void fill(UiModels.Modal modal, boolean animated) {
         if (!modal.indeterminate) {
+            final int progress = (int) Math.round(modal.done * bar.getMax());
             bar.setProgressCompat(
-                    (int) Math.round(modal.done * bar.getMax()), animated);
+                    progress, animated && progress >= bar.getProgress());
         }
         bar.setContentDescription(modal.text);
         count.setText(modal.count);
-        count.setVisibility(modal.count.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     // Shown, it is the window in front (UiHub.inFront).
