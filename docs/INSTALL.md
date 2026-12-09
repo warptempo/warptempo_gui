@@ -429,7 +429,7 @@ adb logcat -d -s warptempo:I | tail -20
 
 With no project on the tablet at all the app closes at launch too (`No project under …`), and a dropped WAV cannot help, the app having nothing open to take it: put the projects on it with `scripts/warptempo_setup` (Put the projects on it).
 
-A file opened with the app or shared to it shows nothing: Android would not hand its bytes over, and the app's log has one line saying so (`adb logcat -d -s warptempo:I | tail -5`); push the file to Download and open it from My Files. `Not a score zip`: the zip was not made by `tools/score_extract.py --zip`, or was changed after; make it again. `The score zip is damaged`: push it again. `The file could not be copied` or `The score could not be added`: the tablet's storage is likely full; the log names the reason.
+`The file could not be opened` after a file was opened with the app or shared to it: Android would not hand its bytes over, and the app's log has the reason (`adb logcat -d -s warptempo | tail -20`); push the file to Download and open it from My Files. `Not a score zip`: the zip was not made by `tools/score_extract.py --zip`, or was changed after; make it again. `The score zip is damaged`: push it again. `The file could not be copied` or `The score could not be added`: the tablet's storage is likely full; the log names the reason.
 
 The dialog "GitHub refused this device" on the tablet (at a piece's open, or on entering the history view): its deploy key is missing. Setup replaces the tablet's history and backs nothing up, so first copy the tablet's files home, in case it holds commits GitHub never got:
 
