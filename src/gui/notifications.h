@@ -262,6 +262,11 @@
 // is below the 44100 floor", "The source is not stereo (N channels)";
 // offered_source_dry_run), each critical because the act it answers ran
 // on a worker under the progress page and nothing of it stays to show;
+// A DROPPED FILE THAT WOULD NOT OPEN (architect 2026-12-08, "4, agree";
+// GuiInputHandler::tick_file_drop), either kind's: "The file could not be
+// opened", the cause on logcat where MainActivity.takeOffer prints it,
+// critical as the drop's other failures are, the offer having been made in
+// another app and nothing of it standing here to show;
 // A DROPPED SCORE'S THREE (architect 2026-12-08; the same body), for the
 // same reason: "Not a score zip" for every refusal of the zip's strict read
 // (score_zip.h's head), "The score zip is damaged" for an entry whose bytes

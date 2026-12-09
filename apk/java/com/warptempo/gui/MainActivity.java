@@ -409,9 +409,14 @@ public class MainActivity extends AppCompatActivity {
     // contract's nativeFileOffer, src/gui/android_bridge_glue.cpp's head;
     // src/gui/file_drop.h's head owns the road): the offer's kind and a
     // descriptor this class opened and detached, the native side's to close
-    // from here. Called on the UI thread by takeOffer alone; it posts to the
-    // offer's one slot and returns.
+    // from here, or FILE_NO_FD where the file would not open (architect
+    // 2026-12-08: the offer still crosses, and the native side tells it on
+    // screen; takeOffer). Called on the UI thread by takeOffer alone; it
+    // posts to the offer's one slot and returns.
     private static native void nativeFileOffer(int kind, int fd);
+    // THE OFFER WITH NO DESCRIPTOR: a file of a kind the app takes that
+    // would not open (takeOffer).
+    private static final int FILE_NO_FD = -1;
     // THE KIND TABLE, SHARED WITH THE NATIVE SIDE BY NUMBER: GuiFileOfferKind's
     // enumerator values (src/gui/file_drop.h), in that order, 0-based, and
     // FILE_KIND_COUNT is its kGuiFileOfferKindCount. THE TWO TABLES ARE ONE
@@ -728,11 +733,16 @@ public class MainActivity extends AppCompatActivity {
     //   resolver (openFileDescriptor, read-only), while the intent's grant to
     //   read the URI stands; the descriptor is DETACHED from its
     //   ParcelFileDescriptor (detachFd) and the int handed down, the native
-    //   side's to close from there. A URI THAT WILL NOT OPEN (a provider's
-    //   refusal, a file path this app may not read) IS ONE LOGCAT LINE AND
-    //   NOTHING MORE: the app's notices are the native side's (the NOTICES
-    //   section, NoticeSurface), and no road reaches them from here but a new
-    //   one, which the ruling asked for only if none was needed.
+    //   side's to close from there.
+    // - A URI OF A KIND THE APP TAKES THAT WILL NOT OPEN (a provider's
+    //   refusal, a file path this app may not read; the open throws or
+    //   answers null) IS TOLD ON SCREEN (architect 2026-12-08, "4, agree"):
+    //   its cause is one logcat line here, and the offer STILL CROSSES, WITH
+    //   NO DESCRIPTOR (fd -1, FILE_NO_FD), by the same native, so the
+    //   session's take-up raises the drop's failure notice to be
+    //   acknowledged, "The file could not be opened" (the app's notices are
+    //   the native side's: the NOTICES section, NoticeSurface). An offer of a
+    //   type no kind takes stays a logcat line (the filters admit none).
     // AN OLD INTENT IS NEVER TAKEN TWICE. The platform hands the activity an
     // intent it was handed before on two roads, and neither is an offer
     // (level 3 of the order of authority, the Android platform as Google
@@ -777,10 +787,12 @@ public class MainActivity extends AppCompatActivity {
             pfd = getContentResolver().openFileDescriptor(uri, "r");
         } catch (Exception e) {
             Log.w(TAG, "the offered file would not open: " + uri, e);
+            nativeFileOffer(kind, FILE_NO_FD);
             return;
         }
         if (pfd == null) {
             Log.w(TAG, "the offered file would not open: " + uri);
+            nativeFileOffer(kind, FILE_NO_FD);
             return;
         }
         nativeFileOffer(kind, pfd.detachFd());

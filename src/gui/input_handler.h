@@ -4338,7 +4338,12 @@ public:
     //     removed, a live pointer gesture ended as every asynchronous modal
     //     opener ends it (finalize_active_drags: ending is committing), and
     //     the kind's first step — a WAV's name editor, a score's add score
-    //     list.
+    //     list. AN OFFER WITH NO DESCRIPTOR (a file that would not open,
+    //     architect 2026-12-08, "4, agree"; file_drop.h's head, step 1) is
+    //     taken up under the same gates but LEAVES NO PAGE: its whole answer
+    //     is ONE FAILURE NOTICE TO BE ACKNOWLEDGED, "The file could not be
+    //     opened", standing over whatever window stands, and no drop begins
+    //     — nothing on disk, the slot emptied, the stage Idle.
     //   cancel_drop_close: THE CLOSE'S QUESTION ANSWERED CANCEL (GuiPrompt::
     //     activate_response's CLOSE_WINDOW arm, under the DROP target): the
     //     placement unseated with its name, the staging file removed, the

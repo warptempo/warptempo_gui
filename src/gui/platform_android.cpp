@@ -850,15 +850,18 @@ std::mutex                  g_file_offer_mutex;
 std::optional<GuiFileOffer> g_file_offer;
 } // namespace
 
+// The older offer's descriptor closed where it has one: a descriptor-less
+// offer (fd -1, a file that would not open) replaces or is replaced like any
+// other, and no -1 is ever handed to close.
 void post_file_offer(GuiFileOffer offer) {
     std::lock_guard<std::mutex> lock(g_file_offer_mutex);
     if (g_file_offer && g_file_offer->fd >= 0) close(g_file_offer->fd);
     g_file_offer = offer;
 }
 
-bool file_offer_waiting() {
+std::optional<GuiFileOffer> peek_file_offer() {
     std::lock_guard<std::mutex> lock(g_file_offer_mutex);
-    return g_file_offer.has_value();
+    return g_file_offer;
 }
 
 std::optional<GuiFileOffer> take_file_offer() {
@@ -875,21 +878,24 @@ std::optional<GuiFileOffer> take_file_offer() {
 // kind, no ordered queue, no session). `kind` is the shared table's integer
 // (file_drop.h's GuiFileOfferKind and MainActivity's FILE_KIND_*, one table
 // by number) and `fd` a descriptor the activity opened by the content
-// resolver and detached, this side's from here. A kind outside the table is
-// no offer: its descriptor is closed here and nothing is kept. Called on the
-// UI thread; it takes the slot's lock and nothing else, so it may run before
-// the loop's thread exists (a cold launch by the intent) or after it ends.
+// resolver and detached, this side's from here — OR NONE, ANY NEGATIVE fd,
+// WHERE THE FILE WOULD NOT OPEN (architect 2026-12-08, "4, agree"): that
+// offer is posted too, as -1, and its take-up tells it on screen
+// (GuiInputHandler::tick_file_drop). A kind outside the table is no offer:
+// its descriptor, where it has one, is closed here and nothing is kept.
+// Called on the UI thread; it takes the slot's lock and nothing else, so it
+// may run before the loop's thread exists (a cold launch by the intent) or
+// after it ends.
 extern "C" JNIEXPORT void JNICALL
 Java_com_warptempo_gui_MainActivity_nativeFileOffer(JNIEnv* /*env*/,
                                                      jclass /*clazz*/,
                                                      jint kind, jint fd) {
-    if (fd < 0) return;
     if (kind < 0 || kind >= kGuiFileOfferKindCount) {
-        close(fd);
+        if (fd >= 0) close(fd);
         return;
     }
     post_file_offer(GuiFileOffer{static_cast<GuiFileOfferKind>(kind),
-                                 static_cast<int>(fd)});
+                                 fd >= 0 ? static_cast<int>(fd) : -1});
 }
 
 // ---------------------------------------------------------------------------

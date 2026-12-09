@@ -7147,15 +7147,38 @@ void GuiInputHandler::tick_file_drop() {
         return;
     }
     if (drop_.stage != FileDrop::Stage::Idle) return;
-    if (!file_offer_waiting()) return;
+    const std::optional<GuiFileOffer> waiting = peek_file_offer();
+    if (!waiting) return;
     // THE TAKE-UP'S GATES (the declaration's): a piece loaded, no modal, no
     // checkpoint publishing. Each waits; the offer stays in the slot.
     if (app.loading || audio.total_frames() <= 0) return;
     if (modal_page_stands(app) || app.text_editor_session() != 0) return;
     if (app.history_checkpoint_in_flight) return;
-    if (!leave_overlay_for_drop()) return;
+    // AN OFFER WITH NO DESCRIPTOR LEAVES NO PAGE (architect 2026-12-08, "4,
+    // agree"; the planner left the choice to the coder): its whole answer
+    // is a notice to be acknowledged, and a critical notice stands in front
+    // of whatever window stands, a page included (NoticeSurface's class
+    // comment), so leaving the page would take the user's place away for a
+    // drop that begins nothing.
+    if (waiting->fd >= 0 && !leave_overlay_for_drop()) return;
     std::optional<GuiFileOffer> offer = take_file_offer();
     if (!offer) return;
+    // A FILE THAT WOULD NOT OPEN (file_drop.h's head, step 1): ONE FAILURE
+    // NOTICE TO BE ACKNOWLEDGED, the drop's other failures' class, for either
+    // kind, and the drop ends here, never begun: no editor, no list, nothing
+    // on disk (no stale staging file is touched either). Its cause is
+    // MainActivity.takeOffer's logcat line.
+    if (offer->fd < 0) {
+        std::fprintf(stderr,
+                     "warptempo_gui: a file offered to the app would not "
+                     "open\n");
+        notifications.notify(AppState::NotificationClass::Critical,
+                             "The file could not be opened");
+        return;
+    }
+    // A newer offer, with a descriptor, that replaced a descriptor-less one
+    // between the look and the take: its page is left now, as above.
+    if (waiting->fd < 0) (void)leave_overlay_for_drop();
     drop_.kind = offer->kind;
     drop_.fd   = GuiOfferFd(offer->fd);
     std::fprintf(stderr, "warptempo_gui: took up a file offered to the app\n");

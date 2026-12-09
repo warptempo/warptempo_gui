@@ -225,7 +225,11 @@
 //       table's number (file_drop.h's GuiFileOfferKind, MainActivity's
 //       FILE_KIND_*: one table by number), read off the intent's MIME type,
 //       and `fd` a descriptor the activity opened by its content resolver
-//       and detached: from here it is the native side's to close. A
+//       and detached: from here it is the native side's to close — OR -1,
+//       NO DESCRIPTOR, where a URI of a kind the app takes would not open
+//       (architect 2026-12-08, "4, agree": the offer still crosses, by this
+//       one native, and its take-up tells it on screen; file_drop.h's head,
+//       step 1). A
 //       PLATFORM ERRAND, NOT A CHROME COMMAND (the media command's class): no
 //       GuiUiCommand kind and NOT THE ORDERED QUEUE — it is posted to the
 //       offer's one slot, the process's (post_file_offer), under the slot's

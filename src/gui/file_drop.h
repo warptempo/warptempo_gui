@@ -24,6 +24,13 @@
 //      hands it down with its kind (the JNI contract's nativeFileOffer,
 //      android_bridge_glue.cpp's head); from there the descriptor is this
 //      side's to close. IT WAITS IN ONE SLOT OF THE PROCESS'S (below).
+//      A FILE THAT WILL NOT OPEN IS TOLD ON SCREEN (architect 2026-12-08,
+//      "4, agree"): a URI of a kind the app takes that the resolver will
+//      not open crosses as an offer WITH NO DESCRIPTOR (fd -1), and its
+//      take-up raises ONE FAILURE NOTICE TO BE ACKNOWLEDGED, "The file
+//      could not be opened", for either kind, and the drop ends there: no
+//      editor, no list, nothing on disk (GuiInputHandler::tick_file_drop;
+//      the cause is MainActivity.takeOffer's logcat line).
 //   2. THE TAKE-UP, the session's, on the first tick it can
 //      (GuiInputHandler::tick_file_drop).
 //   3. THE NAME, asked in the one-field editor dialog, the field empty
@@ -95,7 +102,11 @@ enum class GuiFileOfferKind : int32_t {
 inline constexpr int32_t kGuiFileOfferKindCount = 2;
 
 // ONE OFFER: its kind and the descriptor the activity opened, read-only,
-// this side's to close.
+// this side's to close — or -1, NO DESCRIPTOR, where the file would not
+// open (the head's step 1). A DESCRIPTOR-LESS OFFER REACHES NO READER OF
+// THE DESCRIPTOR: the slot closes only a descriptor it holds, and the
+// take-up answers it with its notice before a drop is begun, so GuiOfferFd,
+// offered_size_bytes and the copy's worker are never handed -1.
 struct GuiFileOffer {
     GuiFileOfferKind kind = GuiFileOfferKind::Wav;
     int              fd   = -1;
@@ -107,7 +118,9 @@ struct GuiFileOffer {
 // between two sessions or under a question, AND IT IS NEVER DROPPED; it
 // waits here until a session takes it up (GuiInputHandler::tick_file_drop).
 // A NEWER OFFER REPLACES AN OLDER ONE NOT YET TAKEN UP, the older descriptor
-// closed: the slot holds the one the user offered last. THE ONE BEING ACTED
+// closed where it has one: the slot holds the one the user offered last,
+// a descriptor-less one (a file that would not open) on either side of the
+// replacement like any other. THE ONE BEING ACTED
 // ON IS NO LONGER HERE: the take-up empties the slot, so an offer made while
 // a drop's name, question or copy stands waits behind it and is taken up
 // once that drop has ended — completed (by the next session) or cancelled.
@@ -115,9 +128,11 @@ struct GuiFileOffer {
 // the loop thread's. Defined in platform_android.cpp beside the JNI entry,
 // the platform's errand (the media command's class, no chrome command).
 void post_file_offer(GuiFileOffer offer);
-// Whether an offer waits (the take-up asks before leaving an overlay for
-// it).
-bool file_offer_waiting();
+// The offer that waits, LEFT IN THE SLOT; nullopt with none. The take-up
+// asks it before it leaves an overlay page (an offer with no descriptor
+// leaves none) and reads its descriptor's sign alone, never the descriptor,
+// which a newer post may close.
+std::optional<GuiFileOffer> peek_file_offer();
 // The offer that waits, emptying the slot; nullopt with none.
 std::optional<GuiFileOffer> take_file_offer();
 
