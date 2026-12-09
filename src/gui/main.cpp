@@ -1063,7 +1063,9 @@ void refresh_lit_lamps(AppState& app, GuiSettingsEditor& settings_editor,
 // stream), the write of `last_project`, the history walk's prefetch scan
 // and the GitHub check (their workers stand idle), the Play Renders
 // refresh, the target preview, the open's fade and the car's now-playing
-// (the tick's loop returns ahead of the publisher with no audio). AppState
+// (the tick's loop returns ahead of the publisher with no audio; the head
+// unit is told once that nothing is loaded instead,
+// GuiPlatform::withdraw_media_state). AppState
 // stays as it was constructed, its one difference the session's bit
 // (AppState::no_project, seated below).
 // `carried_failure`: a failure of the loop's own between the previous
@@ -2159,6 +2161,16 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // tick until it releases, a no-op while one is owed, as above.
         if (blank_stands && gui.presentation_held())
             gui.release_presentation();
+        // THE CAR SHOWS WHAT STANDS (the planner's ruling 2026-12-09, after
+        // the outside review): with no project the head unit is told once
+        // that nothing is loaded, past the blank page's release, where the
+        // session follows a project's (the open project's delete): the
+        // inactive push (GuiPlatform::withdraw_media_state), which takes the
+        // deleted piece's lines off the console and lets go of the audio
+        // focus. A launch into the blank page has published nothing and
+        // pushes nothing; after the push the call is a no-op.
+        if (blank_stands && !gui.presentation_held())
+            gui.withdraw_media_state();
 
         // THE DROP (architect 2026-12-08; file_drop.h's head;
         // GuiInputHandler::tick_file_drop): the take-up of a file offered to

@@ -450,14 +450,25 @@ public:
     // MainActivity.mediaState, from the glue thread attached to the VM once at
     // init(). The whole mechanism — the queue, the wake, the attach, the
     // method lookup and the three drop rules — is stated at the definitions.
-    // THE SESSION STANDS FOR THE APP'S LIFE (architect 2026-09-17): the push
-    // carries `session_active` true from the first tick of the first project
+    // THE SESSION STANDS WHILE A PROJECT IS OPEN (architect 2026-09-17): the
+    // push carries `session_active` true from the first tick of a project
     // onward — the render player's close pushes no inactive state, and the
-    // car transport's tick publishes the project's own
-    // transport whenever the player is closed — so the activity's
-    // setActive(false) is reached only by its onDestroy.
+    // car transport's tick publishes the project's own transport whenever
+    // the player is closed. THE CAR SHOWS WHAT STANDS: a session with no
+    // project withdraws it (withdraw_media_state below), and the activity's
+    // onDestroy releases it.
     void set_on_media_command(std::function<void(GuiMediaCommand)> cb);
     void publish_media_state(const GuiMediaState& state);
+    // THE WITHDRAWAL, ONE INACTIVE PUSH (GuiMediaState's defaults:
+    // `session_active` false, the strings empty), made only where the last
+    // push this process made said active; nothing where none did, so a
+    // launch into a session with no project, which has published nothing,
+    // pushes nothing. ITS ONE CALLER is the session with no project, after
+    // its hold's release (run_project's tick, main.cpp): the deleted
+    // project's lines leave the head unit, the activity's session goes
+    // inactive and STOPPED, and the audio focus it holds is abandoned
+    // (MainActivity.mediaState's inactive arm).
+    void withdraw_media_state();
 
     // THE SNAPSHOT'S PUSH UP (architect 2026-11-29, the port to real Material
     // 3 components; ui_snapshot.h owns the sections, their numbers and their
@@ -729,6 +740,9 @@ private:
     int                          media_command_fd_ = -1;
     std::vector<GuiMediaCommand> media_queue_;
     std::function<void(GuiMediaCommand)> on_media_command_;
+    // `session_active` OF THE LAST PUSH THAT REACHED THE ACTIVITY
+    // (publish_media_state), false before any: withdraw_media_state's test.
+    bool media_published_active_ = false;
     // The Material chrome's command hook (set_on_ui_command).
     std::function<void(const GuiUiCommand&)> on_ui_command_;
     // UP: the glue thread's JNIEnv (attached once in init(), detached in

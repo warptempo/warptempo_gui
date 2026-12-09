@@ -80,10 +80,12 @@
 //      project's viewer.txt brought to it (GuiInputHandler::seat_added_score);
 //      the end one timed notice, "Score added to '<name>'".
 
+#include <algorithm>
 #include <atomic>
 #include <cerrno>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <mutex>
@@ -95,10 +97,12 @@
 
 #include <fcntl.h>
 #include <poll.h>
+#include <stdlib.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "score_zip.h"   // the score's second pass (add_score_from_zip)
+#include "render_cache.h"  // kFingerprintSidecarExtension (the name's bound)
+#include "score_zip.h"     // the score's second pass (add_score_from_zip)
 
 // THE KINDS A FILE CROSSES AS, SHARED WITH THE JAVA SIDE BY NUMBER: these are
 // MainActivity's FILE_KIND_* constants, in this order, 0-based, and
@@ -136,34 +140,146 @@ struct GuiFileOffer {
     std::string      name = {};
 };
 
+// THE LONGEST SOURCE FILE NAME A DROP PLACES (dropped_source_file_name
+// below), from the names the source's STEM composes: each must fit the 255
+// bytes a file name may take, so the stem may take 255 less the most any of
+// them adds. The pieces and their owners, the frozen ones' lengths spelled
+// here (src/parser/ is read, never edited):
+//   * `.peaks`, the peaks cache beside the source (cache_path_for,
+//     audio.cpp), and `.tmp` after it, its staging (write_cache_to_disk):
+//     the stem plus 10;
+//   * `-rendered`, a new project's default title (default_render_title,
+//     src/parser/engine_settings_io.cpp, frozen), under which the render
+//     publishes `<title>.wav` (compose_render_output_path,
+//     src/parser/render_output_naming.cpp, frozen) through its staging
+//     `<title>.wav.tmp` (render_staging_path, the same file): the stem plus
+//     17; and the render's fingerprint, the wav's extension replaced by
+//     kFingerprintSidecarExtension (fingerprint_sidecar_path,
+//     render_cache.h), through its staging `.tmp`
+//     (write_fingerprint_sidecar, render_cache.cpp): THE STEM PLUS 25, the
+//     longest.
+// The bound is the default title's, the one title a drop makes; a title
+// typed later is the user's own.
+inline constexpr std::size_t kFileNameMaxBytes          = 255;
+inline constexpr std::size_t kWavSuffixBytes            = 4;   // ".wav"
+inline constexpr std::size_t kStagingSuffixBytes        = 4;   // ".tmp"
+inline constexpr std::size_t kPeaksExtensionBytes       = 6;   // ".peaks"
+inline constexpr std::size_t kDefaultTitleSuffixBytes   = 9;   // "-rendered"
+inline constexpr std::size_t kFingerprintExtensionBytes = 12;  // ".fingerprint"
+static_assert(kFingerprintExtensionBytes ==
+                  sizeof(kFingerprintSidecarExtension) - 1,
+              "the fingerprint sidecar's extension changed its length");
+inline constexpr std::size_t kStemLongestAddedBytes = std::max({
+    kPeaksExtensionBytes + kStagingSuffixBytes,
+    kDefaultTitleSuffixBytes + kWavSuffixBytes + kStagingSuffixBytes,
+    kDefaultTitleSuffixBytes + kFingerprintExtensionBytes +
+        kStagingSuffixBytes,
+});
+inline constexpr std::size_t kDroppedSourceNameMaxBytes =
+    kFileNameMaxBytes - kStemLongestAddedBytes + kWavSuffixBytes;
+static_assert(kDroppedSourceNameMaxBytes == 234);
+
+// DOES THE STORAGE TAKE `leaf` AS A FILE'S NAME IN THE PROJECTS FOLDER? ASKED
+// OF THE STORAGE ITSELF, by the placement's own act (place_dropped_source
+// renames the staged file to its name): a folder of the probe's own made
+// beside the staging file, by mkdtemp under a leaf of its own choosing that
+// takes no name already standing, a file made in it under a plain name and
+// RENAMED TO `leaf`, the answer yes where the rename succeeds and the file
+// then stands under that name, and the folder removed whole again. NO TABLE
+// OF CHARACTERS OF OURS: a shared storage that refuses a name (a colon, a
+// question mark and their like, where it sanitizes) answers here, before
+// anything is removed. Any step that fails answers no, with its stderr
+// line; a folder that will not go again is a stderr line and no refusal.
+inline bool storage_takes_file_name(
+    const std::filesystem::path& projects_path, const std::string& leaf) {
+    namespace fs = std::filesystem;
+    std::string folder_name =
+        (projects_path / ".incoming-probe-XXXXXX").string();
+    if (::mkdtemp(folder_name.data()) == nullptr) {
+        std::fprintf(stderr,
+                     "warptempo_gui: could not make a folder in '%s' to ask "
+                     "the storage for '%s': %s\n",
+                     projects_path.string().c_str(), leaf.c_str(),
+                     std::strerror(errno));
+        return false;
+    }
+    const fs::path folder(folder_name);
+    const fs::path plain = folder / "probe";
+    const fs::path named = folder / leaf;
+    bool takes = false;
+    const int fd = ::open(plain.c_str(),
+                          O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0644);
+    if (fd < 0) {
+        std::fprintf(stderr, "warptempo_gui: could not create '%s': %s\n",
+                     plain.string().c_str(), std::strerror(errno));
+    } else {
+        ::close(fd);
+        std::error_code ec;
+        fs::rename(plain, named, ec);
+        if (ec) {
+            std::fprintf(stderr,
+                         "warptempo_gui: the storage refused the name '%s': "
+                         "%s\n",
+                         leaf.c_str(), ec.message().c_str());
+        } else {
+            takes = fs::symlink_status(named, ec).type() ==
+                    fs::file_type::regular;
+            if (!takes) {
+                std::fprintf(stderr,
+                             "warptempo_gui: the storage did not keep the "
+                             "name '%s'\n",
+                             leaf.c_str());
+            }
+        }
+    }
+    std::error_code ec;
+    fs::remove_all(folder, ec);
+    if (ec) {
+        std::fprintf(stderr,
+                     "warptempo_gui: could not remove '%s' again: %s\n",
+                     folder.string().c_str(), ec.message().c_str());
+    }
+    return takes;
+}
+
 // A DROPPED WAV'S FILE NAME IN ITS PROJECT'S FOLDER, THE NAME'S RULE AND ITS
 // ONE SITE (architect 2026-12-09: the audio keeps its own file name,
 // project_model.h's head). `offered` is the file's name as the offer carried
 // it (GuiFileOffer::name), `project` the project's name as the Name dialog
-// committed it. THE OFFERED NAME IS USED AS GIVEN, byte for byte — no
-// folding, no trimming, no transliteration — where it is A PLAIN FILE NAME
-// (not empty, no `/`, no NUL, not `.` or `..`, at most 255 bytes, a file
-// name's bound) THAT ENDS IN EXACTLY `.wav` WITH SOMETHING BEFORE IT, the
-// one name the project model reads as a source (resolve_project: names
-// compare exactly, so a `.WAV` would place a file the model then finds no
-// wav in). ANY OTHER NAME — none given, one a provider composed with a
-// separator in it, another extension's case — PLACES THE FILE AS
-// `<project>.wav`, a name the folder can always carry (the project's name
-// passed project_name_refusal and its editor's cap, text_editor.h's
-// kMaxPendingCharsProjectName). ONE CALLER, the drop's close
-// (GuiInputHandler::close_for_drop), which seats the answer for the loop's
-// placement (AppState::reopen_drop_file).
-inline std::string dropped_source_file_name(const std::string& offered,
-                                            const std::string& project) {
+// committed it, `projects_path` the folder the project is placed in. THE
+// OFFERED NAME IS USED AS GIVEN, byte for byte — no folding, no trimming, no
+// transliteration — where it is A PLAIN FILE NAME (not empty, no `/`, no
+// NUL, not `.` or `..`) THAT ENDS IN EXACTLY `.wav` WITH SOMETHING BEFORE
+// IT, the one name the project model reads as a source (resolve_project:
+// names compare exactly, so a `.WAV` would place a file the model then
+// finds no wav in), OF AT MOST kDroppedSourceNameMaxBytes, so every name its
+// stem composes fits a file name (the bound's own block above), AND THAT THE
+// STORAGE TAKES (storage_takes_file_name above, asked last and only of a
+// name that passed the rest). ANY OTHER NAME — none given, one a provider
+// composed with a separator in it, another extension's case, one too long,
+// one the storage refuses — PLACES THE FILE AS `<project>.wav`, a name the
+// folder can carry (the project's name passed project_name_refusal, the
+// storage's own answer at its folder's commit and its editor's cap,
+// text_editor.h's kMaxPendingCharsProjectName). ONE CALLER, the drop's close
+// (GuiInputHandler::close_for_drop): the copy is whole and nothing of the
+// standing project has been closed or removed, so a name the storage
+// refuses is known before the placement removes a taken name's folder
+// whole; the close seats the answer for the loop's placement
+// (AppState::reopen_drop_file), which decides nothing of it.
+inline std::string dropped_source_file_name(
+    const std::string& offered, const std::string& project,
+    const std::filesystem::path& projects_path) {
     constexpr std::string_view kWav = ".wav";
-    constexpr std::size_t kFileNameMaxBytes = 255;
+    static_assert(kWav.size() == kWavSuffixBytes);
     const bool plain = !offered.empty() && offered != "." && offered != ".." &&
-                       offered.size() <= kFileNameMaxBytes &&
+                       offered.size() <= kDroppedSourceNameMaxBytes &&
                        offered.find('/') == std::string::npos &&
                        offered.find('\0') == std::string::npos;
     const bool wav = offered.size() > kWav.size() &&
                      std::string_view(offered).ends_with(kWav);
-    return plain && wav ? offered : project + std::string(kWav);
+    return plain && wav && storage_takes_file_name(projects_path, offered)
+               ? offered
+               : project + std::string(kWav);
 }
 
 // THE OFFER'S ONE SLOT, THE PROCESS'S AND NOT A SESSION'S (architect

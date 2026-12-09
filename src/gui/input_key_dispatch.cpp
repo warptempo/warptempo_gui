@@ -7586,11 +7586,14 @@ void GuiInputHandler::seat_added_score() {
 
 void GuiInputHandler::close_for_drop() {
     app.reopen_project = drop_.name;
-    // THE FILE'S NAME IN ITS FOLDER, decided here and nowhere else: the
-    // offered file's own where it is one the folder can take as its source,
-    // else the project's (dropped_source_file_name, file_drop.h, the rule).
-    app.reopen_drop_file =
-        dropped_source_file_name(drop_.offered_name, drop_.name);
+    // THE FILE'S NAME IN ITS FOLDER, decided here and nowhere else, before
+    // the close and so before the placement removes anything: the offered
+    // file's own where it is one the folder can take as its source and the
+    // storage takes, else the project's (dropped_source_file_name,
+    // file_drop.h, the rule).
+    app.reopen_drop_file = dropped_source_file_name(
+        drop_.offered_name, drop_.name,
+        std::filesystem::path(app.device_config->projects_path));
     drop_.stage = FileDrop::Stage::Closing;
     prompt.request_close(GuiCloseTarget::Drop,
                          /*question_asked=*/drop_.replacing_open);

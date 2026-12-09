@@ -90,21 +90,25 @@ static_assert(static_cast<int>(GuiMediaCommand::Kind::FocusGained) + 1 ==
 // own clock from the last push at speed 1.0, which is what a media session's
 // (state, position, speed) triple means.
 struct GuiMediaState {
-    // TRUE FOR THE APP'S LIFE (architect 2026-09-17). On Android the session
-    // goes ACTIVE at the first tick of the first project and stays active
-    // until the activity's onDestroy releases it: both owners above publish
-    // this true, the player's close pushes no inactive state, and the
-    // player's open is simply the wire changing hands — an inactive session
-    // would leave the head unit's buttons reaching nothing, which is
-    // precisely what the car transport is there to answer.
+    // TRUE WHILE A PROJECT IS OPEN (architect 2026-09-17). On Android the
+    // session goes ACTIVE at the first tick of a project and stays active
+    // while one is open: both owners above publish this true, the player's
+    // close pushes no inactive state, and the player's open is simply the
+    // wire changing hands — an inactive session would leave the head unit's
+    // buttons reaching nothing, which is precisely what the car transport is
+    // there to answer. THE CAR SHOWS WHAT STANDS (the planner's ruling
+    // 2026-12-09): a session with no project, following one, pushes this
+    // false once (GuiPlatform::withdraw_media_state), its strings empty, so
+    // the head unit no longer shows a piece that is gone; the activity's
+    // onDestroy releases the session.
     // IT ALSO SAYS WHAT THE STATE IS (2026-09-12):
     // the consuming side publishes PLAYING at speed 1.0 whenever this is true
     // and STOPPED when it is not, with no third answer, because a console
     // reads the still-streaming Bluetooth link as playing and OVERRIDES a
     // session that says PAUSED — so the session tells it what it already
     // believes and its one button becomes a plain toggle (the ruling and its
-    // reasons are at GuiRenderPlayer::publish_media_state). Nothing in the
-    // running app takes the fork's STOPPED side.
+    // reasons are at GuiRenderPlayer::publish_media_state). The fork's
+    // STOPPED side is taken by the withdrawal alone, with no project open.
     bool        session_active = false;
     // THE TRUE TRANSPORT BIT — the player's item is sounding, or with the
     // player closed the PROJECT'S transport is live (a play or a standing A/B

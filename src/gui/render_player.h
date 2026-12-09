@@ -903,11 +903,13 @@ struct GuiRenderPlayer {
     //     item's time lives.
     // Title and album are never empty on any push this body makes — a row has
     // a name, or with no row named the listed folder names itself into
-    // the title, and the project always has a name — AND THERE IS NO EMPTY
-    // PAIR AND NO STOPPED STATE ANYWHERE (architect 2026-09-17): close()
+    // the title, and the project always has a name — AND THIS PLAYER PUSHES
+    // NO EMPTY PAIR AND NO STOPPED STATE (architect 2026-09-17): close()
     // pushes nothing, the mode-down arm
-    // returns without pushing, and the session stands for the app's life with
-    // the car transport publishing while this player is closed. THE
+    // returns without pushing, and the session stands while a project is
+    // open with the car transport publishing while this player is closed
+    // (the one STOPPED push is the platform's withdrawal with no project
+    // open, GuiPlatform::withdraw_media_state). THE
     // SILENCE IS METADATA AND NEVER A FILE: a silent wav on disk would be
     // listed by the player and played by the auto-advance.
     //

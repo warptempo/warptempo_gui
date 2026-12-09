@@ -51,9 +51,11 @@ struct GuiInputHandler;
 // (GuiPlaybackLifecycle::car_toggle_playback, seek_live_session_by); this
 // cluster is the table, the gate and the publisher.
 //
-// THE SESSION STANDS FOR THE APP'S LIFE. On Android the MediaSession goes
-// ACTIVE at the first tick of the first project and stays active until the
-// activity's onDestroy releases it: this cluster's tick publishes with
+// THE SESSION STANDS WHILE A PROJECT IS OPEN. On Android the MediaSession
+// goes ACTIVE at the first tick of a project and stays active while one is
+// open (a session with no project withdraws it,
+// GuiPlatform::withdraw_media_state; the activity's onDestroy releases it):
+// this cluster's tick publishes with
 // `session_active` true always, the player's close pushes no STOPPED
 // (GuiRenderPlayer::publish_media_state's inactive arm returns without
 // pushing), and the player's open is simply the other owner taking the wire

@@ -371,8 +371,9 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
             // render stood on the worker. A render that met it before its
             // pipeline's last cancellation read returns Cancelled; one that
             // met it after (the cache's reread, the sidecars) returns
-            // Success, its file written, and takes the cancelled terminal
-            // all the same (the rule at AppState::BatchProgress's head).
+            // Success, its file written, or Failed, a later step failing,
+            // and takes the cancelled terminal all the same (the rule at
+            // AppState::BatchProgress's head).
             const bool cancel_accepted = app.queue_cancel_requested;
             if (o == RenderOutcome::Cancelled) {
                 std::fprintf(stderr, "warptempo_gui: Render cancelled\n");
@@ -455,7 +456,12 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
             // above, so finalize_render_run's refresh of the Play Renders
             // key's answer reads the archive as this run leaves it.
             finalize_render_run();
-            if (o == RenderOutcome::Failed) {
+            // A FAILED RENDER WHOSE CANCEL WAS ACCEPTED TAKES THE CANCELLED
+            // TERMINAL (AppState::BatchProgress's head, the sweep's own
+            // answer): the page closes below with no card, the failed pair
+            // removed above all the same and the worker's `Render error:`
+            // line on stderr.
+            if (o == RenderOutcome::Failed && !cancel_accepted) {
                 // THE FAILURE'S CARD (architect 2026-09-02): an act finishing
                 // badly is an EVENT (notifications.h), and the progress page
                 // closing is no answer of its own — a cancel closes it too —
@@ -487,9 +493,10 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
             // order: after the run is finalized, so the player's open meets no
             // standing run). FAILED closed it above under its card; CANCELLED
             // closes it and nothing more — the cancel is his deliberate act
-            // and the page leaving is its answer — and so does a SUCCESS
+            // and the page leaving is its answer — and so do a SUCCESS
             // WHOSE CANCEL WAS ACCEPTED, its file kept, the batch's own
-            // answer to a cancel that finds an entry published; SUCCESS, a
+            // answer to a cancel that finds an entry published, and a FAILED
+            // one, its pair removed and no card; SUCCESS, a
             // render made or served by a reuse rung alike, re-establishes a
             // cold/stale target buffer (maybe_reestablish_target_buffer has
             // the full rationale) and gives the page way to THE RENDER PLAYER

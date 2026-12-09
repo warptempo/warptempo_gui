@@ -3193,6 +3193,7 @@ void GuiPlatform::publish_media_state(const GuiMediaState& state) {
                             title, artist, album,
                             static_cast<jlong>(state.duration_ms),
                             static_cast<jlong>(state.position_ms));
+        media_published_active_ = state.session_active;
     }
     if (env->ExceptionCheck()) {
         env->ExceptionDescribe();
@@ -3202,6 +3203,13 @@ void GuiPlatform::publish_media_state(const GuiMediaState& state) {
                      "unit's display was not updated\n");
     }
     env->PopLocalFrame(nullptr);
+}
+
+// THE WITHDRAWAL (the declaration's contract): the inactive push, only over
+// an active one.
+void GuiPlatform::withdraw_media_state() {
+    if (!media_published_active_) return;
+    publish_media_state(GuiMediaState{});
 }
 
 // THE SNAPSHOT'S PUSH UP (the declaration's contract): the bytes into a new

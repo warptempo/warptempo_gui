@@ -6,14 +6,16 @@ IFS=$(echo -en "\n\b")
 
 # warptempo_setup — ONE COMMAND that makes a tablet ready (warptempo): GitHub's
 # projects clone placed on it, its deploy key, its settings file corrected, the
-# folders adb made opened to the app, the app started. It carries no piece's
-# files. It shows its plan and asks Proceed? [y/N] before it changes anything.
+# folders adb made opened to the app, the app started. It carries no audio and
+# no score. It shows its plan and asks Proceed? [y/N] before it changes anything.
 # (An older note calls it `warptempo_sync setup`.)
 #
 #   warptempo_setup [-n] [-v]
 #
 #   -n   a DRY RUN: print the plan in words, ask nothing and change nothing.
-#   -v   show the raw commands under each line (with or without -n).
+#   -v   show under each line the commands it runs, as this script calls them
+#        (app_sh and app_sh_in are a shell on the tablet as the app, through
+#        run-as, below), with or without -n.
 #   -h, --help   print the usage. Any other argument is refused.
 #
 # ============================== HOW TO USE IT ==============================
@@ -41,9 +43,11 @@ IFS=$(echo -en "\n\b")
 # and pulls the sidecars (Save and Commit; in the history view Force Save and
 # Commit); GitHub is the hub. The laptop holds no project: it keeps the
 # pieces' source audio and their scores as plain files, outside any project.
-# So THIS SCRIPT CARRIES NO PIECE'S FILES, neither in nor out: the sidecars are
-# git's, the audio and the scores the drop's, and a render is never fetched
-# from the tablet (the renders are the tablet's own). The tablet is the one
+# So THIS SCRIPT CARRIES NO AUDIO AND NO SCORE, neither in nor out: the audio
+# and the scores are the drop's, and a render is never fetched from the
+# tablet (the renders are the tablet's own). The sidecars are git's: step 3
+# places GitHub's main, each piece's three tracked sidecars with it, and
+# nothing of a piece from the laptop's own files. The tablet is the one
 # device that authors, so nothing here ever settles a disagreement.
 #
 # WHAT CARRIES A PIECE IS NOT THIS SCRIPT (architect 2026-12-08), on a new
@@ -90,9 +94,13 @@ IFS=$(echo -en "\n\b")
 #   1. the app is stopped, and setup stops unless the stop succeeds and the
 #      app's process is then gone. If Android has not yet made the app's
 #      folder, or the app has not yet written its settings file, the app is
-#      started once to do both (with no project on the tablet it stands on
-#      its blank main page; it never closes by itself), setup waits until the
-#      folder and the file are there, and then stops it, checked the same way.
+#      started once to do both: it writes its settings file first, and then,
+#      on a tablet with no projects folder yet (a new one: the folder comes
+#      with step 3's copy), it refuses to start ("No projects folder ...")
+#      and closes by itself; with the folder there it stands on its blank
+#      main page, or opens a piece whose audio the tablet holds. Setup waits
+#      until the folder and the file are there, and then stops it whatever
+#      it did, checked the same way.
 #   2. what the old sync left and nothing reads any more is DELETED: each piece's
 #      `history/` folder (the retired exported history), every
 #      `.magnificationlevelmarkers` (a retired sidecar), and the `current` file.
@@ -364,7 +372,8 @@ warptempo_setup — make a new (or this) tablet ready
 
   -n = dry run: the plan in words, nothing asked or changed       -v = show the commands too
 
-  No piece's files travel here: the app commits, pushes and pulls the sidecars.
+  No audio and no score travel here: the sidecars come as GitHub's main holds them,
+  and the app commits, pushes and pulls them.
   A piece's audio or score zip: adb push it, then open it with the app.
   Recipe: docs/INSTALL.md in the warptempo_gui repository
 HELP
@@ -511,12 +520,17 @@ trap cleanup EXIT
 
 # One laptop file IN, as the app, into a folder the app writes (its private
 # folder, or its clone's): written beside the target and renamed over it,
-# then checked by sha256.
+# then checked by sha256. -v shows the three commands as they run: the put and
+# the tablet's sum (app_sh_in, app_sh) and the laptop's.
 put_as_app() {                          # $1 = laptop file, $2 = far path (relative to run-as's home, or absolute), $3 = mode
-    show adb shell -T "run-as $PKG sh -c 'cat > $2.part && mv $2.part $2 && chmod $3 $2'" "<" "$1"
+    local put='cat > "$1.part" && mv -f "$1.part" "$1" && chmod "$2" "$1"'
+    local sum='sha256sum "$1"'
+    show app_sh_in "$put" "$2" "$3" "<" "$1"
+    show app_sh "$sum" "$2"
+    show sha256sum "<" "$1"
     (( dry )) && return 0
-    app_sh_in 'cat > "$1.part" && mv -f "$1.part" "$1" && chmod "$2" "$1"' "$2" "$3" < "$1" || return 1
-    [[ "$(app_sh 'sha256sum "$1"' "$2" | cut -c1-64)" == "$(sha256sum < "$1" | cut -c1-64)" ]]
+    app_sh_in "$put" "$2" "$3" < "$1" || return 1
+    [[ "$(app_sh "$sum" "$2" | cut -c1-64)" == "$(sha256sum < "$1" | cut -c1-64)" ]]
 }
 
 # THE TWO SHAPES setup EVER DELETES WHOLE, and nothing else: the clone root's .git
@@ -734,15 +748,17 @@ apply_setup() {
     local d f k src key_same root cfg i
 
     # 1. THE APP STOPPED, AND ITS FOLDERS THERE. Started once where it must
-    # be, the app with no project stands on its blank main page and never
-    # exits by itself: setup waits for its folder and its settings file, then
-    # stops it (stop_app).
+    # be, the app writes its settings file first; with no projects folder
+    # yet it then refuses to start and closes by itself, and with one it
+    # stands on its blank main page or opens a piece. Setup waits for its
+    # folder and its settings file, then stops it whatever it did
+    # (stop_app: a process already gone passes).
     head_step "stop the app on the tablet"
     stop_app
     root=0; far_is -d "$FAR" && root=1
     cfg=0;  far_is -f "$APPCFG/config" && cfg=1
     if [[ "$root" -eq 0 || "$cfg" -eq 0 ]]; then
-        head_step "start the app once, so Android makes its folder and the app writes its settings file (with no project yet it stands on its blank page), then stop it"
+        head_step "start the app once, so Android makes its folder and the app writes its settings file (with no projects folder yet it then refuses to start and closes; with one it stands on its blank page or opens a piece), then stop it"
         run adb shell -T "am start -n $(q "$PKG/.MainActivity")" </dev/null >/dev/null || die "could not start the app"
         if (( ! dry )); then
             for i in $(seq 1 30); do

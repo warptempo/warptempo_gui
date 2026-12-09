@@ -212,7 +212,10 @@ import java.nio.charset.StandardCharsets;
  * SESSION AT A TIME (createSessionLocked, its one creator, called on the UI
  * thread so the callbacks land there -- by onCreate and again by onStart's
  * rebuild) and releases it in onDestroy; it is ACTIVE FROM THE FIRST TICK OF
- * THE FIRST PROJECT UNTIL THAT onDestroy (architect 2026-09-17), which the
+ * A PROJECT WHILE ONE IS OPEN (architect 2026-09-17), and a native session
+ * with no project that follows one pushes it inactive once (the planner's
+ * ruling 2026-12-09: the car shows what stands; GuiPlatform::
+ * withdraw_media_state), which the
  * native side says through mediaState(...) -- the same push carrying
  * THE CONSOLE'S THREE LINES, the project as the album on both sides of the
  * fork below, and beneath it either the render player's picture (the folder as
@@ -244,9 +247,8 @@ import java.nio.charset.StandardCharsets;
  * OVERRIDDEN and the keycodes are mapped here, at once, rather than left to
  * the framework's default (the reasons are at the override). Audio focus is
  * REQUESTED when a push says playing and none is held and ABANDONED when a
- * push says inactive or at onDestroy -- and since the session does not go
- * inactive while the app runs, the abandon that happens in practice is
- * onDestroy's; a loss pauses whatever is sounding through
+ * push says inactive (the withdrawal, with no project open) or at onDestroy;
+ * a loss pauses whatever is sounding through
  * the same command road ("Android's one imposed interrupt"), a refused
  * request is logged and playback proceeds (the AAudio stream is already
  * running; focus decides who else ducks, not whether we sound).
@@ -1070,7 +1072,7 @@ public class MainActivity extends AppCompatActivity {
     // built anywhere else would hand the head unit's buttons to a thread with
     // no Looper to run them on. INACTIVE as it leaves here: the native side's
     // push is what activates it, which on a first create comes on the first
-    // tick of the first project and then stands for the app's life (architect
+    // tick of a project and then stands while one is open (architect
     // 2026-09-17), so the head unit's buttons drive the main window's
     // transport while the waveform is being edited. The state is seeded STOPPED with the full action
     // set so the framework's default media-button routing has actions to
@@ -1243,10 +1245,10 @@ public class MainActivity extends AppCompatActivity {
     // released it and the process is ending behind another app's screen -- and
     // the null test is what covers that; `released`
     // is what stops onStart from ever building another.
-    // FOCUS IS ABANDONED HERE AND, IN PRACTICE, ONLY HERE (2026-09-17): the
-    // session stands for the app's life (the step-aside apart), so no running
-    // app pushes inactive, and this is the abandon a running app always
-    // reaches, a process ending with something still sounding included.
+    // FOCUS IS ABANDONED HERE (2026-09-17), the abandon a running app always
+    // reaches, a process ending with something still sounding included; the
+    // one other is an inactive push, the native side's withdrawal with no
+    // project open (mediaState).
     @Override
     protected void onDestroy() {
         nativeDestroy();
@@ -1332,26 +1334,30 @@ public class MainActivity extends AppCompatActivity {
     // trim, re-sent at each lap -- and the duration unknown at rest, where a
     // length under a PLAYING state would run this clock into a track end that
     // is not sounding (GuiCarTransport::derive).
-    // setActive FOLLOWS THE PUSH, and the push says active for the app's life
-    // (architect 2026-09-17): the render player's open and close are the wire
-    // changing owners on the native side, not the session coming and going, so
-    // the two setActive(false) calls a running app reaches are onDestroy's and
-    // the step-aside's at onStop, neither of them a push.
+    // setActive FOLLOWS THE PUSH, and the push says active while a project is
+    // open (architect 2026-09-17): the render player's open and close are the
+    // wire changing owners on the native side, not the session coming and
+    // going. THE ONE INACTIVE PUSH is the native side's withdrawal
+    // (GuiPlatform::withdraw_media_state; the planner's ruling 2026-12-09: the
+    // car shows what stands), once, where a session with no project follows
+    // one; a launch into no project pushes nothing, so the session onCreate
+    // built stays as it was built, inactive and STOPPED. The other two
+    // setActive(false) calls are onDestroy's and the step-aside's at onStop,
+    // neither of them a push.
     // A PUSH THAT FINDS NO SESSION -- the step-aside's window -- IS STILL A
     // PUSH: it records itself for onStart's re-seed and runs the focus arms
     // below, and only the session's own setters are skipped.
     // Every setter here is a binder call and is callable from
     // any attached thread; the lock is against onDestroy's release on the UI
     // thread. Focus: requested when a push says playing and none is held;
-    // abandoned when a push says inactive -- AN ARM WITH NO PRODUCER WHILE THE
-    // APP RUNS, kept because it is the honest pair to the
-    // request and because a future inactive push must still let go. SO FOCUS,
-    // ONCE GRANTED, IS HELD UNTIL onDestroy ABANDONS IT, unless the system
-    // takes it away first (AUDIOFOCUS_LOSS clears focusHeld in the listener
-    // below and the next playing push requests again). That is the accepted
-    // shape for a kiosk tablet on a stand with this app in the foreground:
-    // holding focus across the gaps between plays costs nothing here and
-    // keeps the head unit pointed at this session.
+    // abandoned when a push says inactive, the withdrawal with no project
+    // open. SO FOCUS, ONCE GRANTED, IS HELD WHILE A PROJECT IS OPEN, until the
+    // withdrawal or onDestroy abandons it, unless the system takes it away
+    // first (AUDIOFOCUS_LOSS clears focusHeld in the listener below and the
+    // next playing push requests again). That is the accepted shape for a
+    // kiosk tablet on a stand with this app in the foreground: holding focus
+    // across the gaps between plays costs nothing here and keeps the head
+    // unit pointed at this session.
     public synchronized void mediaState(boolean active, boolean playing,
                                         String title, String artist,
                                         String album,
@@ -1414,8 +1420,8 @@ public class MainActivity extends AppCompatActivity {
     // EXTRAPOLATES the position from `positionMs` at this speed and the moment
     // of this call. The clock is meant to run whenever the app is running --
     // that is the dummy display's other half -- so the speed is the state's
-    // own: 1.0 while active and 0.0 at an inactive push, which no running app
-    // makes any more.
+    // own: 1.0 while active and 0.0 at an inactive push, the withdrawal with
+    // no project open.
     private void publishToSessionLocked(boolean active,
                                        String title, String artist,
                                        String album,
@@ -1685,8 +1691,8 @@ public class MainActivity extends AppCompatActivity {
 
     // THE FOCUS MACHINE'S OTHER HALF: a permanent LOSS releases the hold (the
     // system took it; the next playing push requests again -- and this
-    // listener is the only thing that clears focusHeld while the app runs,
-    // the session standing for the app's life, 2026-09-17), a transient loss
+    // listener is the only thing that clears focusHeld while a project is
+    // open, the session standing while one is, 2026-09-17), a transient loss
     // keeps it (GAIN returns it), and each is forwarded so the native side
     // STOPS WHATEVER IS SOUNDING -- the render player's item, or the project's
     // own transport with the player closed, the fork being the native side's;
