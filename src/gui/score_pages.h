@@ -1,12 +1,13 @@
 #pragma once
 
 // THE SCORE FOLDER'S TABLE AND ITS READER (architect 2026-10-26, the built-in
-// page viewer, score_viewer.h): the pages a project's `score_path` names
-// (the score viewer's own file, score_viewer_file.h), one row per page with
-// its audio-frame range, read once at the project load (file_loader.cpp,
-// beside the sidecars) and at a typed `score_path=` commit
-// (settings_editor.cpp), never kept fresh otherwise. The folder's
-// SOUNDTRACK, audio.wav, is a separate outcome started from the same two
+// page viewer, score_viewer.h): the pages in a project's OWN `score/` folder
+// (score_folder_of below; architect 2026-12-09, no key names another), one
+// row per page with its audio-frame range, read at the project load
+// (file_loader.cpp, beside the sidecars) and again when a dropped score is
+// swapped into the open project's folder (read_score_table's callers,
+// file_loader.h), never kept fresh otherwise. The folder's
+// SOUNDTRACK, audio.wav, is a separate outcome started from the same
 // reads (score_audio.h, through score_viewer.h's score_folder_changed): a
 // table without a playable soundtrack is a score all the same.
 //
@@ -22,23 +23,21 @@
 // 2026-10-26).
 //
 // THE THREE OUTCOMES, by the validation doctrine's classes:
-//   * NO FOLDER, OR NO READABLE pages.txt IN IT — no score, the SCORE key
-//     greys, ONE stderr line naming the path (class 5, advisory: the folder
-//     arrives by a score zip's drop (score_zip.h) or the setup script and
-//     may lawfully lag the piece that names it). `advisory` carries the
-//     line's words.
+//   * NO pages.txt IN THE FOLDER (the folder absent included, a stat that
+//     fails read as none) — no score, the SCORE key greys, SILENTLY: most
+//     pieces have no score, and nothing names a folder that could lag. AND
+//     A pages.txt STANDING BUT UNREADABLE — no score, ONE stderr line naming
+//     the path (class 5, advisory). `advisory` carries that line's words,
+//     empty for the silent case.
 //   * A pages.txt PRESENT BUT OUT OF THE GRAMMAR — a header the grammar does
 //     not name or out of its order, a missing `# rate`, a page line out of
 //     grammar, page numbers not 1, 2, 3 …, a begin not under its end, a range
 //     overlapping its predecessor, zero pages — or a page's file missing:
-//     ALSO NO SCORE AND ONE stderr line at the project load, the SCORE key
+//     ALSO NO SCORE AND ONE stderr line at the read, the SCORE key
 //     grey, never a load failure (class 5, architect 2026-10-26 night: "score
 //     should not be load-fatal: other users shouldn't need the exact same
-//     file I use"). It stays the ERROR ARM, the first error only, because it
-//     has a producer that reads it differently from the first outcome: the
-//     settings editor's `score_path=` commit REFUSES a malformed folder with
-//     these words (its own immediate truth, a courtesy at the typing) where
-//     it commits an absent one with a card; the load prints either.
+//     file I use"). It is the ERROR ARM, the first error only, its words the
+//     fault's (the reader prints them).
 //   * A WELL-FORMED FOLDER — the table, every page's file stat'ed present.
 #include <cstdint>
 #include <expected>
@@ -84,43 +83,23 @@ std::string score_page_file_name(int i, int count);
 std::expected<GuiScorePages, std::string> parse_score_pages(
     std::string_view bytes);
 
-// THE FOLDER A `score_path` NAMES: the value resolved LEXICALLY against the
-// project folder (the source's own folder), `./score` or `../550 - 1/score`
-// alike; an empty value names none (an empty path).
-std::filesystem::path score_folder_of(const std::filesystem::path& project_folder,
-                                      const std::string&           score_path);
-
-// IS THE FOLDER A `score_path` NAMES `folder` ITSELF — by the same lexical
-// resolution (score_folder_of) against `folder` made lexically normal, a
-// final separator on either side naming the same folder (`./score/` names
-// what `./score` names); false for an empty value. ONE CALLER: a dropped
-// score's seat asking whether a project's value already names its own
-// `score/` and so keeps its spelling (GuiInputHandler::seat_added_score).
-bool score_folder_is(const std::filesystem::path& project_folder,
-                     const std::string&           score_path,
-                     const std::filesystem::path& folder);
-
-// DOES THE FOLDER A `score_path` NAMES LIE IN `folder` — the folder itself or
-// anything under it — by the same lexical resolution (score_folder_of)
-// against `folder` made lexically normal; false for an empty value. THE ONE
-// QUESTION "DID A CHANGE ON DISK REACH THE OPEN PIECE'S SCORE?", asked by
-// the two acts that change another project's folder while a piece stands
-// open, each then reading the open piece's score again (read_score_table):
-// the Projects page's Delete of a project not open, `folder` the project's
-// folder (GuiInputHandler::confirm_project_delete), and a dropped score
-// swapped into a project not open, `folder` its `score/` (architect
-// 2026-12-08: movements 2 to 4 name `../<movement 1>/score`;
-// GuiInputHandler::seat_added_score).
-bool score_folder_lies_in(const std::filesystem::path& project_folder,
-                          const std::string&           score_path,
-                          const std::filesystem::path& folder);
+// A PROJECT'S SCORE FOLDER, THE ONE OWNER: `<project_folder>/score`
+// (architect 2026-12-09: "Yes, the score path should go. I would then upload
+// a fresh zip to each project" — no key names a score folder, and no
+// movement reads another's). Its readers: the score's read
+// (read_score_table, file_loader.h), the score viewer's file
+// (score_viewer_file_path), a dropped score's swap (score_zip.cpp) and the
+// add score list's question whether a project holds a score
+// (GuiInputHandler::add_score_pick).
+std::filesystem::path score_folder_of(
+    const std::filesystem::path& project_folder);
 
 // THE READ (the head's three outcomes): the error arm is the malformed
 // folder's sentence, naming the fault and, where a line is at fault, its
-// number (the load's advisory line, the editor's refusal); an
+// number (the read's advisory line); an
 // engaged table is a score; a disengaged one is no score, `advisory` then
-// holding the stderr line's words (the folder or its pages.txt absent or
-// unreadable).
+// holding the stderr line's words (a pages.txt standing but unreadable), or
+// empty where no pages.txt stands (silent).
 struct GuiScoreRead {
     std::optional<GuiScorePages> pages;
     std::string                  advisory;

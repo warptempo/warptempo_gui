@@ -8,8 +8,9 @@
 // nothing else does.
 //
 // A SEPARATE OUTCOME FROM THE PAGES: the score folder's read (score_pages.h)
-// is the trigger — GuiScoreAudio::start at the project load and at a typed
-// `score_path=` commit, through score_folder_changed (score_viewer.h) — and a
+// is the trigger — GuiScoreAudio::start at the project load and at a dropped
+// score's seat on the open project, through score_folder_changed
+// (score_viewer.h) — and a
 // folder whose pages read well but whose soundtrack does not is a legal score,
 // the viewer's PAGE ROAD (its PREV / NEXT face). THE ADMITTED SHAPE: PCM16, two
 // channels, a positive rate EQUAL TO pages.txt's `# rate` (the frames the
@@ -58,8 +59,9 @@ public:
     // probe on this thread (the admitted shape above; a refusal its one stderr
     // line and Absent), then the worker. PRECONDITION: the engine is not bound
     // to the old samples — only the standing score viewer binds them, and
-    // neither of the two callers (the project load, the settings editor's
-    // `score_path=` commit) runs while it stands.
+    // neither of the two callers (the project load, a dropped score's seat on
+    // the open project, both through score_folder_changed) runs while it
+    // stands.
     void start(const std::filesystem::path& folder, int64_t pages_rate);
     // THE STOP: the worker asked to stop and joined, the samples freed,
     // Absent. Idempotent; the project's teardown calls it beside the history

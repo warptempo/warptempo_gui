@@ -1,6 +1,7 @@
 #include "score_zip.h"
 
-#include "score_pages.h"   // parse_score_pages, score_page_file_name
+#include "score_pages.h"   // parse_score_pages, score_page_file_name,
+                           // score_folder_of
 
 #include <algorithm>
 #include <array>
@@ -516,7 +517,7 @@ GuiScoreAddResult add_score_from_zip(const fs::path&          staged,
         return end_with(GuiScoreAddOutcome::Cancelled, {});
     }
     if (auto failure =
-            swap_into_score(*zip, incoming, project_folder / "score")) {
+            swap_into_score(*zip, incoming, score_folder_of(project_folder))) {
         remove_incoming(incoming);
         return end_with(GuiScoreAddOutcome::Failed, std::move(*failure));
     }

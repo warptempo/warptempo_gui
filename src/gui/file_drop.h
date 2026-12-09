@@ -75,10 +75,11 @@
 //      both passes: the copy into the staging file, then the staged zip read
 //      strictly, unpacked and swapped into the project's score/
 //      (score_zip.h's head owns those three).
-//   6. THE PROJECT'S SCORE IS THEN ITS OWN FOLDER, `./score`, the open
-//      project's live value and its score read again at once, another
-//      project's viewer.txt brought to it (GuiInputHandler::seat_added_score);
-//      the end one timed notice, "Score added to '<name>'".
+//   6. THE PROJECT'S SCORE IS ITS OWN FOLDER, the one a score is
+//      (score_folder_of, score_pages.h; architect 2026-12-09, no key names
+//      it): the open project's score read again at once, another project's
+//      nothing more (GuiInputHandler::seat_added_score); the end one timed
+//      notice, "Score added to '<name>'".
 
 #include <atomic>
 #include <cerrno>

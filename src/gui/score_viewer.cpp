@@ -11,7 +11,7 @@ using Transport = AppState::ScoreViewer::Transport;
 
 namespace {
 
-// THE ONE CARD (bare `m` on a piece whose score_path names no loaded score;
+// THE ONE CARD (bare `m` on a piece whose `score/` holds no loaded score;
 // the key itself is grey there).
 constexpr const char* kNoScoreCard = "This piece has no score";
 

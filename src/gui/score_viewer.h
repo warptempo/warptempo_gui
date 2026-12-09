@@ -2,10 +2,11 @@
 
 // THE SCORE VIEWER (architect 2026-10-26) — the movement's sheet music ONE
 // PAGE AT A TIME, "like the media player, with the page centered, zoomed to
-// fit onto the available area". Each movement's project names its score
-// folder through `score_path` (four movements may share one; a pages.txt in
-// the piece's own `score/` needs no naming), the score viewer's own file
-// (score_viewer_file.h) holding it with the range and the positions; the
+// fit onto the available area". Each movement's score is its project's own
+// `score/` folder and nothing else (score_folder_of, score_pages.h;
+// architect 2026-12-09: "Yes, the score path should go. I would then upload a
+// fresh zip to each project"), the score viewer's own file
+// (score_viewer_file.h) holding the range and the positions; the
 // folder is tools/score_extract.py's output, read at the load
 // (score_pages.h). The
 // viewer's page numbers are pages.txt's, never the printed ones.
@@ -475,11 +476,9 @@ inline bool score_viewer_page_stands(const AppState& a) {
 // Precondition: the page stands (score_viewer_page_stands).
 std::vector<int> score_viewer_near_pages(const AppState& app);
 
-// THE SCORE FOLDER CHANGED (the project load, a typed `score_path=` commit,
-// and the acts that change the folder the open piece's score names — a
-// dropped score's seat, architect 2026-12-08, and the Projects page's
-// Delete: the writers of AppState::score; every one but the typed commit
-// through read_score_table, file_loader.h, its caller list): the
+// THE SCORE FOLDER CHANGED (the project load and a dropped score's seat on
+// the open project, architect 2026-12-08: the writers of AppState::score,
+// both through read_score_table, file_loader.h, its caller list): the
 // soundtrack's load restarted
 // for the new folder (GuiScoreAudio::start) or stopped with no score. Never
 // while the viewer stands: no caller runs under it.

@@ -67,24 +67,21 @@ void apply_settings_engine_and_prefs(AppState& app, Viewport& viewport,
 void read_score_table(AppState& app,
                       const std::filesystem::path& project_folder) {
     app.score.reset();
-    if (!app.score_path.empty()) {
-        const std::filesystem::path folder =
-            score_folder_of(project_folder, app.score_path);
-        auto score = read_score_folder(folder);
-        if (!score) {
-            std::fprintf(stderr,
-                "warptempo_gui: Invalid score in '%s': %s; no score\n",
-                (folder / "pages.txt").string().c_str(),
-                score.error().c_str());
-        } else if (score->pages) {
-            app.score = std::move(score->pages);
-            std::fprintf(stderr,
-                "warptempo_gui: Parsed %d score pages from %s\n",
-                app.score->count(), folder.string().c_str());
-        } else {
-            std::fprintf(stderr, "warptempo_gui: %s; no score\n",
-                         score->advisory.c_str());
-        }
+    const std::filesystem::path folder = score_folder_of(project_folder);
+    auto score = read_score_folder(folder);
+    if (!score) {
+        std::fprintf(stderr,
+            "warptempo_gui: Invalid score in '%s': %s; no score\n",
+            (folder / "pages.txt").string().c_str(),
+            score.error().c_str());
+    } else if (score->pages) {
+        app.score = std::move(score->pages);
+        std::fprintf(stderr,
+            "warptempo_gui: Parsed %d score pages from %s\n",
+            app.score->count(), folder.string().c_str());
+    } else if (!score->advisory.empty()) {
+        std::fprintf(stderr, "warptempo_gui: %s; no score\n",
+                     score->advisory.c_str());
     }
     // THE SOUNDTRACK FOLLOWS THE TABLE (score_viewer.h's
     // score_folder_changed): the soundtrack's load starts on its worker for a
@@ -680,15 +677,14 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // load-fatal"), read beside the sidecars and never refusing the load:
     // the score viewer's own file (score_viewer_file.h's three outcomes —
     // absent and malformed both the defaults, malformed with its one line)
-    // sets the five keys, each tab's remembered position applied verbatim
+    // sets the four keys, each tab's remembered position applied verbatim
     // like the playhead (the viewer clamps at use, score_viewer.h); then the
-    // folder `score_path` names, resolved against the project folder
-    // (score_pages.h's three outcomes): an absent folder, a malformed
-    // pages.txt or a page's file missing is no score and ONE stderr line,
-    // the SCORE key grey.
+    // project's own `score/` folder (score_folder_of; architect 2026-12-09,
+    // no key names another), score_pages.h's three outcomes: no pages.txt is
+    // no score, silently; a malformed or unreadable pages.txt or a page's
+    // file missing is no score and ONE stderr line, the SCORE key grey.
     {
         const GuiScoreViewerFile vf = read_score_viewer_file(parent);
-        app.score_path           = vf.score_path;
         app.score_first_page     = vf.first_page;
         app.score_last_page      = vf.last_page;
         app.tab_a.score_position = vf.tab_a_position;

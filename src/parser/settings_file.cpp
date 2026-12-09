@@ -118,13 +118,16 @@ using warptempo_parse::prefix_line_error;
 // leniency, the recipe refusing `'` and the checkpoint dropping out of the `h`
 // walk, exactly as for every key retired before it.
 //
-// THE SCORE'S FIVE KEYS ARE NOT THIS SCHEMA'S (architect approval
+// THE SCORE'S KEYS ARE NOT THIS SCHEMA'S (architect approval
 // 2026-10-26, the night ruling: "other users shouldn't need the exact same
-// file I use"): `score_path`, `score_first_page`, `score_last_page` and
+// file I use"): `score_first_page`, `score_last_page` and
 // `tab_X_score_position` stood here for the hours of 2026-10-26 and live in
-// the GUI-owned `<project>/score/viewer.txt` (src/gui/score_viewer_file.h),
-// which the `.settings` reader never sees. A `.settings` carrying
-// one is the ordinary unknown-key refusal below.
+// the GUI-owned `<project>/score/viewer.txt` (src/gui/score_viewer_file.h,
+// four keys today), which the `.settings` reader never sees; `score_path`,
+// which stood here with them, is in neither file — a project's score is its
+// own `score/` folder (architect 2026-12-09; architect approval 2026-12-09,
+// comment only). A `.settings` carrying any of them is the ordinary
+// unknown-key refusal below.
 //
 // THE PIECE'S FOUR TYPED KEYS LEFT THE SCHEMA 2026-12-09 (architect approval
 // 2026-12-09): `title`, `notes`, `url` and `cover`, the free text the settings

@@ -21,7 +21,7 @@
 #include "render.h"
 #include "render_pipeline.h"
 #include "settings_io.h"
-#include "score_pages.h"     // score_folder_is (a dropped score's seat)
+#include "score_pages.h"     // score_folder_of (the add score list's question)
 #include "score_viewer_file.h"  // score_viewer_project_folder (the trim presets' file)
 #include "trim_presets_file.h"
 #include "text_editor.h"
@@ -6061,13 +6061,9 @@ void GuiInputHandler::confirm_project_delete() {
         return;
     }
 
-    // A PROJECT THAT IS NOT OPEN, removed here. WHERE THE OPEN PROJECT'S
-    // SCORE LAY INSIDE IT, asked before the removal (score_folder_lies_in,
-    // the load's own lexical resolution), its score is read again after.
-    const std::filesystem::path folder = (projects_path / name).lexically_normal();
-    const std::filesystem::path open_folder = score_viewer_project_folder(app);
-    const bool score_inside =
-        score_folder_lies_in(open_folder, app.score_path, folder);
+    // A PROJECT THAT IS NOT OPEN, removed here. Nothing of the open piece
+    // lies in it: its score is its own `score/` (score_folder_of; architect
+    // 2026-12-09, no key names another project's).
     if (auto failure = remove_project_folder(projects_path, name)) {
         std::fprintf(stderr, "warptempo_gui: %s\n", failure->c_str());
         notifications.notify(AppState::NotificationClass::Critical,
@@ -6076,7 +6072,6 @@ void GuiInputHandler::confirm_project_delete() {
         std::fprintf(stderr, "warptempo_gui: deleted the project '%s'\n",
                      name.c_str());
     }
-    if (score_inside) read_score_table(app, open_folder);
     // AFTER EVERY DELETE NO ROW IS LIT (folder_overlay.h's head; architect
     // 2026-11-27: "None"): the listing rebuilt, the open project's seat
     // undone. The chrome keeps the page's scroll where the rows allow.
@@ -6120,10 +6115,11 @@ void GuiInputHandler::open_settings_page(std::string_view seat_key) {
     viewport.invalidate_all();
 }
 
-// THE LIST: kSettingsEditorKeys exactly (architect 2026-10-28: the per-tab
-// keys and every key with a GUI lever stay off — "I won't set it
-// manually"; the sticky lamps, shown and edited on their own keys, too —
-// the main-page rule) EXCEPT the two the BPM key
+// THE LIST: kSettingsEditorKeys exactly, the device's five (architect
+// 2026-10-28: the per-tab keys and every key with a GUI lever stay off —
+// "I won't set it manually"; the sticky lamps, shown and edited on their
+// own keys, too — the main-page rule; 2026-12-09, A SETTING THAT EXISTS
+// HAS ITS ROW, settings_editor.h) AND the piece's two, the two the BPM key
 // writes, `scale` and `bpm`, listed
 // as DISABLED rows (architect 2026-10-29: "bpm and scale should be viewable
 // but disabled. they are useful for notes"); the device keys first and the
@@ -6165,9 +6161,7 @@ void GuiInputHandler::build_settings_page_rows(std::string_view seat_key) {
         row.name = settings_editor.setting_line(key);
         ov.rows.push_back(std::move(row));
     };
-    for (const SettingsEditorKey& k : std::span(kSettingsEditorKeys)
-                                          .subspan(kSettingsEditorPieceKeyCount))
-        add(k.key);
+    for (const SettingsEditorKey& k : kSettingsEditorKeys) add(k.key);
     if (!no_project_at_rest(app))
         for (const char* key : kSettingsPagePieceKeys) add(key);
     folder_overlay::set_highlight(app, seat);
@@ -7238,8 +7232,9 @@ void GuiInputHandler::add_score_pick(int index) {
     // question over the list (a stat that fails reads as none, and the
     // work's own writes then meet the storage).
     const std::filesystem::path pages_txt =
-        std::filesystem::path(app.device_config->projects_path) / name /
-        "score" / "pages.txt";
+        score_folder_of(
+            std::filesystem::path(app.device_config->projects_path) / name) /
+        "pages.txt";
     std::error_code ec;
     if (std::filesystem::exists(pages_txt, ec)) {
         drop_.stage = FileDrop::Stage::Asking;
@@ -7541,49 +7536,14 @@ void GuiInputHandler::finish_drop_copy() {
 }
 
 // THE CHOSEN PROJECT'S SCORE IS ITS OWN FOLDER (the contract is at the
-// declaration). "NAMES ITS OWN FOLDER" is the load's own resolution
-// (score_folder_of: the value resolved lexically against the project
-// folder), a final separator not counting (score_folder_is), so `./score`,
-// `score` and `./score/` all do and stay as spelled.
+// declaration): the swap into it was the seat, and only the open project
+// has anything to read again.
 void GuiInputHandler::seat_added_score() {
-    namespace fs = std::filesystem;
-    const auto names_own = [](const fs::path& project_folder,
-                              const std::string& score_path) {
-        return score_folder_is(project_folder, score_path,
-                               project_folder / "score");
-    };
-    if (drop_.name == app.project_name) {
-        // THE OPEN PROJECT: the live value written through, then its score
-        // read again as the load reads it (the viewer stands closed: the
-        // take-up left it, and neither the list nor the page lets it open).
-        const fs::path folder = score_viewer_project_folder(app);
-        if (!names_own(folder, app.score_path)) {
-            app.score_path = "./score";
-            write_score_viewer_file(app);
-        }
-        read_score_table(app, folder);
-        return;
-    }
-    // ANOTHER PROJECT: its own file brought to it where one stands.
-    const fs::path folder =
-        fs::path(app.device_config->projects_path) / drop_.name;
-    std::error_code ec;
-    if (fs::exists(score_viewer_file_path(folder), ec)) {
-        GuiScoreViewerFile file = read_score_viewer_file(folder);
-        if (!names_own(folder, file.score_path)) {
-            file.score_path = "./score";
-            write_score_viewer_file_to(folder, file);
-        }
-    }
-    // AND THE OPEN PIECE THAT NAMES THAT FOLDER (architect 2026-12-08, his
-    // own layout: movements 2 to 4 name `../<movement 1>/score`) reads its
-    // score again, table and soundtrack, its own `score_path` untouched: it
-    // names the folder the swap has just changed, or created
-    // (score_folder_lies_in, the Projects page's Delete's question too).
-    const fs::path open_folder = score_viewer_project_folder(app);
-    if (score_folder_lies_in(open_folder, app.score_path,
-                             (folder / "score").lexically_normal()))
-        read_score_table(app, open_folder);
+    // THE OPEN PROJECT: its score read again as the load reads it (the
+    // viewer stands closed: the take-up left it, and neither the list nor
+    // the page lets it open).
+    if (drop_.name == app.project_name)
+        read_score_table(app, score_viewer_project_folder(app));
 }
 
 void GuiInputHandler::close_for_drop() {

@@ -182,21 +182,20 @@ std::optional<GuiFailure> offered_source_dry_run(
     const std::filesystem::path& staged);
 
 // THE SCORE'S TABLE READ FOR THE OPEN PIECE (architect 2026-10-26 night:
-// "score should not be load-fatal"): the folder `app.score_path` names,
-// resolved against `project_folder` (score_pages.h's three outcomes — an
-// absent folder, a malformed pages.txt or a page's file missing is no score
-// and ONE stderr line, the SCORE key grey), into AppState::score, and then
-// the soundtrack restarted for it (score_folder_changed). Never refuses.
+// "score should not be load-fatal"): the project's own `score/` folder
+// under `project_folder` (score_folder_of; architect 2026-12-09, no key
+// names another), score_pages.h's three outcomes — no pages.txt is no
+// score, silently; a malformed or unreadable pages.txt or a page's file
+// missing is no score and ONE stderr line, the SCORE key grey — into
+// AppState::score, and then the soundtrack restarted for it
+// (score_folder_changed). Never refuses.
 // ITS CALLERS: the load, right after the score viewer's own file has set
-// the five keys (GuiFileLoader::load_file); A DROPPED SCORE'S SEAT on the
-// open project, or on another project whose `score/` the open piece's
-// `score_path` names (architect 2026-12-08: "whatever the load read of the
-// old score is read again"; GuiInputHandler::seat_added_score); and THE
-// PROJECTS PAGE'S DELETE of a project the open piece's score lay in
-// (GuiInputHandler::confirm_project_delete). None runs with the viewer
-// standing (score_folder_changed's precondition: the drop's take-up closed
-// it, neither the add score list nor the progress page lets it open, and
-// the Projects page is an overlay of its own).
+// the four keys (GuiFileLoader::load_file); and A DROPPED SCORE'S SEAT on
+// the open project (architect 2026-12-08: "whatever the load read of the
+// old score is read again"; GuiInputHandler::seat_added_score). Neither
+// runs with the viewer standing (score_folder_changed's precondition: the
+// drop's take-up closed it, and neither the add score list nor the
+// progress page lets it open).
 void read_score_table(AppState& app,
                       const std::filesystem::path& project_folder);
 

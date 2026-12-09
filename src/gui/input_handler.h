@@ -2777,12 +2777,10 @@ private:
     //       the rows allow. A removal that fails is ONE FAILURE NOTICE TO BE
     //       ACKNOWLEDGED, "Could not delete '<name>'", the system's words on
     //       stderr, and the page is listed again all the same (what is left
-    //       of the folder lists, or not, by the model's own test). WHERE THE
-    //       OPEN PROJECT'S SCORE WAS THAT PROJECT'S (its `score_path` naming
-    //       a folder inside the one removed, score_folder_of), the open
-    //       project's score is read again as the load reads it
-    //       (read_score_table): no score, the Score key grey, as its next
-    //       open would find it. THE OPEN PROJECT: no folder is removed
+    //       of the folder lists, or not, by the model's own test). NOTHING
+    //       OF THE OPEN PIECE LIES IN IT: a piece's score is its own
+    //       `score/` (score_folder_of; architect 2026-12-09, no key names
+    //       another project's). THE OPEN PROJECT: no folder is removed
     //       under its own live session, so its delete is A REMOVAL
     //       BETWEEN TWO SESSIONS AND AN OPEN OF ANOTHER PROJECT, OR OF NONE
     //       (architect 2026-12-09: "once a project is completed, I can just
@@ -4503,21 +4501,15 @@ private:
     //     ON THIS ROAD.
     //   seat_added_score: THE CHOSEN PROJECT'S SCORE IS ITS OWN FOLDER
     //     (architect 2026-12-08, the planner's design: a score dropped into a
-    //     project is that project's score). Its `score_path` becomes
-    //     `./score` where it names another folder or none (one that already
-    //     names the project's own `score/` stays as spelled); the range and
-    //     the two positions stay as they stand (the viewer clamps at use).
-    //     THE OPEN PROJECT: the live value set and written through, and its
-    //     score's table read again with the soundtrack restarted
-    //     (read_score_table, file_loader.h), so the Score key's face and the
-    //     viewer's next open are the new score's with no reopen. ANOTHER
-    //     PROJECT: its `score/viewer.txt`, where one stands, rewritten with
-    //     `./score`, the other four keys as it read them; absent, it stays
-    //     absent (THE ABSENT ROAD answers `./score`, score_viewer_file.h);
-    //     and WHERE THE OPEN PIECE'S `score_path` NAMES THAT PROJECT'S
-    //     `score/` (score_folder_lies_in: movements 2 to 4 naming
-    //     `../<movement 1>/score`, architect 2026-12-08), the open piece's
-    //     score is read again the same way, its own value untouched.
+    //     project is that project's score; 2026-12-09, no key names a score
+    //     folder, score_folder_of), so the swap into it is the whole seat and
+    //     nothing of a path is set or written; the range and the two
+    //     positions stay as they stand (the viewer clamps at use). THE OPEN
+    //     PROJECT: its score's table read again with the soundtrack
+    //     restarted (read_score_table, file_loader.h), so the Score key's
+    //     face and the viewer's next open are the new score's with no
+    //     reopen. ANOTHER PROJECT: nothing more — its `score/viewer.txt` is
+    //     not touched, and nothing of the open piece reads its folder.
     //   close_for_drop: THE DROP'S CLOSE, BY THE ONE CLOSE ROAD: the name
     //     seated for the loop with its placement (AppState::reopen_project,
     //     and reopen_drop_file: THE FILE'S NAME IN ITS FOLDER, the offered

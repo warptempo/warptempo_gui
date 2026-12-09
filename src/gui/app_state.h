@@ -7447,7 +7447,7 @@ struct AppState {
     // THE PRODUCERS: the render player Folder and Wav rows; the project
     // picker and the add score list Folder rows alone, the same listing
     // (build_project_rows); the SETTINGS PAGE Plain and Disabled
-    // rows (its six editable key lines and the two
+    // rows (its five editable key lines and the two
     // the BPM key writes, build_settings_page_rows);
     // the value list Plain rows (build_value_list_rows), each carrying
     // in `value` the key's spelling the tap commits, its `name` the same
@@ -7783,30 +7783,26 @@ struct AppState {
 
     // -- THE SCORE (architect 2026-10-26) ------------------------------------
     //
-    // THE PIECE'S THREE SCORE KEYS, as the score viewer's own file holds
+    // THE PIECE'S TWO RANGE KEYS, as the score viewer's own file holds
     // them (score_viewer_file.h owns their grammar, the file's three
-    // outcomes and the write-through):
-    //   `score_path`        the score folder relative to the project folder,
-    //                       empty for none — read from the file at the load
-    //                       (`./score` when the file is absent and the
-    //                       piece's own score/pages.txt exists) and set by a
-    //                       typed `score_path=` commit;
+    // outcomes and the write-through; NO KEY NAMES THE SCORE'S FOLDER, the
+    // project's own `score/`, score_folder_of, architect 2026-12-09):
     //   `score_first_page` / `score_last_page` THE VIEWING RANGE in
     //                       pages.txt's page numbers, 0 the edge's placeholder
     //                       (score_viewer_range's resolution). THE TRIM'S
     //                       CLASS (architect: "no undo, just like with
     //                       regular trim"): written by the viewer's START,
-    //                       END and RESET and by the typed keys, with no undo
-    //                       entry and no dirty mark.
-    // EVERY WRITER OF THE THREE (and of ViewState::score_position) WRITES
+    //                       END and RESET, with no undo entry and no dirty
+    //                       mark.
+    // EVERY WRITER OF THE TWO (and of ViewState::score_position) WRITES
     // THE FILE THROUGH at once (write_score_viewer_file); no save carries
     // them.
-    std::string score_path;
     int64_t     score_first_page = 0;
     int64_t     score_last_page  = 0;
     // THE LOADED TABLE (score_pages.h), engaged iff a score is loaded — the
-    // SCORE key's whole enabled question. Written by the project load and by
-    // the typed `score_path=` commit, from the folder `score_path` names.
+    // SCORE key's whole enabled question. Written by read_score_table
+    // (file_loader.h: the project load and a dropped score's seat on the
+    // open project), from the project's own `score/`.
     std::optional<GuiScorePages> score;
     // THE SCORE'S SOUNDTRACK (score_audio.h: its admitted shape, the worker
     // and the main thread's face), started beside every write of `score`
@@ -14285,8 +14281,8 @@ inline bool redesign_button_enabled(const AppState& a,
         case RedesignButton::IconRelease:
             return !playback.device_absent();
         // THE SCORE KEY IS LIVE WITH A SCORE LOADED AND DEAD WITHOUT ONE
-        // (architect 2026-10-26): `score_path` empty, its folder or pages.txt
-        // absent or malformed — the load's advisory road (score_pages.h) —
+        // (architect 2026-10-26): the project's `score/` holding no pages.txt,
+        // or one malformed — the load's advisory road (score_pages.h) —
         // leaves no table and nothing to open. No lock greys it (bare `m` is on the read-only
         // allowlist, which the iteration gate inherits); the `h` view's
         // partition above answers first, and the standing viewer's overlay

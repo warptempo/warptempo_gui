@@ -166,8 +166,8 @@
 //     "BPM edit rejected: …" — its line's three (the row's name, the beats
 //     grammar, the low / high grammar: commit_bpm_field) and RENDER's two
 //     bracket walls (bpm_sweep_bracket_admits), flag_editor.cpp; the settings editor's
-//     two "Settings edit rejected: …" composers (settings_editor.cpp:
-//     commit_gui_setting's and apply_device_setting's); the text editor's two
+//     one "Settings edit rejected: …" composer (settings_editor.cpp:
+//     apply_device_setting's); the text editor's two
 //     capacity refusals (kPasteTooLongCard at the EDIT key's hold,
 //     GuiFlagEditor::paste_payload_onto_selection, and kFieldFullCard at the
 //     Material field's door, GuiInputHandler::on_ui_command — the settings

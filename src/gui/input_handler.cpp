@@ -444,9 +444,9 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     //                              2026-10-28): the lock governs the keys, not
     //                              the surface — a row opens its value's
     //                              sub-page (or a value list), and its keys,
-    //                              the device keys and score_path, commit
-    //                              on a locked tab (no piece key is typed
-    //                              there since 2026-12-09)
+    //                              the device keys alone, commit on a
+    //                              locked tab (no piece key is typed there
+    //                              since 2026-12-09)
     //   - P (no mods)            → the phase-reset copy (architect
     //                              2026-11-17): the selected run's
     //                              resets into the session clipboard, no

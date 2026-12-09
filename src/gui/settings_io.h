@@ -138,8 +138,7 @@ std::string format_settings_text(
 // and its Tab on an empty entry all read through this very call
 // (GuiSettingsEditor::setting_value). Returns std::nullopt for every other
 // key (the editor falls back to format_engine_setting_value for the piece's
-// engine keys, the page's disabled `scale` and `bpm`, and to
-// recall_score_viewer_value for `score_path`). THE
+// engine keys, the page's disabled `scale` and `bpm`). THE
 // `.settings` FILE'S GUI-KIND KEYS — the view keys and the per-tab view
 // state — RECALL NOTHING HERE (architect 2026-11-19: "One, agree."):
 // no settings page row opens them and the line editor's key is its row's,

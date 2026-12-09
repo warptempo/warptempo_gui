@@ -4,18 +4,12 @@
 #include "device_config.h"
 #include "settings_io.h"
 #include "text_editor.h"
-#include "score_pages.h"     // the score_path commit's read
-#include "score_viewer.h"      // score_folder_changed
-#include "score_viewer_file.h" // the score's five keys: grammar, recall, write-through
-
 
 #include <cassert>
 #include <cctype>
 #include <cstdio>
-#include <filesystem>
 #include <optional>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace {
@@ -42,8 +36,8 @@ std::string trim_ws(const std::string& s) {
 // THE RECALL — `key`'s current value as the writer writes it (the engine
 // keys' — the page's disabled `scale` and `bpm` — through
 // format_engine_setting_value, the device keys' through
-// recall_gui_setting_value, `score_path` through recall_score_viewer_value),
-// or nothing for a key none of them writes. Its one reader is
+// recall_gui_setting_value), or nothing for a key neither writes. Its one
+// reader is
 // GuiSettingsEditor::setting_value, which asserts the answer: the page's
 // rows and its disabled `scale` / `bpm` (setting_line), the value list's
 // seat and the open's prefill.
@@ -52,7 +46,6 @@ std::optional<std::string> recall_setting_value(const AppState& app,
     std::optional<std::string> cur =
         format_engine_setting_value(app.engine_settings, key);
     if (!cur) cur = recall_gui_setting_value(app, key);
-    if (!cur) cur = recall_score_viewer_value(app, key);
     return cur;
 }
 
@@ -61,15 +54,14 @@ std::optional<std::string> recall_setting_value(const AppState& app,
 // The one opener, and it carries no read-only decision at all: the lock
 // governs the keys, not the surface (architect 2026-09-04).
 //
-// The editor authors the per-device keys, which belong to no piece
-// (device_config.h: no undo, no dirty, no Ctrl+S), and the score's folder,
-// the score viewer's file's — none of them what the lock protects by the
-// ruling's own vocabulary (read_only_key_blocked, input_key_dispatch.cpp:
-// read-only protects the authored musical content, the two marker stores
-// and the engine settings, and nothing else). So no commit arm here asks a
-// lock: commit_device_setting's keys and the `score_path` arm commit on a
-// locked tab, and since the piece's four typed engine keys left (architect
-// 2026-12-09) no key this editor writes is one a lock refuses.
+// The editor authors the per-device keys alone, which belong to no piece
+// (device_config.h: no undo, no dirty, no Ctrl+S) — none of them what the
+// lock protects by the ruling's own vocabulary (read_only_key_blocked,
+// input_key_dispatch.cpp: read-only protects the authored musical content,
+// the two marker stores and the engine settings, and nothing else). So no
+// commit arm here asks a lock: commit_device_setting's keys commit on a
+// locked tab, and since no piece key is typed (architect 2026-12-09) no key
+// this editor writes is one a lock refuses.
 //
 // THE OPENER IS LIVE UNDER EITHER LOCK, ONE LEVEL UP TOO (2026-10-21, the
 // planner's ruling by the 2026-09-04 rule): bare `;` — the SETTINGS PAGE's
@@ -165,100 +157,6 @@ void GuiSettingsEditor::exit_no_commit() {
     text_editor::deactivate(app.settings_editor);
 }
 
-// THE ONE KEY OUTSIDE THE DEVICE BODY (the head's item 2): `score_path`,
-// through its own grammar owner and its own
-// chokepoint — no parallel state writer, no grammar spelled twice. A
-// refusal is the refused field AND A CARD with the owner's reason
-// (2026-08-30: one composed sentence, the stderr line and the card its two
-// readers). It touches no undo history or dirty state (the score folder is
-// the score viewer's file's); a same-value commit is the unchanged no-op,
-// the editor closed and nothing written. Playback is already
-// stopped (the editor is modal), so the appliers need no playback
-// special-casing.
-void GuiSettingsEditor::commit_gui_setting(const std::string& key,
-                                           const std::string& value) {
-    assert(key == "score_path" &&
-           "every editable row's key the device body leaves is score_path");
-    // ONE COMPOSER, TWO READERS (architect 2026-08-30): the refusal sentence
-    // is built once and read by the stderr line and by the card, the refused
-    // field standing as it was; the card stands on the field's own error line
-    // (the editor door's road, GuiInputHandler::on_ui_command; architect
-    // 2026-12-01).
-    auto reject = [&](const std::string& reason) {
-        const std::string refusal = "Settings edit rejected: " + reason;
-        std::fprintf(stderr, "warptempo_gui: %s\n", refusal.c_str());
-        notifications.notify(AppState::NotificationClass::Normal, refusal);
-    };
-    auto applied = [&]() {
-        std::fprintf(stderr,
-            "warptempo_gui: Setting applied: %s=%s\n",
-            key.c_str(), value.c_str());
-        text_editor::deactivate(app.settings_editor);
-    };
-    auto unchanged = [&]() {
-        std::fprintf(stderr,
-            "warptempo_gui: Setting unchanged: %s=%s\n",
-            key.c_str(), value.c_str());
-        text_editor::deactivate(app.settings_editor);
-    };
-
-    // THE SCORE'S FOLDER (architect 2026-10-26 night), the one key of the
-    // score viewer's own file this editor writes (the range and the
-    // positions are the viewer's own, its START / END and its pages):
-    // its grammar owner is that file's (validate_score_viewer_value,
-    // score_viewer_file.h), and a committed change WRITES THAT FILE THROUGH
-    // at once (the device keys' road, never the save's).
-    const auto sv = validate_score_viewer_value(key, value);
-    assert(sv && "score_path is the score viewer file's key");
-    if (!*sv) {
-        reject(sv->error());
-        return;
-    }
-    const GuiScoreViewerValue& v = **sv;
-    // THE FOLDER: the commit READS IT, the load's own road
-    // (score_pages.h's three outcomes), so a typed path is the score on
-    // screen at the commit — the SCORE key live or grey by the next publish. A
-    // MALFORMED pages.txt refuses here with the reader's own reason, the
-    // editor's immediate courtesy (the load would take it as no score
-    // and one stderr line); an ABSENT folder commits, the key grey and a
-    // card saying where nothing was found (the folder may arrive later, by
-    // a score zip's drop or the setup script). The empty value is no score.
-    if (v.text == app.score_path) { unchanged(); return; }
-    if (v.text.empty()) {
-        app.score.reset();
-        app.score_path.clear();
-        score_folder_changed(app);
-        write_score_viewer_file(app);
-        applied(); return;
-    }
-    const std::filesystem::path folder = score_folder_of(
-        score_viewer_project_folder(app), v.text);
-    auto score = read_score_folder(folder);
-    if (!score) {
-        reject("invalid score in '" +
-               shown_project_path(folder / "pages.txt") + "': " +
-               score.error());
-        return;
-    }
-    app.score_path = v.text;
-    write_score_viewer_file(app);
-    if (score->pages) {
-        app.score = std::move(score->pages);
-    } else {
-        app.score.reset();
-        std::fprintf(stderr, "warptempo_gui: %s; no score\n",
-                     score->advisory.c_str());
-        notifications.notify(AppState::NotificationClass::Normal,
-                             "No score at '" +
-                                 shown_project_path(folder) + "'");
-    }
-    // The soundtrack follows the folder
-    // (score_folder_changed: the old load joined, the new one
-    // started on its worker).
-    score_folder_changed(app);
-    applied();
-}
-
 void GuiSettingsEditor::commit() {
     if (!text_editor::is_active(app.settings_editor)) return;
 
@@ -272,17 +170,12 @@ void GuiSettingsEditor::commit() {
     const std::string& key   = page_key_;
     const std::string  value = trim_ws(app.settings_editor.pending);
 
-    // 1. The device keys — one body, ahead of the
-    //    routers (the head's item 1; the body's own comment carries the
-    //    rest).
-    if (commit_device_setting(key, value)) return;
-
-    // 2. `score_path` (the head's item 2), every other editable row's key:
-    //    fully handled inside, applied and closed or refused with a card.
-    commit_gui_setting(key, value);
+    // The device keys — every editable row's key (2026-12-09) — through
+    // their one body (the head's; the body's own comment carries the rest).
+    commit_device_setting(key, value);
 }
 
-// THE DEVICE KEYS' COMMIT (the head's item 1). projects_repo and
+// THE DEVICE KEYS' COMMIT (the head's one body). projects_repo and
 // projects_path take a direct-set arm here — free text, no undo
 // history, no dirty tracking, the settings editor their sole authoring
 // surface — as DEVICE preferences (2026-08-27; the path architect
@@ -335,28 +228,25 @@ void GuiSettingsEditor::commit() {
 // standing as it was, or the editor closed. The key is the open's, one
 // of the line editor's rows (architect 2026-11-19), so the listed key's
 // arm below is reached through the list's door alone.
-bool GuiSettingsEditor::commit_device_setting(const std::string& key,
+void GuiSettingsEditor::commit_device_setting(const std::string& key,
                                               const std::string& value) {
     switch (apply_device_setting(key, value)) {
-    case DeviceSettingOutcome::NotDeviceKey:
-        return false;
     case DeviceSettingOutcome::Refused:
-        return true;
+        return;
     case DeviceSettingOutcome::Unchanged:
     case DeviceSettingOutcome::Applied:
         text_editor::deactivate(app.settings_editor);
-        return true;
+        return;
     }
-    return true;
 }
 
 GuiSettingsEditor::DeviceSettingOutcome
 GuiSettingsEditor::apply_device_setting(const std::string& key,
                                         const std::string& value) {
-    // ONE COMPOSER, TWO READERS — commit_gui_setting's own shape, its
-    // `score_path` arm's sentence exactly (the reason after the tag and no key
-    // name, the field on screen — or the list's row — already showing which
-    // key): the refusal sentence is built once and read by the stderr line
+    // ONE COMPOSER, TWO READERS (architect 2026-08-30; the reason after the
+    // tag and no key name, the field on screen — or the list's row — already
+    // showing which key): the refusal sentence is built once and read by the
+    // stderr line
     // and by the card, the refused field standing as it was (the card's
     // road, the field's error line under the line editor, is the editor
     // door's: GuiInputHandler::on_ui_command).
@@ -438,19 +328,17 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
         return applied();
     }
 
-    std::string* live    = nullptr;
-    bool (*grammar)(const std::string&) = nullptr;
-    const char* reason   = nullptr;
+    // THE TWO TYPED KEYS, the last two of the five (both doors hand a device
+    // key, the contract at the declaration).
+    assert((key == "projects_repo" || key == "projects_path") &&
+           "a device key reaches the device body");
+    std::string* live    = &app.device_config->projects_path;
+    bool (*grammar)(const std::string&) = &is_projects_path;
+    const char* reason   = kProjectsPathGrammarReason;
     if (key == "projects_repo") {
         live = &app.device_config->projects_repo;
         grammar = &is_projects_repo;
         reason  = kProjectsRepoGrammarReason;
-    } else if (key == "projects_path") {
-        live = &app.device_config->projects_path;
-        grammar = &is_projects_path;
-        reason  = kProjectsPathGrammarReason;
-    } else {
-        return DeviceSettingOutcome::NotDeviceKey;
     }
 
     if (!grammar(value)) return reject(reason);

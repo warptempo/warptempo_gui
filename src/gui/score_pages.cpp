@@ -43,46 +43,19 @@ std::filesystem::path GuiScorePages::page_file(int i) const {
     return folder / score_page_file_name(i, count());
 }
 
-std::filesystem::path score_folder_of(const std::filesystem::path& project_folder,
-                                      const std::string&           score_path) {
-    if (score_path.empty()) return {};
-    return (project_folder / std::filesystem::path(score_path))
-        .lexically_normal();
-}
-
-bool score_folder_is(const std::filesystem::path& project_folder,
-                     const std::string&           score_path,
-                     const std::filesystem::path& folder) {
-    if (score_path.empty()) return false;
-    // A FINAL SEPARATOR NAMES THE SAME FOLDER: lexically_normal keeps it as
-    // an empty last element (`score/`), which path equality would count, so
-    // each side drops it before the compare.
-    const auto unslashed = [](std::filesystem::path p) {
-        return p.has_filename() || !p.has_relative_path() ? p : p.parent_path();
-    };
-    return unslashed(score_folder_of(project_folder, score_path)) ==
-           unslashed(folder.lexically_normal());
-}
-
-bool score_folder_lies_in(const std::filesystem::path& project_folder,
-                          const std::string&           score_path,
-                          const std::filesystem::path& folder) {
-    if (score_path.empty()) return false;
-    const std::filesystem::path rel =
-        score_folder_of(project_folder, score_path)
-            .lexically_relative(folder.lexically_normal());
-    return !rel.empty() && *rel.begin() != "..";
+std::filesystem::path score_folder_of(
+        const std::filesystem::path& project_folder) {
+    return project_folder / "score";
 }
 
 std::expected<GuiScoreRead, std::string> read_score_folder(
         const std::filesystem::path& folder) {
     GuiScoreRead out;
     std::error_code ec;
-    if (!std::filesystem::is_directory(folder, ec)) {
-        out.advisory = "No score folder at '" + folder.string() + "'";
-        return out;
-    }
     const std::filesystem::path txt = folder / "pages.txt";
+    // NO pages.txt IS NO SCORE, SILENTLY (the head's first outcome): the
+    // folder absent, or holding none, a failed stat read as none.
+    if (!std::filesystem::exists(txt, ec)) return out;
     std::ifstream f(txt, std::ios::binary);
     if (!f) {
         out.advisory = "No readable pages.txt in '" + folder.string() + "'";
