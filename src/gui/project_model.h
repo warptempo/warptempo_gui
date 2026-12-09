@@ -52,7 +52,8 @@
 // BOTH OUTPUT FOLDERS ARE INVISIBLE TO THE SOURCE RULE BY
 // CONSTRUCTION: the walk below reads regular files only, so a directory —
 // `render/`, `tmp/`, `peaks/`, `score/`, `trim/` (the trim presets' file,
-// trim_presets_file.h, 2026-10-28) — can never be a candidate and
+// trim_presets_file.h, 2026-10-28), `score.incoming/` (a dropped score's
+// unpack, score_zip.h, 2026-12-08) — can never be a candidate and
 // neither folder needs an exclusion rule of its own.
 //
 // A PROJECT'S NAME MUST BE ONE THE DEVICE CONFIG CAN CARRY. Validity is folder

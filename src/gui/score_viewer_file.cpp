@@ -9,6 +9,7 @@
 
 #include <cstdio>
 #include <fstream>
+#include <string>
 #include <system_error>
 
 std::filesystem::path score_viewer_file_path(
@@ -103,24 +104,44 @@ GuiScoreViewerFile read_score_viewer_file(
     return out;
 }
 
-std::optional<std::string> recall_score_viewer_value(const AppState&    app,
-                                                     const std::string& key) {
-    if (key == "score_path")           return app.score_path;
-    if (key == "score_first_page")     return format_authored_frame(app.score_first_page);
-    if (key == "score_last_page")      return format_authored_frame(app.score_last_page);
-    if (key == "tab_a_score_position") return format_authored_frame(app.tab_a.score_position);
-    if (key == "tab_b_score_position") return format_authored_frame(app.tab_b.score_position);
+GuiScoreViewerFile score_viewer_file_of(const AppState& app) {
+    GuiScoreViewerFile f;
+    f.score_path     = app.score_path;
+    f.first_page     = app.score_first_page;
+    f.last_page      = app.score_last_page;
+    f.tab_a_position = app.tab_a.score_position;
+    f.tab_b_position = app.tab_b.score_position;
+    return f;
+}
+
+std::optional<std::string> score_viewer_file_value(const GuiScoreViewerFile& f,
+                                                   const std::string&        key) {
+    if (key == "score_path")           return f.score_path;
+    if (key == "score_first_page")     return format_authored_frame(f.first_page);
+    if (key == "score_last_page")      return format_authored_frame(f.last_page);
+    if (key == "tab_a_score_position") return format_authored_frame(f.tab_a_position);
+    if (key == "tab_b_score_position") return format_authored_frame(f.tab_b_position);
     return std::nullopt;
 }
 
+std::optional<std::string> recall_score_viewer_value(const AppState&    app,
+                                                     const std::string& key) {
+    return score_viewer_file_value(score_viewer_file_of(app), key);
+}
+
 void write_score_viewer_file(const AppState& app) {
-    const std::filesystem::path path =
-        score_viewer_file_path(score_viewer_project_folder(app));
+    write_score_viewer_file_to(score_viewer_project_folder(app),
+                               score_viewer_file_of(app));
+}
+
+void write_score_viewer_file_to(const std::filesystem::path& project_folder,
+                                const GuiScoreViewerFile&    f) {
+    const std::filesystem::path path = score_viewer_file_path(project_folder);
     std::string text;
     for (const char* key : kScoreViewerFileKeys) {
         text += key;
         text += '=';
-        text += *recall_score_viewer_value(app, key);
+        text += *score_viewer_file_value(f, key);
         text += '\n';
     }
     std::error_code ec;

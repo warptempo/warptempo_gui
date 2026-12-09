@@ -29,14 +29,18 @@ std::string line_error(int ln, const std::string& words) {
 
 }  // namespace
 
-std::filesystem::path GuiScorePages::page_file(int i) const {
+std::string score_page_file_name(int i, int count) {
     // The tool's page_name: the number padded to max(3, the count's digits),
     // a grayscale JPEG (2026-10-26).
     const std::size_t width = std::max<std::size_t>(
-        3, std::to_string(count()).size());
+        3, std::to_string(count).size());
     std::string number = std::to_string(i + 1);
     if (number.size() < width) number.insert(0, width - number.size(), '0');
-    return folder / ("page" + number + ".jpg");
+    return "page" + number + ".jpg";
+}
+
+std::filesystem::path GuiScorePages::page_file(int i) const {
+    return folder / score_page_file_name(i, count());
 }
 
 std::filesystem::path score_folder_of(const std::filesystem::path& project_folder,
@@ -67,6 +71,30 @@ std::expected<GuiScoreRead, std::string> read_score_folder(
         return out;
     }
 
+    auto parsed = parse_score_pages(bytes);
+    if (!parsed) return std::unexpected(std::move(parsed.error()));
+    GuiScorePages table = std::move(*parsed);
+    table.folder = folder;
+
+    // EVERY PAGE'S FILE, stat'ed (the head): the first one missing is the
+    // refusal, named by its page line (every line ends in '\n', the grammar's
+    // first rule, so the lines are the line ends; the header's are the rest).
+    const int header_lines =
+        static_cast<int>(std::count(bytes.begin(), bytes.end(), '\n')) -
+        table.count();
+    for (int i = 0; i < table.count(); ++i) {
+        const std::filesystem::path page = table.page_file(i);
+        if (!std::filesystem::is_regular_file(page, ec))
+            return std::unexpected(line_error(
+                header_lines + i + 1,
+                "no '" + page.filename().string() + "' beside it"));
+    }
+    out.pages = std::move(table);
+    return out;
+}
+
+std::expected<GuiScorePages, std::string> parse_score_pages(
+        std::string_view bytes) {
     // LF LINE ENDS: every line, the last included, ends in '\n'; no other
     // control byte stands anywhere. ASCII but for the `# src` line's free
     // text (score_pages.h's head).
@@ -92,7 +120,6 @@ std::expected<GuiScoreRead, std::string> read_score_folder(
     }
 
     GuiScorePages table;
-    table.folder = folder;
     std::size_t at = 0;
     const auto ln = [&] { return static_cast<int>(at) + 1; };
     const auto header_is = [&](std::string_view prefix) {
@@ -153,17 +180,5 @@ std::expected<GuiScoreRead, std::string> read_score_folder(
                           " overlaps the page before it"));
         table.pages.push_back(page);
     }
-
-    // EVERY PAGE'S FILE, stat'ed (the head): the first one missing is the
-    // refusal, named by its page line.
-    const int header_lines = static_cast<int>(lines.size()) - table.count();
-    for (int i = 0; i < table.count(); ++i) {
-        const std::filesystem::path page = table.page_file(i);
-        if (!std::filesystem::is_regular_file(page, ec))
-            return std::unexpected(line_error(
-                header_lines + i + 1,
-                "no '" + page.filename().string() + "' beside it"));
-    }
-    out.pages = std::move(table);
-    return out;
+    return table;
 }

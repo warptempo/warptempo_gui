@@ -189,7 +189,12 @@
 //     block skips the switch to target view,
 //     the card being the whole answer, while a paste that paired blocks
 //     lands even byte-equal.
-//   * THE PHASE-RESET COPY, the one class of success that cards (its
+//   * A DROPPED SCORE ADDED (architect 2026-12-08; GuiInputHandler::
+//     finish_drop_copy): "Score added to '<name>'", the project's name
+//     raw and single-quoted — a success that cards, the project being, as
+//     often as not, one that is not open, whose score nothing on screen
+//     shows.
+//   * THE PHASE-RESET COPY, the other class of success that cards (its
 //     clipboard is the process's own, which nothing paints):
 //     "Copied the selected markers' phase resets" (bare P); and the phase
 //     copy that captured nothing, "No labeled, enabled markers are
@@ -253,6 +258,11 @@
 // is below the 44100 floor", "The source is not stereo (N channels)";
 // offered_source_dry_run), each critical because the act it answers ran
 // on a worker under the progress page and nothing of it stays to show;
+// A DROPPED SCORE'S THREE (architect 2026-12-08; the same body), for the
+// same reason: "Not a score zip" for every refusal of the zip's strict read
+// (score_zip.h's head), "The score zip is damaged" for an entry whose bytes
+// miss the directory's CRC-32, and "The score could not be added" for the
+// IO class of either pass (the reader's or the system's words on stderr);
 // and THE GITHUB CARD below.
 //
 // THE STRUCK CARD, A STATE NOTIFIED AS IT ARRIVES (architect 2026-11-30,

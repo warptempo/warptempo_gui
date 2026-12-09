@@ -173,6 +173,22 @@ std::optional<GuiFailure> source_load_dry_run(
 std::optional<GuiFailure> offered_source_dry_run(
     const std::filesystem::path& staged);
 
+// THE SCORE'S TABLE READ FOR THE OPEN PIECE (architect 2026-10-26 night:
+// "score should not be load-fatal"): the folder `app.score_path` names,
+// resolved against `project_folder` (score_pages.h's three outcomes — an
+// absent folder, a malformed pages.txt or a page's file missing is no score
+// and ONE stderr line, the SCORE key grey), into AppState::score, and then
+// the soundtrack restarted for it (score_folder_changed). Never refuses.
+// ITS TWO CALLERS: the load, right after the score viewer's own file has set
+// the five keys (GuiFileLoader::load_file), and A DROPPED SCORE'S SEAT on
+// the open project (architect 2026-12-08: "whatever the load read of the old
+// score is read again"; GuiInputHandler::seat_added_score), which never runs
+// with the viewer standing (score_folder_changed's precondition: the drop's
+// take-up closed it, and neither the add score list nor the progress page
+// lets it open).
+void read_score_table(AppState& app,
+                      const std::filesystem::path& project_folder);
+
 // Apply a parsed settings file's engine block and the scalar session prefs
 // (active_audio_view, active_markers_view, active_tab_view) into `app`. VALUES ONLY — no side effects: the
 // caller runs on_resize itself, owning its own side-effect timing. (The

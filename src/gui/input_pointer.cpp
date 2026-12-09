@@ -2413,6 +2413,10 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
         }
         return false;
     }
+    // THE LEAVE BUTTON of the other picker contents: a value list's returns
+    // to its page, every other one's is the one close body — the add score
+    // list's among them, its Cancel (and Back, and a tap outside, which send
+    // it) ending the dropped score's drop with it (close_picker).
     if (app.picker.active) {
         if (app.folder_overlay.owner ==
             AppState::FolderOverlay::Owner::ValueList)
@@ -2793,7 +2797,11 @@ void GuiInputHandler::run_marker_click_act(int hit, const GuiPointerPlace& at,
 // the picker, a refusal cards with the picker standing, a reopen asks the
 // unsaved-work question whose Cancel finds the picker as it stood, and a
 // certain reopen ends the session with the picker in it (open_project_commit,
-// which takes the row's index and reads no seat).
+// which takes the row's index and reads no seat). THE ADD SCORE LIST KEEPS
+// THE SAME RULE, its rows the picker's and its lit row the open project's
+// (architect 2026-12-08: the dropped score's "which project"): the pick's
+// question stands over the list, and its Cancel finds the list as it stood
+// (add_score_pick).
 void GuiInputHandler::folder_overlay_highlight_row(int index) {
     switch (app.folder_overlay.owner) {
         case AppState::FolderOverlay::Owner::None:
@@ -2802,6 +2810,7 @@ void GuiInputHandler::folder_overlay_highlight_row(int index) {
             render_player.set_highlight(index);
             return;
         case AppState::FolderOverlay::Owner::ProjectPicker:
+        case AppState::FolderOverlay::Owner::AddScore:
             return;
         case AppState::FolderOverlay::Owner::SettingsPage:
         case AppState::FolderOverlay::Owner::ValueList:
@@ -2826,7 +2835,9 @@ void GuiInputHandler::folder_overlay_highlight_row(int index) {
 // becomes the active tab's trim, framed, and the list closes (architect
 // 2026-11-19); under the BPM form
 // (2026-10-29) the form closes and the line editor opens prefilled on the
-// row's line (its commit and cancel reopening the form on that row) — one body
+// row's line (its commit and cancel reopening the form on that row); under the
+// add score list (architect 2026-12-08) the row's project is the dropped
+// score's — one body
 // per content, which the row's tap reaches (the RowTap door,
 // input_ui_commands.cpp, the one caller).
 void GuiInputHandler::folder_overlay_open_row(int index) {
@@ -2852,6 +2863,9 @@ void GuiInputHandler::folder_overlay_open_row(int index) {
             return;
         case AppState::FolderOverlay::Owner::BpmForm:
             bpm_form_commit(index);
+            return;
+        case AppState::FolderOverlay::Owner::AddScore:
+            add_score_pick(index);
             return;
     }
 }

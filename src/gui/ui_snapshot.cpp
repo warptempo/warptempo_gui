@@ -394,7 +394,7 @@ void write_bar(std::vector<std::byte>& out, const AppState& app,
 }
 
 // THE OVERLAY THAT STANDS, by its owner code (the OVERLAY section's `owner`)
-// and its modal session: the render player, one of the picker's five
+// and its modal session: the render player, one of the picker's six
 // contents (AppState::FolderOverlay::Owner), or the score viewer. No two
 // stand together; standing_overlay asks them in that order.
 constexpr uint8_t kOverlayNone          = 0;
@@ -405,6 +405,7 @@ constexpr uint8_t kOverlayValueList     = 4;
 constexpr uint8_t kOverlayTrimPresets   = 5;
 constexpr uint8_t kOverlayBpmForm       = 6;
 constexpr uint8_t kOverlayScore         = 7;
+constexpr uint8_t kOverlayAddScore      = 8;
 struct StandingOverlay {
     uint8_t  owner   = kOverlayNone;
     uint64_t session = 0;
@@ -425,6 +426,8 @@ StandingOverlay standing_overlay(const AppState& app) {
                 return {kOverlayTrimPresets, app.picker.session};
             case Owner::BpmForm:
                 return {kOverlayBpmForm, app.picker.session};
+            case Owner::AddScore:
+                return {kOverlayAddScore, app.picker.session};
             case Owner::None:
             case Owner::Player:
                 break;
@@ -442,7 +445,8 @@ StandingOverlay standing_overlay(const AppState& app) {
 // player's (PlayerButtonAct), 2 the score viewer's (ScoreButtonAct), 3 the
 // trim presets list's (TrimPresetsButtonAct), 4 the BPM form's
 // (BpmFormButtonAct), 5 the one leave word of the project picker, the
-// settings page and the value list (Cancel or Close, kModalCancelLabel's
+// settings page, the value list and the add score list (Cancel or Close,
+// kModalCancelLabel's
 // rule; the picker's one button, no enumerator of its own: value 0 of family
 // 5, matched by the OverlayAct door like any other and run by
 // run_overlay_button as the leave).
@@ -540,7 +544,8 @@ OverlayButtonId overlay_button_id(const AppState& app,
 // SECTION 3, OVERLAY. THE LAYOUT:
 //   u8  owner        0 none, 1 the render player, 2 the project picker,
 //                    3 the settings page, 4 a value list, 5 the trim presets
-//                    list, 6 the BPM form, 7 the score viewer
+//                    list, 6 the BPM form, 7 the score viewer, 8 the add
+//                    score list (UiModels.Overlay's OWNER_*, one list)
 //   u64 session      the overlay's modal session (the player's, the picker's
 //                    or the score viewer's): OverlayAct's session, 0 with
 //                    none

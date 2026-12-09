@@ -6,7 +6,10 @@
      Case (the projects page's, architect 2026-12-06, names what the page
      lists, as the player's "Renders" does; the settings page's is its
      opener's own name). A value list's headline is
-     its settings row's name as the model gives it, so it has no line here.
+     its settings row's name as the model gives it, so it has no line here;
+     the add score list's (architect 2026-12-08, a dropped score's "which
+     project", a single-choice dialog with no settings row under it) names
+     its act in Title Case, "Add Score".
      And the words a settings row shows under its name while its value is
      empty, androidx preference's own (EditTextPreference.SimpleSummaryProvider
      .provideSummary returns R.string.not_set for an empty text; its string,
@@ -17,4 +20,5 @@
     <string name="picker_settings_projects_title">Projects</string>
     <string name="picker_settings_page_title">Settings</string>
     <string name="picker_settings_not_set">Not set</string>
+    <string name="picker_settings_add_score_title">Add Score</string>
 </resources>

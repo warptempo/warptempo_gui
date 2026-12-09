@@ -149,26 +149,33 @@
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
 
-      <!-- A STOCK OPEN-WITH AND SEND-TO TARGET FOR WAV FILES (architect
-           2026-12-08: "say open with Warp Tempo or send to Warp Tempo app,
-           and then have that ... ask me to give it a name"): a WAV opened
+      <!-- A STOCK OPEN-WITH AND SEND-TO TARGET FOR WAV FILES AND SCORE ZIPS
+           (architect 2026-12-08: "say open with Warp Tempo or send to Warp
+           Tempo app, and then have that ... ask me to give it a name"; "the
+           program would understand that a zip file is a score and ask which
+           project does the score go into ... So we would have another open
+           with road for zip files"): a WAV opened
            with the app (VIEW) or shared to it (SEND) becomes a new project
-           under the name he gives it (src/gui/file_drop.h's head owns the
+           under the name he gives it, and a zip a score of the project he
+           picks (src/gui/file_drop.h's head owns the
            road; MainActivity.takeOffer reads the intent). VIEW takes the
            `content` scheme (a file manager's or a provider's URI, the one
            Android hands out) and `file` (a sender of a bare path); SEND
            takes the stream it carries (EXTRA_STREAM). Category DEFAULT
            alone, which an implicit intent needs to reach an activity; NO
            BROWSABLE (no link in a browser opens a project) and NO WILDCARD
-           TYPE (nothing but a WAV is offered).
-           THE FOUR TYPES ARE THE WAV'S SPELLINGS: audio/x-wav is what
+           TYPE (nothing but a WAV or a zip is offered).
+           THE FOUR WAV TYPES ARE THE WAV'S SPELLINGS: audio/x-wav is what
            Android's own MimeTypeMap gives the `.wav` extension (so a file
            manager or the media store names a WAV so), and audio/wav,
            audio/wave and audio/vnd.wave are the other spellings a sender
-           may put on one. The type is what the kind crosses by (the
-           filters admit nothing else); the native side judges the bytes. A
-           score's zip joins by the same road later, one more type here
-           and one more kind (file_drop.h's GuiFileOfferKind). -->
+           may put on one. THE THREE ZIP TYPES ARE THE ZIP'S: application/zip
+           is what MimeTypeMap gives `.zip`, and application/x-zip-compressed
+           and application/x-zip the spellings a sender may put on one. The
+           type is what the kind crosses by (the filters admit nothing else;
+           MainActivity.fileKind, file_drop.h's GuiFileOfferKind); the
+           native side judges the bytes, a zip by its strict read
+           (src/gui/score_zip.h). -->
       <intent-filter>
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />
@@ -178,6 +185,9 @@
         <data android:mimeType="audio/wav" />
         <data android:mimeType="audio/wave" />
         <data android:mimeType="audio/vnd.wave" />
+        <data android:mimeType="application/zip" />
+        <data android:mimeType="application/x-zip-compressed" />
+        <data android:mimeType="application/x-zip" />
       </intent-filter>
       <intent-filter>
         <action android:name="android.intent.action.SEND" />
@@ -186,6 +196,9 @@
         <data android:mimeType="audio/wav" />
         <data android:mimeType="audio/wave" />
         <data android:mimeType="audio/vnd.wave" />
+        <data android:mimeType="application/zip" />
+        <data android:mimeType="application/x-zip-compressed" />
+        <data android:mimeType="application/x-zip" />
       </intent-filter>
     </activity>
   </application>

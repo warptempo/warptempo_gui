@@ -53,7 +53,8 @@ import java.nio.charset.StandardCharsets;
  * the MediaSession that hands the head unit's buttons down to the render
  * player and its state back up (the block at the end of this comment); the
  * system clipboard; and THE FILE OFFER'S READ (architect 2026-12-08: a WAV
- * opened with the app or shared to it, the manifest's two filters; takeOffer,
+ * or a score's zip opened with the app or shared to it, the manifest's two
+ * filters; takeOffer,
  * from onCreate and onNewIntent, hands its descriptor down).
  *
  * <p>THE SYSTEM'S BARS ARE HIDDEN ON THE MAIN PAGE (architect 2026-12-08,
@@ -416,8 +417,9 @@ public class MainActivity extends AppCompatActivity {
     // FILE_KIND_COUNT is its kGuiFileOfferKindCount. THE TWO TABLES ARE ONE
     // LIST AND ARE EDITED IN ONE ACT (the media table's rule, below); nothing
     // persists the numbers.
-    private static final int FILE_KIND_WAV   = 0;
-    private static final int FILE_KIND_COUNT = 1;
+    private static final int FILE_KIND_WAV       = 0;
+    private static final int FILE_KIND_SCORE_ZIP = 1;
+    private static final int FILE_KIND_COUNT     = 2;
 
     // THE ONE ROAD DOWN (Java_com_warptempo_gui_MainActivity_nativeMediaCommand,
     // src/gui/platform_android.cpp): lock, push, wake. Called on the UI thread
@@ -718,7 +720,9 @@ public class MainActivity extends AppCompatActivity {
     // - THE KIND CROSSES BY THE INTENT'S MIME TYPE (resolveType: the type
     //   the intent carries, else the provider's for its data; normalized to
     //   lower case, as the filter's matching is), the four WAV spellings of
-    //   the filters FILE_KIND_WAV; the filters admit nothing else, and a type
+    //   the filters FILE_KIND_WAV and their three zip spellings
+    //   FILE_KIND_SCORE_ZIP (architect 2026-12-08, a score's zip); the
+    //   filters admit nothing else, and a type
     //   outside them is no offer. The native side judges the bytes.
     // - THE BYTES ARE OPENED AT ONCE, HERE, ON THE UI THREAD, by the content
     //   resolver (openFileDescriptor, read-only), while the intent's grant to
@@ -783,7 +787,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // A MIME TYPE'S KIND (the shared table's number), -1 for a type no kind
-    // is: the manifest's four WAV spellings are FILE_KIND_WAV.
+    // is: the manifest's four WAV spellings are FILE_KIND_WAV, its three zip
+    // spellings FILE_KIND_SCORE_ZIP.
     private static int fileKind(String type) {
         if (type == null) return -1;
         switch (type) {
@@ -792,6 +797,10 @@ public class MainActivity extends AppCompatActivity {
             case "audio/wave":
             case "audio/vnd.wave":
                 return FILE_KIND_WAV;
+            case "application/zip":
+            case "application/x-zip-compressed":
+            case "application/x-zip":
+                return FILE_KIND_SCORE_ZIP;
             default:
                 return -1;
         }

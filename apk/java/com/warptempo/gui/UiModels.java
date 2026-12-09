@@ -262,8 +262,9 @@ final class UiModels {
      * PrevPage, NextPage, SkipBack, PlayPause, SkipForward, Reset, SetStart,
      * SetEnd; the trim presets HighlightDown, HighlightUp, Save, SaveAs,
      * Rename, Delete, Render, Close; the BPM form Cancel, Render; the project
-     * picker, the settings page and a value list the one button Leave (its
-     * word Cancel or Close).
+     * picker, the settings page, a value list and the add score list the one
+     * button Leave (its word Cancel or Close). The owner codes are
+     * write_overlay's, one list.
      */
     static final class Overlay {
         static final int OWNER_NONE           = 0;
@@ -274,6 +275,7 @@ final class UiModels {
         static final int OWNER_TRIM_PRESETS   = 5;
         static final int OWNER_BPM_FORM       = 6;
         static final int OWNER_SCORE          = 7;
+        static final int OWNER_ADD_SCORE      = 8;
 
         final int owner;
         /** The overlay's session: UiCommands.overlayAct's. */

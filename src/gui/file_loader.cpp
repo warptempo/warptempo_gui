@@ -64,6 +64,35 @@ void apply_settings_engine_and_prefs(AppState& app, Viewport& viewport,
     // field.)
 }
 
+void read_score_table(AppState& app,
+                      const std::filesystem::path& project_folder) {
+    app.score.reset();
+    if (!app.score_path.empty()) {
+        const std::filesystem::path folder =
+            score_folder_of(project_folder, app.score_path);
+        auto score = read_score_folder(folder);
+        if (!score) {
+            std::fprintf(stderr,
+                "warptempo_gui: Invalid score in '%s': %s; no score\n",
+                (folder / "pages.txt").string().c_str(),
+                score.error().c_str());
+        } else if (score->pages) {
+            app.score = std::move(score->pages);
+            std::fprintf(stderr,
+                "warptempo_gui: Parsed %d score pages from %s\n",
+                app.score->count(), folder.string().c_str());
+        } else {
+            std::fprintf(stderr, "warptempo_gui: %s; no score\n",
+                         score->advisory.c_str());
+        }
+    }
+    // THE SOUNDTRACK FOLLOWS THE TABLE (score_viewer.h's
+    // score_folder_changed): the soundtrack's load starts on its worker for a
+    // loaded score — a separate outcome, its own one stderr line where it
+    // does not play (score_audio.h) — and never holds this read up.
+    score_folder_changed(app);
+}
+
 static std::optional<GuiFailure> dry_run_body(
     const std::filesystem::path& source,
     const std::filesystem::path& sidecar_dir, bool source_has_project);
@@ -654,31 +683,7 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
         app.tab_a.score_position = vf.tab_a_position;
         app.tab_b.score_position = vf.tab_b_position;
     }
-    app.score.reset();
-    if (!app.score_path.empty()) {
-        const std::filesystem::path folder =
-            score_folder_of(parent, app.score_path);
-        auto score = read_score_folder(folder);
-        if (!score) {
-            std::fprintf(stderr,
-                "warptempo_gui: Invalid score in '%s': %s; no score\n",
-                (folder / "pages.txt").string().c_str(),
-                score.error().c_str());
-        } else if (score->pages) {
-            app.score = std::move(score->pages);
-            std::fprintf(stderr,
-                "warptempo_gui: Parsed %d score pages from %s\n",
-                app.score->count(), folder.string().c_str());
-        } else {
-            std::fprintf(stderr, "warptempo_gui: %s; no score\n",
-                         score->advisory.c_str());
-        }
-    }
-    // THE SOUNDTRACK FOLLOWS THE TABLE (score_viewer.h's
-    // score_folder_changed): the soundtrack's load starts on its worker for a
-    // loaded score — a separate outcome, its own one stderr line where it
-    // does not play (score_audio.h) — and never holds this load up.
-    score_folder_changed(app);
+    read_score_table(app, parent);
 
     // If the parsed .settings landed us in target view, the deformed
     // total the viewport clamp below needs is derived on demand from the

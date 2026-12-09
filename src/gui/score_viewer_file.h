@@ -59,8 +59,13 @@
 // writes the whole file at once — the device config's `last_project` road,
 // never the save's — from GuiScoreViewer's page change, START, END and
 // RESET, and under the soundtrack its seek, pause, natural end, close and
-// page turn under playback (score_viewer.cpp), and from the settings
-// editor's five typed keys (settings_editor.cpp). No dirty mark and no undo: the range is the trim's
+// page turn under playback (score_viewer.cpp), from the settings
+// editor's five typed keys (settings_editor.cpp), and from A DROPPED SCORE'S
+// SEAT (architect 2026-12-08; GuiInputHandler::seat_added_score): the
+// chosen project's `score_path` becomes `./score`, the open piece's live
+// value written through, another project's standing file rewritten with it,
+// the other four keys kept (an absent file stays absent: THE ABSENT ROAD
+// answers `./score` already). No dirty mark and no undo: the range is the trim's
 // class, the positions the playhead's. The `score/` folder is created when
 // absent. A failed write is one stderr line and nothing else (class 5).
 
@@ -131,10 +136,19 @@ struct GuiScoreViewerValue {
 std::optional<std::expected<GuiScoreViewerValue, std::string>>
 validate_score_viewer_value(const std::string& key, const std::string& value);
 
+// THE LIVE FIVE, typed: the open piece's values as the file would hold them.
+GuiScoreViewerFile score_viewer_file_of(const AppState& app);
+
+// ONE KEY'S VALUE IN THE FILE'S SPELLING (`score_path` verbatim, the four
+// numbers in the canonical frame spelling, format_authored_frame), or
+// std::nullopt for a key that is none of the five: THE ONE SPELLING, which
+// the recall below and the writer read.
+std::optional<std::string> score_viewer_file_value(const GuiScoreViewerFile& f,
+                                                   const std::string&        key);
+
 // THE RECALL: `key`'s live value as the writer writes it, or std::nullopt
 // for a key that is none of the five (the settings editor's recall falls
-// through it). Its readers: that recall (for `score_path`) and the file's
-// writer (write_score_viewer_file, all five).
+// through it). Its reader: that recall (for `score_path`).
 std::optional<std::string> recall_score_viewer_value(const AppState&    app,
                                                      const std::string& key);
 
@@ -142,3 +156,11 @@ std::optional<std::string> recall_score_viewer_value(const AppState&    app,
 // (tmp + fsync + rename, atomic_write_string_to_path), the `score/` folder
 // created first. A failure prints its one stderr line.
 void write_score_viewer_file(const AppState& app);
+
+// THE SAME WRITE OF ANY PROJECT'S FILE: `f` whole into
+// `<project_folder>/score/viewer.txt`. Its callers: the write-through above,
+// for the open piece, and a dropped score's seat in a project that is not
+// open (architect 2026-12-08; GuiInputHandler::seat_added_score), which
+// brings that project's own file to the score it was given.
+void write_score_viewer_file_to(const std::filesystem::path& project_folder,
+                                const GuiScoreViewerFile&    f);

@@ -2639,10 +2639,12 @@ private:
     // kModalCancelLabel, app_state.h, architect 2026-10-28) —
     // the trim presets list's row the player's shape instead, the BPM
     // form's Cancel and RENDER in that cluster — and route_picker_key below is its whole
-    // key vocabulary, its opener's chords. FIVE CONTENTS — the project picker, the settings
+    // key vocabulary, its opener's chords. SIX CONTENTS — the project picker, the settings
     // page (2026-10-28), the value list (2026-10-25), the page's row for a
-    // listed key, the trim presets list (2026-10-28) and the BPM form
-    // (2026-10-29):
+    // listed key, the trim presets list (2026-10-28), the BPM form
+    // (2026-10-29) and the add score list (architect 2026-12-08: a dropped
+    // score's "which project", Cancel its one button, no opener and so no
+    // chord in route_picker_key; its acts are THE DROP's block, below):
     //
     //   THE OPEN PROJECT PICKER — Open Project and Ctrl+O, one chord
     //   (is_open_project_key, gui_input.h; on_key's arm dispatches it at the
@@ -2673,7 +2675,10 @@ private:
     //       consumes the view's presses); a Cancel leaves the view untouched,
     //       this view owning no navigation state; an open tears it down as
     //       any reopen does.
-    //     build_project_picker_rows: THE SESSION'S ONE LIST, built AT THE
+    //     build_project_rows: THE SESSION'S ONE LIST OF PROJECTS, under
+    //       `owner` — the project picker's, and the add score list's
+    //       (architect 2026-12-08: its rows the projects page's own, the
+    //       same listing, the same order) — built AT THE
     //       OPEN — the folder names under projects_path (the model's own
     //       order and its own membership, project_model.h: the enumeration
     //       already drops every name the device config cannot carry) filtered
@@ -2992,7 +2997,10 @@ private:
     //       the BPM form's close_bpm_form, its row open ahead of its line
     //       editor and its RENDER ahead of the sweep, and the
     //       same-project no-op all pass through it (a reopen ends the
-    //       session with the picker standing, and the picker with it); the
+    //       session with the picker standing, and the picker with it), and
+    //       so do the add score list's Cancel and its pick's work, the drop
+    //       ended there where it still stood at its list
+    //       (close_add_score_list); the
     //       overlay leaves with
     //       it (the reset restores Owner::None, which IS the band's standing
     //       predicate answering false). A no-op when no picker stands.
@@ -3030,7 +3038,7 @@ private:
     // they cannot drift. THE SETTINGS PAGE IS NO SECOND ROAD: its rows open
     // the one editor or a value list.
     void open_project_picker();
-    void build_project_picker_rows();
+    void build_project_rows(AppState::FolderOverlay::Owner owner);
     void open_project_commit(int index);
     void open_settings_page(std::string_view seat_key);
     void build_settings_page_rows(std::string_view seat_key);
@@ -4232,13 +4240,16 @@ public:
     //    its order; the bodies are input_key_dispatch.cpp's THE DROP) -------
     //
     // THE SESSION'S HALF OF A FILE OPENED WITH, OR SENT TO, THE APP: the
-    // take-up of the offer that waits in the process's slot, the name, the
-    // Replace question, the copy and the close. ONE DROP AT A TIME, its stage
+    // take-up of the offer that waits in the process's slot, the name (a
+    // WAV's) or the project (a score's), the Replace question, the copy and
+    // a WAV's close. ONE DROP AT A TIME, its stage
     // the one fact of where it stands (FileDrop::Stage); AN OFFER MADE MEANWHILE
     // WAITS IN THE SLOT, the take-up running only from Idle, so a second
-    // offer during the name's editor, the question, the copy or the close's
-    // question is taken up once this drop has ended — cancelled (by this
-    // session) or completed (by the next, its first tick past its open).
+    // offer during the name's editor, the add score list, the question, the
+    // copy or the close's
+    // question is taken up once this drop has ended — cancelled or a score's
+    // completed (by this session) or a WAV's completed (by the next, its
+    // first tick past its open).
     //
     //   tick_file_drop: ON EVERY TICK PAST THE OPEN'S RELEASE (main.cpp's
     //     tick, never under the open's hold). With a copy standing: the page's
@@ -4254,21 +4265,42 @@ public:
     //     and stays, and then: the slot emptied, a stale staging file
     //     removed, a live pointer gesture ended as every asynchronous modal
     //     opener ends it (finalize_active_drags: ending is committing), and
-    //     the kind's first step — a WAV's name editor.
+    //     the kind's first step — a WAV's name editor, a score's add score
+    //     list.
     //   cancel_drop_close: THE CLOSE'S QUESTION ANSWERED CANCEL (GuiPrompt::
     //     activate_response's CLOSE_WINDOW arm, under the DROP target): the
     //     placement unseated with its name, the staging file removed, the
     //     drop ended; the session as it stood.
     //   answer_drop_replace / cancel_drop_replace: THE REPLACE QUESTION'S
     //     TWO ANSWERS (GuiPrompt::activate_response's DROP_REPLACE_CONFIRM
-    //     arm): Replace starts the copy; Cancel opens the name's editor again
-    //     holding the name as typed.
+    //     arm), the question already down: Replace starts the copy (a
+    //     score's add score list going down under its page); Cancel opens a
+    //     WAV's name's editor again holding the name as typed, and leaves a
+    //     score's list standing as it stood.
     void tick_file_drop();
     void cancel_drop_close();
     void answer_drop_replace();
     void cancel_drop_replace();
 
 private:
+    //   add_score_pick: THE ADD SCORE LIST'S OPEN ACT on row `index` (the
+    //     RowTap door through folder_overlay_open_row, its one road): the
+    //     row's project. ONE THAT HOLDS A SCORE (`<project>/score/pages.txt`
+    //     stands, the storage's own answer) ASKS "Replace the score of
+    //     '<name>'?" (Cancel / Replace, DROP_REPLACE_CONFIRM) over the list,
+    //     which stands under it; any other goes on to the work at once. NO
+    //     ROW IS GREYED for holding a score (architect 2026-12-08: "allow the
+    //     option to replace").
+    //   close_add_score_list: THE ONE CLOSE BODY'S DROP ARM (close_picker
+    //     calls it when the list it closes is the add score list): where the
+    //     drop still stands at its list, choosing or under the pick's
+    //     question — the list's Cancel, Back, a tap outside, or the exit
+    //     road's close — THE DROP ENDS, nothing left; a pick that goes on
+    //     has moved the drop to its work before the close, and nothing
+    //     happens.
+    void add_score_pick(int index);
+    void close_add_score_list();
+
     //   leave_overlay_for_drop: THE STANDING OVERLAY PAGE LEFT BY ITS OWN LEAVE
     //     ACT, the act its lit opener's tap runs (is_overlay_opener: the
     //     opener the overlay's way out, closing it whole) — the render player
@@ -4299,10 +4331,20 @@ private:
     //     outside; and the close road's teardown of a standing editor,
     //     close_modal_editors_no_commit): the editor down, the descriptor
     //     closed, NOTHING LEFT.
+    //   open_add_score_list: A SCORE'S FIRST STEP (architect 2026-12-08:
+    //     "ask which project does the score go into"): THE ADD SCORE LIST, a
+    //     picker content (AppState::FolderOverlay::Owner::AddScore) under a
+    //     fresh picker session with the shared modal stop, its rows THE
+    //     PROJECTS PAGE'S OWN (build_project_rows: the same listing, the
+    //     same order) and THE OPEN PROJECT'S ROW LIT; the chrome shows it as
+    //     the value list's stock single-choice dialog titled "Add Score"
+    //     (PickerSettingsSurface.java; folder_overlay.h's head: a list you
+    //     only pick from is a dialog).
     //   start_drop_copy: THE COPY'S START, the progress page with it
     //     (AppState::BatchProgress's copy arm: "Copying...", the bytes in
     //     whole MB), the offered bytes copied on the worker (GuiDropCopy)
-    //     into the staging file.
+    //     into the staging file; A SCORE'S two passes (GuiDropCopy::
+    //     start_score), the second unpacking into the chosen project.
     //   cancel_drop_copy: THE PAGE'S CANCEL (cancel_batch_progress's copy
     //     arm): the worker told to stop; the page stands until it has, a
     //     wait of one poll at most, and the copy's end removes the staging
@@ -4317,7 +4359,28 @@ private:
     //     (offered_source_dry_run, file_loader.h), a refusal the same
     //     failure notice in the dry run's own sentence (which names no file:
     //     the staged one is no project's), the staging file removed; a file
-    //     that passes reaches the close.
+    //     that passes reaches the close. A SCORE'S END, the staging file
+    //     removed on every one (its entries are what the project keeps):
+    //     Cancelled ends the drop; a refusal of the strict read, an entry's
+    //     wrong CRC-32 and the IO class are EACH ONE FAILURE NOTICE TO BE
+    //     ACKNOWLEDGED — "Not a score zip", "The score zip is damaged", "The
+    //     score could not be added" — the reader's or the system's words on
+    //     stderr; ScoreAdded seats the score (seat_added_score) and ends with
+    //     ONE TIMED NOTICE, "Score added to '<name>'". THE SESSION NEVER ENDS
+    //     ON THIS ROAD.
+    //   seat_added_score: THE CHOSEN PROJECT'S SCORE IS ITS OWN FOLDER
+    //     (architect 2026-12-08, the planner's design: a score dropped into a
+    //     project is that project's score). Its `score_path` becomes
+    //     `./score` where it names another folder or none (one that already
+    //     names the project's own `score/` stays as spelled); the range and
+    //     the two positions stay as they stand (the viewer clamps at use).
+    //     THE OPEN PROJECT: the live value set and written through, and its
+    //     score's table read again with the soundtrack restarted
+    //     (read_score_table, file_loader.h), so the Score key's face and the
+    //     viewer's next open are the new score's with no reopen. ANOTHER
+    //     PROJECT: its `score/viewer.txt`, where one stands, rewritten with
+    //     `./score`, the other four keys as it read them; absent, it stays
+    //     absent (THE ABSENT ROAD answers `./score`, score_viewer_file.h).
     //   close_for_drop: THE DROP'S CLOSE, BY THE ONE CLOSE ROAD: the name
     //     seated for the loop with its placement (AppState::reopen_project,
     //     reopen_places_drop) and request_close with the DROP target
@@ -4329,16 +4392,19 @@ private:
     void open_drop_name_editor(const std::string& held);
     void commit_drop_name();
     void cancel_drop_name();
+    void open_add_score_list();
     void start_drop_copy();
     void cancel_drop_copy();
     void finish_drop_copy();
+    void seat_added_score();
     void close_for_drop();
     void end_file_drop();
 
     // THE DROP'S STATE (the block's head), this session's: the stage, the
     // offer's kind and its descriptor (owned: closed at the drop's end and
-    // at the session's), the name as typed (the question's subject, its
-    // Cancel's held text and the placement's name), whether that name is
+    // at the session's), the name as typed or picked (the question's
+    // subject, a WAV's Cancel's held text and its placement's name, a
+    // score's project), whether that name is
     // the open piece's (the close's question_asked), and the offered file's
     // size where the descriptor gives one. DECLARED BEFORE THE COPY'S WORKER
     // so the worker is destroyed — cancelled and joined — before the
@@ -4346,10 +4412,11 @@ private:
     struct FileDrop {
         enum class Stage {
             Idle,      // no drop: an offer waiting is taken up
-            Naming,    // the name's editor stands
+            Naming,    // a WAV's name's editor stands
+            Choosing,  // a score's add score list stands
             Asking,    // the Replace question stands
-            Copying,   // the copy runs under the progress page
-            Closing,   // the close asked; its question may stand
+            Copying,   // the work runs under the progress page
+            Closing,   // a WAV's close asked; its question may stand
         };
         Stage            stage          = Stage::Idle;
         GuiFileOfferKind kind           = GuiFileOfferKind::Wav;

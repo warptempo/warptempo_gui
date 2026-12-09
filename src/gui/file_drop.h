@@ -1,10 +1,15 @@
 #pragma once
 
-// THE DROP: A NEW PROJECT FROM A FILE OPENED WITH, OR SENT TO, THE APP
-// (architect 2026-12-08: "I would want to be able to go on the tablet and use
-// ADB push to push a file onto whatever folder and then say open with Warp
-// Tempo or send to Warp Tempo app, and then have that ... ask me to give it a
-// name, and then create the sidecars there"). THIS HEADER OWNS THE ROAD'S
+// THE DROP: A FILE OPENED WITH, OR SENT TO, THE APP, OF TWO KINDS — A WAV,
+// A NEW PROJECT (architect 2026-12-08: "I would want to be able to go on the
+// tablet and use ADB push to push a file onto whatever folder and then say
+// open with Warp Tempo or send to Warp Tempo app, and then have that ... ask
+// me to give it a name, and then create the sidecars there"), AND A SCORE'S
+// ZIP, A PROJECT'S SCORE (architect 2026-12-08: "the program would
+// understand that a zip file is a score and ask which project does the score
+// go into ... So we would have another open with road for zip files"; "allow
+// the option to replace, and it would just ask the user for permission to
+// overwrite"). THIS HEADER OWNS THE ROAD'S
 // PIECES THAT ARE NOT AN ACT: the kinds a file may cross as, the offer's one
 // slot, the staging file's name and the copy's worker. The acts are
 // GuiInputHandler's (input_handler.h, THE DROP's block, the whole walk in
@@ -12,7 +17,7 @@
 // placement is gui_main's loop's (main.cpp, place_dropped_source), between
 // two sessions.
 //
-// THE WALK, ONE ROAD (the bodies carry each step's rule):
+// THE WAV'S WALK, ONE ROAD (the bodies carry each step's rule):
 //   1. THE OFFER. Warptempo is a stock open-with and send-to target for WAV
 //      files (apk/AndroidManifest.xml's two filters). MainActivity opens the
 //      bytes by the content resolver at once, detaches the descriptor and
@@ -32,9 +37,26 @@
 //      placement seated for the loop (AppState::reopen_places_drop), which
 //      places the file between the two sessions and opens it; the first open
 //      writes the template sidecars (project_model.h's head).
-// A SCORE'S ZIP JOINS BY THE SAME ROAD LATER (architect 2026-12-08, the next
-// step, not built): one more kind below and one more arm at each switch over
-// it.
+// THE SCORE ZIP'S WALK, THE SAME ROAD to the take-up and through the copy,
+// the session never ending on it:
+//   1. THE OFFER and 2. THE TAKE-UP, the WAV's own (an overlay page left
+//      first).
+//   3. "WHICH PROJECT": THE ADD SCORE LIST, the stock single-choice dialog
+//      of the projects page's own rows, the open project's row lit
+//      (AppState::FolderOverlay::Owner::AddScore; GuiInputHandler::
+//      open_add_score_list). Cancel and Back leave nothing.
+//   4. A PROJECT THAT HOLDS A SCORE (`<project>/score/pages.txt` stands)
+//      asks "Replace the score of '<name>'?" over the list (DialogTrigger::
+//      DROP_REPLACE_CONFIRM, the WAV's question's trigger), its Cancel
+//      returning to the list as it stood.
+//   5. THE WORK on the worker below, under the progress page, one bar over
+//      both passes: the copy into the staging file, then the staged zip read
+//      strictly, unpacked and swapped into the project's score/
+//      (score_zip.h's head owns those three).
+//   6. THE PROJECT'S SCORE IS THEN ITS OWN FOLDER, `./score`, the open
+//      project's live value and its score read again at once, another
+//      project's viewer.txt brought to it (GuiInputHandler::seat_added_score);
+//      the end one timed notice, "Score added to '<name>'".
 
 #include <atomic>
 #include <cerrno>
@@ -51,6 +73,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "score_zip.h"   // the score's second pass (add_score_from_zip)
+
 // THE KINDS A FILE CROSSES AS, SHARED WITH THE JAVA SIDE BY NUMBER: these are
 // MainActivity's FILE_KIND_* constants, in this order, 0-based, and
 // kGuiFileOfferKindCount is its FILE_KIND_COUNT. THE TWO TABLES ARE ONE LIST
@@ -62,8 +86,11 @@
 enum class GuiFileOfferKind : int32_t {
     // A WAV: the new project's source, `<name>/<name>.wav`.
     Wav = 0,
+    // A SCORE'S ZIP (architect 2026-12-08): tools/score_extract.py's --zip
+    // output, unpacked into a chosen project's `score/` (score_zip.h).
+    ScoreZip = 1,
 };
-inline constexpr int32_t kGuiFileOfferKindCount = 1;
+inline constexpr int32_t kGuiFileOfferKindCount = 2;
 
 // ONE OFFER: its kind and the descriptor the activity opened, read-only,
 // this side's to close.
@@ -96,7 +123,10 @@ std::optional<GuiFileOffer> take_file_offer();
 // (architect 2026-12-08, the planner's design): the copy writes the offered
 // bytes here, and the placement RENAMES it into `<name>/<name>.wav`, the
 // same filesystem as its destination, so the placement is a rename and never
-// a second copy. NO ROAD SEES IT AS A PROJECT: enumerate_project_names
+// a second copy. A SCORE'S ZIP is staged here too, read in place by the
+// worker's second pass (score_zip.h) and REMOVED BY THE GUI THREAD AFTER
+// EVERY END, its entries being what the project keeps. NO ROAD SEES IT AS A
+// PROJECT: enumerate_project_names
 // yields directories alone (project_model.h). A STALE ONE — the process
 // ended mid-copy or under the close's question — is removed when an offer
 // is taken up. THE NAME IS REFUSED AS A PROJECT'S NAME at the drop's name
@@ -165,14 +195,31 @@ inline int64_t offered_size_bytes(int fd) {
 // the drop that owns it (GuiOfferFd), closed after the join. The staging
 // file IS the worker's: created (truncated where a stale one stands),
 // written, fsync'd and closed here; REMOVED BY THE GUI THREAD after any end
-// but a copy whole.
+// but a WAV's copy whole.
+//
+// A SCORE'S ZIP RUNS TWO PASSES ON THE ONE WORKER (start_score; architect
+// 2026-12-08, the planner's design): the copy above, then, the copy whole,
+// the staged zip's strict read, its unpack and its swap into the chosen
+// project's score/ (add_score_from_zip, score_zip.h), THE CANCEL asked
+// between every chunk of both until the swap. ITS BAR ONLY GROWS ACROSS
+// THE TWO: done_bytes counts the zip's bytes copied and then every byte the
+// unpack writes, and total_bytes is their sum — the offered size twice
+// until the read knows the entries (an upper bound: a stored entry's bytes
+// lie inside the zip), then the staged file's size plus the entries' exact
+// sum, which only lowers it — or -1 with no size known
+// (AppState::BatchProgress's copy arm shows the bytes alone then).
 class GuiDropCopy {
 public:
-    enum class Outcome { Copied, Cancelled, Failed };
+    // THE ENDS, by their producers: Copied is the WAV's copy whole (start);
+    // ScoreAdded, Refused and Damaged are the score's second pass's
+    // (start_score: swapped, refused by the strict read, an entry's CRC-32
+    // wrong); Cancelled and Failed are either's.
+    enum class Outcome { Copied, Cancelled, Failed, ScoreAdded, Refused, Damaged };
     struct Result {
         Outcome     outcome = Outcome::Failed;
-        // The stderr line's clause on a failure: the step, the full path
-        // where there is one, and the system's words. Empty otherwise.
+        // The stderr line's clause on a failure, a refusal or a damage: the
+        // step, the full path where there is one, and the system's or the
+        // reader's words. Empty otherwise.
         std::string diagnostic;
     };
 
@@ -188,10 +235,29 @@ public:
     void start(int source_fd, std::filesystem::path staging) {
         cancel_.store(false, std::memory_order_relaxed);
         done_bytes_.store(0, std::memory_order_relaxed);
+        total_bytes_.store(-1, std::memory_order_relaxed);
         finished_.store(false, std::memory_order_relaxed);
         result_ = Result{};
         thread_ = std::thread([this, source_fd, staging = std::move(staging)] {
             run(source_fd, staging);
+        });
+    }
+    // A SCORE'S ZIP (the class comment's two passes): `source_fd` copied
+    // into `staging`, then unpacked into `project_folder`'s score/.
+    // `offered_size` is the descriptor's size where it gives one, -1
+    // otherwise (offered_size_bytes), the bar's first total.
+    void start_score(int source_fd, std::filesystem::path staging,
+                     std::filesystem::path project_folder,
+                     int64_t offered_size) {
+        cancel_.store(false, std::memory_order_relaxed);
+        done_bytes_.store(0, std::memory_order_relaxed);
+        total_bytes_.store(offered_size >= 0 ? 2 * offered_size : -1,
+                           std::memory_order_relaxed);
+        finished_.store(false, std::memory_order_relaxed);
+        result_ = Result{};
+        thread_ = std::thread([this, source_fd, staging = std::move(staging),
+                               project_folder = std::move(project_folder)] {
+            run_score(source_fd, staging, project_folder);
         });
     }
     bool running() const { return thread_.joinable(); }
@@ -200,6 +266,11 @@ public:
     bool finished() const { return finished_.load(std::memory_order_acquire); }
     int64_t done_bytes() const {
         return done_bytes_.load(std::memory_order_relaxed);
+    }
+    // The score's bar's total (the class comment), -1 where none is known;
+    // -1 throughout a WAV's copy, whose total is the offered size alone.
+    int64_t total_bytes() const {
+        return total_bytes_.load(std::memory_order_relaxed);
     }
     void request_cancel() { cancel_.store(true, std::memory_order_relaxed); }
     // Join the ended worker and hand its result back.
@@ -220,6 +291,35 @@ private:
 
     void run(int source_fd, const std::filesystem::path& staging) {
         result_ = copy(source_fd, staging);
+        finished_.store(true, std::memory_order_release);
+    }
+
+    void run_score(int source_fd, const std::filesystem::path& staging,
+                   const std::filesystem::path& project_folder) {
+        Result r = copy(source_fd, staging);
+        if (r.outcome == Outcome::Copied) {
+            const GuiScoreAddResult s = add_score_from_zip(
+                staging, project_folder, cancel_, done_bytes_, total_bytes_);
+            r.diagnostic = s.diagnostic;
+            switch (s.outcome) {
+                case GuiScoreAddOutcome::Added:
+                    r.outcome = Outcome::ScoreAdded;
+                    break;
+                case GuiScoreAddOutcome::Cancelled:
+                    r.outcome = Outcome::Cancelled;
+                    break;
+                case GuiScoreAddOutcome::Refused:
+                    r.outcome = Outcome::Refused;
+                    break;
+                case GuiScoreAddOutcome::Damaged:
+                    r.outcome = Outcome::Damaged;
+                    break;
+                case GuiScoreAddOutcome::Failed:
+                    r.outcome = Outcome::Failed;
+                    break;
+            }
+        }
+        result_ = std::move(r);
         finished_.store(true, std::memory_order_release);
     }
 
@@ -298,6 +398,7 @@ private:
     std::atomic<bool>    cancel_{false};
     std::atomic<bool>    finished_{false};
     std::atomic<int64_t> done_bytes_{0};
+    std::atomic<int64_t> total_bytes_{-1};
     // Written by the worker before `finished_` is raised, read by the GUI
     // thread after the join.
     Result               result_;

@@ -20,11 +20,11 @@ import java.util.function.Consumer;
 /**
  * THE PROJECTS PAGE AND THE SETTINGS PAGE'S MATERIAL PART (architect
  * 2026-11-29, the port to real Material 3 components; "SETTINGS: whatever is
- * stock. We don't need anything fancy"): the OVERLAY section's owners 2, 3
- * and 4 (UiModels.Overlay), each in stock Material over the canvas: the
- * projects page and the settings page full-screen pages, the value list a
- * floating dialog (src/gui/folder_overlay.h's head says which list is which,
- * and why).
+ * stock. We don't need anything fancy"): the OVERLAY section's owners 2, 3,
+ * 4 and 8 (UiModels.Overlay), each in stock Material over the canvas: the
+ * projects page and the settings page full-screen pages, the value list and
+ * the add score list floating dialogs (src/gui/folder_overlay.h's head says
+ * which list is which, and why).
  *
  * <p>THE PROJECTS PAGE (OWNER_PROJECT_PICKER) is A PAGE (architect
  * 2026-12-06: "the open project drop-down might also just take the same
@@ -74,6 +74,20 @@ import java.util.function.Consumer;
  * which is the model's row too: the brain lights the tapped row and commits
  * its value in the same act, and the next model closes the dialog. A row
  * hovers as a list's row (HoverLayer.rows).
+ *
+ * <p>THE ADD SCORE LIST (OWNER_ADD_SCORE; architect 2026-12-08: a score's
+ * zip opened with the app, "ask which project does the score go into") is
+ * THE SAME STOCK SINGLE-CHOICE DIALOG, built and kept by the same code, its
+ * headline "Add Score" (values/picker_settings_strings.xml; a list you only
+ * pick from is a dialog, folder_overlay.h's head), its rows the projects
+ * page's own as the model gives them, the checked row the model's lit row
+ * (the open project), its one button the Leave button (Cancel). A row's tap
+ * is RowTap: the native side picks that project, asking first where it holds
+ * a score, the question standing over this dialog. THE CHECKED ROW IS THE
+ * MODEL'S: the brain seats nothing at the tap (the projects page's rule,
+ * GuiInputHandler::folder_overlay_highlight_row), so the radio the stock
+ * list moves at the tap goes back to the open project's row with the next
+ * model, the question's or, after its Cancel, the list's as it stood.
  *
  * <p>THE SETTINGS PAGE (OWNER_SETTINGS_PAGE) is A PAGE (PageShell's class
  * comment states what every page shares: its window, its top bar, Back),
@@ -208,7 +222,10 @@ final class PickerSettingsSurface implements UiSurface {
             closeProjects();
         }
         if (owner == UiModels.Overlay.OWNER_VALUE_LIST) {
-            showChoice(overlay);
+            showChoice(overlay, tappedName);
+        } else if (owner == UiModels.Overlay.OWNER_ADD_SCORE) {
+            showChoice(overlay, hub.activity().getString(
+                    R.string.picker_settings_add_score_title));
         } else {
             closeChoice();
         }
@@ -279,9 +296,11 @@ final class PickerSettingsSurface implements UiSurface {
         projectsLeave = null;
     }
 
-    // -- The value list's dialog ---------------------------------------------
+    // -- The value list's dialog, and the add score list's ------------------
 
-    private void showChoice(UiModels.Overlay model) {
+    // `title` the dialog's headline, taken when it is built: the value list's
+    // settings row's name, or "Add Score".
+    private void showChoice(UiModels.Overlay model, CharSequence title) {
         if (choice != null && (choiceSession != model.session
                                || choiceListing != model.listing)) {
             closeChoice();
@@ -289,7 +308,7 @@ final class PickerSettingsSurface implements UiSurface {
         final UiModels.Button leave = model.button(LEAVE);
         if (choice == null) {
             if (leave == null) return;
-            buildChoice(model, leave);
+            buildChoice(model, leave, title);
             return;
         }
         seatCheck(choice.getListView(), model.highlight);
@@ -304,7 +323,8 @@ final class PickerSettingsSurface implements UiSurface {
         }
     }
 
-    private void buildChoice(UiModels.Overlay model, UiModels.Button leave) {
+    private void buildChoice(UiModels.Overlay model, UiModels.Button leave,
+                             CharSequence title) {
         final long session = model.session;
         final long listing = model.listing;
         final int act = leave.act;
@@ -315,7 +335,7 @@ final class PickerSettingsSurface implements UiSurface {
         // (values/dialogs.xml's ThemeOverlay.Warptempo.ValueList says each).
         choice = new MaterialAlertDialogBuilder(hub.activity(),
                                                 R.style.ThemeOverlay_Warptempo_ValueList)
-                .setTitle(tappedName)
+                .setTitle(title)
                 .setSingleChoiceItems(names, model.highlight,
                         (dialog, row) -> UiCommands.rowTap(listing, row))
                 .setNegativeButton(leave.word, null)

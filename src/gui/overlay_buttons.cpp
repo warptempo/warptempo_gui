@@ -162,7 +162,8 @@ std::vector<Button> overlay_buttons(const AppState& app, const GuiAudio& audio,
                 break;
             case Owner::ProjectPicker:
             case Owner::SettingsPage:
-            case Owner::ValueList: {
+            case Owner::ValueList:
+            case Owner::AddScore: {
                 // THE LEAVE WORD, no act of its own: what leaving does
                 // (kModalCancelLabel's rule, app_state.h).
                 Button b;

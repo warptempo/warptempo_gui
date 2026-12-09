@@ -2639,6 +2639,14 @@ enum class DialogTrigger {
     // question never stands with an editor, modal_page_stands, so the
     // editor opens again; GuiInputHandler::answer_drop_replace /
     // cancel_drop_replace).
+    // A DROPPED SCORE'S ZIP ASKS IT TOO (architect 2026-12-08: "allow the
+    // option to replace, and it would just ask the user for permission to
+    // overwrite"): "Replace the score of '<name>'?", Cancel / Replace, raised
+    // where the project picked on the add score list holds a score
+    // (`<project>/score/pages.txt` stands; GuiInputHandler::add_score_pick),
+    // THE LIST STANDING UNDER IT as the project picker stands under its
+    // reopen's question: Replace starts the work, and Cancel returns to the
+    // list as it stood. The two answers fork on the drop's kind.
     DROP_REPLACE_CONFIRM,
 };
 
@@ -2727,8 +2735,8 @@ inline constexpr PromptAnswer kPromptCancelDelete[] = {
 // act's own word (TRIM_PRESET_SAVE_CONFIRM).
 inline constexpr PromptAnswer kPromptCancelSave[] = {
     {'\x1b', "Cancel"}, {'s', "Save"}};
-// THE DROP'S REPLACE (architect 2026-12-08, DROP_REPLACE_CONFIRM): its
-// answer is the act's own word.
+// THE DROP'S REPLACE (architect 2026-12-08, DROP_REPLACE_CONFIRM; a WAV's
+// name and a score's project alike): its answer is the act's own word.
 inline constexpr PromptAnswer kPromptCancelReplace[] = {
     {'\x1b', "Cancel"}, {'r', "Replace"}};
 // EVERY ANSWER TABLE, THE ONE LIST OF THEM: the well-formedness check below
@@ -6588,7 +6596,7 @@ struct AppState {
     //
     // THE FIELD-LESS MODAL OVER THE FOLDER OVERLAY'S LIST — "we're not
     // allowing free-form typing there; the preview doesn't use a text field
-    // and it works fine". FIVE CONTENTS: the OPEN PROJECT PICKER (the Open
+    // and it works fine". SIX CONTENTS: the OPEN PROJECT PICKER (the Open
     // Project key, Ctrl+O; the valid project folders as rows, the open act a
     // REOPEN through gui_main's loop); THE SETTINGS PAGE (architect
     // 2026-10-28: the Settings key and bare `;`; the keys of
@@ -6606,22 +6614,25 @@ struct AppState {
     // rows, the open act
     // the value's commit through the typed line's own body, then the return
     // to the page, as its Cancel returns — a sub-page of the page);
-    // and THE TRIM PRESETS LIST (architect 2026-10-28 night: the PRESETS key
+    // THE TRIM PRESETS LIST (architect 2026-10-28 night: the PRESETS key
     // and bare `t`; the piece's named trim windows, a row's tap applying its
     // pair to the active tab's trim and closing the list (architect
     // 2026-11-19), the player's
     // shape of buttons — the highlight pair, Save, Save As, Rename, Delete,
     // Render, Close, architect 2026-11-25);
-    // and THE BPM FORM (architect 2026-10-29: the BPM key and Ctrl+B past
+    // THE BPM FORM (architect 2026-10-29: the BPM key and Ctrl+B past
     // the sweep's ladder; the three `name=value` lines `Beats=`, `Low=` and
     // `High=`, no title row, the open act the line editor
     // opened PREFILLED on the row's value once the form has closed, its
-    // buttons Cancel · RENDER, BpmFormButtonAct).
+    // buttons Cancel · RENDER, BpmFormButtonAct); and THE ADD SCORE LIST
+    // (architect 2026-12-08), a dropped score's "which project", the
+    // project picker's rows, raised by the drop's take-up and by no key
+    // (file_drop.h's head).
     // The struct keeps its shape rather
     // than folding into the overlay's tag, the two saying different things:
     // this one that A PICKER STANDS (the modal owner), the tag WHOSE ROWS the
-    // band carries (ProjectPicker, SettingsPage, ValueList, TrimPresets or
-    // BpmForm). It is a
+    // band carries (ProjectPicker, SettingsPage, ValueList, TrimPresets,
+    // BpmForm or AddScore). It is a
     // modal owner, never an
     // editor: no buffer, no caret, no keyboard-modal gate — the router
     // GuiInputHandler::route_picker_key is its whole chord vocabulary (the
@@ -6847,7 +6858,12 @@ struct AppState {
     // with no size: the page's bar has no indeterminate arm,
     // ModalSurface.java), and its Cancel the copy's (cancel_batch_progress's
     // copy arm). A batch and a copy never both stand: each opens only with
-    // no modal standing.
+    // no modal standing. A DROPPED SCORE'S ZIP (architect 2026-12-08) is the
+    // same arm over its worker's TWO PASSES, ONE BAR THAT ONLY GROWS: the
+    // bytes the copy writes and then those the unpack writes, of their sum
+    // (GuiDropCopy's class comment says how that total is known, first as
+    // twice the zip's size, then exactly), so its count reads the bytes
+    // written in all, "300 of 920 MB" for a 460 MB zip.
     struct BatchProgress {
         bool     active  = false;
         uint64_t session = 0;
@@ -7106,7 +7122,7 @@ struct AppState {
     // -- THE FOLDER OVERLAY'S WHOLE STATE (2026-08-28) ---------------------
     //
     // The keyboard-slot list panel (folder_overlay.h): ONE row table, whoever
-    // fills it. SIX CONTENTS FILL IT: the RENDER PLAYER, with the project's
+    // fills it. SEVEN CONTENTS FILL IT: the RENDER PLAYER, with the project's
     // output folders and their wavs; the OPEN PROJECT PICKER, with the
     // valid project folders under `projects_path`; THE SETTINGS PAGE
     // (architect 2026-10-28), with the keys of kSettingsEditorKeys
@@ -7119,10 +7135,14 @@ struct AppState {
     // the grow's nine quarters — the page's row for that key's content; THE
     // TRIM PRESETS LIST (2026-10-28), the piece's named
     // trim windows (`trim/presets.txt`, trim_presets_file.h), the PRESETS
-    // key's; and THE BPM FORM (2026-10-29), the sweep's three values as
+    // key's; THE BPM FORM (2026-10-29), the sweep's three values as
     // `name=value` lines, no title row, the BPM key's (architect:
     // "since settings has a multiline page, we should make bpm a form like
-    // settings. then we make @ and [] not necessary").
+    // settings. then we make @ and [] not necessary"); and THE ADD SCORE
+    // LIST (architect 2026-12-08: a score's zip "ask which project does the
+    // score go into"), the open project picker's own rows, raised by a
+    // dropped score's take-up and by no key (file_drop.h's head;
+    // GuiInputHandler::open_add_score_list).
     // Everything the panel remembers is here and nothing else is:
     //   `owner`       WHOSE CONTENT THE ROWS ARE, and THE PANEL'S ONE
     //                 STANDING PREDICATE: the overlay stands iff this is not
@@ -7134,7 +7154,8 @@ struct AppState {
     //                 row for a listed key, SettingsPage again at the
     //                 list's return, or TrimPresets at the PRESETS key's open
     //                 and the name editor's return, or BpmForm at the BPM
-    //                 key's open and the field editor's return (the five
+    //                 key's open and the field editor's return, or AddScore
+    //                 at a dropped score's take-up (the six
     //                 picker contents, one AppState::Picker each time) and None at every close
     //                 path (all of them through close_picker; a reopen
     //                 ends the session with it standing, and the AppState
@@ -7161,9 +7182,13 @@ struct AppState {
     //                 2026-11-19), and under the BPM form opens
     //                 the line editor prefilled with the row's value
     //                 (whose Enter and Esc reopen the form on that row,
-    //                 bpm_form_commit); the tap's
+    //                 bpm_form_commit), and under the add score list picks
+    //                 the row's project for the dropped score
+    //                 (add_score_pick); the tap's
     //                 highlight is every owner's alike (a picker's band IS
-    //                 its whole state — there is no field to feed), an inert
+    //                 its whole state — there is no field to feed) but the
+    //                 two lists of projects', whose lit row is the open
+    //                 project (folder_overlay_highlight_row), an inert
     //                 row taking neither half (folder_overlay::row_is_inert);
     //   `rows`        the listing, rebuilt WHOLE at every folder entry and
     //                 never kept fresh (a render completing meanwhile shows on
@@ -7198,7 +7223,9 @@ struct AppState {
     //                 trim presets list on the preset whose pair is the
     //                 active tab's trim (at the name editor's return, on the
     //                 named row), the BPM form on none (at the field
-    //                 editor's return, on that field's row) — each on none
+    //                 editor's return, on that field's row), the add score
+    //                 list on the CURRENT project's row as the project
+    //                 picker — each on none
     //                 where what it reflects is not listed.
     //                 IT NEVER STANDS ON AN INERT ROW (folder_overlay.h's
     //                 set_highlight and its walk).
@@ -7222,7 +7249,8 @@ struct AppState {
     // MEANS is the owner's (folder_overlay_open_row). A KIND EXISTS
     // IFF A CONTENT PRODUCES IT.
     // THE PRODUCERS: the render player Folder and Wav rows; the project
-    // picker Folder rows alone; the SETTINGS PAGE Plain and Disabled
+    // picker and the add score list Folder rows alone, the same listing
+    // (build_project_rows); the SETTINGS PAGE Plain and Disabled
     // rows (its nine editable key lines and the two
     // the BPM key writes, build_settings_page_rows);
     // the value list Plain rows (build_value_list_rows), each carrying
@@ -7243,15 +7271,17 @@ struct AppState {
         std::string                value;   // value list rows: the commit
     };
     struct FolderOverlay {
-        // THE SIX CONTENTS. The tag IS the standing predicate
+        // THE SEVEN CONTENTS. The tag IS the standing predicate
         // (folder_overlay_stands, below), and it is the one thing the open act
-        // forks on — and, between the five picker contents, the router's
+        // forks on — and, between the six picker contents, the router's
         // opener arms, the buttons' plan and the opener key's lit face
         // (is_folder_overlay_opener).
         // Everything else about the panel — the highlight and its walk — is
         // the list's and knows nothing about which content fills it.
+        // AddScore (architect 2026-12-08) is the dropped score's "which
+        // project" (file_drop.h's head): the projects' rows, no opener key.
         enum class Owner { None, Player, ProjectPicker, SettingsPage,
-                           ValueList, TrimPresets, BpmForm };
+                           ValueList, TrimPresets, BpmForm, AddScore };
         Owner              owner         = Owner::None;
         // THE KEY A VALUE LIST LISTS (kSettingsValueListKeys,
         // settings_editor.h), which its commit routes the row's value to;
@@ -7671,6 +7701,12 @@ inline bool is_folder_overlay_opener(AppState::FolderOverlay::Owner owner,
             return b == RedesignButton::IconTrimPresets;
         case AppState::FolderOverlay::Owner::BpmForm:
             return b == RedesignButton::IconBpm;
+        // THE ADD SCORE LIST HAS NO OPENER (architect 2026-12-08): a dropped
+        // score's take-up raises it and no key does, so every roster key
+        // greys under it and none is lit; its ways out are its Cancel, Back
+        // and a tap outside (file_drop.h's head).
+        case AppState::FolderOverlay::Owner::AddScore:
+            return false;
     }
     return false;
 }
@@ -7812,6 +7848,7 @@ inline constexpr const char* kModalCloseLabel  = "Close";
 //   the TRIM PRESETS LIST (PRESETS)       Close, its buttons' last word
 //   the BPM FORM (BPM)                    Cancel, its buttons' word
 //   the SCORE VIEWER (SCORE)              Close
+//   the ADD SCORE LIST (no opener)        Cancel, its dialog's one button
 // A line editor (a settings value, a preset's name, the BPM field) is a modal
 // that closed its overlay: this answers nullptr there, the live tag being
 // None, though the opener stands lit and inert on the tag of the list the
@@ -7831,6 +7868,10 @@ inline const char* overlay_leave_word(const AppState& a) {
             return kModalCloseLabel;
         case AppState::FolderOverlay::Owner::ProjectPicker:
         case AppState::FolderOverlay::Owner::BpmForm:
+        // The add score list asks for a choice and Cancel declines it; it has
+        // no opener key to wear the word (is_folder_overlay_opener), so its
+        // one carrier is its dialog's button (overlay_buttons).
+        case AppState::FolderOverlay::Owner::AddScore:
             return kModalCancelLabel;
     }
     return nullptr;

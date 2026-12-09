@@ -44,6 +44,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // ONE PAGE: its range in audio frames at the table's rate, begin inclusive,
@@ -65,6 +66,22 @@ struct GuiScorePages {
     // Page index `i`'s file, the tool's own spelling (page_name).
     std::filesystem::path page_file(int i) const;
 };
+
+// PAGE INDEX `i`'S FILE NAME in a table of `count` pages, THE TOOL'S OWN
+// SPELLING (tools/score_extract.py's page_name: `page` and the number padded
+// to max(3, the count's digits), `.jpg`): page_file's name, and the names the
+// score zip's reader asks for (score_zip.h).
+std::string score_page_file_name(int i, int count);
+
+// THE GRAMMAR'S READ OF pages.txt'S BYTES (the head's second outcome's
+// refusals, first error only, a faulty line named by its number): the table
+// with its `folder` empty, the pages' files not asked. ONE READER, TWO
+// CALLERS: the folder's read below, which then stats the pages, and the
+// score zip's strict read (score_zip.h), which asks its own entries for them
+// (architect 2026-12-08: a score dropped as a zip is read by the product's
+// own pages.txt reader).
+std::expected<GuiScorePages, std::string> parse_score_pages(
+    std::string_view bytes);
 
 // THE FOLDER A `score_path` NAMES: the value resolved LEXICALLY against the
 // project folder (the source's own folder), `./score` or `../550 - 1/score`

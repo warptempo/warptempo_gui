@@ -1,7 +1,7 @@
 #pragma once
 
 // THE FOLDER OVERLAY — THE LIST'S MODEL (architect design 2026-08-28). ONE
-// LIST, SIX CONTENTS: the RENDER PLAYER's output folders and their wavs, the
+// LIST, SEVEN CONTENTS: the RENDER PLAYER's output folders and their wavs, the
 // OPEN PROJECT PICKER's valid project folders, THE SETTINGS PAGE's keys as
 // `key=value` lines (architect 2026-10-28; the ten editable keys of
 // kSettingsEditorKeys and, among the piece's lines, `scale` and `bpm` as
@@ -14,7 +14,9 @@
 // trim, framing it and closing the list (architect 2026-11-19), and THE BPM
 // FORM (architect 2026-10-29), the sweep's three `name=value` lines (the
 // fields' display names, kBpmFieldNames, warpmarkers.h), a row's tap opening
-// the line editor on it.
+// the line editor on it, and THE ADD SCORE LIST (architect 2026-12-08), a
+// dropped score's "which project" (file_drop.h's head), the project
+// picker's own rows, a row's tap the pick.
 // Which one fills it is AppState::FolderOverlay::owner, and that tag IS the
 // standing predicate (folder_overlay_stands, app_state.h; stands() below
 // forwards to it). THE ROW TABLE ITSELF is AppState::folder_overlay
@@ -43,8 +45,10 @@
 // word (architect 2026-12-06: a management page, as the player's and the
 // presets'; its keys not yet built), its rows the player's folder rows
 // (PickerSettingsSurface.java), each a top app bar whose back arrow and the
-// system's Back leave it. The dialog: A VALUE LIST, a stock single-choice
-// dialog whose row's tap is the pick (PickerSettingsSurface.java). No list
+// system's Back leave it. The dialogs: A VALUE LIST, a stock single-choice
+// dialog whose row's tap is the pick (PickerSettingsSurface.java), and THE
+// ADD SCORE LIST, the same dialog over the projects' rows, titled "Add
+// Score" (architect 2026-12-08; its only keys are the dialog's own). No list
 // is a bottom sheet or a menu.
 //
 // THE CHROME'S LIST SCROLLS ON THESE RULES (each surface's own view keeps
@@ -64,14 +68,16 @@
 // and it ended up on the first. Like a file manager, for example, if I
 // delete a file, it won't automatically select the first file on the list.
 // It'll just have no selection." — "Agree"). THE RULE'S ONE STATEMENT; the
-// sites cite it. A lit row reflects the open project (the picker), a
+// sites cite it. A lit row reflects the open project (the picker and the add
+// score list), a
 // setting's current value (a value list), the playing render
 // (GuiRenderPlayer::play_wav) or the transport's item at an entry, the
 // folder just left by Up (GuiRenderPlayer::up), the preset whose pair is the
 // trim or the one just saved or named (open_trim_presets and its re-lists),
 // the settings row or BPM field just edited (the editor's return onto its
 // row), and the row the user tapped or walked to — save under the project
-// picker, where the lit row is the open project and a tap never moves it
+// picker and the add score list, where the lit row is the open project and
+// a tap never moves it
 // (architect 2026-12-02; folder_overlay_highlight_row); every other open seats
 // NONE (-1, highlight_row's own value of "none" on a non-empty listing as on
 // an empty one: set_highlight(-1)), and AFTER EVERY DELETE NO ROW IS LIT
@@ -98,7 +104,8 @@
 // applies the row's preset to the active tab's trim, frames it and closes
 // the list (trim_presets_apply); under the BPM FORM it opens the line editor
 // prefilled with the row's value, the form closing until the editor's
-// return (bpm_form_commit). AN INERT ROW HAS NO OPEN and no highlight: its
+// return (bpm_form_commit); under the ADD SCORE LIST it picks the row's
+// project for the dropped score (add_score_pick). AN INERT ROW HAS NO OPEN and no highlight: its
 // tap is a consumed nothing (the RowTap door asks row_is_inert). THE ROW'S
 // TAP IS THE ONE ROAD TO THE OPEN ACT. The fork is at
 // GuiInputHandler::folder_overlay_open_row, never here — the list knows

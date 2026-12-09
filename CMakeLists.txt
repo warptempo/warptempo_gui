@@ -211,6 +211,10 @@ set(WARPTEMPO_GUI_SOURCES
     src/gui/score_viewer_file.cpp
     src/gui/score_audio.cpp
     src/gui/score_viewer.cpp
+    # THE SCORE ZIP (architect 2026-12-08): a score dropped as a zip, its
+    # strict read, its unpack and its swap into the chosen project's score/
+    # (score_zip.h), on the drop's worker (file_drop.h).
+    src/gui/score_zip.cpp
     # THE TRIM PRESETS (2026-10-28 night): the piece's named trim windows in
     # a GUI-owned device-local file (trim/presets.txt), the Presets key's list.
     # GUI-only: the CLI reads no preset, the rendering trim being the

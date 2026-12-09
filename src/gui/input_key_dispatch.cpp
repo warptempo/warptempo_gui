@@ -22,6 +22,7 @@
 #include "render.h"
 #include "render_pipeline.h"
 #include "settings_io.h"
+#include "score_pages.h"     // score_folder_of (a dropped score's seat)
 #include "score_viewer_file.h"  // score_viewer_project_folder (the trim presets' file)
 #include "trim_presets_file.h"
 #include "text_editor.h"
@@ -5790,17 +5791,18 @@ void GuiInputHandler::open_project_picker() {
     // THE BAND RISES WITH THE PICKER and IS its whole state: the rows and
     // the highlight, nothing beside them — no field and no keyboard, the
     // architect's "neither use needs typing" (2026-08-28).
-    build_project_picker_rows();
+    build_project_rows(AppState::FolderOverlay::Owner::ProjectPicker);
     // A modal OPEN damages the whole window (the settings opener carries the
     // rule).
     viewport.invalidate_all();
 }
 
-void GuiInputHandler::build_project_picker_rows() {
+void GuiInputHandler::build_project_rows(AppState::FolderOverlay::Owner owner) {
     AppState::FolderOverlay& ov = app.folder_overlay;
     ov       = AppState::FolderOverlay{};
-    ov.owner = AppState::FolderOverlay::Owner::ProjectPicker;
-    // ONE LIST, AND THIS BODY IS ITS ONE OWNER: the folder names under
+    ov.owner = owner;
+    // ONE LIST, AND THIS BODY IS ITS ONE OWNER (the project picker's and the
+    // add score list's, architect 2026-12-08): the folder names under
     // projects_path are enumerated here (in the model's own order,
     // project_model.h), filtered by the model (resolve_project), and the
     // survivors become the band's ROWS. A row that would refuse at the open
@@ -6995,6 +6997,10 @@ void GuiInputHandler::tick_file_drop() {
     if (drop_.stage == FileDrop::Stage::Copying) {
         AppState::BatchProgress& bp = app.batch_progress;
         if (bp.active && bp.copy) bp.copy_done = drop_copy_.done_bytes();
+        // A SCORE'S TOTAL FOLLOWS ITS WORKER (GuiDropCopy's class comment:
+        // known exactly once its second pass has read the zip).
+        if (bp.active && bp.copy && drop_.kind == GuiFileOfferKind::ScoreZip)
+            bp.copy_total = drop_copy_.total_bytes();
         if (drop_copy_.finished()) finish_drop_copy();
         return;
     }
@@ -7020,7 +7026,68 @@ void GuiInputHandler::tick_file_drop() {
         case GuiFileOfferKind::Wav:
             open_drop_name_editor(std::string());
             return;
+        case GuiFileOfferKind::ScoreZip:
+            open_add_score_list();
+            return;
     }
+}
+
+// THE ADD SCORE LIST'S OPEN (the contract is at the declaration): the
+// take-up's gates have left no modal and no overlay standing and a piece
+// loaded, so the open asks nothing more.
+void GuiInputHandler::open_add_score_list() {
+    playback_lifecycle.stop_playback_for_modal_open();
+    app.picker.active  = true;
+    app.picker.session = text_editor::next_session_id();
+    build_project_rows(AppState::FolderOverlay::Owner::AddScore);
+    drop_.stage = FileDrop::Stage::Choosing;
+    // A modal OPEN damages the whole window (the settings opener carries the
+    // rule).
+    viewport.invalidate_all();
+}
+
+void GuiInputHandler::add_score_pick(int index) {
+    if (!app.picker.active ||
+        app.folder_overlay.owner != AppState::FolderOverlay::Owner::AddScore ||
+        drop_.stage != FileDrop::Stage::Choosing)
+        return;
+    const int n = static_cast<int>(app.folder_overlay.rows.size());
+    if (index < 0 || index >= n) return;
+    const std::string name =
+        app.folder_overlay.rows[static_cast<size_t>(index)].name;
+    drop_.name = name;
+    // A PROJECT THAT HOLDS A SCORE, by the storage's own answer: the
+    // question over the list (a stat that fails reads as none, and the
+    // work's own writes then meet the storage).
+    const std::filesystem::path pages_txt =
+        std::filesystem::path(app.device_config->projects_path) / name /
+        "score" / "pages.txt";
+    std::error_code ec;
+    if (std::filesystem::exists(pages_txt, ec)) {
+        drop_.stage = FileDrop::Stage::Asking;
+        // THE QUESTION NAMES THE PROJECT, single-quoted and spelled raw, as
+        // the WAV's Replace names its piece. Cancel / Replace, the
+        // affirmative last (PromptState's fact (i)).
+        app.prompt.present("Replace the score of '" + name + "'?",
+                           kPromptCancelReplace,
+                           DialogTrigger::DROP_REPLACE_CONFIRM);
+        viewport.invalidate_all();
+        return;
+    }
+    // THE WORK, its page opening over the list and the list going down
+    // under it in the same tick: the drop has left its list (Copying), so
+    // the close ends nothing (close_add_score_list).
+    start_drop_copy();
+    close_picker();
+}
+
+// The drop stands at its list while it chooses and while the pick's question
+// stands over the list (the exit road's close is the one that can close the
+// list then); every pick that goes on moves the drop to Copying first.
+void GuiInputHandler::close_add_score_list() {
+    if (drop_.stage == FileDrop::Stage::Choosing ||
+        drop_.stage == FileDrop::Stage::Asking)
+        end_file_drop();
 }
 
 bool GuiInputHandler::leave_overlay_for_drop() {
@@ -7145,11 +7212,25 @@ void GuiInputHandler::cancel_drop_name() {
 void GuiInputHandler::answer_drop_replace() {
     if (drop_.stage != FileDrop::Stage::Asking) return;
     start_drop_copy();
+    // A SCORE'S LIST, which stood under the question, goes down under the
+    // work's page (add_score_pick's order); a WAV's road has no list.
+    if (drop_.kind == GuiFileOfferKind::ScoreZip) close_picker();
 }
 
 void GuiInputHandler::cancel_drop_replace() {
     if (drop_.stage != FileDrop::Stage::Asking) return;
-    open_drop_name_editor(drop_.name);
+    switch (drop_.kind) {
+        case GuiFileOfferKind::Wav:
+            open_drop_name_editor(drop_.name);
+            return;
+        case GuiFileOfferKind::ScoreZip:
+            // THE LIST AS IT STOOD, still standing under the question that
+            // has gone: its rows and its lit row untouched (the tap seated
+            // nothing, folder_overlay_highlight_row).
+            drop_.name.clear();
+            drop_.stage = FileDrop::Stage::Choosing;
+            return;
+    }
 }
 
 void GuiInputHandler::start_drop_copy() {
@@ -7165,7 +7246,22 @@ void GuiInputHandler::start_drop_copy() {
     bp.copy       = true;
     bp.copy_done  = 0;
     bp.copy_total = drop_.size_bytes;
-    drop_copy_.start(drop_.fd.get(), drop_staging_of(app));
+    switch (drop_.kind) {
+        case GuiFileOfferKind::Wav:
+            drop_copy_.start(drop_.fd.get(), drop_staging_of(app));
+            break;
+        case GuiFileOfferKind::ScoreZip:
+            // THE TWO PASSES, into the picked project; the bar's first total
+            // the worker's (twice the zip's size, GuiDropCopy's class
+            // comment).
+            drop_copy_.start_score(
+                drop_.fd.get(), drop_staging_of(app),
+                std::filesystem::path(app.device_config->projects_path) /
+                    drop_.name,
+                drop_.size_bytes);
+            bp.copy_total = drop_copy_.total_bytes();
+            break;
+    }
     drop_.stage = FileDrop::Stage::Copying;
     // A modal OPEN damages the whole window (open_batch_progress's rule).
     viewport.invalidate_all();
@@ -7187,6 +7283,20 @@ void GuiInputHandler::finish_drop_copy() {
             end_file_drop();
             return;
         case GuiDropCopy::Outcome::Failed:
+            if (drop_.kind == GuiFileOfferKind::ScoreZip) {
+                // A SCORE'S IO CLASS, either pass (the copy, the unpack's
+                // reads and writes, the swap's renames): one clause that
+                // names no step, the step on stderr.
+                std::fprintf(stderr,
+                             "warptempo_gui: The offered score could not be "
+                             "added: %s\n",
+                             result.diagnostic.c_str());
+                remove_drop_staging(staging);
+                notifications.notify(AppState::NotificationClass::Critical,
+                                     "The score could not be added");
+                end_file_drop();
+                return;
+            }
             std::fprintf(stderr,
                          "warptempo_gui: The offered file could not be "
                          "copied: %s\n",
@@ -7194,6 +7304,39 @@ void GuiInputHandler::finish_drop_copy() {
             remove_drop_staging(staging);
             notifications.notify(AppState::NotificationClass::Critical,
                                  "The file could not be copied");
+            end_file_drop();
+            return;
+        // A SCORE'S THREE OWN ENDS (the declaration's): the strict read's
+        // refusal and a wrong CRC-32, each one failure notice in words of
+        // its own, the project as it stood; and the score swapped in.
+        case GuiDropCopy::Outcome::Refused:
+            std::fprintf(stderr,
+                         "warptempo_gui: The offered zip is not a score "
+                         "zip: %s\n",
+                         result.diagnostic.c_str());
+            remove_drop_staging(staging);
+            notifications.notify(AppState::NotificationClass::Critical,
+                                 "Not a score zip");
+            end_file_drop();
+            return;
+        case GuiDropCopy::Outcome::Damaged:
+            std::fprintf(stderr,
+                         "warptempo_gui: The offered score zip is damaged: "
+                         "%s\n",
+                         result.diagnostic.c_str());
+            remove_drop_staging(staging);
+            notifications.notify(AppState::NotificationClass::Critical,
+                                 "The score zip is damaged");
+            end_file_drop();
+            return;
+        case GuiDropCopy::Outcome::ScoreAdded:
+            remove_drop_staging(staging);
+            seat_added_score();
+            std::fprintf(stderr,
+                         "warptempo_gui: added a dropped score to '%s'\n",
+                         drop_.name.c_str());
+            notifications.notify(AppState::NotificationClass::Normal,
+                                 "Score added to '" + drop_.name + "'");
             end_file_drop();
             return;
         case GuiDropCopy::Outcome::Copied:
@@ -7210,6 +7353,41 @@ void GuiInputHandler::finish_drop_copy() {
         return;
     }
     close_for_drop();
+}
+
+// THE CHOSEN PROJECT'S SCORE IS ITS OWN FOLDER (the contract is at the
+// declaration). "NAMES ITS OWN FOLDER" is the load's own resolution
+// (score_folder_of: the value resolved lexically against the project
+// folder), so `./score`, `score` and `./score/` all do and stay as spelled.
+void GuiInputHandler::seat_added_score() {
+    namespace fs = std::filesystem;
+    const auto names_own = [](const fs::path& project_folder,
+                              const std::string& score_path) {
+        return !score_path.empty() &&
+               score_folder_of(project_folder, score_path) ==
+                   (project_folder / "score").lexically_normal();
+    };
+    if (drop_.name == app.project_name) {
+        // THE OPEN PROJECT: the live value written through, then its score
+        // read again as the load reads it (the viewer stands closed: the
+        // take-up left it, and neither the list nor the page lets it open).
+        const fs::path folder = score_viewer_project_folder(app);
+        if (!names_own(folder, app.score_path)) {
+            app.score_path = "./score";
+            write_score_viewer_file(app);
+        }
+        read_score_table(app, folder);
+        return;
+    }
+    // ANOTHER PROJECT: its own file brought to it where one stands.
+    const fs::path folder =
+        fs::path(app.device_config->projects_path) / drop_.name;
+    std::error_code ec;
+    if (!fs::exists(score_viewer_file_path(folder), ec)) return;
+    GuiScoreViewerFile file = read_score_viewer_file(folder);
+    if (names_own(folder, file.score_path)) return;
+    file.score_path = "./score";
+    write_score_viewer_file_to(folder, file);
 }
 
 void GuiInputHandler::close_for_drop() {
@@ -7315,11 +7493,16 @@ void GuiInputHandler::seat_value_page() {
 // Owner::None, which IS the band's standing predicate answering false. The
 // damage is the whole window, as the open's is; the roster's grey lifts
 // through the KEYS section's publish.
+// THE ADD SCORE LIST CLOSED IS ITS DROP'S END where the drop still stands at
+// it (close_add_score_list).
 void GuiInputHandler::close_picker() {
     if (!app.picker.active) return;
+    const bool add_score =
+        app.folder_overlay.owner == AppState::FolderOverlay::Owner::AddScore;
     app.picker         = AppState::Picker{};
     app.folder_overlay = AppState::FolderOverlay{};
     viewport.invalidate_all();
+    if (add_score) close_add_score_list();
 }
 
 

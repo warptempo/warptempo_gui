@@ -478,10 +478,12 @@ inline bool score_viewer_page_stands(const AppState& a) {
 // Precondition: the page stands (score_viewer_page_stands).
 std::vector<int> score_viewer_near_pages(const AppState& app);
 
-// THE SCORE FOLDER CHANGED (the project load, a typed `score_path=` commit —
-// the two writers of AppState::score): the soundtrack's load restarted
+// THE SCORE FOLDER CHANGED (the project load, a typed `score_path=` commit
+// and a dropped score's seat on the open project, architect 2026-12-08 —
+// the three writers of AppState::score; the load and the seat through
+// read_score_table, file_loader.h): the soundtrack's load restarted
 // for the new folder (GuiScoreAudio::start) or stopped with no score. Never
-// while the viewer stands: neither caller runs under it.
+// while the viewer stands: no caller runs under it.
 void score_folder_changed(AppState& app);
 
 struct GuiScoreViewer {
