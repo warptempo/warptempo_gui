@@ -227,7 +227,10 @@
                blank band, both seats holding nothing else, so nothing of the
                page shows through, and the system hides them again by itself. A dialog
                over the main page leaves the bars hidden (the platform keeps
-               the main window their control target).
+               the main window their control target), but for the keyboard: an
+               editor's dialog under the input method shows the navigation bar
+               over the blank band (MainActivity's class comment, THE DIALOGS
+               OVER THE MAIN PAGE).
              - EVERY FULL-SCREEN PAGE (values/page_shell.xml's overlay): the
                status bar surface, these items' own, beside the page's top
                app bar at rest (the App bars specs' tokens, read: "App bar

@@ -3438,8 +3438,8 @@ struct AppState {
     //
     // THE EXEMPT WRITERS KEEP OR RE-ARM THEIR BIT AFTER THE CHOKEPOINT, each
     // at its own site: the centring acts re-arm HOLD after their centring
-    // (bare `c`, the paired marches' steps and the A/B audition's three
-    // centrings at run_center_key_command, Ctrl+J at the tail of its own
+    // (bare `c`, the paired marches' steps, the skips' tail and the A/B
+    // audition's three centrings at run_center_key_command, Ctrl+J at the tail of its own
     // jump_to_value_source after its closing `c`; the landing owner on
     // the WALK at the working zoom, inside Viewport::land_subject);
     // the tab switch assigns HOLD from its arrival derivation;
@@ -3492,7 +3492,13 @@ struct AppState {
     //     a zoom write that moves the level is a changed camera at the
     //     chokepoint, which clears the bit — so THE HOLD STANDS ONLY AT THE
     //     WORKING ZOOM (on a file too short for it, `c`'s clamped level, the
-    //     file's own ceiling).
+    //     file's own ceiling; the one exception: a target-view map edit that
+    //     lengthens the domain under that standing level and camera, a tempo
+    //     step or Value Drag, whose tail re-seats the focus
+    //     (warp_tempo_write_tail), settles the same five-field camera at the
+    //     chokepoint and so keeps the bit, at a level then neither the working
+    //     zoom nor the file's ceiling, until the next camera change puts it
+    //     out).
     //     AND ONE NON-EXPLICIT ARM, THE HOLD DERIVED ON ARRIVAL (architect
     //     2026-09-29): the one arrival chokepoint, the tab switch
     //     (GuiActiveViews::switch_active_tab_view_to), ASSIGNS the bit
@@ -3662,9 +3668,8 @@ struct AppState {
     //   * THE STOP: the pre-paint hook (main.cpp's pre_paint_advance) stops a
     //     RESTRICTABLE play (GuiPlaybackLifecycle::restrictable_play — Space's
     //     and the scrub's) through the one stop body once the scanner's painted
-    //     column has passed the window's right edge — the edge itself, not
-    //     follow's early margin — and the playhead rests where the stop leaves
-    //     it, as at every stop edge.
+    //     column has passed the window's right edge, the edge itself, and the
+    //     playhead rests where the stop leaves it, as at every stop edge.
     //   * THE START GATE: the view-end launch entry
     //     (GuiPlaybackLifecycle::launch_playback_from) refuses a launch
     //     position off the painted window on a card, with no centering, and the
@@ -11797,9 +11802,9 @@ enum class MarkerLandingFrame { Center, Land };
 
 // THE NUDGE'S CAMERA, ONE OWNER (architect 2026-09-23): the hold posture
 // read — HoldColumn while AppState::camera_hold stands (an explicit centring
-// armed it: bare `c`, the paired marches, the A/B audition's centrings, Ctrl+J
-// or the walk at the working zoom; or a tab switch derived it on arrival,
-// hold_derived_on_arrival below), FollowEdge otherwise. Asked by the two nudge dispatch sites (the
+// or the walk at the working zoom armed it, the SET list at camera_hold; or a
+// tab switch derived it on arrival, hold_derived_on_arrival below),
+// FollowEdge otherwise. Asked by the two nudge dispatch sites (the
 // marker lane's arm, input_handler.cpp, and the waveform lane's step,
 // run_waveform_lane_playhead_step) and by the undo / redo singleton restore
 // (restore_history_entry's visual tail, undo.cpp, where FollowEdge means the

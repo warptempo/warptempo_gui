@@ -102,12 +102,16 @@
 //
 // THE RESYNC IS EVENT-DRIVEN, AND THE REASON IS THE TOOL'S PLAY LENGTHS
 // (architect 2026-09-02; no periodic cadence). Every resync is an EVENT —
-// NINE call sites, in classes: the zooms
+// call sites in classes: the zooms
 // (apply_zoom_change, apply_strip_drag_zoom's final frame,
 // apply_zoom_to_start), the discrete viewport move's shared tail
 // (finish_discrete_viewport_move: the centring jump, the landings), the
 // on-edge of the follow toggle, the playhead re-land (reseat_playhead), the
-// resize, the touch navigation's end (end_touch_nav), and — the one class
+// resize, the touch navigation's end (end_touch_nav), a fling's end
+// (end_canvas_fling), the key's camera in flight at its end (its landing at
+// the frame step, at once or with no visible change; its catch by a contact,
+// stop_camera_flight; its being overtaken by another camera writer,
+// camera_flight_overtaken), and — the one class
 // whose event is the AUDIO THREAD'S rather than the user's — THE LOOP WRAP
 // (main.cpp's tick, on consume_loop_wrap; 2026-09-17). The console's seek is
 // a jump with no resync call (its re-anchor is its publish's launch anchor,

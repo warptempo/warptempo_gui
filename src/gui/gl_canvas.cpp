@@ -3186,8 +3186,10 @@ void GuiGlCanvas::forget() {
 // at rest; A PAN THAT MOVES THE CAMERA PACKS EVERY FRAME, AS A ZOOM DOES
 // (each such frame's synchronous rebuild is a new revision:
 // Viewport::kick_waveform_sync, force_synchronous_waveform_rebuild); ONLY A
-// PAN HELD AT THE WALLS PACKS NOTHING — the whole piece in view, the camera
-// parked (resting_viewport_start's whole-song park, main.cpp) and the picture
+// PAN FRAME THAT MOVES NO CAMERA PACKS NOTHING (the applier's mid-gesture
+// no-op, Viewport::apply_strip_drag_zoom, returns before the rebuild), as a
+// pan held at the walls — the whole piece in view, the camera parked
+// (resting_viewport_start's whole-song park, main.cpp) and the picture
 // stretching. MEASURED on the tablet (2026-12-08, the whole piece's zoom,
 // about 10 160 bars a pack): the lit pack's whole loop about 132 µs a pack,
 // about 6 µs over the box's 126 (means over 200 packs each); no pack in about

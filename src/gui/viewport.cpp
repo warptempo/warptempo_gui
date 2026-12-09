@@ -1269,18 +1269,19 @@ void Viewport::hold_subject_column_after_nudge(double prior_x, bool flies) {
 // by the view-end entry with FOLLOW dark and by the A/B audition's bounded
 // launch (each of its plays framed by its own `c`, so a no-op by
 // construction). THE LAUNCH CALL IS THE CALLER'S WORD (architect 2026-09-18;
-// GuiPlaybackLifecycle::LaunchCamera): every GUI road with FOLLOW dark
-// starts on screen but Space's cursor launch, which a pan can have carried
-// out of view (a scrub click is a visible column already; under a lit
-// RESTRICT that launch is refused on a card first), while the CAR'S play of
+// GuiPlaybackLifecycle::LaunchCamera): a launch position is ordinarily on
+// screen, and the three cases where it is not are named at LaunchCamera
+// (under a lit RESTRICT the view-end entry refuses them on a card first),
+// while the CAR'S play of
 // the trim — the one launch that begins off screen by design — asks for no
 // camera with the follow lamp dark, so the camera stays where the user left
 // it. With FOLLOW lit the launch's camera is the follow scroll
 // (follow_scanner below).
 // OFF SCREEN IS AS PAINTED (architect 2026-09-28, displayed_frame_on_screen,
-// warp_frame_map_view.h): the half-column before the right edge, where the
-// position's column would round to grid point w and paint no line, already
-// counts as off screen. AT THE RIGHT WALL the centering settles: in the song's
+// warp_frame_map_view.h): the camera counts the half-column before the right
+// edge, where the position's column would round to grid point w, as off
+// screen, whatever sliver of the line the painter shows there (it paints the
+// part of the 4 U stroke inside the area, waveform_line_span). AT THE RIGHT WALL the centering settles: in the song's
 // last half-column the position paints at w at every viewport the clamp
 // allows, the write clamps back onto the wall, the start compares unchanged
 // and nothing repaints.
@@ -1480,13 +1481,14 @@ void Viewport::follow_scanner() {
 // expected to hold its column, and it arms even where a wall keeps it off
 // the centre. THE WALK'S CENTERING OFF THE WORKING ZOOM ARMS NOTHING, as the
 // restore's never does (architect 2026-12-08). Since the walk arms only at
-// the working zoom, every other act that arms (bare `c`, the
-// paired marches, the A/B audition's centrings, Ctrl+J) writes that zoom, and
+// the working zoom, every other act that arms (the explicit centring acts, the
+// SET list at AppState::camera_hold) writes that zoom, and
 // the tab switch's arrival derivation (hold_derived_on_arrival above,
 // architect 2026-09-29) arms only at the working zoom as painted, while every zoom
 // write that moves the level changes the camera at the chokepoint and puts
 // the bit out, THE HOLD STANDS ONLY AT THE WORKING ZOOM (architect
-// 2026-09-28). THE RESTORE NEVER ARMS (its singleton centring
+// 2026-09-28; the one exception, a target-view map edit under a short file's
+// level, is stated at AppState::camera_hold). THE RESTORE NEVER ARMS (its singleton centring
 // included) and never clears on its own: its centring of an off-screen
 // subject clears the bit at the chokepoint like any camera move, and its
 // no-move answer leaves it as it stands. (The singleton restore reaches this
@@ -1528,7 +1530,8 @@ void Viewport::follow_scanner() {
 //     even at coarse zooms";
 //   * AN AUDIO-VIEW FORK of the walk's camera: the walk frames alike in both
 //     audio views.
-//   * AN UNDO / REDO CENTRING ARMING THE HOLD: only the walk and `c` arm it.
+//   * AN UNDO / REDO CENTRING ARMING THE HOLD: only the walk and the explicit
+//     centring acts (the SET list at AppState::camera_hold) arm it.
 //   * THE WALK ARMING OFF THE WORKING ZOOM (architect 2026-12-08): off it
 //     the walk centers only an off-screen landing, so an arm would come and
 //     go by where the next marker happened to stand; the hold stands only at

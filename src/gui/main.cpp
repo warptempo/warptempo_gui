@@ -2681,9 +2681,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // own bit (GuiPlaybackLifecycle::restrictable_play), so the car's loop
         // and the A/B audition never stop here — ends through the one stop
         // body the moment the scanner's painted column has passed the
-        // window's RIGHT EDGE: the edge itself, not follow's early margin
-        // (kViewportEdgeMarginFraction). ON SCREEN IS AS PAINTED: the column
-        // is displayed_column_at's one rounding of the continuous position
+        // window's RIGHT EDGE, the edge itself. ON SCREEN IS AS PAINTED: the
+        // column is displayed_column_at's one rounding of the continuous position
         // the line is drawn from (scanner_pixel_x), on the PLATE basis and
         // its lattice origin it is drawn through (the landing's while a key's
         // camera flies, below) (the lattice's own index,

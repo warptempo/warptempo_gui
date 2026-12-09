@@ -108,7 +108,7 @@ import java.nio.charset.StandardCharsets;
  * SurfaceFlinger composes that layer on the GPU behind the canvas's 19 ms
  * lit frame, the very composition the bars are hidden to remove. Measured
  * on the same runs (Magnify lit, the whole piece, three slow pans a run, 45
- * frames a second; 2026-12-08, docs/engineering/rounds_log.md's ROUND 32):
+ * frames a second; 2026-12-08):
  * under the default behavior 26 and 34 frames late of about 967, about 118
  * a run composed on the GPU; under the transient behavior 3, 2 and 2 late
  * of about 981 in three runs of the built page, none composed on the GPU.

@@ -427,8 +427,9 @@ bool GuiPlaybackLifecycle::launch_playback_from(int64_t launch_pos) {
     // refusal writes no scanner and no camera; behind the clear above, so a
     // refused launch still ends a standing act as every user launch does.
     // Space's play edge asked the device first (toggle_playback), so a dead
-    // device is still told as itself. THE SCRUB NEVER TRIPS IT: it launches
-    // from the column just clicked, a frame on the window by construction.
+    // device is still told as itself. THE SCRUB TRIPS IT ONLY IN THE VIEW'S LAST
+    // HALF-COLUMN: it launches from the column just clicked, a frame on the
+    // window everywhere else (LaunchCamera, playback_lifecycle.h).
     // The face asks the same term (space_launch_would_play). The card is one
     // clause and names no key (notifications.h's head).
     if (app.restrict &&
@@ -439,11 +440,10 @@ bool GuiPlaybackLifecycle::launch_playback_from(int64_t launch_pos) {
         return false;
     }
     // FOLLOW LIT, THE FOLLOW SCROLL (Viewport::follow_scanner, architect
-    // 2026-11-15); DARK, CenterOffScreen: Space launches from the cursor and
-    // the scrub from a clicked column, so both roads start on screen except
-    // when the cursor has been left offscreen by a pan — which is exactly
-    // what the centering rescues for the unrestricted play (architect
-    // 2026-12-08; the restricted one was refused above).
+    // 2026-11-15); DARK, CenterOffScreen, which answers a launch position
+    // that paints off screen (the three cases at LaunchCamera,
+    // playback_lifecycle.h) for the unrestricted play (architect 2026-12-08;
+    // the restricted one was refused above).
     // THIS ENTRY'S PLAY IS THE RESTRICTABLE ONE (restrictable_play, the
     // contract at the declaration).
     restrictable_play = launch_playback_window(
@@ -844,11 +844,10 @@ bool GuiPlaybackLifecycle::launch_playback_window(int64_t start, int64_t end,
     // contract at the declaration). Where the caller says CenterOffScreen
     // and the launch position is offscreen, center the viewport on it before
     // the scanner issues forth (Viewport::center_off_screen_launch; architect
-    // 2026-12-08). EVERY GUI ROAD WITH FOLLOW DARK SAYS CenterOffScreen AND
-    // STARTS ON SCREEN ANYWAY: Space launches from the cursor, the scrub from a
-    // column the user just clicked, the A/B audition's plays from a half its
-    // own `c` has centred — so the centering there is a rescue for a cursor a
-    // pan has carried offscreen and a no-op otherwise. WITH FOLLOW LIT the
+    // 2026-12-08). EVERY GUI ROAD WITH FOLLOW DARK SAYS CenterOffScreen: the
+    // A/B audition's plays start from a half its own `c` has centred, so the
+    // centering there is a no-op, and the user entries' off-screen positions
+    // are the three cases at LaunchCamera (playback_lifecycle.h). WITH FOLLOW LIT the
     // two user entries say Follow: THE FOLLOW SCROLL at the launch
     // (Viewport::follow_scanner, the rule's one owner; architect 2026-11-15),
     // a launch position right of the center or off screen to the left
