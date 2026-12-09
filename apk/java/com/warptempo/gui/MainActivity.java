@@ -509,6 +509,21 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // THE APP'S EXTERNAL FILES FOLDER IS ASKED FOR, ONCE, FIRST (the
+        // outside review of 2026-12-09, Round 39): the tablet's clone lives
+        // there, its `projects/` and the `archive/` beside it (the default
+        // `projects_path`, assets/device_config_defaults; the setup script's
+        // FAR, scripts/warptempo_setup), and the platform makes that folder
+        // when an app asks for it and not before (Context.
+        // getExternalFilesDir); the setup script's first step waits for it.
+        // Asked ahead of every native read of the config (nativePalette
+        // below), so the folder stands whatever the start then does. Its
+        // result is used for nothing else: a null — the shared storage not
+        // mounted — is one log line.
+        if (getExternalFilesDir(null) == null) {
+            Log.w(TAG, "the app's external files folder is not available "
+                    + "(shared storage not mounted)");
+        }
         // THE PALETTE IS ONE DEVICE SETTING OF TWO, SYSTEM THE DEFAULT
         // (architect 2026-12-06: "make system the default palette"; the device
         // config's `palette`,

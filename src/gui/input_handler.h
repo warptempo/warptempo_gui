@@ -4499,14 +4499,23 @@ private:
     //     ACKNOWLEDGED — "Not a score zip", "The score zip is damaged", "The
     //     score could not be added" — the reader's or the system's words on
     //     stderr; ScoreAdded seats the score (seat_added_score) and ends with
-    //     ONE TIMED NOTICE, "Score added to '<name>'". THE SESSION NEVER ENDS
+    //     ONE TIMED NOTICE, "Score added to '<name>'". THE FAILED END RE-READS
+    //     TOO, through the same body ahead of its notice (2026-12-09, the
+    //     score's Delete's rule: the live state follows the disk, never a
+    //     guess): a failure inside the swap may have replaced files already,
+    //     and the open project's score is then what the disk holds — the
+    //     read's own refusal and its stderr line where the table no longer
+    //     loads, the Score key grey. The refusal and the damaged zip end
+    //     before the swap and re-read nothing. THE SESSION NEVER ENDS
     //     ON THIS ROAD.
     //   seat_added_score: THE CHOSEN PROJECT'S SCORE IS ITS OWN FOLDER
     //     (architect 2026-12-08, the planner's design: a score dropped into a
     //     project is that project's score; 2026-12-09, no key names a score
     //     folder, score_folder_of), so the swap into it is the whole seat and
     //     nothing of a path is set or written; the range and the two
-    //     positions stay as they stand (the viewer clamps at use). THE OPEN
+    //     positions stay as they stand (the viewer clamps at use). Its two
+    //     callers: the ScoreAdded end and the Failed end of a score's drop
+    //     (finish_drop_copy). THE OPEN
     //     PROJECT: its score's table read again with the soundtrack
     //     restarted (read_score_table, file_loader.h), so the Score key's
     //     face and the viewer's next open are the new score's with no

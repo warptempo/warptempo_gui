@@ -1370,9 +1370,10 @@ void land_canvas_fade(Viewport& viewport);
 // editor's commit, Disable, Toggle Inherit, Delete, undo and redo, the car's
 // two, and the held walk (its Moves, asked at its head through the map as
 // painted, re-aimed at its last step at the map it lands on,
-// Undo::walk_history; the walk shows its last map's blend). Engine scale's
-// commit stands under the Settings page, Load in Place under its page or a
-// switch of picture: at once.
+// Undo::walk_history; the walk shows its last map's blend). Load in Place
+// stands under its page or a switch of picture: at once. (No engine key is
+// committed under the Settings page since 2026-12-09: the engine scale is
+// written by the load, Load in Place and the undo restore alone.)
 //   A RE-WARP WHILE ONE MOVES (Magnify's toggle mid-flight the precedent: never
 // restarted from rest) starts again FROM THE MAP AS SHOWN, the motion's
 // velocity carried — the old share's velocity on its travel, re-based on the

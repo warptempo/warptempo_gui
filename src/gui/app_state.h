@@ -6592,7 +6592,7 @@ struct AppState {
     // leave save lit so that trim and other non-destructive changes can be
     // saved, but they don't count as a dirty dot") and are persisted by any
     // save, and not tracked as dirty, so
-    // quitting without saving simply drops them. The score's five keys are outside this
+    // quitting without saving simply drops them. The score's four keys are outside this
     // question too: no sidecar carries them, and every change writes the
     // score viewer's own file through (score_viewer_file.h). The DEVICE keys
     // are outside this question entirely

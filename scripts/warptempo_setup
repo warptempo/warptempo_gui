@@ -426,7 +426,10 @@ head_step() {                           # one step's sentence, unindented
 # deletion or write, a force-stop, a launch and every laptop-side write are run()
 # calls (or check `dry` themselves, as put_as_app below does), and a dry run
 # makes none of them. Reads are NOT routed through it: listing the far side is what
-# a rehearsal needs to print the truth rather than a guess. -v shows each command.
+# a rehearsal needs to print the truth rather than a guess. -v shows A READABLE
+# RENDERING of each call: its words, each quoted as the shell would need it
+# (%q), so a redirection a caller hands in as a word prints as a quoted word,
+# and a pipe the call runs inside a comparison is not shown at all.
 show() { if (( verbose )); then printf '      $'; printf ' %q' "$@"; printf '\n'; fi; }
 run() {
     show "$@"
@@ -520,8 +523,10 @@ trap cleanup EXIT
 
 # One laptop file IN, as the app, into a folder the app writes (its private
 # folder, or its clone's): written beside the target and renamed over it,
-# then checked by sha256. -v shows the three commands as they run: the put and
-# the tablet's sum (app_sh_in, app_sh) and the laptop's.
+# then checked by sha256. -v shows a READABLE RENDERING of the three calls,
+# not the commands as they run: the put and the tablet's sum (app_sh_in,
+# app_sh) and the laptop's, each input redirection printed as a quoted `<`
+# word (show's %q) and the two sums' `cut` and their comparison not shown.
 put_as_app() {                          # $1 = laptop file, $2 = far path (relative to run-as's home, or absolute), $3 = mode
     local put='cat > "$1.part" && mv -f "$1.part" "$1" && chmod "$2" "$1"'
     local sum='sha256sum "$1"'

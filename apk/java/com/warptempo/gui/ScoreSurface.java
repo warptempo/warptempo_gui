@@ -102,7 +102,7 @@ import java.util.concurrent.Executors;
  *   lets every held page go.
  * </ul>
  *
- * <p>A QUESTION OVER THE PAGE (Reset's) is the questions' surface: it stands
+ * <p>A QUESTION OVER THE PAGE (Reset's, Delete's) is the questions' surface: it stands
  * over this page, and while it does the native side drops this page's
  * commands (Overlay.covered).
  */

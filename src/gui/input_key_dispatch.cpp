@@ -7202,7 +7202,8 @@ void GuiInputHandler::tick_file_drop() {
 // loaded or over the page with no project, so the open asks nothing more.
 // WITH NO PROJECT the list is the projects that stand, none lit (no row
 // reflects an open project), and a pick adds the score to that project,
-// which is not open (seat_added_score's second arm); on a tablet with no
+// which is not open, so nothing of the session reads it again
+// (seat_added_score re-reads the open project's alone); on a tablet with no
 // project it is an empty list, left by its Cancel.
 void GuiInputHandler::open_add_score_list() {
     playback_lifecycle.stop_playback_for_modal_open();
@@ -7472,6 +7473,12 @@ void GuiInputHandler::finish_drop_copy() {
                              "added: %s\n",
                              result.diagnostic.c_str());
                 remove_drop_staging(staging);
+                // THE LIVE STATE FOLLOWS THE DISK (the score's Delete's rule,
+                // score_viewer.h's THE DELETE): a failure inside the swap
+                // may have replaced files already, so the open project's
+                // score is read again by the seat's own body, before the
+                // notice.
+                seat_added_score();
                 notifications.notify(AppState::NotificationClass::Critical,
                                      "The score could not be added");
                 end_file_drop();
@@ -7537,7 +7544,8 @@ void GuiInputHandler::finish_drop_copy() {
 
 // THE CHOSEN PROJECT'S SCORE IS ITS OWN FOLDER (the contract is at the
 // declaration): the swap into it was the seat, and only the open project
-// has anything to read again.
+// has anything to read again — after a swap completed, and after a failed
+// one, which may have replaced files already (finish_drop_copy's two ends).
 void GuiInputHandler::seat_added_score() {
     // THE OPEN PROJECT: its score read again as the load reads it (the
     // viewer stands closed: the take-up left it, and neither the list nor

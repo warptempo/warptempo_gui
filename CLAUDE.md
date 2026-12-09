@@ -114,7 +114,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE TRIM PRESETS AND THE BPM FORM ARE PAGES (`PresetsBpmSurface`; trim_presets_file.h; `trim_presets_render`, `open_bpm_form`, `kBpmFieldNames`).
 - THE EDITORS ARE ONE SHAPE, THE ONE-FIELD DIALOG UNDER THE SYSTEM'S KEYBOARD: one labeled stock field, Cancel and OK, NOTHING COMPLETES, the text selected whole at the open, a refused commit on the field's own error line (`EditorSurface`'s class comment; `write_editor`, `editor_label`).
 - AN ERASED BOUND COMMITS ZERO ON ITS OWN BOUND ALONE (`iter_bound_partner_refusal`).
-- THE SCORE VIEWER IS A PAGE: its picture a stock image view fed by the SCORE PAGE section; nothing of it on the canvas (score_viewer.h; `ScoreSurface`).
+- THE SCORE VIEWER IS A PAGE: its picture a stock image view fed by the SCORE PAGE section, nothing of it on the canvas; ITS SCORE THE PROJECT'S OWN `score/`, a DELETE on its foot (score_viewer.h; `ScoreSurface`).
 
 ### The canvas
 
@@ -122,13 +122,13 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE SURFACE IS THE CANVAS COLUMN: ONE LANE, 48 U (THE RULER'S STRIP 20 U over THE FLAGS' STRIP 28 U; `kRulerU`, `kMarkerLaneU`), then THE WAVEFORM, edge to edge. NO LINE ANYWHERE ON THE CANVAS, AND ONE GROUND: the lane and the waveform share the page's surface (render.h; main.cpp's lane table).
 - THE RULER IN ITS STRIP: the numbers at the majors, the slider's stop dots at the minors (`GuiPaintHandler::paint_ruler_row`; `kRulerDotU`, `kRulerDotClearU`, `kRulerLadderMs`).
 - ON A FRAME WITH NO AUDIO THE LANE STANDS EMPTY (`on_redraw`'s paint order).
-- WHO PAINTS: THE LANE is the CPU's (the coverage stamp's ROUND BOX); THE WAVEFORM'S INTERIOR is the GPU's draw list alone (`GuiPaintHandler::on_redraw`'s paint order, the one enumeration).
+- WHO PAINTS: THE LANE is the CPU's (the coverage stamp's ROUND BOX); THE WAVEFORM'S INTERIOR is the GPU's draw list alone (`GuiPaintHandler::on_redraw`'s paint order).
 - ON SCREEN IS AS PAINTED: canvas input acts on the picture last painted (`displayed_or_live_target_map`).
 
 ### The trim and the framer
 
 - THE TRIM IS MATERIAL'S SCRIM AND TWO FLAGS: the scrim role at 32 % over the audio alone outside the trim, the ground undimmed, THE FIRST PASS'S SWITCH, NO LAYER AND NO RECORD (`paint_trim_scrim`; `GuiCanvasSink::scrim`, gl_canvas.cpp's THE SCRIM).
-- THE TRIM'S TWO FLAGS: "Begin" and "End" in the ruler's strip, in target view, the history view too (tap only), always both, each on its edge of the shown trim and CARRYING ITS STEM ALWAYS. THE PRESS selects that flag alone and lands the playhead, as do the skips landing on it; THE DRAG moves its bound and tows the playhead; no marker verb, undo or walk key touches them (render.h's THE TRIM'S TWO FLAGS; `trim_shown_pair`, `paint_trim_stems`; `AppState::trim_flag_selected`; input_trim.cpp).
+- THE TRIM'S TWO FLAGS: "Begin" and "End" in the ruler's strip, in target view, the history view too (tap only), always both, each on its edge of the shown trim, CARRYING ITS STEM ALWAYS. THE PRESS selects that flag alone and lands the playhead, as do the skips landing on it; THE DRAG moves its bound and tows the playhead; no marker verb, undo or walk key touches them (render.h's THE TRIM'S TWO FLAGS; `trim_shown_pair`, `paint_trim_stems`; `AppState::trim_flag_selected`; input_trim.cpp).
 - THE TRIM BELONGS TO TARGET VIEW, WHOLE: in source view nothing shows it, depends on it or sets it; THE RENDER READS IT IN EITHER VIEW (`trim_stands_in_view`; `Viewport::trim_range`).
 - THE SCRIM'S EDGES RIDE THE THEME'S DEFAULT SPATIAL SPRING, FLAG, STEM AND EDGE ONE THING (`AppState::TrimScrimMotion`; `step_trim_scrim`, `trim_flag_places`).
 - NO SNAP TO THE SONG'S END (`trim_bound_frame_at_x`).
@@ -138,8 +138,8 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 ### Markers, the playhead, the scanner
 
 - A MARKER IS A FLAG: one round box the strip's 28 U, its bottom-left corner square on the marker's place; WARP AND PHASE RESET WEAR THE SAME FLAG (render.h's A MARKER IS A FLAG; `lay_flags`, `lay_flag_label`, `paint_cues`).
-- THE LOOKS ARE MATERIAL'S FILLED TOGGLE: unselected enabled the tonal toggle's secondary container; SELECTED ENABLED primary; SELECTED DISABLED primary-container; unselected disabled Material's disabled; FOCUS HAS NO PAINT (`resolve_flag_face`, the one table; `canvas_tones_from_scheme`). ONE UI'S DYNAMIC PALETTE IS NOT MATERIAL'S RULE: `tablet_palette.md` first.
-- ONE STEM ON SCREEN, THE PLAYHEAD'S LINE: the markers' one stem; where the playhead rests on a selected flag the line is that flag's stem, in its fill; the trim's two flags carry theirs always (`playhead_rests_on_flag`, the one predicate; `MarkerStem`, `paint_playheads`).
+- THE LOOKS ARE MATERIAL'S FILLED TOGGLE: unselected enabled the tonal toggle's secondary container; SELECTED ENABLED primary; SELECTED DISABLED primary-container; unselected disabled Material's disabled; FOCUS HAS NO PAINT (`resolve_flag_face`; `canvas_tones_from_scheme`). ONE UI'S DYNAMIC PALETTE IS NOT MATERIAL'S RULE: `tablet_palette.md` first.
+- ONE STEM ON SCREEN, THE PLAYHEAD'S LINE: the markers' one stem; where the playhead rests on a selected flag the line is that flag's stem, in its fill; the trim's two flags carry theirs always (`playhead_rests_on_flag`; `MarkerStem`, `paint_playheads`).
 - THE HISTORY VIEW'S FLAGS: one flag a diff item, added, removed (struck) or changed (`render_history_diff_flags`, `history_diff_label`); THE ITEM ON THE PLAYHEAD IS SELECTED at every edge (`auto_select_history_item_at_playhead`).
 - A FLAG'S STATES ARE MATERIAL'S STATE LAYERS, pressed and dragged in the pressed shape (`AppState::FaceFades`' THE HELD FLAG).
 - A FLAG'S CORNERS MORPH ON THE THEME'S FAST SPATIAL SPRING, ITS TONES SWITCH AT ONCE (`FlagCornerMorphs`; `seat_flag_corner`, `step_flag_corners`).
@@ -180,7 +180,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 ### The tones, the icons, text
 
 - THE CANVAS'S TONES ARE THE THEME'S COLOR ROLES, WHICHEVER PALETTE STANDS: handed down once with Material's state opacities, the scrim's and the theme's springs; ONE MAPPING; NO TONE IS HAND-SET (gui_theme.h's head: `GuiSchemeRole`, `canvas_tones_from_scheme`; `CanvasScheme.java`; `kGuiPaletteFill`).
-- THE ICONS ARE MATERIAL SYMBOLS ROUNDED, FOR EVERYTHING, GRADE -25 IN THE DARK: one list, one importer (`tools/icons/material_symbols.txt`, `import_material_symbols.py`; `icons.h`, the names alone).
+- THE ICONS ARE MATERIAL SYMBOLS ROUNDED, FOR EVERYTHING, GRADE -25 IN THE DARK: one list, one importer (`tools/icons/material_symbols.txt`, `import_material_symbols.py`; `icons.h`).
 - TEXT IS THE SYSTEM'S FACE, ON THE CHROME AND ON THE CANVAS: Label Small digits, Label Medium labels, nothing bundled, one shaping chokepoint (gui_font.h's head; `src/gui/text_shape.{h,cpp}`).
 
 ### Input
@@ -197,7 +197,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ### The device config
 
-- SEVEN REQUIRED KEYS, no optional one: `projects_repo`, `projects_path`, `last_project`, `waveform_grow`, `palette`, `frame_beat`, `lit_lamps`; a missing or unknown key or a word outside a key's grammar refuses the start (`kDeviceConfigKeys`, `load_device_config`). THE MAIN-PAGE RULE: a key edited on the main page gets no Settings row (`kSettingsEditorKeys`). THE SCALE IS NO KEY; `frame_beat` is the one key under tuning.
+- SEVEN REQUIRED KEYS, no optional one: `projects_repo`, `projects_path`, `last_project`, `waveform_grow`, `palette`, `frame_beat`, `lit_lamps`; a missing or unknown key or a word outside a key's grammar refuses the start (`kDeviceConfigKeys`, `load_device_config`). THE MAIN-PAGE RULE: a key edited on the main page gets no Settings row; A SETTING THAT EXISTS HAS ITS ROW, never hidden to spare a field (`kSettingsEditorKeys`). THE SCALE IS NO KEY; `frame_beat` is the one key under tuning.
 - THE WINDOW IS AN ORDINARY sRGB LAYER AND NOTHING CONVERTS (`platform_android.cpp`'s head). NO BACKGROUND SOUND: THE KEEP-ALIVE IS THE STREAM ITSELF (playback_aaudio.cpp's head).
 
 ### Doctrine
