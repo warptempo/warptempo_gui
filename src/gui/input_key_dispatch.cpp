@@ -6857,7 +6857,7 @@ bool GuiInputHandler::persist_trim_presets(
 // WOULD RENDER ALL ACT (the contract at the declaration, app_state.h).
 bool trim_presets_render_all_actionable(const AppState& a) {
     return !a.folder_overlay.trim_presets.empty() &&
-           !a.iteration_mode_enabled && !a.source_audio_path.empty();
+           !a.source_audio_path.empty();
 }
 
 // THE LIST'S ROW FACES (the contract is at the declaration, app_state.h).

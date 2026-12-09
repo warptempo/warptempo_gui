@@ -8425,8 +8425,8 @@ static_assert(
 // ONLY WHERE THE HOLD WOULD ACT (`hold_acts`, composed at the plan builder
 // from trim_presets_render_all_actionable, the hold's one question, which
 // the face and the act ask too; architect 2026-11-25, the line following
-// the hold's own eligibility 2026-11-27): never on a face greyed under a
-// lit Grid Iterations lamp or with no source. Where the hold acts it does
+// the hold's own eligibility 2026-11-27): never on a face greyed with an
+// empty list or no source. Where the hold acts it does
 // something the plain press does not: Render All always makes a new
 // presets folder, runs the progress page
 // and opens the render player on that folder, where the plain Render joins
@@ -8596,13 +8596,9 @@ bool render_player_button_enabled(const AppState& a,
 // button's act run now — the truthful-buttons rule on the list's buttons,
 // one arm per act: the HIGHLIGHT PAIR where its walk would move the
 // highlight (folder_overlay::move_highlight_actionable, the player's own
-// answer); RENDER (architect 2026-11-25) with a preset in the list, a
-// loaded source and the Grid Iterations lamp dark — the roster's own
-// one-file render into a batch cell is the mode-dark meaning of its tap (the
-// miscellaneous cell, handle_render_dispatch_keys' table: no source is
-// silent, and under a lit lamp the same press is the sweep), so a cell's
-// render here is a plain-mode act, and Render All, its hold,
-// refuses too. THE PLAIN PRESS RENDERS THE LIT PRESET AND THE HOLD EVERY
+// answer); RENDER (architect 2026-11-25) with a preset in the list and a
+// loaded source, whatever the Grid Iterations lamp says (the terms and the
+// ruling at trim_presets_render_all_actionable below). THE PLAIN PRESS RENDERS THE LIT PRESET AND THE HOLD EVERY
 // PRESET, so the face is their OR under the twin rule, the hold's list: A
 // KEY THAT ACTS ON A ROW BUT WHOSE LONG PRESS ACTS GLOBALLY STAYS ENABLED
 // WITH NOTHING SELECTED (architect 2026-11-27: "keys that act on a row but
@@ -8635,9 +8631,15 @@ bool render_player_button_enabled(const AppState& a,
 bool trim_presets_button_enabled(const AppState& a,
                                  AppState::TrimPresetsButtonAct act);
 // WOULD RENDER ALL ACT — RENDER'S HOLD'S ONE QUESTION (architect
-// 2026-11-27): a preset in the list, a loaded source and the Grid
-// Iterations lamp dark, the terms named at trim_presets_button_enabled's
-// Render arm, no lit row needed. THREE READERS, which must not drift: the
+// 2026-11-27): a preset in the list and a loaded source, no lit row needed.
+// THE PAGE'S RENDER IS THE PAGE'S OWN ACT AND DOES NOT ASK THE LAMP
+// (architect 2026-12-09, "Number 2, agree"): under a lit Grid Iterations the roster's
+// Render tap is the sweep, but a preset's Render and Render All name their
+// own cells and render exactly what they render with the lamp dark — one
+// preset's trim into its `<n>_<name>` cell, every preset into a new presets
+// folder — over the live stores, whose session-only brackets the render
+// boundary drops (slice_to_warp_markers), so Render and its hold are live
+// under the lamp. THREE READERS, which must not drift: the
 // face (trim_presets_button_enabled's Render arm — the plain press's
 // question implies it), the hold line (trim_presets_button_shift_hint's
 // `hold_acts`, composed at the plan builder) and the act
