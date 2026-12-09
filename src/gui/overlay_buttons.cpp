@@ -35,13 +35,13 @@ using Button = AppState::ModalDialogButton;
 //     delete_shift_differs (app_state.h); in the archive's list the lit
 //     render and no line (the asymmetry recorded there, 2026-12-08).
 void player_buttons(std::vector<Button>& out, const AppState& app,
-                    const GuiAudio& audio, const GuiPlayback& playback) {
+                    const GuiPlayback& playback) {
     using Act = AppState::PlayerButtonAct;
     using Folder = AppState::RenderPlayer::Folder;
     const AppState::RenderPlayer& rp = app.render_player;
     RenderPlayerHintState hint;
     hint.play_face = render_player_play_face(app);
-    const int64_t rate = audio.sample_rate();
+    const int64_t rate = rp.rate;
     const auto hold_differs = [&](bool forward) {
         return render_player_skip_landing(app, playback, rate, forward,
                                           /*long_form=*/false) !=
@@ -57,7 +57,7 @@ void player_buttons(std::vector<Button>& out, const AppState& app,
         Button b;
         b.player_act = act;
         b.lit        = lit;
-        b.enabled    = render_player_button_enabled(app, playback, audio, act);
+        b.enabled    = render_player_button_enabled(app, playback, act);
         b.tooltip    = render_player_button_hint(act, hint);
         b.tooltip2   = render_player_button_shift_hint(act, hint);
         out.push_back(std::move(b));
@@ -177,12 +177,12 @@ void projects_buttons(std::vector<Button>& out, const AppState& app) {
 
 } // namespace
 
-std::vector<Button> overlay_buttons(const AppState& app, const GuiAudio& audio,
+std::vector<Button> overlay_buttons(const AppState& app,
                                     const GuiPlayback& playback) {
     using Owner = AppState::FolderOverlay::Owner;
     std::vector<Button> out;
     if (app.render_player.active) {
-        player_buttons(out, app, audio, playback);
+        player_buttons(out, app, playback);
     } else if (app.picker.active) {
         switch (app.folder_overlay.owner) {
             case Owner::TrimPresets:

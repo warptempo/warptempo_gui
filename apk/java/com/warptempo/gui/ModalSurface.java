@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
@@ -58,18 +59,30 @@ import com.google.android.material.progressindicator.LinearProgressIndicator;
  * learning its total), and it is the library's own (fill); the other
  * direction has none and is not handled. THE COUNT LINE ALWAYS STANDS:
  * every model carries one. A TAP OUTSIDE DOES NOT
- * DISMISS IT (a render is not stopped by a stray tap); Back cancels it, the
- * stock dismissal, and sends the page's Cancel. A model of the same page
- * (its session unchanged) updates the dialog in place.
+ * DISMISS IT (a render is not stopped by a stray tap), AND BACK IS CANCEL'S
+ * OWN ACT AND NOTHING MORE: it sends the page's Cancel, exactly as the
+ * button does, and the dialog stands until the model closes the page — a
+ * surface never closes a page by itself (UiHub's class comment). The
+ * page's Cancel does not close it at once: a running render's page stands
+ * until the worker answers the cancel, and a system dismissal ahead of
+ * that would uncover the main page under a render still standing, with no
+ * new model to show the dialog again while its bytes stay unchanged. So
+ * Back is taken on the dialog's own back dispatcher (showProgress), the
+ * stock road PageShell's pages take, and the dialog is never cancelled. A
+ * model of the same page (its session unchanged) updates the dialog in
+ * place.
  *
  * <p>A BUTTON NEVER DISMISSES ITS DIALOG: its click sends the answer (or the
  * progress page's Cancel) and the next model takes the dialog down, so a
  * command the native side drops (sent from a page that has since changed)
  * leaves the dialog showing what still stands. EVERY COMMAND CARRIES THE
  * SESSION OF THE MODEL ITS DIALOG WAS BUILT FROM; a new session (a question
- * replacing a question, the save-failed rung) is a new dialog. A system
- * dismissal (Back, the outside tap) takes the dialog down at once; the next
- * model closes the page, or, if it still stands, shows it again.
+ * replacing a question, the save-failed rung) is a new dialog. A QUESTION'S
+ * system dismissal (Back, the outside tap) takes its dialog down at once:
+ * the Cancel it sends closes the question in the same call on the native
+ * side (every arm of GuiPrompt::activate_response's Cancel), so the next
+ * model is the page closed; a Cancel the native side drops (a stale
+ * session) meets a model that has already moved on.
  */
 final class ModalSurface implements UiSurface {
 
@@ -134,16 +147,24 @@ final class ModalSurface implements UiSurface {
         bar.setIndeterminate(modal.indeterminate);
         builder.setMessage(modal.text)
                 .setView(view)
-                .setNegativeButton(modal.cancelWord, null)
-                .setOnCancelListener(d -> {
-                    forget(d);
-                    UiCommands.progressCancel(session);
-                });
+                .setNegativeButton(modal.cancelWord, null);
         fill(modal, false);
         show(builder, modal);
         dialog.setCanceledOnTouchOutside(false);
         final Button cancel = dialog.getButton(DialogInterface.BUTTON_NEGATIVE);
         cancel.setOnClickListener(v -> UiCommands.progressCancel(session));
+        // BACK IS CANCEL'S OWN ACT AND NOTHING MORE (the class comment): a
+        // callback always enabled on the dialog's OnBackPressedDispatcher
+        // takes every Back, so the dispatcher's fallback, the dialog's own
+        // cancel, never runs (PageShell's road, read there). Added after
+        // show(), on this thread, before any Back can reach the dialog.
+        dialog.getOnBackPressedDispatcher().addCallback(
+                new OnBackPressedCallback(true) {
+                    @Override
+                    public void handleOnBackPressed() {
+                        UiCommands.progressCancel(session);
+                    }
+                });
     }
 
     private void updateProgress(UiModels.Modal modal) {

@@ -103,7 +103,7 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
         if (modal_page_stands(app)) return;
         if (cmd.a == 0) return;
         for (const AppState::ModalDialogButton& b :
-             overlay_buttons(app, audio, playback)) {
+             overlay_buttons(app, playback)) {
             if (static_cast<int64_t>(ui_overlay_button_act(app, b)) != cmd.a)
                 continue;
             (void)run_overlay_button(b, (cmd.flags & GuiUiCommand::kHeld) != 0);

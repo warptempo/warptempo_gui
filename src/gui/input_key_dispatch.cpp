@@ -21,7 +21,7 @@
 #include "render.h"
 #include "render_pipeline.h"
 #include "settings_io.h"
-#include "score_pages.h"     // score_folder_of (a dropped score's seat)
+#include "score_pages.h"     // score_folder_is (a dropped score's seat)
 #include "score_viewer_file.h"  // score_viewer_project_folder (the trim presets' file)
 #include "trim_presets_file.h"
 #include "text_editor.h"
@@ -4053,10 +4053,13 @@ bool GuiInputHandler::modal_editor_key_blocked(GuiKey key,
 //   1. async_renderer.request_cancel() sets the worker's cancel flag,
 //      which do_render passes through to the engine.
 //   2. app.queue_cancel_requested = true so that on_batch_entry_complete
-//      finalizes the batch instead of dispatching the next entry.
+//      finalizes the batch instead of dispatching the next entry, and a
+//      single render's completion takes the cancelled terminal.
 // Both are needed: (1) interrupts the current render mid-stream;
 // (2) stops the batch state machine from advancing after the
-// cancelled render's on_done fires.
+// cancelled render's on_done fires, and holds the cancel for a render
+// that has passed its last cancellation read and completes with Success
+// (the rule at AppState::BatchProgress's head).
 // Cancel also disarms both parked slots that the worker-idle pump would
 // otherwise start: the parked archival command (app.pending_archival)
 // and the parked target preview (GuiTargetRender::pending_, cleared via
@@ -6547,9 +6550,8 @@ void GuiInputHandler::trim_presets_render(bool all) {
     // as the sweeps make theirs (the render a busy press kills is the
     // preview, which publishes nothing under `tmp/`); one
     // cell per preset through the batch runner, its counted noun "trim
-    // presets" — the label-bearing string is the status slot's ("Rendering 3
-    // of 8 trim presets...", blank while the progress page stands) and the
-    // stderr summary's tag, while the page itself shows
+    // presets" — the label is the stderr summary's tag alone ("trim presets:
+    // Rendered 3 of 8 entries"), while the page itself shows
     // AppState::BatchProgress::sentence() ("Rendering...") and its count
     // ("3 of 8"); the sweeps' labels at dispatch_next_batch_entry.
     // A folder the press cannot make cards (the allocator) and the list
@@ -7539,14 +7541,14 @@ void GuiInputHandler::finish_drop_copy() {
 // THE CHOSEN PROJECT'S SCORE IS ITS OWN FOLDER (the contract is at the
 // declaration). "NAMES ITS OWN FOLDER" is the load's own resolution
 // (score_folder_of: the value resolved lexically against the project
-// folder), so `./score`, `score` and `./score/` all do and stay as spelled.
+// folder), a final separator not counting (score_folder_is), so `./score`,
+// `score` and `./score/` all do and stay as spelled.
 void GuiInputHandler::seat_added_score() {
     namespace fs = std::filesystem;
     const auto names_own = [](const fs::path& project_folder,
                               const std::string& score_path) {
-        return !score_path.empty() &&
-               score_folder_of(project_folder, score_path) ==
-                   (project_folder / "score").lexically_normal();
+        return score_folder_is(project_folder, score_path,
+                               project_folder / "score");
     };
     if (drop_.name == app.project_name) {
         // THE OPEN PROJECT: the live value written through, then its score

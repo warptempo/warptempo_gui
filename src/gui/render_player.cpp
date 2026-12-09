@@ -725,7 +725,6 @@ bool render_player_next_track_actionable(const AppState& a) {
 // below is the act's own leading refusals in the act's own order.
 bool render_player_button_enabled(const AppState& a,
                                   const GuiPlayback& playback,
-                                  const GuiAudio& audio,
                                   AppState::PlayerButtonAct act) {
     const AppState::RenderPlayer& rp = a.render_player;
     using Transport = AppState::RenderPlayer::Transport;
@@ -737,7 +736,7 @@ bool render_player_button_enabled(const AppState& a,
         case AppState::PlayerButtonAct::SkipBack:
         case AppState::PlayerButtonAct::SkipForward: {
             const bool forward = act == AppState::PlayerButtonAct::SkipForward;
-            const int64_t rate = audio.sample_rate();
+            const int64_t rate = rp.rate;
             return render_player_skip_actionable(a, playback, rate, forward,
                                                  false) ||
                    render_player_skip_actionable(a, playback, rate, forward,
@@ -796,9 +795,10 @@ bool render_player_button_enabled(const AppState& a,
         // that kind) — so WITH NO ROW LIT the key stays live for its hold and
         // its tap cards (architect 2026-11-27; the rule at the declarations).
         // A RUNNING RENDER IS NO TERM: no run can
-        // stand while the player does (open() refuses over one, and nothing
-        // under the player starts one). THE LOCKS ARE NO TERM: a delete
-        // writes no authoring.
+        // stand while the player does (every commanded render stands under
+        // the progress page and ends before the player opens, open()'s head,
+        // and nothing under the player starts one). THE LOCKS ARE NO TERM: a
+        // delete writes no authoring.
         // In the archive's list the OR is the plain press's alone, the hold
         // answering false there (architect 2026-12-08).
         case AppState::PlayerButtonAct::Delete:
@@ -831,16 +831,30 @@ bool GuiRenderPlayer::play_wav(const std::filesystem::path& path,
                                int index, bool tapped) {
     AppState::RenderPlayer& rp = app.render_player;
 
-    // THE DECODE VOCABULARY: probe, the rate/channel equality against the
-    // DEVICE (the engine was init()ed with the source's; nothing resamples),
-    // the allocation owner on the probed shape, then the read — and THE SAME
-    // EQUALITY AGAIN ON THE DECODED BUFFER'S OWN SHAPE, which is the one that
-    // binds. Every refusal is its own words and the item does not change.
-    // The probe, allocation and read arms are the frozen owners' own
-    // adversarial and IO refusals, unduplicated; the equality is a breach
-    // check at the engine's caller contract (a mismatched buffer plays at the
-    // wrong speed rather than failing), reachable only by a hand-placed
-    // foreign wav, and the same predicate asked at two points is no duplicate.
+    // A RENDER PLAYS AT ITS OWN RATE (2026-12-09: the archive holds every
+    // project's final render, a 48 kHz piece's beside a 44.1 kHz one's, and
+    // lists each under whichever project is open): the item is bound at the rate its file carries
+    // (GuiBoundAudio's `source_rate`), and the engine's render body reads
+    // any bound buffer at `source_rate / output_rate` per output frame
+    // (playback_common.h's head, the score's soundtrack's road), so the
+    // device stream, opened once at the rate it was granted, is never
+    // reopened for an item and nothing else converts. The player counts the
+    // item's frames at that rate wherever it speaks of time (`rate`,
+    // AppState::RenderPlayer's item fields). THE CHANNEL COUNT IS THE ONE
+    // SHAPE REFUSED: the engine runs two channels on every binding
+    // (GuiBoundAudio's stereo record), so a wav of any other count is refused
+    // in the device's terms.
+    //
+    // THE DECODE VOCABULARY: probe, the channel check against the DEVICE'S
+    // two, the allocation owner on the probed shape, then the read — and THE
+    // SAME CHECK AGAIN ON THE DECODED BUFFER'S OWN SHAPE, which is the one
+    // that binds. Every refusal is its own words and the item does not
+    // change. The probe, allocation and read arms are the frozen owners' own
+    // adversarial and IO refusals, unduplicated (the reader refuses a
+    // non-positive rate); the channel check is a breach check at the
+    // engine's caller contract, reachable only by a foreign wav placed by
+    // hand (every render the app writes is stereo, its source being), and
+    // the same predicate asked at two points is no duplicate.
     //
     // THE PROBE'S ANSWER IS STALE BY CONSTRUCTION: wav_read_full REOPENS the
     // path, so the file object it decoded need not be the one probed here — a
@@ -849,25 +863,24 @@ bool GuiRenderPlayer::play_wav(const std::filesystem::path& path,
     // CHEAP EARLY REFUSAL — it is what lets the allocation policy
     // (checked_audio_sample_count) answer on a header before any payload is
     // read — and the post-decode check below is what the bind rests on,
-    // because a mono or other-rate buffer under the engine's stride would be
-    // read past its end (the engine reads by ITS channel count, playback
-    // engine's mixer) or played at the wrong speed.
+    // because a mono buffer under the engine's stride would be read past its
+    // end (the engine reads two channels, playback engine's mixer), and the
+    // rate bound is the decoded buffer's own.
     //
     // IT IS A SHAPE CHECK, NOT AN IDENTITY ONE, unlike the render cache's
     // post-decode re-stat (RenderCache::read_file): that road holds a
     // fingerprint's own stat capture and must prove the bytes are THAT
     // artifact's; this one holds no identity — any wav at the path is a
     // legitimate item — and needs only that what it binds fits the device.
+    constexpr int kDeviceChannels = 2;
     auto info = wav_probe(path.string());
     if (!info) {
         refuse_decode(path, info.error());
         return false;
     }
-    if (info->channels != audio.channels() ||
-        info->sample_rate != audio.sample_rate()) {
+    if (info->channels != kDeviceChannels) {
         refuse_decode(path,
-                      "This wav does not have the source's sample rate and "
-                      "channel count");
+                      "This wav does not have the device's channel count");
         return false;
     }
     if (auto n = checked_audio_sample_count(info->frames, info->channels);
@@ -888,11 +901,9 @@ bool GuiRenderPlayer::play_wav(const std::filesystem::path& path,
     // frames * channels through the same allocation owner and returns exactly
     // it, so the buffer is a whole number of frames at this channel count by
     // construction, which is what the frame count below divides by.
-    if (read_info.channels != audio.channels() ||
-        read_info.sample_rate != audio.sample_rate()) {
+    if (read_info.channels != kDeviceChannels) {
         refuse_decode(path,
-                      "This wav does not have the source's sample rate and "
-                      "channel count");
+                      "This wav does not have the device's channel count");
         return false;
     }
     const int64_t frames =
@@ -912,8 +923,9 @@ bool GuiRenderPlayer::play_wav(const std::filesystem::path& path,
     playback_lifecycle.stop_playback_if_playing();
     rp.buffer = std::move(*samples);
     rp.frames = frames;
+    rp.rate   = read_info.sample_rate;
     playback.rebind_buffer(GuiBoundAudio::float32(
-        rp.buffer.data(), rp.frames, audio.sample_rate(), 0));
+        rp.buffer.data(), rp.frames, rp.rate, 0));
     // THE SEAT BELOW IS GATED ON THIS, read before the item is overwritten
     // (the fence above touches no field of the item): the band follows the
     // transport at an item CHANGE, and a play on the item already resting
@@ -1257,7 +1269,7 @@ void GuiRenderPlayer::seek_to(int64_t frame) {
 // face's OR and this agree) — then the player's own seek by the step at the
 // item's rate, seek_by and seek_to owning the clamp and every refusal.
 void GuiRenderPlayer::skip(bool forward, bool long_form) {
-    const int64_t rate = audio.sample_rate();
+    const int64_t rate = app.render_player.rate;
     if (!render_player_skip_actionable(app, playback, rate, forward, long_form))
         return;
     const int64_t step =
@@ -1363,13 +1375,13 @@ void GuiRenderPlayer::car_next() {
 }
 
 // THE CAR'S ONE SEEK (architect 2026-11-25; the contract at the declaration):
-// GuiCarTransport::kCarSeekSeconds at the device's rate, the item's own by
-// the decode's equality, so the step is seconds of the item as it sounds, as
-// the project transport's car seek is of its bound buffer (car_skip). A rate
-// the engine cannot name seeks nothing, car_skip's own guard. The walls,
-// the clamp and every refusal are seek_by's and seek_to's.
+// GuiCarTransport::kCarSeekSeconds at the item's own rate, so the step is
+// seconds of the item as it sounds, as the project transport's car seek is of
+// its bound buffer (car_skip). No item (rate 0) seeks nothing, car_skip's
+// own guard. The walls, the clamp and every refusal are seek_by's and
+// seek_to's.
 void GuiRenderPlayer::car_seek(bool forward) {
-    const int64_t rate = audio.sample_rate();
+    const int64_t rate = app.render_player.rate;
     if (rate <= 0) return;
     const int64_t step = GuiCarTransport::kCarSeekSeconds * rate;
     seek_by(forward ? step : -step);
@@ -1672,6 +1684,7 @@ bool GuiRenderPlayer::open(const GuiRenderedSeat& rendered) {
     rp.item_index     = -1;
     rp.buffer.clear();
     rp.frames         = 0;
+    rp.rate           = 0;
     rp.transport      = Transport::Idle;
     // REPEAT ONE IS SESSION-ONLY AND LIT AT EVERY OPEN (architect 2026-09-11
     // — the default is repeat the one item). The lamp is reset here and nowhere else, like the
@@ -1790,6 +1803,7 @@ void GuiRenderPlayer::unload_item(UnloadTail tail) {
     rp.buffer.clear();
     rp.buffer.shrink_to_fit();
     rp.frames         = 0;
+    rp.rate           = 0;
     rp.item.clear();
     rp.item_folder.clear();
     rp.item_index     = -1;
@@ -1938,8 +1952,8 @@ void GuiRenderPlayer::on_media_command(GuiMediaCommand cmd) {
             car_seek(/*forward=*/false);
             return;
         case Kind::SeekTo: {
-            // Milliseconds to frames at the device's rate; seek_to clamps into
-            // the item and refuses with no item.
+            // Milliseconds to frames at the item's own rate; seek_to clamps
+            // into the item and refuses with no item.
             //
             // THE CLAMP IS ON THE MILLISECONDS, BEFORE THE CONVERSION, and
             // that ordering is the rule: the position comes from a head unit
@@ -1947,7 +1961,7 @@ void GuiRenderPlayer::on_media_command(GuiMediaCommand cmd) {
             // overflow — signed overflow being undefined — long before
             // seek_to's own clamp on the frame could see it. A negative or
             // absurd target lands at 0 or at the item's end instead.
-            const int64_t rate = audio.sample_rate();
+            const int64_t rate = rp.rate;
             if (rate <= 0) return;
             const int64_t duration_ms =
                 rp.frames > 0 ? rp.frames * 1000 / rate : 0;
@@ -2009,7 +2023,7 @@ void GuiRenderPlayer::publish_media_state() {
         // what the display is about.
         st.artist = rp.item.parent_path().filename().string();
         st.title  = rp.item.filename().string();
-        const int64_t rate = audio.sample_rate();
+        const int64_t rate = rp.rate;
         if (rate > 0) {
             st.duration_ms = rp.frames * 1000 / rate;
             st.position_ms = render_player_position(app, playback) * 1000 / rate;

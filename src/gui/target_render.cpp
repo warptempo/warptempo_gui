@@ -149,9 +149,9 @@ void GuiTargetRender::trigger() {
     // on any mutation path (architect ruling 2026-07-17). Mutation sites call
     // this hook even when the mutation provably leaves render identity
     // unchanged (a normalization-inert marker gesture, e.g. a disabled-marker
-    // retouch, or an undo/redo restoring only such state): using the GUI during a
-    // render is allowed to cancel and re-render — the longest expected render
-    // is short, and dispatch_render_now's reuse rungs absorb an
+    // retouch, or an undo/redo restoring only such state): an edit during a
+    // preview is allowed to cancel and re-render it — the longest expected
+    // preview is short, and dispatch_render_now's reuse rungs absorb an
     // identity-unchanged re-derive as a cache hit, so pre-detection would buy
     // nothing but a parallel classification surface. (A fingerprint-gated
     // design existed briefly and was removed by this ruling.) A DISPATCH
@@ -169,8 +169,8 @@ void GuiTargetRender::trigger() {
     // ensure_ready tells a render still in flight for the pre-edit recipe
     // from one that will land this state.
     ++dirty_generation_;
-    // Source view: archival renders keep running in the background and
-    // playback keeps reading source.wav. Nothing to do here.
+    // Source view: playback keeps reading the source and no preview is
+    // owed until target view is entered. Nothing to do here.
     if (app.active_audio_view != 'T') {
         return;
     }
@@ -229,13 +229,13 @@ void GuiTargetRender::trigger() {
         viewport.invalidate_waveform_area();
     }
 
-    // A render dispatch kills the running render. Any running archival
-    // render (a single render, a sweep, Render All) is on some other output;
-    // kill it. The batch state machine consults queue_cancel_requested at
-    // on_batch_entry_complete time and finalizes instead of dispatching the
-    // next entry, so setting it here is enough.
-    app.queue_cancel_requested = true;
-
+    // NO COMMANDED RENDER STANDS HERE: every one stands under the progress
+    // page from its press to its end (AppState::BatchProgress's head), under
+    // the page no edit reaches this hook (every input road is veiled by it),
+    // and a run's own end calls in (maybe_reestablish_target_buffer) only
+    // after finalize_render_run has ended the run; so the worker below is
+    // idle or busy with an earlier preview, and the batch's cancel sentinel
+    // (queue_cancel_requested) is none of this hook's business.
     pending_ = true;
     // THE ONE STAMP OF THE DISPATCHED GENERATION: from this line a dispatch
     // stands for the generation the mutation above made — parked in pending_
@@ -244,7 +244,7 @@ void GuiTargetRender::trigger() {
     // instead of redispatching (the contract at the counters, target_render.h).
     dispatched_generation_ = dirty_generation_;
     if (async_renderer.is_busy()) {
-        // Worker is mid-render on some other output. Cancel; the existing
+        // Worker is mid-render on an earlier preview. Cancel it; the existing
         // on_done path will call maybe_dispatch_pending() once the worker
         // exits.
         async_renderer.request_cancel();
@@ -281,10 +281,6 @@ void GuiTargetRender::dispatch_render_now() {
         return;
     }
     pending_ = false;
-    // The batch cancel sentinel may still be set from trigger(); clear it on
-    // both the cache-hit and synthesis paths so the next archival render path
-    // starts from a clean slate.
-    app.queue_cancel_requested = false;
 
     // ONE VERDICT PER DISPATCH, TAKEN HERE — the header's own words, now the
     // code's shape. All three rungs below (the render cache's hit, the
@@ -921,10 +917,9 @@ void GuiTargetRender::ensure_ready() {
     // find the worker busy, cancel that render, park pending_ again and
     // redispatch the SAME recipe after the cancelled completion: the load-in-
     // place-then-close double dispatch, the S→T tail's and
-    // maybe_reestablish_target_buffer's alike. WHAT STILL HAPPENS ON THIS ROAD:
-    // queue_cancel_requested was set by the trigger that raised the
-    // dispatch, and the audition clear trigger() would run is owed by
-    // nothing here — the S→T flip and the player's unload both
+    // maybe_reestablish_target_buffer's alike. NOTHING ELSE TRIGGER() DOES IS
+    // OWED HERE: its audition clear is owed by
+    // nothing on this road — the S→T flip and the player's unload both
     // took the one stop body ahead of this call, and the reestablish caller
     // never reaches here with a dispatch standing (it gates on
     // !is_updating()). THE PLAYER'S UNLOAD IS MEMORY-SAFE WHILE WAITING, on

@@ -50,6 +50,20 @@ std::filesystem::path score_folder_of(const std::filesystem::path& project_folde
         .lexically_normal();
 }
 
+bool score_folder_is(const std::filesystem::path& project_folder,
+                     const std::string&           score_path,
+                     const std::filesystem::path& folder) {
+    if (score_path.empty()) return false;
+    // A FINAL SEPARATOR NAMES THE SAME FOLDER: lexically_normal keeps it as
+    // an empty last element (`score/`), which path equality would count, so
+    // each side drops it before the compare.
+    const auto unslashed = [](std::filesystem::path p) {
+        return p.has_filename() || !p.has_relative_path() ? p : p.parent_path();
+    };
+    return unslashed(score_folder_of(project_folder, score_path)) ==
+           unslashed(folder.lexically_normal());
+}
+
 bool score_folder_lies_in(const std::filesystem::path& project_folder,
                           const std::string&           score_path,
                           const std::filesystem::path& folder) {

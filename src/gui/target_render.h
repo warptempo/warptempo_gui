@@ -36,9 +36,9 @@ std::vector<uint8_t> compute_live_render_fingerprint(const AppState& app,
 // switches, S→T view toggle). The helper:
 //
 //   - No-ops in source view. Source view's playback continues to read
-//     source.wav across archival renders unchanged.
-//   - In target view: stops playback, requests cancellation of an active
-//     batch/queue run when needed, and dispatches a fresh render to
+//     the source unchanged.
+//   - In target view: stops playback, cancels an earlier preview still on
+//     the worker, and dispatches a fresh render to
 //     app.target_buffer (the always-on limiter applies). The dispatch
 //     is deferred until the worker is idle (the existing on_done callback paths
 //     pump pending target renders through maybe_dispatch_pending()).

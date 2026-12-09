@@ -52,8 +52,7 @@
 
 #include <vector>
 
-class GuiAudio;
 class GuiPlayback;
 
 std::vector<AppState::ModalDialogButton> overlay_buttons(
-    const AppState& app, const GuiAudio& audio, const GuiPlayback& playback);
+    const AppState& app, const GuiPlayback& playback);

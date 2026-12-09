@@ -190,16 +190,15 @@
 // Scrub command's door, GuiInputHandler::on_ui_command). The car's Play at that rest
 // replays the last track, which is also the row the band is resting on.
 //
-// THE ITEM IS A WAV PLAYED AS IT IS: decoded through the in-tree WAV reader
-// (wav_read_full, audio_io — called, never changed) after the PROBE has
-// confirmed it matches THE PROJECT SOURCE'S rate and channel count (`GuiAudio`,
-// which is also what the audio device was opened at, so the two coincide — but
-// the test reads the source and that is the one to state; the engine
-// never re-inits and nothing in the tree resamples; a render of this project
-// is at the source's rate by construction, so the equality check is a
-// refusal, never a conversion) and the allocation owner has passed the shape
-// (checked_audio_sample_count) — every refusal is its own words on the status
-// line and the item does not change. The decoded buffer is bound through
+// THE ITEM IS A WAV PLAYED AS IT IS, AT ITS OWN RATE: decoded through the
+// in-tree WAV reader (wav_read_full, audio_io — called, never changed) after
+// the PROBE has confirmed it has the device's two channels and the
+// allocation owner has passed the shape (checked_audio_sample_count) —
+// every refusal is its own words on a card and the item does not change.
+// Its rate is the file's, whatever the open project's: the archive holds
+// every project's final render, and the engine plays a bound buffer at the
+// buffer's own rate, the device never reopened for it (play_wav's rule;
+// AppState::RenderPlayer's `rate`). The decoded buffer is bound through
 // GuiPlayback::rebind_buffer after the fence (the target preview's own road).
 // No render is dispatched by the player, ever; a running render continues in
 // the background (a preview that completes meanwhile does NOT rebind under
@@ -654,7 +653,7 @@ struct GuiRenderPlayer {
     //   "that's good"): `forward` the right key, `long_form` its hold — a tap
     //   3 s, the hold 10 s (kMediaSkipSeconds / kMediaSkipLongSeconds,
     //   app_state.h, the score viewer's two), in seconds at the item's own
-    //   rate (the device's, the decode's equality), from the transport's
+    //   rate (AppState::RenderPlayer::rate), from the transport's
     //   position. ITS ONE ROAD is the foot row's two keys (run_overlay_button's
     //   SkipBack and SkipForward arms); THE CAR'S OWN ACTS below are the
     //   car's, and neither road reaches the other (architect 2026-09-12,
@@ -942,8 +941,8 @@ struct GuiRenderPlayer {
     // GuiCarTransport::tick, which takes it back on its first tick after the
     // close. NO PER-TICK PUSH HERE, the band's edges included: the
     // published position advances on the head unit's own clock from the last
-    // push at speed 1.0. Duration and position are milliseconds at the project
-    // source's rate (the item is at that rate by the decode's own equality).
+    // push at speed 1.0. Duration and position are milliseconds at the item's
+    // own rate (AppState::RenderPlayer::rate).
     void publish_media_state();
 
 private:
@@ -1137,7 +1136,7 @@ private:
     // THE PLAYER'S ONE VOICE: a NORMAL notification card (2026-08-29). Its
     // callers are the
     // decode road's refusals (the probe's, the allocation ceiling's, the
-    // read's, the rate-and-channel equality twice, "This wav holds no
+    // read's, the device's channel count twice, "This wav holds no
     // samples"), "No audio device to play the wav" and the opener's
     // "Nothing to play: no renders" — every one a
     // sentence answering an act, none a state. A thin call, so the player's

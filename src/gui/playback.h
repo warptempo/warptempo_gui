@@ -176,9 +176,9 @@ constexpr int64_t kPlaybackNoLoop = -1;
 // soundtrack: "not every source file will be 44.1k; detect it from the source
 // audio" — NOTHING CONVERTS): what rebind_buffer binds, interleaved STEREO at
 // its own rate in one of TWO FORMATS, exactly one pointer non-null —
-//   `f32`  float32, the in-tree WAV reader's own decode: the project source,
-//          the target preview and a render player item, all at the source's
-//          rate (the player's decode refuses any other);
+//   `f32`  float32, the in-tree WAV reader's own decode: the project source
+//          and the target preview at the source's rate, and a render player
+//          item at its own (GuiRenderPlayer::play_wav);
 //   `i16`  PCM16 held as it lies in the file, the score's soundtrack
 //          (score_audio.h), at whatever rate its file carries.
 // The render body reads the sample through the format and the buffer at

@@ -6920,10 +6920,12 @@ struct AppState {
     // iteration/BPM sweep and Render All batch runs), every one of them
     // under the progress page (BatchProgress below). `queue_cancel_requested`
     // is set by the render's one cancel (cancel_archival_session, through
-    // the progress page's Cancel, cancel_batch_progress), by a batch entry's
-    // cancelled completion and by the preview's trigger
-    // (GuiTargetRender::trigger), and read between batch entries
-    // (dispatch_next_batch_entry).
+    // the progress page's Cancel, cancel_batch_progress) and by a batch
+    // entry's cancelled completion, cleared at every commanded start and at
+    // the run's end (finalize_render_run), and read between batch entries
+    // (dispatch_next_batch_entry) and at a single render's completion
+    // (dispatch_single_archival_render): a cancel accepted is the cancelled
+    // terminal (BatchProgress's head).
     bool queue_running           = false;
     bool queue_cancel_requested  = false;
 
@@ -6982,6 +6984,14 @@ struct AppState {
     // the main window, no player; SHORT — fewer cells than counted, the
     // failure road — closes it under the existing "Rendered N of M" card, and
     // a single render's FAILED under its "Render failed: ..." card, no player.
+    // A CANCEL ACCEPTED IS THE CANCELLED TERMINAL WHATEVER THE ENTRY
+    // ANSWERED: a Cancel that lands after the running entry's last
+    // cancellation read (the render pipeline's reread for the cache, its
+    // sidecars) finds the entry's file published, and the file is kept, the
+    // run ending cancelled all the same — a batch reading
+    // queue_cancel_requested at its next dispatch (dispatch_next_batch_entry),
+    // a single render at its completion, before finalize_render_run clears
+    // it (dispatch_single_archival_render).
     // A cancel while the command is still PARKED closes it at the cancel
     // (GuiInputHandler::cancel_batch_progress): the parked command is disarmed
     // and never runs; a parked command whose late-bound folder cannot be made
@@ -7569,13 +7579,18 @@ struct AppState {
     //              transport glyph, and the HIGHLIGHT FOLLOWS
     //              the item at every change the transport makes on its own,
     //              where its row is in the listing on screen;
-    //   `buffer` / `frames` the decoded item bound to the one playback engine
-    //              (interleaved float32 at the device's own channel count and
-    //              rate — the decode refuses any other shape); freed at the
+    //   `buffer` / `frames` / `rate` the decoded item bound to the one
+    //              playback engine (interleaved float32 stereo, the engine's
+    //              two channels — the decode refuses any other count — AT
+    //              THE ITEM'S OWN RATE, which `rate` holds: the engine plays a
+    //              bound buffer at its own rate, GuiRenderPlayer::play_wav's
+    //              rule, and every time the player speaks of the item, its
+    //              skips, seeks, scrub, time label and the head unit's clock,
+    //              counts its frames at `rate`); freed at the
     //              close AND at the Up act, both through the one unload body
     //              (GuiRenderPlayer::unload_item) and only AFTER the view's
     //              buffer is rebound, the engine holding the pointer until
-    //              then;
+    //              then, `rate` 0 with no item;
     //   `transport` THE TRANSPORT'S STATE, STORED and never derived (the
     //              three states of 2026-08-28; the table is at
     //              GuiRenderPlayer::play_button_act): IDLE — nothing to
@@ -7683,6 +7698,7 @@ struct AppState {
         int                        item_index     = -1;
         std::vector<float>         buffer;
         int64_t                    frames         = 0;
+        int                        rate           = 0;
         Transport                  transport      = Transport::Idle;
         // The declared rest state is the open's own reset said once more:
         // nothing reads the lamp while the player is down, and the two
@@ -7738,7 +7754,9 @@ struct AppState {
         //     failed render's removal of its pair — Render's tap's
         //     miscellaneous cell, a trim
         //     preset's cell) and of a batch (complete, short or cancelled),
-        //     reached after a failed cell's removal and an emptied folder's.
+        //     reached after everything the run adds or removes: a failed
+        //     final render's removal of its pair, a failed cell's removal
+        //     and an emptied folder's.
         //     While a run stands the progress page greys the key with the
         //     whole roster (roster_greyed_whole), so a cell written mid-run
         //     needs no refresh of its own. The
@@ -8612,8 +8630,8 @@ int render_player_highlight_act_row(const AppState& a);
 //   (render_player_skip_actionable, below, asked of both forms; the score
 //   viewer's own face, score_viewer_button_enabled): no item, the item's
 //   first frame for Skip Back, its end for Skip Forward (a LIVE item its last
-//   two frames, the seek's live clamp). The item's rate is the device's
-//   (`audio`), the decode's equality.
+//   two frames, the seek's live clamp). The item's rate is its own
+//   (RenderPlayer::rate).
 //   PLAY/PAUSE mirrors play_button_act's forks in their own order: THE
 //   HIGHLIGHT'S OWN ARM FIRST (2026-08-31 — a folder or another wav under the
 //   band is always an act, whatever the transport is doing), then a live or
@@ -8699,7 +8717,6 @@ int render_player_highlight_act_row(const AppState& a);
 // the overlay — recorded rather than damaged.
 bool render_player_button_enabled(const AppState& a,
                                   const GuiPlayback& playback,
-                                  const GuiAudio& audio,
                                   AppState::PlayerButtonAct act);
 
 // THE TRIM PRESETS LIST'S ROW FACE (architect 2026-10-28 night): may this
@@ -8922,8 +8939,8 @@ inline std::optional<int64_t> render_player_seek_landing(const AppState& a,
 // kMediaSkipSeconds above) — `forward` Skip Forward over Skip Back,
 // `long_form` the hold's 10 s: the seek's landing from the position
 // (render_player_position) plus or minus the step in seconds at `rate`, the
-// item's own (the device's, the decode's equality; GuiRenderPlayer::skip
-// passes audio.sample_rate()). nullopt where the seek refuses or the rate
+// item's own (RenderPlayer::rate, which GuiRenderPlayer::skip and the
+// skips' faces pass). nullopt where the seek refuses or the rate
 // is none. THE EDGE IS THE SEEK'S CLAMP: within the item's first 3 s Skip
 // Back lands on its first frame; within its last 3 s a resting Skip Forward
 // lands on its end (the natural end's rest, Play there resume()'s end rule:

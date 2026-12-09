@@ -274,9 +274,10 @@ bool GuiInputHandler::allocate_trim_preset_cell(const std::string& name,
 void GuiInputHandler::finalize_render_run() {
     app.queue_running          = false;
     app.queue_cancel_requested = false;
-    // THE RUN'S LAST WORD ON `tmp/` IS ON DISK (a batch's failed cells and
-    // its emptied folder already removed; a single run touches `tmp/`
-    // nothing after this call): the Play Renders key's remembered answer is
+    // THE RUN'S LAST WORD ON `tmp/` AND THE ARCHIVE IS ON DISK (a batch's
+    // failed cells and its emptied folder already removed, a single run's
+    // failed pair too; both callers call this after every add and every
+    // removal of theirs): the Play Renders key's remembered answer is
     // refreshed here, every run's one terminal (architect 2026-12-07; the
     // enumeration at AppState::RenderPlayer::renders_to_play).
     render_player.refresh_renders_to_play();
@@ -289,8 +290,7 @@ void GuiInputHandler::finalize_render_run() {
 }
 
 void GuiInputHandler::maybe_reestablish_target_buffer() {
-    if (app.active_audio_view == 'T' &&
-        !target_render.is_updating() && !async_renderer.is_busy() &&
+    if (app.active_audio_view == 'T' && !target_render.is_updating() &&
         (target_render.is_dirty() || app.target_buffer_frames <= 0)) {
         // Re-establish the target buffer only when it is actually
         // stale or empty/cold. An archival render never touches
@@ -305,14 +305,15 @@ void GuiInputHandler::maybe_reestablish_target_buffer() {
         // entry is still registering on the writer thread. That miss
         // is benign; if finalize_render_run just launched a pending
         // target render, is_updating() is true and we leave it alone.
-        // The busy gate keeps ensure_ready's trigger off any session
-        // is_updating() cannot see — an archival one, which sets neither
-        // pending_ nor in_flight_. finalize's pump, which runs first, starts
-        // none: its parked-command slot is empty at every run's end (no
-        // render command arrives under the progress page the run stands
-        // under). The buffer re-establishment happens through the launched
-        // session's own completion path (a preview completion rebinds
-        // itself).
+        // IS_UPDATING() IS THE WHOLE GATE ON THE WORKER: both callers run
+        // after finalize_render_run, whose run is over (the commanded
+        // session's completion is the one this call stands in), and whose
+        // pump can start only a preview (its parked-command slot is empty at
+        // every run's end: every park is made at a render command's press,
+        // and no render command arrives under the progress page the run
+        // stands under), which is_updating() sees. The buffer
+        // re-establishment happens through the launched session's own
+        // completion path (a preview completion rebinds itself).
         target_render.ensure_ready();
     }
 }
@@ -365,10 +366,17 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
         [this, publishes_deliverable, deliverable_wav, rendered](
                 RenderOutcome o, const GuiFailure& failure) {
             const bool success = (o == RenderOutcome::Success);
+            // THE CANCEL ACCEPTED, read before finalize_render_run clears it:
+            // the page's Cancel (cancel_archival_session) landed while this
+            // render stood on the worker. A render that met it before its
+            // pipeline's last cancellation read returns Cancelled; one that
+            // met it after (the cache's reread, the sidecars) returns
+            // Success, its file written, and takes the cancelled terminal
+            // all the same (the rule at AppState::BatchProgress's head).
+            const bool cancel_accepted = app.queue_cancel_requested;
             if (o == RenderOutcome::Cancelled) {
                 std::fprintf(stderr, "warptempo_gui: Render cancelled\n");
             }
-            finalize_render_run();
             // THE THREE OUTCOMES ANSWER THE ARCHIVE DIFFERENTLY (architect
             // 2026-09-02; the archive, every project's and pruned by nothing,
             // architect 2026-12-08 — what stands in it and what removes a file
@@ -415,36 +423,39 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
             // (Deletion AT DISPATCH was weighed and not chosen — "no need to
             // overthink": a render that succeeds replaces the pair anyway, and
             // a cancel would then have destroyed it for nothing.)
+            // THE REMOVAL IS THE DELIVERABLE ARM'S ALONE. A FAILED BATCH
+            // CELL — the miscellaneous cell or a trim preset's, this
+            // dispatcher's other subjects — removes nothing: its output lands
+            // in `tmp/`, which is transient by ruling and taken wholesale at
+            // the next load-in-place's wipe, and no mirror ships a cell as a
+            // deliverable. (A sweep's cells are the one `tmp/` case that IS
+            // removed, at on_batch_entry_complete, because a sweep leaves a
+            // folder of them to walk.)
+            if (o == RenderOutcome::Failed && publishes_deliverable) {
+                // The pair, composed at dispatch: the wav this request named
+                // and its `.fingerprint` sibling through the sidecar path's
+                // one owner (render_cache.h), never a second spelling of the
+                // extension. The staging sibling rides with them — do_render
+                // unlinks its own on nearly every failure path, and one left
+                // by an earlier crash is this render's own file by name. The
+                // pair lies in the archive, every project's: under a title
+                // two pieces share, a failed render of one removes the pair
+                // the other published — accepted, it follows from "no guard"
+                // (architect 2026-12-08; renders_dir.h's head).
+                remove_failed_render_files({
+                    deliverable_wav,
+                    std::filesystem::path(
+                        render_staging_path(deliverable_wav.string())),
+                    std::filesystem::path(fingerprint_sidecar_path(
+                        deliverable_wav.string())),
+                });
+            }
+            // THE RUN ENDS AFTER EVERYTHING THAT ADDS OR REMOVES A RENDER: the
+            // worker's publish is behind it and the failed pair's removal just
+            // above, so finalize_render_run's refresh of the Play Renders
+            // key's answer reads the archive as this run leaves it.
+            finalize_render_run();
             if (o == RenderOutcome::Failed) {
-                // THE REMOVAL IS THE DELIVERABLE ARM'S ALONE. A FAILED
-                // BATCH CELL — the miscellaneous cell or a trim preset's,
-                // this dispatcher's other subjects —
-                // removes nothing: its output lands in `tmp/`, which is
-                // transient by ruling and taken wholesale at the next
-                // load-in-place's wipe, and no mirror ships a cell as a
-                // deliverable. (A sweep's cells are the one `tmp/` case that
-                // IS removed, at on_batch_entry_complete, because a sweep
-                // leaves a folder of them to walk.)
-                if (publishes_deliverable) {
-                    // The pair, composed at dispatch: the wav this request
-                    // named and its `.fingerprint` sibling through the sidecar
-                    // path's one owner (render_cache.h), never a second
-                    // spelling of the extension. The staging sibling rides
-                    // with them — do_render unlinks its own on nearly every
-                    // failure path, and one left by an earlier crash is this
-                    // render's own file by name. The pair lies in the archive,
-                    // every project's: under a title two pieces share, a
-                    // failed render of one removes the pair the other
-                    // published — accepted, it follows from "no guard"
-                    // (architect 2026-12-08; renders_dir.h's head).
-                    remove_failed_render_files({
-                        deliverable_wav,
-                        std::filesystem::path(
-                            render_staging_path(deliverable_wav.string())),
-                        std::filesystem::path(fingerprint_sidecar_path(
-                            deliverable_wav.string())),
-                    });
-                }
                 // THE FAILURE'S CARD (architect 2026-09-02): an act finishing
                 // badly is an EVENT (notifications.h), and the progress page
                 // closing is no answer of its own — a cancel closes it too —
@@ -476,13 +487,15 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
             // order: after the run is finalized, so the player's open meets no
             // standing run). FAILED closed it above under its card; CANCELLED
             // closes it and nothing more — the cancel is his deliberate act
-            // and the page leaving is its answer; SUCCESS, a render made or
-            // served by a reuse rung alike, re-establishes a cold/stale target
-            // buffer (maybe_reestablish_target_buffer has the full rationale)
-            // and gives the page way to THE RENDER PLAYER NAMING THIS RENDER
-            // (swap_batch_progress_for_player, the one road for a single and
-            // a batch).
-            if (!success) {
+            // and the page leaving is its answer — and so does a SUCCESS
+            // WHOSE CANCEL WAS ACCEPTED, its file kept, the batch's own
+            // answer to a cancel that finds an entry published; SUCCESS, a
+            // render made or served by a reuse rung alike, re-establishes a
+            // cold/stale target buffer (maybe_reestablish_target_buffer has
+            // the full rationale) and gives the page way to THE RENDER PLAYER
+            // NAMING THIS RENDER (swap_batch_progress_for_player, the one
+            // road for a single and a batch).
+            if (!success || cancel_accepted) {
                 close_batch_progress();
                 return;
             }
@@ -678,8 +691,10 @@ void GuiInputHandler::dispatch_next_batch_entry() {
 
     const int total = static_cast<int>(batch_.reqs.size());
 
-    // Batch terminates if Esc was pressed since the last dispatch OR if
-    // we ran out of entries. Either way: log a summary and clean up.
+    // The batch terminates when its cancel was accepted since the last
+    // dispatch (queue_cancel_requested: the page's Cancel, or an entry's
+    // cancelled completion) OR when it ran out of entries. Either way: log a
+    // summary and clean up.
     // A FINISHED SWEEP OPENS THE RENDER PLAYER ON ITS FOLDER (architect
     // 2026-10-14): THE PROGRESS PAGE opens at the Render press and stands
     // until this terminal, so the player's arrival interrupts nothing.
@@ -752,16 +767,17 @@ void GuiInputHandler::dispatch_next_batch_entry() {
         batch_.reqs.shrink_to_fit();
         finalize_render_run();
         // The batch's own terminal re-establishes a cold buffer, exactly
-        // like a single archival success. A cancelled
-        // batch stays symmetric with the single Cancelled outcome and never
-        // re-establishes (Esc means the user took control; any edit re-previews).
+        // like a single archival success. A cancelled batch stays symmetric
+        // with a single render's cancelled terminal and never re-establishes
+        // (the page's Cancel hands the user control; any edit re-previews).
         if (!cancelled) maybe_reestablish_target_buffer();
         // THE PROGRESS MODAL'S END, LAST — after the run is finalized, so the
         // player opens over no standing run (GuiRenderPlayer::open's head).
         // A COMPLETE batch swaps the modal for the render player
         // on the batch's folder, the held press dropped first; a cancelled or
         // short one closes it back to the main window, the short one under
-        // its "Rendered N of M" card above.
+        // its "Rendered N of M" card above, a cancelled one keeping every
+        // cell it published.
         // A BATCH NAMES NO RENDER: the player opens on its folder with no
         // row lit (architect 2026-12-08: a batch opens with no row lit).
         if (complete) swap_batch_progress_for_player(GuiRenderedSeat{});

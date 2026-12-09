@@ -90,6 +90,16 @@ std::expected<GuiScorePages, std::string> parse_score_pages(
 std::filesystem::path score_folder_of(const std::filesystem::path& project_folder,
                                       const std::string&           score_path);
 
+// IS THE FOLDER A `score_path` NAMES `folder` ITSELF — by the same lexical
+// resolution (score_folder_of) against `folder` made lexically normal, a
+// final separator on either side naming the same folder (`./score/` names
+// what `./score` names); false for an empty value. ONE CALLER: a dropped
+// score's seat asking whether a project's value already names its own
+// `score/` and so keeps its spelling (GuiInputHandler::seat_added_score).
+bool score_folder_is(const std::filesystem::path& project_folder,
+                     const std::string&           score_path,
+                     const std::filesystem::path& folder);
+
 // DOES THE FOLDER A `score_path` NAMES LIE IN `folder` — the folder itself or
 // anything under it — by the same lexical resolution (score_folder_of)
 // against `folder` made lexically normal; false for an empty value. THE ONE

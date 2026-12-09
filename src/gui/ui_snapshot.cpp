@@ -621,7 +621,7 @@ OverlayButtonId overlay_button_id(const AppState& app,
 // the progress page they are the overlay's own, waiting under it. With no
 // overlay standing the section is the owner byte 0 and zeros.
 void write_overlay(std::vector<std::byte>& out, const AppState& app,
-                   const GuiAudio& audio, const GuiPlayback& playback) {
+                   const GuiPlayback& playback) {
     const StandingOverlay ov = standing_overlay(app);
     put_u8(out, ov.owner);
     put_u64(out, ov.session);
@@ -677,7 +677,7 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
         put_u32(out, 0);
     }
     const std::vector<AppState::ModalDialogButton> buttons =
-        overlay_buttons(app, audio, playback);
+        overlay_buttons(app, playback);
     put_u32(out, static_cast<uint32_t>(buttons.size()));
     for (const AppState::ModalDialogButton& b : buttons) {
         const OverlayButtonId id = overlay_button_id(app, b);
@@ -920,8 +920,9 @@ void write_notices(std::vector<std::byte>& out, const AppState& app) {
 //   i64 length       a time scrub: the length in frames; a page scrub: the
 //                    last index (the range's page count less one). position
 //                    stands in [0, length]
-//   u32 rate         a time scrub: frames per second, for a time label;
-//                    0 on a page scrub
+//   u32 rate         a time scrub: frames per second, for a time label —
+//                    the render player's item's own (RenderPlayer::rate, 0
+//                    with no item), the soundtrack's; 0 on a page scrub
 //   str label        a time scrub: its time label, `mm:ss / mm:ss`
 //                    (time_label_text over this position, length and rate:
 //                    whole seconds, floored); empty on a page scrub and with
@@ -939,8 +940,7 @@ void write_notices(std::vector<std::byte>& out, const AppState& app) {
 // beat (ui_snapshot_publish's THE MOVING SECTIONS). A Scrub command's `a` is
 // a position in these units.
 void write_scrub(std::vector<std::byte>& out, const AppState& app,
-                 const GuiAudio& audio, const GuiPlayback& playback,
-                 const GuiInputHandler& input) {
+                 const GuiPlayback& playback, const GuiInputHandler& input) {
     if (app.render_player.active) {
         const AppState::RenderPlayer& rp = app.render_player;
         put_u8(out, 1);
@@ -953,8 +953,8 @@ void write_scrub(std::vector<std::byte>& out, const AppState& app,
         const int64_t length = rp.frames > 0 ? rp.frames : 0;
         put_i64(out, pos);
         put_i64(out, length);
-        put_u32(out, static_cast<uint32_t>(audio.sample_rate()));
-        put_str(out, time_label_text(pos, length, audio.sample_rate()));
+        put_u32(out, static_cast<uint32_t>(rp.rate));
+        put_str(out, time_label_text(pos, length, rp.rate));
         put_str(out, {});
         return;
     }
@@ -1172,7 +1172,7 @@ void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
     sent |= publish_if_changed(gui, kUiSectionBar, bytes);
 
     bytes.clear();
-    write_overlay(bytes, app, audio, playback);
+    write_overlay(bytes, app, playback);
     sent |= publish_if_changed(gui, kUiSectionOverlay, bytes);
 
     bytes.clear();
@@ -1188,7 +1188,7 @@ void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
     sent |= publish_if_changed(gui, kUiSectionNotices, bytes);
 
     bytes.clear();
-    write_scrub(bytes, app, audio, playback, input);
+    write_scrub(bytes, app, playback, input);
     const bool scrub_moving =
         (app.render_player.active &&
          (app.render_player.transport ==

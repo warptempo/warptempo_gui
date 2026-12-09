@@ -77,8 +77,11 @@ public:
     void on_completion_event();
 
     // True while a job is in flight (worker is running OR a completion is
-    // pending but on_completion_event hasn't fired yet). Read by the Esc
-    // handler to decide whether to deliver a cancel.
+    // pending but on_completion_event hasn't fired yet). Read wherever a
+    // caller must know whether the worker is free: the render commands'
+    // presses and GuiTargetRender::trigger (dispatch at once on an idle
+    // worker, else cancel the running preview and park behind it), the
+    // worker-idle pumps, and the preview's own cancel.
     bool is_busy() const;
 
     // THE RUNNING JOB'S PERCENT, 0 to 100 (architect 2026-12-09; the slot
