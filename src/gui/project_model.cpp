@@ -152,8 +152,8 @@ std::expected<GuiProjectSource, std::string> resolve_project(
     // it is the device config's own key, the same for every project on the
     // machine. ONE SENTENCE PER REASON, on every road: the FATAL road
     // (gui_main's reopen, stderr + exit 1) prints the same words, and
-    // startup's own zero case is what names the projects path out loud ("No
-    // project under <projects_path>").
+    // startup's own refusal is what names the projects path out loud (a
+    // projects folder not there to list, startup_source below).
     const std::string name = folder.filename().string();
     std::error_code ec;
     if (!std::filesystem::is_directory(folder, ec)) {
@@ -240,10 +240,13 @@ std::expected<GuiProjectSource, std::string> resolve_project(
 std::vector<std::string> enumerate_project_names(
         const std::filesystem::path& projects_path) {
     // A MISSING OR UNREADABLE projects_path ANSWERS EMPTY, and a walk that
-    // fails mid-way answers what it saw — both the caller's "No project under
-    // <projects_path>" line, neither of them a throw (directory_walk.h owns
+    // fails mid-way answers what it saw — an empty or short list to its
+    // readers, neither of them a throw (directory_walk.h owns
     // the non-throwing walk; the entry query takes its error_code overload
-    // here for the same reason).
+    // here for the same reason). Startup has refused a folder that is not
+    // there to list before it asks (startup_source below); the Projects
+    // page asks in a running session, where a folder gone since lists
+    // nothing.
     std::vector<std::string> names;
     std::error_code ec;
     for_each_directory_entry(projects_path, ec, [&names](
@@ -267,9 +270,26 @@ std::vector<std::string> enumerate_project_names(
     return names;
 }
 
-std::expected<GuiProjectSource, std::string> startup_source(
+std::expected<std::optional<GuiProjectSource>, std::string> startup_source(
         const DeviceConfig& config) {
     const std::filesystem::path projects_path(config.projects_path);
+
+    // THE PROJECTS FOLDER MUST BE THERE TO LIST (the declaration's one
+    // refusal), asked first because every answer below is a reading of it: a
+    // path that is no folder, then a folder whose listing will not open (a
+    // mode this uid cannot read), each with the system's own words. The
+    // iterator is a probe and reads no entry.
+    std::error_code ec;
+    if (!std::filesystem::is_directory(projects_path, ec)) {
+        return std::unexpected("No projects folder at " +
+                               projects_path.string() +
+                               (ec ? " (" + ec.message() + ")" : ""));
+    }
+    const std::filesystem::directory_iterator probe(projects_path, ec);
+    if (ec) {
+        return std::unexpected("Cannot read the projects folder " +
+                               projects_path.string() + ": " + ec.message());
+    }
 
     // THE REMEMBERED PROJECT FIRST, silently falling through when the folder
     // it names is gone or invalid (the load-lenient class — the program wrote
@@ -278,14 +298,16 @@ std::expected<GuiProjectSource, std::string> startup_source(
     // the config reader refuses it at startup.
     if (!config.last_project.empty()) {
         auto remembered = resolve_project(projects_path / config.last_project);
-        if (remembered) return remembered;
+        if (remembered) return std::optional<GuiProjectSource>(*remembered);
     }
     // Then the FIRST VALID project in the membership list's natural order.
     for (const std::string& name : enumerate_project_names(projects_path)) {
         auto candidate = resolve_project(projects_path / name);
-        if (candidate) return candidate;
+        if (candidate) return std::optional<GuiProjectSource>(*candidate);
     }
-    return std::unexpected("No project under " + projects_path.string());
+    // NONE: the folder stands and holds no valid project, so the program
+    // starts with no project.
+    return std::optional<GuiProjectSource>();
 }
 
 std::optional<std::string> remove_project_folder(

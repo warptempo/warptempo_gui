@@ -3610,8 +3610,10 @@ void android_main(android_app* app) {
 
     // WHAT TO OPEN is the project model's question, answered inside gui_main
     // (which takes no argument: the tablet has no command line) from the
-    // device config (startup_source, project_model.h). It answers with a
-    // terminal line and a nonzero status when there is nothing to open, or
+    // device config (startup_source, project_model.h; with no project to
+    // open it runs with none, the main page blank). It answers with a
+    // terminal line and a nonzero status when the projects folder is not
+    // there to list, or
     // when the device config is malformed — both before any GuiPlatform
     // exists, so neither can have asked the activity to go, and the tail
     // below is the only asker for them. The status itself carries nowhere:

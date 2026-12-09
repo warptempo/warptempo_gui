@@ -5762,6 +5762,11 @@ void GuiInputHandler::open_project_picker() {
     // (the gate lives with the act it refuses) rather than a road anything
     // takes.
     if (picker_active()) return;
+    // A LOAD IN FLIGHT REFUSES; A SESSION WITH NO PROJECT DOES NOT (architect
+    // 2026-12-09; no_project_at_rest, app_state.h, whose list this door
+    // heads): the page needs no piece — its rows are the projects path's
+    // folders, none lit with none open, and the stop below finds nothing
+    // playing.
     if (app.loading) return;
 
     playback_lifecycle.stop_playback_for_modal_open();
@@ -5956,10 +5961,7 @@ bool projects_button_enabled(const AppState& a,
             return folder_overlay::move_highlight_actionable(ov, -1);
         case Act::Delete: {
             const int h = ov.highlight_row;
-            if (h < 0 || h >= static_cast<int>(ov.rows.size())) return false;
-            if (ov.rows[static_cast<size_t>(h)].name != a.project_name)
-                return true;
-            return ov.rows.size() > 1;
+            return h >= 0 && h < static_cast<int>(ov.rows.size());
         }
         case Act::None:
             return false;
@@ -6007,7 +6009,9 @@ void GuiInputHandler::confirm_project_delete() {
 
     if (name == app.project_name) {
         // THE PROJECT TO OPEN IN ITS PLACE: the first listed row past the
-        // model's and the dry run's tests, open_project_commit's two.
+        // model's and the dry run's tests, open_project_commit's two; NONE
+        // where no other row passes them, and the app then stands with no
+        // project (architect 2026-12-09; no_project_at_rest, app_state.h).
         std::optional<std::string> next;
         for (const AppState::FolderOverlayRow& row : ov.rows) {
             if (row.name == name) continue;
@@ -6029,23 +6033,25 @@ void GuiInputHandler::confirm_project_delete() {
             next = project->name;
             break;
         }
-        if (!next) {
-            std::fprintf(stderr,
-                         "warptempo_gui: Delete project refused: no other "
-                         "project can be opened in place of '%s'\n",
-                         name.c_str());
-            notifications.notify(AppState::NotificationClass::Normal,
-                                 "No other project can be opened");
-            return;
-        }
         // THE REOPEN WITH THE REMOVAL SEATED, nothing asked and nothing
-        // saved (the declaration's); the page ends with the session.
-        app.reopen_project         = *next;
+        // saved (the declaration's); the page ends with the session. THE
+        // NAME IS WRITTEN EITHER WAY, empty for none: an earlier pick or
+        // Revert whose question was answered Cancel may have left a name
+        // seated (AppState::reopen_project), and this reopen must not carry
+        // it.
+        app.reopen_project         = next ? *next : std::string();
         app.reopen_deletes_project = name;
-        std::fprintf(stderr,
-                     "warptempo_gui: deleting the open project '%s', "
-                     "opening '%s'\n",
-                     name.c_str(), next->c_str());
+        if (next) {
+            std::fprintf(stderr,
+                         "warptempo_gui: deleting the open project '%s', "
+                         "opening '%s'\n",
+                         name.c_str(), next->c_str());
+        } else {
+            std::fprintf(stderr,
+                         "warptempo_gui: deleting the open project '%s', "
+                         "no other project to open\n",
+                         name.c_str());
+        }
         prompt.request_close(GuiCloseTarget::Reopen, /*question_asked=*/true);
         return;
     }
@@ -6093,7 +6099,10 @@ void GuiInputHandler::cancel_project_delete() {
 // standing picker is what is already on screen (its router answers `;` with
 // the close before this body is reached), and a load has no window to paint
 // a page into. The shared modal stop runs once the open is certain (the
-// overlays STOP, the decision table at stop_playback_for_modal_open).
+// overlays STOP, the decision table at stop_playback_for_modal_open). A
+// SESSION WITH NO PROJECT OPENS IT (architect 2026-12-09; no_project_at_rest,
+// app_state.h, the list's second member): the device's keys need no piece,
+// and the page then lists them alone (build_settings_page_rows).
 void GuiInputHandler::open_settings_page(std::string_view seat_key) {
     if (app.prompt.active) return;
     if (picker_active()) return;
@@ -6128,6 +6137,14 @@ void GuiInputHandler::open_settings_page(std::string_view seat_key) {
 // 2026-11-27); either through the one set_highlight, a lit row landing
 // centered as far as the listing's ends allow (the chrome's,
 // folder_overlay.h's head).
+// IN A SESSION WITH NO PROJECT THE PIECE'S ROWS ARE ABSENT (architect
+// 2026-12-09; no_project_at_rest, app_state.h, the state's one statement):
+// the listing is the device's keys alone, which need no piece. ABSENT, NOT
+// DISABLED: a disabled row still shows its `key=value` line, and with no
+// piece that value would be no piece's (a fresh set's defaults), where the
+// page's two disabled rows over a piece show that piece's own `scale` and
+// `bpm`; and with no row there is no road to a sidecar's key, so nothing of
+// this page can write a settings file for no piece.
 void GuiInputHandler::build_settings_page_rows(std::string_view seat_key) {
     AppState::FolderOverlay& ov = app.folder_overlay;
     ov       = AppState::FolderOverlay{};
@@ -6146,7 +6163,8 @@ void GuiInputHandler::build_settings_page_rows(std::string_view seat_key) {
     for (const SettingsEditorKey& k : std::span(kSettingsEditorKeys)
                                           .subspan(kSettingsEditorPieceKeyCount))
         add(k.key);
-    for (const char* key : kSettingsPagePieceKeys) add(key);
+    if (!no_project_at_rest(app))
+        for (const char* key : kSettingsPagePieceKeys) add(key);
     folder_overlay::set_highlight(app, seat);
 }
 
@@ -7128,9 +7146,13 @@ void GuiInputHandler::tick_file_drop() {
     if (drop_.stage != FileDrop::Stage::Idle) return;
     const std::optional<GuiFileOffer> waiting = peek_file_offer();
     if (!waiting) return;
-    // THE TAKE-UP'S GATES (the declaration's): a piece loaded, no modal, no
+    // THE TAKE-UP'S GATES (the declaration's): a piece loaded or the session
+    // standing with no project (no_project_at_rest, app_state.h: the
+    // take-up lives there, an empty tablet's first project), no modal, no
     // checkpoint publishing. Each waits; the offer stays in the slot.
-    if (app.loading || audio.total_frames() <= 0) return;
+    if (no_audio_to_dispatch_on(app, audio.total_frames()) &&
+        !no_project_at_rest(app))
+        return;
     if (modal_page_stands(app) || app.text_editor_session() != 0) return;
     if (app.history_checkpoint_in_flight) return;
     // AN OFFER WITH NO DESCRIPTOR LEAVES NO PAGE (architect 2026-12-08, "4,
@@ -7178,8 +7200,12 @@ void GuiInputHandler::tick_file_drop() {
 }
 
 // THE ADD SCORE LIST'S OPEN (the contract is at the declaration): the
-// take-up's gates have left no modal and no overlay standing and a piece
-// loaded, so the open asks nothing more.
+// take-up's gates have left no modal and no overlay standing, over a piece
+// loaded or over the page with no project, so the open asks nothing more.
+// WITH NO PROJECT the list is the projects that stand, none lit (no row
+// reflects an open project), and a pick adds the score to that project,
+// which is not open (seat_added_score's second arm); on a tablet with no
+// project it is an empty list, left by its Cancel.
 void GuiInputHandler::open_add_score_list() {
     playback_lifecycle.stop_playback_for_modal_open();
     app.picker.active  = true;

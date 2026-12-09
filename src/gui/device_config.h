@@ -28,7 +28,8 @@
 //                            successful open; the defaults file's until the
 //                            first (blank means nothing opened yet), a name
 //                            the device lacks falling through to the first
-//                            valid project (startup_source, project_model.h)
+//                            valid project, or to none (startup_source,
+//                            project_model.h)
 //   waveform_grow=<px>       THE WAVEFORM PLATE'S GROW (architect
 //                            2026-10-31; the rule at render.h's
 //                            kWaveformSubcells, the plate shader's GROW,
@@ -354,9 +355,9 @@ inline constexpr bool is_config_whitespace(char c) {
 // of aiming an act at `<path>\r`.
 //
 // EXISTENCE IS DELIBERATELY NOT A GRAMMAR QUESTION: a `projects_path` that
-// names no folder is startup's own "No project under <projects_path>" answer
-// (project_model.h) — the config is right about WHERE, and the thing may
-// simply not be there yet.
+// names no folder is startup's own refusal, "No projects folder at
+// <projects_path>" (startup_source, project_model.h) — the config is right
+// about WHERE, and the thing may simply not be there yet.
 inline bool is_config_path_value(const std::string& v) {
     if (v.empty()) return false;
     if (v.find('\n') != std::string::npos) return false;

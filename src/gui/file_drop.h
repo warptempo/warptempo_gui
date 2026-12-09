@@ -33,7 +33,11 @@
 //      editor, no list, nothing on disk (GuiInputHandler::tick_file_drop;
 //      the cause is MainActivity.takeOffer's logcat line).
 //   2. THE TAKE-UP, the session's, on the first tick it can
-//      (GuiInputHandler::tick_file_drop).
+//      (GuiInputHandler::tick_file_drop): over a piece loaded, or OVER THE
+//      PAGE WITH NO PROJECT (architect 2026-12-09; no_project_at_rest,
+//      app_state.h), where this walk is HOW AN EMPTY TABLET GETS ITS FIRST
+//      PROJECT — the Name dialog over the blank page, the copy, the
+//      placement, and the open of the project placed.
 //   3. THE NAME, THE PROJECT'S (its folder's), asked in the one-field editor
 //      dialog, the field empty (text_editor::Kind::ProjectName).
 //   4. A NAME TAKEN asks "Replace '<name>'?" (DialogTrigger::
@@ -58,7 +62,10 @@
 //      of the projects page's own rows, the open project's row lit at the
 //      open and a tap lighting the row tapped (folder_overlay.h's head;
 //      AppState::FolderOverlay::Owner::AddScore; GuiInputHandler::
-//      open_add_score_list). Cancel and Back leave nothing.
+//      open_add_score_list). Cancel and Back leave nothing. WITH NO PROJECT
+//      OPEN the list is the same rows with none lit, and a pick adds the
+//      score to a project that is not open; with no project on the tablet
+//      it is an empty list, which Cancel leaves.
 //   4. A PROJECT THAT HOLDS A SCORE (`<project>/score/pages.txt` stands)
 //      asks "Replace the score of '<name>'?" over the list, the tapped row
 //      checked (DialogTrigger::DROP_REPLACE_CONFIRM, the WAV's question's
@@ -161,9 +168,10 @@ inline std::string dropped_source_file_name(const std::string& offered,
 
 // THE OFFER'S ONE SLOT, THE PROCESS'S AND NOT A SESSION'S (architect
 // 2026-12-08, the planner's design on his go): an offer can arrive before the
-// first project stands (a cold launch by the intent), under the open's hold,
+// first session's page stands (a cold launch by the intent), under the open's hold,
 // between two sessions or under a question, AND IT IS NEVER DROPPED; it
-// waits here until a session takes it up (GuiInputHandler::tick_file_drop).
+// waits here until a session takes it up (GuiInputHandler::tick_file_drop),
+// a project's or the one with no project, past its open's release.
 // A NEWER OFFER REPLACES AN OLDER ONE NOT YET TAKEN UP, the older descriptor
 // closed where it has one: the slot holds the one the user offered last,
 // a descriptor-less one (a file that would not open) on either side of the

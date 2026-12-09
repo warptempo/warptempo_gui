@@ -2679,7 +2679,10 @@ private:
     //     open_project_picker: the opener. Refuses SILENTLY, without
     //       touching playback, while a prompt or a picker stands and during a
     //       load — a prompt veiling everything and being its own answer, a
-    //       second picker being what is already on screen. AN EDITOR HAS NO
+    //       second picker being what is already on screen. IT OPENS IN A
+    //       SESSION WITH NO PROJECT (architect 2026-12-09; no_project_at_rest,
+    //       app_state.h): the page needs no piece, and no row is lit there.
+    //       AN EDITOR HAS NO
     //       ARM (2026-10-25): every editor is a modal, whose veil drops a
     //       key's tap (roster_arm_veiled) and whose gate Ctrl+O, so no road
     //       reaches this body under one. THE RENDER
@@ -2712,7 +2715,9 @@ private:
     //       stands shows at the next open), no `..` row and no folder inside
     //       a project — a project is a leaf here. The band opens on the
     //       CURRENT project's row, centered in the band (the chrome's
-    //       scroll rule, folder_overlay.h's head, 2026-10-26).
+    //       scroll rule, folder_overlay.h's head, 2026-10-26); with no
+    //       project open, on none. A projects path that holds no valid
+    //       project lists nothing, an empty list.
     //     open_project_commit: THE OPEN ACT on row `index` — the row's tap,
     //       its one road (no Enter reaches a row). The
     //       row's name goes through the project model (resolve_project); the
@@ -2743,8 +2748,8 @@ private:
     //       the highlight pair, the band walk alone (picker_move_highlight,
     //       the trim presets list's), and Delete.
     //     projects_delete: DELETE (the button), on THE LIT ROW, its face
-    //       projects_button_enabled (asked again here): a row lit, and on
-    //       the open project's row another row listed. ON THE OPEN PROJECT'S
+    //       projects_button_enabled (asked again here): a row lit, the open
+    //       project's as any other. ON THE OPEN PROJECT'S
     //       ROW A PUBLISHING CHECKPOINT REFUSES FIRST, open_project_commit's
     //       own card for its own reason (that delete ends the session, whose
     //       teardown would lose the commit worker's verdict); no checkpoint
@@ -2772,17 +2777,20 @@ private:
     //       a folder inside the one removed, score_folder_of), the open
     //       project's score is read again as the load reads it
     //       (read_score_table): no score, the Score key grey, as its next
-    //       open would find it. THE OPEN PROJECT: the app always has a
-    //       project open (project_model.h), so its delete is A REMOVAL
-    //       BETWEEN TWO SESSIONS AND AN OPEN OF ANOTHER PROJECT, the drop's
+    //       open would find it. THE OPEN PROJECT: no folder is removed
+    //       under its own live session, so its delete is A REMOVAL
+    //       BETWEEN TWO SESSIONS AND AN OPEN OF ANOTHER PROJECT, OR OF NONE
+    //       (architect 2026-12-09: "once a project is completed, I can just
+    //       delete it from the tablet to make space for others"), the drop's
     //       road with no file to place: the project to open is chosen now,
     //       THE FIRST ROW IN THE LISTING'S ORDER OTHER THAN THE ONE DELETED
     //       (the natural order's valid projects, startup's own fallback
     //       order, build_project_rows) WHOSE FOLDER RESOLVES AND PASSES THE
     //       STRICT DRY RUN (source_load_dry_run), open_project_commit's two
-    //       tests, each refusal one stderr line; with none that passes, one
-    //       card, "No other project can be opened", nothing deleted, the
-    //       page standing. The chosen name is seated (AppState::
+    //       tests, each refusal one stderr line; WITH NONE THAT PASSES THE
+    //       REOPEN NAMES NO PROJECT, and the next session stands with none,
+    //       the main page blank (no_project_at_rest, app_state.h). The
+    //       chosen name, or the empty one, is seated (AppState::
     //       reopen_project) with the name to remove (reopen_deletes_project)
     //       and the session ends by the one close road, REOPEN-targeted with
     //       NOTHING ASKED AND NOTHING SAVED (`question_asked`: the question
@@ -2790,7 +2798,7 @@ private:
     //       no reader — Revert's completion, as the drop's replace of the
     //       open piece takes); a running render dies with the session at the
     //       teardown, as on any reopen; the loop removes the folder after the
-    //       teardown and opens the chosen project (main.cpp).
+    //       teardown and opens the chosen project, or none (main.cpp).
     //       THE DELETE IS THE TABLET'S OWN: the folder's tracked sidecars
     //       leave the work tree and nothing is staged or committed (a
     //       checkpoint stages the open piece's own sidecars alone,
@@ -2817,7 +2825,9 @@ private:
     //       editor.h), the device keys first and then the piece rows
     //       (kSettingsPagePieceKeys, with
     //       `scale` and `bpm` shown as DISABLED rows, architect
-    //       2026-10-29); each key a row wearing SETUP's gear whose text is the line
+    //       2026-10-29) — THE DEVICE KEYS ALONE IN A SESSION WITH NO
+    //       PROJECT, the piece rows absent (architect 2026-12-09; the body's
+    //       head says why absent and not disabled); each key a row wearing SETUP's gear whose text is the line
     //       the editor would open with, `key=value`
     //       (GuiSettingsEditor::setting_line), Plain for an editable key,
     //       each disabled row inert
@@ -4349,7 +4359,10 @@ public:
     //     tick, never under the open's hold). With a copy standing: the page's
     //     count from the worker, and at its end the judge (finish_drop_copy).
     //     Idle with an offer waiting: THE TAKE-UP, ON THE FIRST TICK IT CAN —
-    //     a piece loaded, no modal standing (a question or the progress page,
+    //     a piece loaded OR THE SESSION STANDING WITH NO PROJECT (architect
+    //     2026-12-09; no_project_at_rest, app_state.h: the take-up is one of
+    //     the four things that live there, and a WAV taken up then is an
+    //     empty tablet's first project), no modal standing (a question or the progress page,
     //     modal_page_stands; an editor, text_editor_session), and NO
     //     CHECKPOINT PUBLISHING (the drop's close ends the session, whose
     //     teardown would join the commit worker past its completion fd and

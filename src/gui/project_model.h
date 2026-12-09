@@ -174,8 +174,9 @@ std::expected<GuiProjectSource, std::string> resolve_project(
 // means. THE NAME GRAMMAR IS THE ONE MEMBERSHIP TEST HERE
 // (is_last_project_name, device_config.h — see the head of this file); folder
 // SHAPE is not asked, because shape is asked where a name is CHOSEN
-// (resolve_project). A missing or unreadable `projects_path` answers EMPTY,
-// and the caller's "no project under <projects_path>" is the whole diagnostic.
+// (resolve_project). A missing or unreadable `projects_path` answers EMPTY:
+// startup refuses such a folder before it asks (startup_source below), and
+// in a running session the Projects page then lists nothing.
 std::vector<std::string> enumerate_project_names(
     const std::filesystem::path& projects_path);
 
@@ -192,17 +193,33 @@ bool project_name_before(std::string_view a, std::string_view b);
 // WHAT THE PROGRAM OPENS AT STARTUP, one road (the tablet has no command
 // line):
 // `last_project`, when it is non-empty and resolves; otherwise the FIRST
-// folder in enumerate_project_names order that resolves; and with none, the
-// error "No project under <projects_path>", which the caller prints as its
-// blunt terminal line and exits 1 on. A `last_project` naming a folder that
+// folder in enumerate_project_names order that resolves; AND WITH NONE,
+// NOTHING: the answer is the empty optional and the program starts with no
+// project, its main page standing with a blank canvas (architect 2026-12-09:
+// "I think the program should open without any audio files. It should allow
+// no loaded project as a valid state"; no_project_at_rest, app_state.h,
+// states what lives there). THAT IS THE EMPTY TABLET, a projects folder that
+// stands and holds no valid project, and its first project arrives by a
+// dropped WAV (file_drop.h's head) or by the setup script. A `last_project`
+// naming a folder that
 // is gone or invalid is the LOAD-LENIENT class and falls through SILENTLY:
 // the program wrote the name, and the user removing or breaking the folder
 // afterwards is a state ordinary use produces, not a hand edit of a
-// program-written file.
+// program-written file; the key keeps the word it holds until the next
+// successful open writes one (main.cpp).
 //
-// The app always has a project open: there is no empty state and no picker
-// at startup — the picker is Open Project, an overlay over a running project.
-std::expected<GuiProjectSource, std::string> startup_source(
+// THE ONE REFUSAL IS A PROJECTS FOLDER THAT IS NOT THERE TO LIST: a
+// `projects_path` that names no folder, or one this process cannot read,
+// answers the error — "No projects folder at <projects_path>" or "Cannot
+// read the projects folder <projects_path>", each with the system's words —
+// which the caller prints as its blunt terminal line and exits 1 on. The
+// device config's grammar judges the key's spelling alone (device_config.h's
+// path grammar: existence is no grammar question), so here is where a config
+// that names no usable folder is refused: with no folder nothing can be
+// listed and no dropped file placed, and that is not the state of a tablet
+// with no project. NO PICKER STANDS AT STARTUP in either case: the picker is
+// Open Project, a page over the main page.
+std::expected<std::optional<GuiProjectSource>, std::string> startup_source(
     const DeviceConfig& config);
 
 // THE PROJECT'S REMOVAL, THE MODEL'S ONE WRITE (architect 2026-12-08: "delete

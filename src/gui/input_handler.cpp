@@ -178,17 +178,32 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         return;
     }
 
-    // THE NO-PIECE GATE: a set before its load has installed the audio
-    // (no_audio_to_dispatch_on, app_state.h). THE OPEN'S PRESENTATION HOLD
-    // SPANS THIS WHOLE STATE (platform.h's head: armed before the set's run()
-    // and released only after its load), and its key hook drops every
-    // platform press before this body runs (run_project's hook block,
-    // main.cpp); a chrome key's tap is dropped at its own hook (the UI
-    // command hook's hold term), and the car's roads at theirs. So no key reaches this gate, which
-    // consumes whatever could and raises no card (the type rule). A close
-    // request made during the blocking load (platform_android.h's
-    // set_on_close) is read when run() resumes after it.
-    if (no_audio_to_dispatch_on(app, audio.total_frames())) return;
+    // THE NO-PIECE GATE (no_audio_to_dispatch_on, app_state.h), ITS TWO
+    // STATES. A SET BEFORE ITS LOAD HAS INSTALLED THE AUDIO: the open's
+    // presentation hold spans that whole state (platform.h's head: armed
+    // before the set's run() and released only after its load), and its key
+    // hook drops every platform press before this body runs (run_project's
+    // hook block, main.cpp); a chrome key's tap is dropped at its own hook
+    // (the UI command hook's hold term), and the car's roads at theirs. So
+    // no key reaches this gate there, which consumes whatever could and
+    // raises no card (the type rule). A close request made during the
+    // blocking load (platform_android.h's set_on_close) is read when run()
+    // resumes after it. A SESSION WITH NO PROJECT (architect 2026-12-09;
+    // no_project_at_rest, app_state.h, the state's one statement) stands
+    // released, and two kinds of key arrive: THE TAPS OF THE TWO KEYS THAT
+    // LIVE THERE, Open and Settings, each its table chord
+    // (no_project_admits_chord), which pass to their own arms below — each
+    // opens a page that needs no piece — and AN EDITOR'S OWN KEYS (a device
+    // key's line editor off the settings page, a dropped file's Name
+    // dialog), which pass to the editor gate and the editor blocks just
+    // below, where the editor consumes them. Every other chord is consumed
+    // here in silence: its key is published greyed, so no tap spells it.
+    if (no_audio_to_dispatch_on(app, audio.total_frames())) {
+        if (!no_project_at_rest(app)) return;
+        if (!keyboard_modal_editor_active() &&
+            !no_project_admits_chord(key, mods))
+            return;
+    }
 
     // KEYBOARD-MODAL EDITOR GATE. While ANY editor is open — the
     // single-State one (the settings line, the trim preset's name and the
@@ -1892,8 +1907,9 @@ void GuiInputHandler::run_undo_redo_command(bool redo, bool to_end) {
 // anyway. Then the command itself, as a deliberate press.
 // ON_KEY'S NO-PIECE GATE IS NOT ASKED: the car's hook drops every command
 // under the open's presentation hold (run_project's hook block, main.cpp),
-// which stands until the load has installed the audio, so no car press
-// reaches here without a piece.
+// which stands until the load has installed the audio, and every command of
+// a session with no project (the same hook, no_project_at_rest), so no car
+// press reaches here without a piece.
 //
 // THE STEP IS THE WHOLE PRESS (architect 2026-11-19 night: "when using undo
 // redo, the user should have to hit play again"): a refused press ends here

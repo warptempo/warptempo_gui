@@ -4187,15 +4187,28 @@ struct AppState {
     // dim top line: the RENDER PLAYER's, the folder riding ARTIST below it
     // beside the bare name of the playing or highlighted item as the title
     // (GuiRenderPlayer::publish_media_state), and the CAR TRANSPORT's with
-    // the player closed (car_transport.cpp).
+    // the player closed (car_transport.cpp). EMPTY IN A SESSION WITH NO
+    // PROJECT (`no_project` below), whose page shows no name.
     std::string project_name;
+
+    // THE SESSION HAS NO PROJECT (architect 2026-12-09: "It should allow no
+    // loaded project as a valid state"): this object set was built around no
+    // source, so nothing is loaded and nothing ever will be in it — the
+    // source path, the sidecar paths and `project_name` empty, the audio's
+    // frame count 0, `loading` never raised — and the main page stands with
+    // a blank canvas until a project is opened, which ends this session and
+    // builds the next (gui_main's loop). ONE WRITER, run_project (main.cpp),
+    // once, at the set's construction, before any reader runs; never written
+    // again. ONE READER, no_project_at_rest below, the state's one predicate
+    // and the statement of what lives in it; every other site asks that.
+    bool no_project = false;
 
     // THE REOPEN REQUEST: the project NAME to reopen, set once the folder has
     // passed validity and the strict sidecar dry-run by its TWO writers — the
     // Open project picker's open act (the chosen project) and Revert
     // (the project already open, GuiInputHandler::revert_project) — and read
-    // by gui_main's loop after run() returns — a non-empty
-    // name with no exit requested is a reopen, and the loop builds the next
+    // by gui_main's loop after run() returns — a run stop
+    // with no exit requested is a reopen, and the loop builds the next
     // object set around that project (the loop contract, main.cpp). Empty
     // until then; it dies with this AppState, which is exactly when it has
     // been read. ITS THIRD WRITER IS THE DROP (architect 2026-12-08;
@@ -4204,7 +4217,12 @@ struct AppState {
     // DELETE OF THE OPEN PROJECT (architect 2026-12-08;
     // GuiInputHandler::confirm_project_delete): the project chosen to open in
     // its place, which has passed the same two tests, with
-    // reopen_deletes_project below.
+    // reopen_deletes_project below — OR NONE, the name written EMPTY, where
+    // no other project can be opened (architect 2026-12-09): A RUN STOP WITH
+    // THIS NAME EMPTY IS A REOPEN WITH NO PROJECT, and the loop builds the
+    // next object set around none (`no_project` above). That writer is the
+    // only one that can stop a run with the name empty: the other three seat
+    // a judged name before they ask the close.
     std::string reopen_project;
     // THE REOPEN IS A DROP'S PLACEMENT (architect 2026-12-08; file_drop.h's
     // head), AND THIS IS THE DROPPED FILE'S NAME IN ITS FOLDER (architect
@@ -4230,7 +4248,8 @@ struct AppState {
     // remove_project_folder) — so no writer of the session's (a save, a
     // render's publish, the score viewer's file) can land in a folder being
     // removed, every one of them having ended with the teardown. SEATED with
-    // reopen_project by the delete's answer alone (GuiInputHandler::
+    // reopen_project (the project to open in its place, or empty: none) by
+    // the delete's answer alone (GuiInputHandler::
     // confirm_project_delete), just before its request_close, which asks
     // nothing and completes at once (the question was Delete), so it never
     // outlives its own close. Empty on every other reopen. Read by the loop
@@ -8093,14 +8112,17 @@ inline bool overlay_admits_button(const AppState& a, RedesignButton b) {
     return is_overlay_opener(a, b);
 }
 
-// IS THERE NO PIECE TO DISPATCH ON — a load in flight, or no audio at all (a
-// set before its load, whose one painted frame is the open's hold's,
-// platform.h's head). ONE OWNER for the one condition its surfaces answer
+// IS THERE NO PIECE TO DISPATCH ON — a load in flight, or no audio at all: a
+// set before its load, whose one painted frame is the open's hold's
+// (platform.h's head), and A SESSION WITH NO PROJECT, which holds none for
+// its whole life (no_project_at_rest below). ONE OWNER for the one condition
+// its surfaces answer
 // (architect 2026-09-24; the frame's readers 2026-10-27, "the hold shows the
-// empty waveform"): on_key's head gate, which no key reaches there (the
-// hold drops every press) and which consumes whatever could; the
+// empty waveform"): on_key's head gate, which consumes every chord there but
+// the ones no_project_at_rest admits; the
 // roster's face, which greys every key there (redesign_button_enabled's
-// head) and lights no key (redesign_button_selected's head); the bottom
+// head) and lights no lamp (redesign_button_selected's head), the same
+// exception made; the bottom
 // row's timestamp, blank there (timestamp_text, ui_snapshot.cpp). It takes
 // the frame
 // count rather than the GuiAudio because this header only forward-declares
@@ -8108,6 +8130,81 @@ inline bool overlay_admits_button(const AppState& a, RedesignButton b) {
 inline bool no_audio_to_dispatch_on(const AppState& a, int64_t total_frames) {
     return a.loading || total_frames <= 0;
 }
+
+// NO PROJECT AT REST — THE STATE'S ONE PREDICATE AND THE ONE STATEMENT OF
+// WHAT LIVES IN IT (architect 2026-12-09: "I think the program should open
+// without any audio files. It should allow no loaded project as a valid
+// state"; and, of the two shapes it could take, the blank canvas or the
+// projects page alone: "I guess the former is probably better"). NO PROJECT
+// IS A RESTING STATE OF THE MAIN PAGE: the page stands as it always does —
+// the status row, the two rows of keys, the canvas, the blank band — THE
+// CANVAS BLANK (its ground and the lane's ground, a frame with no audio:
+// GuiPaintHandler::on_redraw's `plate_branch`), THE PIECE'S NAME EMPTY and
+// THE TIMESTAMP EMPTY (write_bar, write_timestamp, ui_snapshot.cpp). NO WORD
+// SAYS IT: the empty name and the greyed keys are the state's whole face.
+//
+// IT IS THE SESSION'S FACT (AppState::no_project, seated once by run_project,
+// main.cpp), NOT A READING OF THE AUDIO: a set that will load reads the same
+// empty audio until its load returns, and that set is A LOAD IN FLIGHT, under
+// which everything stays dead (no_audio_to_dispatch_on above, the open's
+// hold dropping every press). A session with no project never loads, so
+// where this answers true no_audio_to_dispatch_on does too.
+//
+// WHAT LIVES WITH NO PROJECT, THE WHOLE LIST:
+//   1. OPEN, the Projects page (no_project_admits_button below): the valid
+//      projects listed, none lit (no row reflects an open project), an empty
+//      list a list; a row's tap opens its project by the one reopen road, a
+//      clean close asking nothing; the page's foot keys by their own rules
+//      (projects_button_enabled). OPEN'S HOLD, Revert, has no subject and is
+//      not published (redesign_button_hold_published).
+//   2. SETTINGS (no_project_admits_button below): the device's keys, which
+//      need no piece. THE PIECE'S ROWS ARE ABSENT
+//      (GuiInputHandler::build_settings_page_rows), so no road reaches a
+//      sidecar's key.
+//   3. THE DROP'S TAKE-UP (GuiInputHandler::tick_file_drop; file_drop.h's
+//      head): a WAV's Name dialog, copy, placement and open — AN EMPTY
+//      TABLET'S FIRST PROJECT — and a score's zip's add score list over the
+//      projects that stand.
+//   4. THE ACTIVITY'S CLOSE AND BACK (GuiInputHandler::on_window_close):
+//      nothing is unsaved, so the close asks nothing and ends.
+// EVERYTHING ELSE IS DEAD: every other key greyed and every lamp dark, the
+// sticky lamps' stored bits untouched (they are the device's, seated at the
+// set's construction and compared by the tick as in any session); the canvas
+// takes no input that acts (each of its roads returns on
+// no_audio_to_dispatch_on or on a claim only a press on a piece makes); the
+// car's buttons are dropped at their hook (run_project's, main.cpp).
+// ITS READERS, each asking this and restating nothing: the roster's face
+// (redesign_button_enabled's and redesign_button_selected's heads,
+// redesign_button_hold_published, Open's hover name through it), on_key's
+// no-piece gate, the settings page's rows, the take-up's gate and the car's
+// hook (run_project, main.cpp). The session's own two roads there, the
+// release of the open's hold and the drop's tick, read the fact where it is
+// made: the project run_project was handed, none.
+inline bool no_project_at_rest(const AppState& a) {
+    return a.no_project;
+}
+
+// THE ROSTER KEYS THAT LIVE WITH NO PROJECT, members 1 and 2 of the list
+// above: OPEN and SETTINGS, each a door onto a page that needs no piece.
+// THREE READERS: the keys' enabled and lit faces (redesign_button_enabled's
+// and redesign_button_selected's heads) and the chord walk below
+// (no_project_admits_chord), through which on_key's no-piece gate admits
+// these two keys' own chords and nothing else (GuiInputHandler::on_key).
+inline constexpr bool no_project_admits_button(RedesignButton b) {
+    return b == RedesignButton::OpenProject ||
+           b == RedesignButton::IconSettings;
+}
+
+// IS `key` UNDER `mods` THE TAP'S CHORD OF A KEY THAT LIVES WITH NO PROJECT
+// — Open's Ctrl+O or Settings' bare `;`, read off the roster's chord table
+// through no_project_admits_button (kToolbarChords, input_pointer.cpp,
+// where it is defined beside the table; history_mode_disables_button's
+// shape), so the gate that asks it spells no key of its own. THE TABLE'S OWN
+// CHORD EXACTLY, the three modifier bits compared: a hold's translated chord
+// is no member (Open's Ctrl+Alt+O, Revert, unpublished there:
+// redesign_button_hold_published). ONE READER, on_key's no-piece gate
+// (GuiInputHandler::on_key).
+bool no_project_admits_chord(GuiKey key, GuiInputState mods);
 
 // THE PLAY/PAUSE BUTTON'S FACE — the word its hover name says and the glyph
 // it wears, ONE answer for both (architect 2026-09-01, the truthful-tooltips
@@ -8664,15 +8761,16 @@ bool trim_presets_render_all_actionable(const AppState& a);
 // head), THE TRUTHFUL GREY's owner for the page: THE HIGHLIGHT PAIR live
 // exactly where its walk would move the lit row
 // (folder_overlay::move_highlight_actionable, the step's own owner — from
-// none either key takes the first row); DELETE live WITH A ROW LIT (after
-// every delete none is, folder_overlay.h's head) AND WHERE ITS ACT CAN STAND:
-// on THE OPEN PROJECT'S ROW only where ANOTHER ROW IS LISTED, the delete of
-// the open project being an open of another (the app always has a project
-// open, project_model.h) — WITH NO OTHER PROJECT LISTED, DELETE GREYS THERE,
-// the one case its act cannot stand. The listed rows are the projects that
-// resolve (build_project_rows); whether one of them would also pass the
-// strict dry run is the act's question at its answer, a refusal there one
-// card (GuiInputHandler::confirm_project_delete), the face reading no file.
+// none either key takes the first row); DELETE live WHEREVER A ROW IS LIT
+// (after every delete none is, folder_overlay.h's head; in a session with no
+// project none is at the open either, no row reflecting an open project,
+// and the walk pair lights one), ON THE OPEN PROJECT'S ROW AS ON ANY OTHER
+// (architect 2026-12-09: "once a project is completed, I can just delete it
+// from the tablet to make space for others"): its act always stands, the
+// open project's delete opening another where one can be opened and leaving
+// the app with no project where none can
+// (GuiInputHandler::confirm_project_delete; no_project_at_rest above). The
+// face reads no file.
 // A publishing checkpoint is no term: Delete on the open project's row cards
 // it (projects_delete), as the open act does. Defined beside the page's acts
 // (input_key_dispatch.cpp). ITS READER is the plan builder (overlay_buttons,
@@ -13492,7 +13590,9 @@ inline bool playback_launch_playable(const AppState& a,
 // the overlay's own opener, its closer (overlay_admits_button; the view
 // pairs grey with the rest).
 // THE LOAD IS THE SAME SHAPE (architect 2026-09-24): with no piece to
-// dispatch on every button greys (Back stays live).
+// dispatch on every button greys (Back stays live) — save, in a session
+// with no project, the two doors that state keeps, Open and Settings
+// (architect 2026-12-09; no_project_at_rest, its one statement).
 // The overlays and the load are MODES like the `h` view, and the whole
 // chrome is what they take away; each veil already makes the chrome inert,
 // and the grey is that veil's honest face rather than a second rule.
@@ -13847,7 +13947,22 @@ inline bool redesign_button_enabled(const AppState& a,
     // section publishes it. Every button greys, not only those that break out
     // of the first switch: no key stays lit while its chord drops. The
     // magnification lamp's own gain-derivation grey outlasts this one.
-    if (no_audio_to_dispatch_on(a, total_frames)) return false;
+    // WITH NO PROJECT AT REST THE TWO DOORS OF THE LIST LIVE (architect
+    // 2026-12-09; no_project_at_rest, the state's one statement,
+    // no_project_admits_button its two keys): OPEN and SETTINGS answer as
+    // they do over a piece — live on the bare page, and under a standing
+    // overlay the overlays' own rule, the lit opener alone
+    // (overlay_admits_button; the arm below, asked here because this one
+    // returns first) — and every other key greys, the tab pair with the
+    // rest (its "never greys" is a loaded piece's rule, its arm below).
+    // A LOAD IN FLIGHT ADMITS NEITHER: a set that will load is no session
+    // without a project.
+    if (no_audio_to_dispatch_on(a, total_frames)) {
+        if (!no_project_at_rest(a) || !no_project_admits_button(b))
+            return false;
+        if (folder_overlay_stands(a)) return overlay_admits_button(a, b);
+        return true;
+    }
     // THE FOLDER OVERLAY GREYS THE WHOLE ROSTER, whichever content owns it
     // (architect 2026-08-28: "everything else greys as in the `h` view").
     // Under the PLAYER and the PICKER the input rule is the veil (a key tap
@@ -13953,7 +14068,9 @@ inline bool redesign_button_enabled(const AppState& a,
         // reached, the opener's gates
         // (open_project_picker) answered above it: A LOAD greys it at the
         // head of this body (the opener's own `app.loading` return, and
-        // on_key's head gate before it); UNDER THE FOLDER OVERLAY the
+        // on_key's head gate before it), where A SESSION WITH NO PROJECT
+        // keeps it live (the head's no-project arm, which answers for this
+        // key there; architect 2026-12-09); UNDER THE FOLDER OVERLAY the
         // overlay arm above answers first — A STANDING PICKER LEAVES IT LIVE
         // AND LIT (2026-10-25), its tap Ctrl+O, which route_picker_key
         // answers with close_picker (the picker's Cancel), and the render
@@ -14007,7 +14124,11 @@ inline bool redesign_button_enabled(const AppState& a,
         // every state (the tabs share both marker stores), the `h` view's
         // allowlist names them and a locked tab admits them as navigation —
         // so neither member ever greys, the lit one enabled and inert by the
-        // pairs' one statement (the view pairs' arm below).
+        // pairs' one statement (the view pairs' arm below). THE RULE IS A
+        // LOADED PIECE'S: this arm is reached past the head's gates, so
+        // under a modal, an overlay, a load in flight and in a session with
+        // no project (no tab of no piece to choose) the pair greys with the
+        // roster, both members dark.
         case RedesignButton::ViewTabA:
         case RedesignButton::ViewTabB:
             return true;
@@ -14136,7 +14257,12 @@ inline bool redesign_button_enabled(const AppState& a,
         // three ends reopen it as written; lit, its press reopens. ITS ONE
         // GREY IS A DEVICE THAT NEVER CAME UP (GuiPlayback::device_absent,
         // the launch faces' own read): no stream to release, and no end
-        // could reopen one, so the lamp would light over nothing.
+        // could reopen one, so the lamp would light over nothing. A SESSION
+        // WITH NO PROJECT HAS NO ENGINE AT ALL (no load, so no init and no
+        // stream): the key greys and stands dark at the head's no-audio
+        // gate, and the device's stored word (`lit_lamps`' release bit,
+        // seated at the set's construction) rides through the session as it
+        // stands, for the next project's open to seat.
         case RedesignButton::IconRelease:
             return !playback.device_absent();
         // THE SCORE KEY IS LIVE WITH A SCORE LOADED AND DEAD WITHOUT ONE
@@ -14394,7 +14520,10 @@ inline bool redesign_button_enabled(const AppState& a,
         // an editor already standing is the veil's, whose press never reaches
         // this button. While the page or the value list it swaps in
         // stands, the overlay arm above answers first and keeps this key
-        // live, its press the picker's close.
+        // live, its press the picker's close. IN A SESSION WITH NO PROJECT
+        // IT STAYS LIVE (architect 2026-12-09; the head's no-project arm,
+        // which answers for this key there): the page then lists the
+        // device's keys alone.
         case RedesignButton::IconSettings:
             return true;
         // FLATTEN READS ONE PREDICATE AND NOTHING ELSE (2026-09-19):
@@ -15181,7 +15310,19 @@ inline bool redesign_button_selected(const AppState& a, int64_t total_frames,
     // frame carries no state of either project, and a lamp lit off a fresh
     // set's defaults (the S+W view pair) would name views no piece is shown
     // in. The one owner the roster's grey reads (no_audio_to_dispatch_on).
-    if (no_audio_to_dispatch_on(a, total_frames)) return false;
+    // IN A SESSION WITH NO PROJECT THE RULE STANDS FOR EVERY LAMP AND PAIR
+    // (architect 2026-12-09; no_project_at_rest): the sticky lamps' bits are
+    // the device's and stay stored, shown dark. THE TWO DOORS THAT LIVE
+    // THERE LIGHT AS DOORS DO (no_project_admits_button; the openers' arm
+    // below, the same expression): a door's bit says its page stands, no
+    // fact of a piece, and the lit opener is the key its page leaves live as
+    // the way out (redesign_button_enabled's no-project arm), so OPEN sits
+    // lit under the Projects page and SETTINGS under its page, its value
+    // list and a value's editor.
+    if (no_audio_to_dispatch_on(a, total_frames)) {
+        return no_project_at_rest(a) && no_project_admits_button(b) &&
+               is_folder_overlay_opener(roster_face_page_owner(a), b);
+    }
     switch (b) {
         // THE VIEW PAIRS READ ONE AXIS EACH (architect 2026-10-14): Source and
         // Target the audio view, Warp and Phase Reset the markers view, so a
@@ -15728,11 +15869,21 @@ static_assert(redesign_button_shift_admits(RedesignButton::TransportSkipBack) &&
 // stand together. The hold's chord build reads the structural admission
 // (run_roster_key): a held tap that still arrives there is consumed by the
 // view.
+// AND LESS OPEN PROJECT IN A SESSION WITH NO PROJECT (architect 2026-12-09;
+// no_project_at_rest): its hold is Revert, the reopen of the project that
+// is open, and with none open it has no subject, so the long press there is
+// the key's tooltip, one line (redesign_button_tooltip_forks drops the hold
+// line on the same predicate). The chrome sends a held tap only on a hold it
+// was told of (UiKeys.java), and no publish of such a session tells it of
+// this one, on the bare page or under the Projects page, so Revert's chord
+// is never spelled there and its act (GuiInputHandler::revert_project) is
+// not reached without a project.
 inline bool redesign_button_hold_published(const AppState& a,
                                            RedesignButton b) {
     if (a.history_mode.active && (b == RedesignButton::TransportWalk ||
                                   b == RedesignButton::TransportWalkPrevious))
         return false;
+    if (b == RedesignButton::OpenProject && no_project_at_rest(a)) return false;
     return redesign_button_shift_admits(b);
 }
 
@@ -16700,6 +16851,17 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
         case RedesignButton::TransportWalkPrevious:
             if (a.iteration_mode_enabled ||
                 !redesign_button_hold_published(a, b))
+                return {redesign_button_tooltip(b).line1, nullptr};
+            break;
+        // OPEN PROJECT'S REVERT LINE DROPS IN A SESSION WITH NO PROJECT
+        // (architect 2026-12-09; no_project_at_rest): the hold reopens the
+        // project that is open, and with none open the chrome is told of no
+        // hold (redesign_button_hold_published, the one predicate asked
+        // here), so the line drops exactly where the long press is left to
+        // the tooltip. The first line never forks here (its leave word under
+        // the Projects page is the stateful overload's).
+        case RedesignButton::OpenProject:
+            if (!redesign_button_hold_published(a, b))
                 return {redesign_button_tooltip(b).line1, nullptr};
             break;
         // OPEN TEXT EDITOR'S PASTE LINE (architect 2026-11-10), the march

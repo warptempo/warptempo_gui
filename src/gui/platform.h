@@ -8,13 +8,16 @@
 // THE LOOP CONTRACT (architect 2026-08-27, with the project model): ONE
 // GuiPlatform per process, MANY run() calls. gui_main (main.cpp) constructs
 // the backend and calls init() once, then runs a loop whose every iteration
-// builds a project's whole object set, installs its callbacks, calls run(),
+// builds a session's whole object set — around a project, or around none, the
+// session with no project (architect 2026-12-09; run_project's head) —
+// installs its callbacks, calls run(),
 // and tears the set down when run() returns. run() RETURNS FOR TWO REASONS —
 // an EXIT (request_exit, or the backend's own activity-destroyed end;
 // exit_requested() reads true afterwards and the
 // loop leaves) and a RUN STOP (request_run_stop — a reopen: the Open project
-// picker's, Revert's on the project already open, or a dropped file's, placed
-// between the two sessions (main.cpp's place_dropped_source);
+// picker's, Revert's on the project already open, a dropped file's, placed
+// between the two sessions (main.cpp's place_dropped_source), or the open
+// project's delete, which opens another project or none;
 // the window and the input core stand, and the next iteration's run() picks
 // them up as they are). should_exit_ is process-scoped and never reset,
 // run_stop_requested_ is cleared at the head of every run().
@@ -65,7 +68,11 @@
 // fade-through); under the system's "Remove animations" the finished
 // picture replaces it in one present. ONE RULE FOR EVERY ROAD IN:
 // the cold launch, the picker's choice and Revert (a dirty reopen's prompt
-// answered, on either) and the pull's reload. THREE BITS — the hold,
+// answered, on either), the pull's reload, a drop's placement and the open
+// project's delete. A SESSION WITH NO PROJECT RUNS UNDER THE SAME HOLD
+// (architect 2026-12-09): its one frame is the same empty page, and that
+// page is its finished picture, so its release follows at once and nothing
+// fades in (the release's bullet, THE SECOND ROAD). THREE BITS — the hold,
 // `presentation_held()`, its one frame's debt, and the owed release (the
 // release's bullet):
 //   * ARMED BY THE PLATFORM ALONE, the hold and its debt together, at the
@@ -122,10 +129,20 @@
 //     at its successful post (2026-10-28, Sol's round) — so input stays
 //     dropped through the vsync wait and a car command drained in the
 //     release's own pass.
+//     THE SECOND ROAD, A SESSION WITH NO PROJECT'S (architect 2026-12-09;
+//     run_project's tick, its blank session's release): there is no load to
+//     return and no plate to publish, and the picture owed is the page the
+//     one frame already showed, so the same release_presentation() is asked
+//     from the first tick after that frame, with no fade. Its frame is the
+//     blank page again, and the hold ends at its post exactly as on the
+//     first road, input dropped until then.
 //   * A ROAD THAT NEVER RELEASES ENDS THE PROCESS: a refused load exits
 //     (fatal_load, run_project), and an exit needs no picture. No timeout
 //     and no recovery code: the plate's worker always completes (NO
-//     BACKSTOPS).
+//     BACKSTOPS). THE SECOND ROAD CANNOT HANG: it waits on nothing, neither
+//     a load nor a worker, only on the tick that follows the one frame and
+//     on the post of one frame, which is the wait every painted frame of
+//     the app makes.
 //   * INPUT WAITS FOR THE PICTURE: while the hold stands the GUI's press-
 //     class hooks drop what they are handed (run_project's hook block,
 //     main.cpp, which lists them) — a press, a key, a touch
@@ -138,7 +155,8 @@
 // (the old project's picture; at a cold launch nothing of ours, the
 // system's starting window); then the one frame, the empty waveform,
 // through the load and the plate's render; then the finished picture,
-// fading in over it (canvas_scroll.h's THE FADE).
+// fading in over it (canvas_scroll.h's THE FADE). In a session with no
+// project the one frame is the picture and it stays.
 //
 // THE DAMAGE CALL: invalidate_region takes a rect of the GUI's whole
 // geometry, which is the surface's (the canvas column, the SurfaceView's

@@ -904,6 +904,19 @@ bool history_mode_disables_button(const AppState& app, RedesignButton b) {
     return false;
 }
 
+// THE CHORDS THAT LIVE WITH NO PROJECT (the contract at the declaration,
+// app_state.h): the table's rows of the keys no_project_admits_button names,
+// each row's own chord.
+bool no_project_admits_chord(GuiKey key, GuiInputState mods) {
+    for (const ToolbarChord& tc : kToolbarChords) {
+        if (!no_project_admits_button(tc.id)) continue;
+        if (tc.key == key && tc.ctrl == mods.ctrl && tc.shift == mods.shift &&
+            tc.alt == mods.alt)
+            return true;
+    }
+    return false;
+}
+
 // NO MODE COLLAPSES THE ROSTER (architect 2026-08-14, "no more
 // hiding/showing icons in top icon row"; the `h` view's seats, architect
 // 2026-12-07): what a mode refuses GREYS in its seat, through
@@ -2938,6 +2951,12 @@ void GuiInputHandler::on_window_close() {
     // steps for every road into it, so neither a mode
     // nor an editor — nor either overlay — is left standing under
     // the unsaved-work prompt.
+    // IN A SESSION WITH NO PROJECT THE CLOSE ASKS NOTHING AND ENDS
+    // (architect 2026-12-09; no_project_at_rest, app_state.h, the list's
+    // fourth member): nothing there can be unsaved — no authoring act is
+    // reachable without a piece, so the dirty bit the road reads never
+    // rises — and the road's own steps take down the page or the dialog
+    // that stands (the Projects or settings page, a drop's Name dialog).
     prompt.request_close(GuiCloseTarget::Exit);
 }
 

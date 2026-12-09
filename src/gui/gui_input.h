@@ -1048,7 +1048,11 @@ inline bool is_trim_reset_key(GuiKey key, GuiInputState mods) {
 // iterations lock inherits the admission IN EVERY STATE — the two tabs share
 // both marker stores, so a bracket is common to both and a switch strands
 // nothing — and the `h` view's allowlist admits both (an ordinary tab switch
-// in there). FOUR READERS: the act and the three gates' lists.
+// in there). THOSE ARE A LOADED PIECE'S GATES: the act and all three lists
+// sit below on_key's no-piece gate, which consumes both keys under a load in
+// flight and in a session with no project (no_project_at_rest, app_state.h),
+// where the pair is greyed with the roster. FOUR READERS: the act and the
+// three gates' lists.
 inline bool is_tab_selector_key(GuiKey key, GuiInputState mods) {
     return (key == GuiKeys::Digit5 || key == GuiKeys::Digit6) && !mods.ctrl &&
            !mods.shift && !mods.alt;

@@ -989,13 +989,18 @@ GuiRect scanner_invalidate_rect(const GuiRect& area, double x) {
 
 namespace {
 
-// What one project's session hands back to the loop: the process exit status
-// when the session ends the process, and otherwise the NAME of the project to
-// reopen (empty = exit with `exit_status`). `exit_status` is 0 for a clean
-// quit and 1 for a FATAL IN-SESSION LOAD REFUSAL — the same status the loop's
-// own reopen refusal and startup's no-project refusal return, so one refusal
-// class has one status on every road (the session's one writer is the
-// fatal-load bit in run_project). `drop_file`, non-empty, says the reopen is
+// What one session hands back to the loop. `reopens` SAYS WHICH OF run()'S
+// TWO RETURNS IT WAS (the loop contract, platform.h): false, the session
+// ended the process, with `exit_status` — 0 for a clean quit and 1 for a
+// FATAL IN-SESSION LOAD REFUSAL, the same status the loop's own reopen
+// refusal and startup's refusal of an unusable projects folder return, so
+// one refusal class has one status on every road (the session's one writer
+// is the fatal-load bit in run_project); true, a run stop, and the loop
+// builds the next session around `reopen`, THE NAME OF THE PROJECT TO OPEN,
+// OR AROUND NO PROJECT WHERE THE NAME IS EMPTY (architect 2026-12-09;
+// AppState::reopen_project names the one road that stops a run with it
+// empty, the delete of the open project with no other to open). `drop_file`,
+// non-empty, says the reopen is
 // A DROP'S PLACEMENT and is the dropped file's name in its folder
 // (AppState::reopen_drop_file, read with the name): the loop
 // places the staged file as `<reopen>/<drop_file>` before it resolves the
@@ -1005,9 +1010,10 @@ namespace {
 // reopen.
 struct GuiProjectOutcome {
     int         exit_status = 0;
-    std::string reopen;
-    std::string drop_file = {};
-    std::string deletes   = {};
+    bool        reopens     = false;
+    std::string reopen      = {};
+    std::string drop_file   = {};
+    std::string deletes     = {};
 };
 
 // THE STICKY LAMPS' ONE WRITER (architect 2026-11-24: the sticky lamps are
@@ -1044,6 +1050,22 @@ void refresh_lit_lamps(AppState& app, GuiSettingsEditor& settings_editor,
     (void)settings_editor.persist_device_config();
 }
 
+// ONE SESSION: the whole object set built, run and torn down. `project` IS
+// THE PROJECT IT IS BUILT AROUND, OR NONE — A SESSION WITH NO PROJECT
+// (architect 2026-12-09: "It should allow no loaded project as a valid
+// state"; no_project_at_rest, app_state.h, states what lives in it). THE SET
+// IS THE SAME SET EITHER WAY, built whole and wired by reference, so every
+// surface the state keeps live (the Projects page, the settings page, the
+// drop, the close) runs on the objects it always runs on. WHAT A SESSION
+// WITH NO PROJECT LEAVES OUT IS THE LOAD AND EVERYTHING THAT FOLLOWS ONE,
+// each having no subject: the audio, the sidecars and the peaks
+// (GuiFileLoader::load_file, which also brings up the engine and its
+// stream), the write of `last_project`, the history walk's prefetch scan
+// and the GitHub check (their workers stand idle), the Play Renders
+// refresh, the target preview, the open's fade and the car's now-playing
+// (the tick's loop returns ahead of the publisher with no audio). AppState
+// stays as it was constructed, its one difference the session's bit
+// (AppState::no_project, seated below).
 // `carried_failure`: a failure of the loop's own between the previous
 // session and this one, one clause, raised as a failure notice to be
 // acknowledged at this session's open (the open project's delete whose
@@ -1052,7 +1074,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
                               DeviceConfig&           device_config,
                               int&                    held_display_width_px,
                               RenderCache&            render_cache,
-                              const GuiProjectSource& project,
+                              const std::optional<GuiProjectSource>& project,
                               bool&                   window_up,
                               const std::string&      carried_failure) {
     AppState     app;
@@ -1074,8 +1096,11 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // (the callers inventory at write_device_config, device_config.h).
     app.device_config = &device_config;
     app.projects_repo = device_config.projects_repo;
+    // THE SESSION'S BIT, ITS ONE WRITE (AppState::no_project): seated here,
+    // before any object reads the state, and never written again.
+    app.no_project = !project.has_value();
 
-    // THE WINDOW, ONCE PER PROCESS: the first project's session opens it and
+    // THE WINDOW, ONCE PER PROCESS: the first session opens it and
     // every later one inherits it standing (the loop contract, platform.h).
     // It is here rather than ahead of the loop because init() takes
     // AppState's cold size, which is a per-project object's — and the scale
@@ -1084,7 +1109,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // are at the display's scale.
     if (!window_up) {
         if (!gui.init(app.width, app.height)) {
-            return {1, {}};
+            return {.exit_status = 1};
         }
         window_up = true;
         // THE DISPLAY KEEP-ALIVE'S NUMBERS, announced once per process so a
@@ -1125,7 +1150,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     if (!async_renderer.init()) {
         std::fprintf(stderr,
             "warptempo_gui: Failed to start async renderer; exiting\n");
-        return {1, {}};
+        return {.exit_status = 1};
     }
     // Waveform-cache rebuild runs on this dedicated worker; the
     // paint thread becomes blit-only. Must be constructed before
@@ -1134,7 +1159,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     if (!waveform_worker.init()) {
         std::fprintf(stderr,
             "warptempo_gui: Failed to start waveform worker; exiting\n");
-        return {1, {}};
+        return {.exit_status = 1};
     }
     // THE CHECKPOINT WORKER (2026-08-07): the publish chord's two acts — the
     // main page's Save and Commit and the `h` view's Force Save and Commit
@@ -1149,7 +1174,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     if (!history_commit_worker.init()) {
         std::fprintf(stderr,
             "warptempo_gui: Failed to start the checkpoint worker; exiting\n");
-        return {1, {}};
+        return {.exit_status = 1};
     }
     // THE HISTORY WALK'S PREFETCH WORKER (2026-08-07): the `h` view's commit
     // walk is built here, at startup and off the GUI thread, instead of at every
@@ -1162,7 +1187,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         std::fprintf(stderr,
             "warptempo_gui: Failed to start the history prefetch worker; "
             "exiting\n");
-        return {1, {}};
+        return {.exit_status = 1};
     }
     // THE RENDER CACHE IS THE CALLER'S — the one per-process instance gui_main
     // constructs, inits and shuts down around the whole project loop (its
@@ -1472,6 +1497,11 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // load branch): the open's release waits on it (the tick's release
     // block; platform.h's head).
     bool open_loaded = false;
+    // THE BLANK PAGE STANDS (its one writer, the startup tick's no-project
+    // arm, in a session with no project alone): the hold's one frame is
+    // presented and nothing is to be loaded, so the open's release is owed
+    // nothing more (the tick's release block; platform.h's head).
+    bool blank_stands = false;
     // THE SETTINGS FILE'S SETTLED BASELINE IS TAKEN (its one writer, the
     // tick's release block): once, at the open's release.
     bool settings_baseline_settled = false;
@@ -1618,6 +1648,13 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     };
     gui.set_on_media_command([&](GuiMediaCommand cmd) {
         if (open_unseen()) return;   // the open's hold (the block above)
+        // WITH NO PROJECT THE CAR IS REFUSED WHOLE, as under the hold
+        // (architect 2026-12-09; no_project_at_rest, app_state.h): no piece
+        // to play, seek or step, and no engine whose stream a console's Play
+        // could bring up. Dropped here, ahead of both owners, so neither
+        // meets a press without a piece (the car's roads ask no no-piece
+        // gate of their own: GuiInputHandler::run_undo_redo_without_key).
+        if (no_project_at_rest(app)) return;
         // N2's diagnostic (n2_media_play_line above): the state before.
         const bool n2_player_road = app.render_player.active;
         const bool n2_player_live =
@@ -1718,7 +1755,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // -- File loading --------------------------------------------------------
     //
     // load_file (file_loader.{h,cpp}) is the sole loader, invoked once from
-    // the startup tick below. The GUI has no in-session file open or
+    // the startup tick below, and not at all in a session with no project
+    // (the tick's no-project arm). The GUI has no in-session file open or
     // drag-and-drop INTO A STANDING SET: the source is fixed for this
     // session's whole life, and Open Project reopens by ending this session
     // and starting the next around the chosen source (gui_main's loop), so
@@ -1758,8 +1796,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // undo or redo, a load in place, a revert and the project's open
         // through the store's generation: the key, which a tick that finds
         // unmoved answers with three compares, no format and no map walk.
-        // Before the load (the open's held frame) there is no piece and no
-        // strike to ask about.
+        // Before the load (the open's held frame) and in a session with no
+        // project there is no piece and no strike to ask about.
         if (audio.total_frames() > 0 && !app.loading)
             notifications.sync_struck_card(audio);
         // THE GITHUB CARD ON EVERY TICK (architect 2026-11-27 / 30;
@@ -1884,11 +1922,26 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             ui_snapshot_publish(gui, app, audio, playback, target_render,
                                 history_prefetch, input_handler);
             gui.present_held_frame();
+            // A SESSION WITH NO PROJECT STANDS HERE (architect 2026-12-09;
+            // run_project's head): the one frame just presented is its whole
+            // picture, the blank page, and nothing is loaded. THE HOLD IS
+            // RELEASED BY THE BLANK SESSION'S OWN ROAD, the release block
+            // below, from the next tick on (platform.h's head, the second
+            // releasing road); the loop's own failure between the sessions
+            // is said now, as the load's branch says it.
+            if (!project) {
+                blank_stands = true;
+                if (!carried_failure.empty()) {
+                    notifications.notify(AppState::NotificationClass::Critical,
+                                         carried_failure);
+                }
+                return;
+            }
             // THE WHOLE RESOLVED PROJECT, not just its source path: the load
             // takes the project's NAME from here rather than deriving one from
             // the source's parent folder (the rule is at
             // GuiFileLoader::load_file).
-            if (!file_loader.load_file(project, held_display_width_px)) {
+            if (!file_loader.load_file(*project, held_display_width_px)) {
                 // A project is opened by rebuilding this whole object set
                 // around it and there is no in-session replacement surface,
                 // so every load refusal is terminal. It is also the
@@ -1927,8 +1980,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // finishing badly is a card by notifications.h's own division, the
             // writer composing both clauses at its failure point and this
             // site printing the one and raising the other.
-            if (device_config.last_project != project.name) {
-                device_config.last_project = project.name;
+            if (device_config.last_project != project->name) {
+                device_config.last_project = project->name;
                 if (auto failure = write_device_config(device_config)) {
                     std::fprintf(stderr, "warptempo_gui: %s\n",
                                  failure->diagnostic.c_str());
@@ -2096,18 +2149,30 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
                 gui.release_presentation();
             }
         }
+        // THE BLANK SESSION'S RELEASE, THE HOLD'S SECOND ROAD OUT (architect
+        // 2026-12-09; platform.h's head states it with the first): a session
+        // with no project has no load and no plate to wait for, and its
+        // finished picture is the page the hold's one frame showed, so the
+        // release is asked from the first tick after that frame and the
+        // frame it brings is the blank page again, the hold ending at its
+        // post. No fade is asked: nothing comes in over the page. Asked every
+        // tick until it releases, a no-op while one is owed, as above.
+        if (blank_stands && gui.presentation_held())
+            gui.release_presentation();
 
         // THE DROP (architect 2026-12-08; file_drop.h's head;
         // GuiInputHandler::tick_file_drop): the take-up of a file offered to
         // the app, waiting in the process's slot, and a copy's count and
-        // end. PAST THE OPEN'S RELEASE ONLY: under the hold the glass shows
-        // no piece, and a run stop's own hold (a reopen asked, the drop's
+        // end. PAST THE OPEN'S RELEASE ONLY, a loaded project's or the blank
+        // page's: under the hold the glass shows nothing to take a file up
+        // over, and a run stop's own hold (a reopen asked, the drop's
         // close among them) keeps a dying session from taking up anything.
         // Ahead of the snapshot's publish, so the editor, the question or
         // the page it raises reaches the chrome this tick, and ahead of the
         // early returns below, which the render player's fork among them
-        // would keep it from (its take-up leaves that page first).
-        if (open_loaded && !gui.presentation_held())
+        // would keep it from (its take-up leaves that page first) and the
+        // no-audio return too (a session with no project takes a file up).
+        if ((open_loaded || blank_stands) && !gui.presentation_held())
             input_handler.tick_file_drop();
 
         // THE RUNNING RENDER'S BAR (architect 2026-12-09;
@@ -2862,13 +2927,17 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
 
     // WHY run() RETURNED, read before anything below dies: an exit (the
     // platform's own bit — the close request, the activity's destroy, a
-    // load that failed) ends the process; otherwise the seated name (the Open
+    // load that failed) ends the process; otherwise the run stopped for a
+    // reopen, and the seated name (the Open
     // project picker's choice, Revert's current project, a drop's name
     // with its placement, or the project opened in place of the open one
-    // deleted, with the removal) is the
-    // project to reopen (the loop contract, platform.h).
+    // deleted, with the removal — EMPTY where that delete found no other to
+    // open) is the
+    // project to reopen, an empty one none (the loop contract, platform.h;
+    // GuiProjectOutcome).
     GuiProjectOutcome outcome;
     if (!gui.exit_requested()) {
+        outcome.reopens   = true;
         outcome.reopen    = app.reopen_project;
         outcome.drop_file = app.reopen_drop_file;
         outcome.deletes   = app.reopen_deletes_project;
@@ -2990,8 +3059,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
 // A PLACEMENT THAT FAILS IS THE LOOP'S OWN REFUSAL CLASS, the IO class: one
 // stderr line with the system's words and exit 1, as the loop's own reopen
 // refusal (resolve_project's) and a refused load are — the session that
-// asked for it is already gone, and the app always has a project open.
-// Answers the failure's line, nullopt on success.
+// asked for it is already gone, and a reopen the storage refused is no
+// state to stand in (the page with no project is a resting state, never a
+// refusal's landing). Answers the failure's line, nullopt on success.
 std::optional<std::string> place_dropped_source(
     const std::filesystem::path& projects_path, const std::string& name,
     const std::string& file_name) {
@@ -3128,9 +3198,10 @@ int gui_main() {
 
     // WHICH PROJECT OPENS FIRST — the project model's question (startup_source,
     // project_model.h): the remembered project and then the first valid one
-    // in name order. None is the blunt terminal line and exit 1: the app
-    // always has a project open, and there is no empty state to open a
-    // picker over.
+    // in name order, AND WITH NONE, NO PROJECT: the first session then
+    // stands with a blank canvas (architect 2026-12-09; run_project's head).
+    // The one refusal is a projects folder that is not there to list, the
+    // blunt terminal line and exit 1, before there is a window.
     auto first = startup_source(device_config);
     if (!first) {
         std::fprintf(stderr, "warptempo_gui: %s\n", first.error().c_str());
@@ -3169,10 +3240,12 @@ int gui_main() {
     int held_display_width_px = 0;
 
     // THE PROJECT LOOP. Everything ONE PER PROCESS is above; everything ONE PER
-    // PROJECT is run_project's, built around the session's source and torn
-    // down before it returns. run() returns for two reasons — an exit, and
-    // a REOPEN (the Open project picker's, or Revert's naming the
-    // project already open) — and the outcome carries which. WHAT IS
+    // SESSION is run_project's, built around the session's source — or
+    // around none, the session with no project (run_project's head) — and
+    // torn down before it returns. run() returns for two reasons — an exit,
+    // and a REOPEN (the Open project picker's, Revert's naming the
+    // project already open, a drop's, or the open project's delete, which
+    // names another project or none) — and the outcome carries which. WHAT IS
     // PER-PROCESS BESIDES THESE, by inventory: the one signal disposition
     // (SIGPIPE's, above), the renderer's file-scope scale, grow and palette
     // (set_gui_scale_percent, set_waveform_grow_quarters, install_palette),
@@ -3204,8 +3277,10 @@ int gui_main() {
     // PROJECT'S DELETE (architect 2026-12-08) keeps it too: the project it
     // opens in its place passed the model and the dry run at the act
     // (GuiInputHandler::confirm_project_delete), and the removal touches no
-    // other folder.
-    GuiProjectSource project = *first;
+    // other folder; WHERE IT FOUND NONE TO OPEN (architect 2026-12-09) the
+    // reopen names no project, nothing is resolved and nothing can refuse:
+    // the next session stands with no project.
+    std::optional<GuiProjectSource> project = *first;
     bool window_up   = false;
     int  exit_status = 0;
     std::string carried_failure;
@@ -3215,7 +3290,7 @@ int gui_main() {
                         held_display_width_px, render_cache, project,
                         window_up, carried_failure);
         carried_failure.clear();
-        if (outcome.reopen.empty()) {
+        if (!outcome.reopens) {
             exit_status = outcome.exit_status;
             break;
         }
@@ -3224,9 +3299,10 @@ int gui_main() {
         // confirm_project_delete owns the act): the old session torn down —
         // every writer into that folder ended with it, place_dropped_source's
         // inventory — and the next, another project chosen and judged at the
-        // act, not yet resolved. A REMOVAL THAT FAILS DOES NOT STOP THE OPEN:
-        // the app always has a project open and the chosen one stands
-        // judged, so the failure is one stderr line with the system's words
+        // act or none, not yet resolved. A REMOVAL THAT FAILS DOES NOT STOP
+        // THE NEXT SESSION: what the act chose stands as chosen — the
+        // judged project opens, or the page stands with no project — so the
+        // failure is one stderr line with the system's words
         // and, carried into the next session, the act's own failure notice
         // to be acknowledged, "Could not delete '<name>'" (what is left of
         // the folder lists on the projects page, or not, by the model's own
@@ -3253,6 +3329,13 @@ int gui_main() {
                 exit_status = 1;
                 break;
             }
+        }
+        // A REOPEN THAT NAMES NO PROJECT (GuiProjectOutcome; the open
+        // project's delete with no other to open): the next session is
+        // built around none.
+        if (outcome.reopen.empty()) {
+            project.reset();
+            continue;
         }
         auto next = resolve_project(
             std::filesystem::path(device_config.projects_path) /
