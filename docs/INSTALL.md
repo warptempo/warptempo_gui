@@ -2,7 +2,7 @@
 
 This file is how warptempo_gui is installed, built, run for the first time and kept running on its two devices. It is a copy-paste recipe: paste one block at a time into a terminal on the laptop, read what it prints (the `#` lines say what to expect), and only then go on to the next. Blocks run from the root of this repository unless they say otherwise. How to use the program is not here: its keys' names, shown under the hovering pen, and [`HELP.md`](HELP.md) carry that.
 
-The two devices are one Android tablet (a Galaxy Tab S10 FE), which runs the program, and an Arch Linux laptop, which builds the tablet's APK and renders with the headless `warptempo_cli`. The pieces' marker files live in their own public repository, [warptempo_projects](https://github.com/warptempo/warptempo_projects), and each device keeps its own clone of it. On the tablet the program itself commits, pushes and pulls those files (Save and Commit: the SAVE key's long press in the main window; Force Save and Commit: SAVE in the history view); the laptop never commits, taking the tablet's commits with plain git when it wants them. What git does not carry, the source audio and the scores in and nothing out, reaches the tablet as a file opened with the app, a WAV or a score's zip (Daily use), and a new tablet takes every piece's at once from `scripts/warptempo_setup` (Put the projects on it); a render is never brought back from the tablet: the laptop pulls the committed markers and renders the same file again.
+The two devices are one Android tablet (a Galaxy Tab S10 FE), which runs the program, and an Arch Linux laptop, which builds the tablet's APK and renders nothing. The laptop owns this repository and the tablet owns the projects: the pieces' marker files live in their own public repository, [warptempo_projects](https://github.com/warptempo/warptempo_projects), and the tablet holds the one clone of it; the laptop holds no project. On the tablet the program itself commits, pushes and pulls those files (Save and Commit: the SAVE key's long press in the main window; Force Save and Commit: SAVE in the history view). What git does not carry, the source audio and the scores, the laptop keeps as plain files outside any project and sends to the tablet as a file opened with the app, a WAV or a score's zip (Daily use), on a new tablet as on any day; `scripts/warptempo_setup` carries no piece's files (Put the projects on it). A render never leaves the tablet by the laptop: it is in the render player's archive, and Share hands it to another app (Daily use).
 
 Every value that belongs to one person's setup is an environment variable. Export these in your shell profile (`~/.bashrc` or the like) and open a new terminal:
 
@@ -10,7 +10,6 @@ Every value that belongs to one person's setup is an environment variable. Expor
 |---|---|
 | `WARPTEMPO_TABLET_ADDR` | the tablet's wireless adb address, host:port (e.g. `192.168.0.20:5555`); read by `scripts/warptempo_setup` |
 | `WARPTEMPO_TABLET_DEPLOY_KEY` | path of the tablet's GitHub deploy key; its `.pub` lies beside it; read by `scripts/warptempo_setup` |
-| `WARPTEMPO_PROJECTS_PATH` | the laptop's projects folder: the `projects/` folder of its projects clone (e.g. `$HOME/.warptempo/warptempo_projects/projects`); read by `scripts/warptempo_setup` |
 | `WARPTEMPO_KEYSTORE_BACKUP` | path of your backup copy of `~/.android/debug.keystore` |
 | `WARPTEMPO_SIGNING_CERT_SHA256` | the SHA-256 fingerprint of that keystore's certificate, as keytool prints it |
 | `ANDROID_SERIAL` | the tablet's USB serial (adb's own variable) |
@@ -19,73 +18,44 @@ adb obeys `ANDROID_SERIAL` on every command, so with it exported a plain `adb �
 
 ## The laptop
 
-The laptop builds the tablet's APK (The tablet, below) and renders with the headless `warptempo_cli`; it runs no window of the program.
+The laptop builds the tablet's APK (The tablet, below) and nothing else: the tree builds one product, the tablet's native library, and there is no laptop render and no CLI (2026-12-09). It runs no window of the program and holds no project.
 
 ### Packages
 
-The CLI needs a C++23 compiler (GCC 12+ or Clang 16+), CMake 3.20+, pkg-config, fftw3 (with fftw3_threads) and git. Where the distribution's compiler is older than GCC 12 (Ubuntu 22.04 ships GCC 11), install `g++-12` or later and configure with `-DCMAKE_CXX_COMPILER=g++-12` added. Under WSL2 the CLI builds and runs from the Debian / Ubuntu packages. macOS is not supported.
-
-The APK's build adds adb and the Android build's host tools: meson and ninja (the cross-built libraries), zip and unzip. The build renders nothing: the launcher icon and every key's drawing are Android's own XML drawables inside the repository, and the program's typeface is the tablet's own, so no renderer, no Rust and no font package is installed (resvg, ImageMagick and rustup were needed until 2026-11-30 and may be removed). The APK cross-builds every native library it links (The prebuilt libraries), so the laptop installs none of them; its Java libraries, Google's Material components, are fetched with the toolchain (The Android toolchain). The score tool (A movement's score, below) adds poppler for a PDF.
+The APK's build needs cmake, pkg-config, git and adb and the Android build's host tools: meson and ninja (the cross-built libraries), zip and unzip. The build renders nothing: the launcher icon and every key's drawing are Android's own XML drawables inside the repository, and the program's typeface is the tablet's own, so no renderer, no Rust and no font package is installed (resvg, ImageMagick and rustup were needed until 2026-11-30 and may be removed). The APK cross-builds every native library it links (The prebuilt libraries), so the laptop installs none of them; its Java libraries, Google's Material components, are fetched with the toolchain (The Android toolchain). The score tool (A movement's score, below) adds poppler for a PDF.
 
 ```bash
 # Arch (the host it is developed on):
-sudo pacman -S --needed base-devel cmake pkgconf git fftw \
+sudo pacman -S --needed base-devel cmake pkgconf git \
     android-tools meson ninja zip unzip poppler
-pacman -Q git cmake fftw android-tools meson ninja zip unzip poppler
+pacman -Q git cmake android-tools meson ninja zip unzip poppler
 # every line shows a version; "was not found" names a package still to install
 
 # Debian / Ubuntu:
-sudo apt install build-essential cmake pkg-config git libfftw3-dev \
+sudo apt install build-essential cmake pkg-config git \
     adb meson ninja-build zip unzip poppler-utils
 
 # Fedora:
-sudo dnf install gcc gcc-c++ cmake pkgconf-pkg-config git fftw-devel \
+sudo dnf install gcc gcc-c++ cmake pkgconf-pkg-config git \
     android-tools meson ninja-build zip unzip poppler-utils
 ```
 
-### Build
+### The laptop builds the APK alone
 
-```bash
-cmake -B build -S .
-cmake --build build -j$(nproc)
-# the laptop's one product: build/warptempo_cli
-```
+There is no laptop build and no `make install`: `bash apk/build_apk.sh` (The tablet, below) is the one product. A plain `cmake -B build -S .` stops at configure with one line naming that script. There is no laptop render to compare the tablet's renders against, and the laptop has no config file and no projects clone: the score tool and `adb push` are given their paths on the command line.
 
-Leave `CMAKE_BUILD_TYPE` unset: the flags `-O3 -march=native -ffp-contract=off` are always on, and asserts stay live. A debug build goes in its own folder (`cmake -B build-debug -S . -DCMAKE_BUILD_TYPE=Debug`), never over `build/`. `-march=native` makes the binary fit this CPU alone, so build on the machine that runs it; `-ffp-contract=off` is what keeps a rebuilt binary rendering byte for byte what the last one did. What can still move the bytes, by a least significant bit here and there, is an upgrade of glibc or FFTW underneath: after one, re-render anything you mean to compare against.
+### A project's files
 
-There is no `make install`: the CLI is run from `build/`.
-
-### Rendering
-
-```bash
-./build/warptempo_cli "path/to/project/source.wav"
-# it renders the project's <title>.wav into its render/ folder, the active tab's trim applied:
-# the file the tablet's render writes, through the same stages, to within a few ULPs
-```
-
-It reads the three sidecars beside the source it is given and writes nothing else into the project: no `.fingerprint`, and an older title's render in `render/` is left standing. A folder without its sidecars refuses with `Missing '<path>'`: a new project is begun on the tablet, from its WAV opened with the app (Daily use), whose first open writes them, and reaches the laptop as its commit.
-
-A project is a folder directly under `projects_path`, named by its folder. It either carries the three sidecars `<stem>.warpmarkers`, `<stem>.phaseresetmarkers` and `<stem>.settings` beside `<stem>.wav`, or carries none and holds exactly one `.wav`, which makes it a new project whose first open on the tablet writes the three. A folder with some sidecars must have all three; any other shape refuses to open with the reason stated. The sidecars are program-written and strictly validated: a hand edit that breaks one fails the load, with the first error on stderr. A name that is `.` or `..`, begins or ends with whitespace, or holds a line break is not a project. The source is stereo WAV, 16- or 24-bit PCM, 44100 Hz or above; convert anything else once with an external tool (ffmpeg). The program writes into two folders beside the source: `render/` holds the deliverable, `<title>.wav` and its `.fingerprint`, and nothing else (other pairs there are deleted at the next publish); `tmp/` holds the batch renders the render player walks.
-
-The laptop has no config file (the `~/.config/warptempo_gui/` folder of the laptop GUI's days was retired 2026-11-06): `scripts/warptempo_setup` finds the laptop's projects at `$WARPTEMPO_PROJECTS_PATH`, the score tool and `adb push` are given their paths on the command line, and the CLI reads no config at all.
-
-On a new laptop, make the projects clone so that `$WARPTEMPO_PROJECTS_PATH` is its `projects/` folder. It is public, so the clone needs no key; plain git's fetches and pulls then go over SSH on port 443 with the laptop's deploy key (Trouble, "the laptop has no deploy key"):
-
-```bash
-git clone https://github.com/warptempo/warptempo_projects.git ~/.warptempo/warptempo_projects
-git -C ~/.warptempo/warptempo_projects remote set-url origin ssh://git@ssh.github.com:443/warptempo/warptempo_projects.git
-git -C ~/.warptempo/warptempo_projects config core.sshCommand "ssh -F /dev/null -i ~/.ssh/warptempo_projects_deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/known_hosts"
-# the last line makes plain git in the clone use the deploy key
-```
-
-The audio is not in the repository: put each piece's source `.wav` into its folder under `projects/`, named `<stem>.wav` after the stem its sidecars share (a piece begun from a dropped WAV is `<name>/<name>.wav`). `main` is the only branch; the program refuses any other.
+A project is a folder directly under `projects_path` on the tablet, named by its folder, and THE FOLDER'S NAME IS THE PIECE, on the tablet and on GitHub. It holds exactly one `.wav`, the source, under whatever name it has (a dropped WAV keeps its own file name), and the three sidecars under FIXED NAMES, `.warpmarkers`, `.phaseresetmarkers` and `.settings`, in the folder. A folder with one wav and none of the three is a new project whose first open writes them; a folder with some of them must have all three; no wav or several wavs refuse ("No wav in '<name>'", "Several wavs in '<name>'"); a file in the folder's root that carries one of those extensions under a stem (`<anything>.warpmarkers`) refuses the folder, "Move '<file>' out of the project folder". The sidecars are program-written and strictly validated: a hand edit that breaks one fails the load, with the first error on stderr. A name that is `.` or `..`, begins or ends with whitespace, or holds a line break is not a project. The source is stereo WAV, 16- or 24-bit PCM, 44100 Hz or above; convert anything else once with an external tool (ffmpeg). The program writes `tmp/` beside the source (the batch renders the render player walks, one folder a batch: `<N>_grid`, `<N>_misc`, bpm and presets), and each piece's FINAL RENDER, `<title>.wav` with its `.fingerprint`, into the archive, one flat folder beside the projects folder (the `archive/` beside `projects/`), which nothing prunes: the render player's Delete in its archive list removes one. `main` is the only branch; the program refuses any other.
 
 ### A movement's score
 
 The score viewer (the SCORE key; [`HELP.md`](HELP.md)'s Score) shows the pages of a sheet-music video or of a PDF of the printed score. Make the pages once per video or PDF with the tool (python3 with numpy and Pillow; ffmpeg and ffprobe on the PATH for a video, poppler's `pdftoppm` and `pdfinfo` for a PDF). From a video it writes `page001.jpg`, `page002.jpg` … (grayscale JPEG, each page already the size the tablet's viewer shows it at, about a tenth of the PNG the tool wrote before), `pages.txt` and `audio.wav` (the video's soundtrack, which the viewer plays: 16-bit stereo at the soundtrack's own rate, 265 MB for a 23-minute symphony) into the folder it is given, creating it, and prints one line per page found:
 
+Keep each piece's score material in a folder of its own, named as the project is, with the source video or PDF inside it, and run the tool into that same folder:
+
 ```bash
-tools/score_extract.py "<the video or the PDF>" "$WARPTEMPO_PROJECTS_PATH/<piece>/score" --fit 2304:1028
+tools/score_extract.py "<the score's folder>/<the video or the PDF>" "<the score's folder>" --fit 2304:1028
 # --fit: the score's page box on the tablet (below); a few minutes for a 4K video; the last line: "wrote N pages, pages.txt and audio.wav to …"
 # (for a PDF: "wrote N pages and pages.txt to …")
 ```
@@ -94,41 +64,23 @@ It needs no other option: a page is a still frame that carries bar lines, so a c
 
 From a PDF (the file starting `%PDF-`; `--rate` is refused, `--fit` and `--url` work as for a video) the tool cuts each printed page between its systems: one scale for the whole PDF, set by its tallest system, so a page the viewer shows holds whole systems with their staves at one size, the first staff at the same height, and the next system's top may show cut off at the bottom as a preview; a page whose systems the tool cannot read (a recitative's short systems) is cut where the other pages are cut on average, each cut moved to a blank row where one lies within reach and else left where it stands, so that page may be cut through a staff and an occasional slice may repeat part of another; a page of the PDF without staves (the cover, a preface, a catalog) is left out, with one line saying so. Its folder has no `audio.wav` (a rerun into a folder that held one deletes it, as the score's zip, unpacked on the tablet, deletes the tablet's), so the viewer turns its pages by hand.
 
-SCORE, the top row's key after READ-ONLY, is live once the piece's folder holds `score/pages.txt`, with nothing typed: a score added by its zip at once (Daily use), one placed by setup at the piece's next open. For another movement of the same video, open that movement's piece, open Settings (a key of the top row), tap Score Path and type its value in the dialog that opens, `../<the first piece>/score` (for instance `../550 - 1/score`), ending it with OK; the path is relative to the piece's folder, and an empty value turns the score off. Score is live once the folder is read; a path with no score folder behind it is kept and says so in a notice, and a folder whose `pages.txt` is out of the tool's grammar, or misses a page it names, is refused in that dialog. At a piece's open such a folder only means no score (the Score item dimmed, one line in the log); the piece loads as ever. A score folder without a playable `audio.wav` (missing, or not 16-bit stereo at `pages.txt`'s rate) is still a score: the viewer turns its pages by hand, and one line in the log says why. `score_path`, the page range and each tab's remembered position (with a soundtrack the exact point it was left at, else the start of the page shown) live in the piece's `score/viewer.txt`, written by the app at every change and never saved with the piece, committed, zipped or carried by the setup script: the tablet keeps its own (a score added by its zip sets that piece's `score_path` to `./score`, its own folder), and a missing or damaged one only means the defaults (a damaged one says so in the log and is rewritten at the next change). The TRIM key's named trim presets live beside them in the piece's `trim/presets.txt`, likewise written by the app and never committed (the projects repository ignores `projects/*/trim/`) or carried: a damaged one reads as no presets, with one line in the log, and is rewritten at the next change. The score reaches the tablet as a zip (Daily use): `tools/score_extract.py --zip` packs the pages, `pages.txt` and `audio.wav`, and the tablet's unpack deletes there what the zip no longer holds: a page `pages.txt` does not name, and the `audio.wav` of a folder now made from a PDF. `scripts/warptempo_setup` carries every piece's score folder to a new tablet the same way.
+SCORE, the top row's key after READ-ONLY, is live once the piece's folder holds `score/pages.txt`, with nothing typed: a score added by its zip at once (Daily use). For another movement of the same video, open that movement's piece, open Settings (a key of the top row), tap Score Path and type its value in the dialog that opens, `../<the first piece>/score` (for instance `../550 - 1/score`), ending it with OK; the path is relative to the piece's folder, and an empty value turns the score off. Score is live once the folder is read; a path with no score folder behind it is kept and says so in a notice, and a folder whose `pages.txt` is out of the tool's grammar, or misses a page it names, is refused in that dialog. At a piece's open such a folder only means no score (the Score item dimmed, one line in the log); the piece loads as ever. A score folder without a playable `audio.wav` (missing, or not 16-bit stereo at `pages.txt`'s rate) is still a score: the viewer turns its pages by hand, and one line in the log says why. `score_path`, the page range and each tab's remembered position (with a soundtrack the exact point it was left at, else the start of the page shown) live in the piece's `score/viewer.txt`, written by the app at every change and never saved with the piece, committed or zipped: the tablet keeps its own (a score added by its zip sets that piece's `score_path` to `./score`, its own folder), and a missing or damaged one only means the defaults (a damaged one says so in the log and is rewritten at the next change). The TRIM key's named trim presets live beside them in the piece's `trim/presets.txt`, likewise written by the app and never committed (the projects repository ignores `projects/*/trim/`): a damaged one reads as no presets, with one line in the log, and is rewritten at the next change. The score reaches the tablet as a zip (Daily use): `tools/score_extract.py --zip` packs the pages, `pages.txt` and `audio.wav`, and the tablet's unpack deletes there what the zip no longer holds: a page `pages.txt` does not name, and the `audio.wav` of a folder now made from a PDF. A new tablet takes every score the same way, by its zip (Put the projects on it).
 
 ### Restoring a laptop
 
 After an OS reinstall, install the packages (above), then restore these from your backup before anything else:
 
 - `~/.android/debug.keystore` (the key that signs the APK) and `~/.android/adbkey` (the tablet already trusts it)
-- the laptop's deploy key pair, `~/.ssh/warptempo_projects_deploy_key` and its `.pub`
 - the tablet's deploy key pair at `$WARPTEMPO_TABLET_DEPLOY_KEY`, and the keystore copy at `$WARPTEMPO_KEYSTORE_BACKUP`
 - this repository, with `deps/prebuilt/` if you keep it (else rebuild it: The tablet)
-- the projects clone, with its audio and renders
+- the pieces' source audio and scores, the plain files the laptop keeps outside any project (the projects themselves are the tablet's, and GitHub's)
 - the Android toolchain's folder, `~/.local/android`, restored to the same path: its `cache/` and `maven/` hold every pinned download, so The Android toolchain's bootstrap fetches nothing
 
 ```bash
-ls -l ~/.android/debug.keystore ~/.android/adbkey ~/.ssh/warptempo_projects_deploy_key "$WARPTEMPO_TABLET_DEPLOY_KEY"
-ls -d "$WARPTEMPO_PROJECTS_PATH"
-# the projects folder of the clone scripts/warptempo_setup reads
+ls -l ~/.android/debug.keystore ~/.android/adbkey "$WARPTEMPO_TABLET_DEPLOY_KEY"
 ```
 
-```bash
-projects="$WARPTEMPO_PROJECTS_PATH"
-git -C "$projects/.." fetch
-git -C "$projects/.." status -sb
-# first line:  ## main...origin/main
-# "[ahead N]"  = commits here GitHub has not got
-# "[behind N]" = GitHub has newer: git -C "$projects/.." pull --ff-only takes them
-# "Are you sure you want to continue connecting": check the fingerprint is one of GitHub's,
-#   SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU (ed25519)
-#   SHA256:p2QAMXNIC1TJYWeIOttrVc98/R1BUFWu3/LiyKgUfQM (ECDSA)
-#   SHA256:uNiVztksCsDhcc0u9e8BujQXVUpKZIDTMczCvj3tD2s (RSA)
-#   then type yes. Anything else: type no and stop.
-# "Permission denied (publickey)" = the deploy key is missing (Trouble)
-```
-
-Then build the CLI (Build, above) and render a piece with it (Rendering). With the cable in, `adb devices` shows the tablet's serial, then `device`: the restored `adbkey` means the tablet still trusts the laptop.
+With the cable in, `adb devices` shows the tablet's serial, then `device`: the restored `adbkey` means the tablet still trusts the laptop.
 
 ## The tablet
 
@@ -233,7 +185,9 @@ A tablet of another model is a risk in three places. Another panel: `frame_beat`
 
 ### Put the projects on it
 
-`scripts/warptempo_setup` makes the tablet ready in one command, with no verb. It reads the laptop's projects from `$WARPTEMPO_PROJECTS_PATH`, finds the tablet on the cable first, then at `$WARPTEMPO_TABLET_ADDR`, and runs only from a terminal. It shows its plan (every file it would delete or copy over, the settings file it would write, the audio and the scores) and asks `Proceed? [y/N]`; any answer but `y` changes nothing, and nothing is backed up. `-n` shows the plan alone and asks nothing; `-v` adds the commands under each line. It starts the app once if it never ran (with no piece yet, it closes), places a fresh clone of GitHub's projects on the tablet, gives the tablet its deploy key from `$WARPTEMPO_TABLET_DEPLOY_KEY`, corrects the tablet's config (the projects repository, and each line of the repository's `assets/device_config_defaults` — the app's first-run values, below — but `projects_repo`, `projects_path` and `last_project`, where its key has no line (a line already there is kept, whatever it holds), and no retired key — `gui_scale=` of 2026-11-30, with the lamp word `tips` taken out of the `lit_lamps=` line (The config, below), the seven of 2026-11-29 (`true_colors=`, `calibration=` and the background sound's five, `noise=` to `noise_crossfade_s=`; The config, below) and the `bevel_light=`, `bevel_dark=`, `strip_pad=`, `rain_fade_in_ms=`, `rain_fade_out_ms=`, `rain_level=`, `rain_crossfade_ms=`, `noise_crossfade_ms=`, `role=`, `waveform_column_px=`, `waveform=`, `chrome=`, `caption=`, `tooltip_gap=` and `audio_level=` lines deleted among them), copies every piece's source WAV and score folder (its `pages.txt`, the pages it names and its `audio.wav`, never `viewer.txt`) and starts the app. If you have no tablet key yet, make one as the laptop's (Trouble, "the laptop has no deploy key") with `-f "$WARPTEMPO_TABLET_DEPLOY_KEY"`, titled `tablet` on GitHub, with write access.
+`scripts/warptempo_setup` makes the tablet ready in one command, with no verb, and CARRIES NO PIECE'S FILES: no audio and no score (2026-12-09; the laptop holds no project, the tablet is the one that authors, and the drop is the one road for audio and scores). It finds the tablet on the cable first, then at `$WARPTEMPO_TABLET_ADDR`, and runs only from a terminal. It shows its plan (every file it would delete or copy over, the settings file it would write) and asks `Proceed? [y/N]`; any answer but `y` changes nothing, and nothing is backed up. `-n` shows the plan alone and asks nothing; `-v` adds the commands under each line. It starts the app once if it never ran (on a tablet with no projects folder yet the app refuses to start and closes by itself), places a fresh clone of GitHub's projects on the tablet (each piece's folder with its three sidecars and no audio, which is not yet a project the app lists), gives the tablet its deploy key from `$WARPTEMPO_TABLET_DEPLOY_KEY`, corrects the tablet's config (the projects repository, and each line of the repository's `assets/device_config_defaults` — the app's first-run values, below — but `projects_repo`, `projects_path` and `last_project`, where its key has no line (a line already there is kept, whatever it holds), and no retired key — `gui_scale=` of 2026-11-30, with the lamp word `tips` taken out of the `lit_lamps=` line (The config, below), the seven of 2026-11-29 (`true_colors=`, `calibration=` and the background sound's five, `noise=` to `noise_crossfade_s=`; The config, below) and the `bevel_light=`, `bevel_dark=`, `strip_pad=`, `rain_fade_in_ms=`, `rain_fade_out_ms=`, `rain_level=`, `rain_crossfade_ms=`, `noise_crossfade_ms=`, `role=`, `waveform_column_px=`, `waveform=`, `chrome=`, `caption=`, `tooltip_gap=` and `audio_level=` lines deleted among them), opens the folders adb made to the app, and starts the app. A file the tablet already holds that GitHub tracks is written as the app, not pushed as the shell user (after the app's own pull or save a project's sidecars are the app's, mode 640). If you have no tablet key yet, make one (Trouble, "the tablet has no deploy key") with `-f "$WARPTEMPO_TABLET_DEPLOY_KEY"`, titled `tablet` on GitHub, with write access.
+
+AFTER SETUP ON A NEW TABLET the app stands with NO PROJECT, a blank main page (only Open and Settings are live): the clone holds each piece's sidecars but no audio. Each piece comes back in four steps. Push the piece's audio to the tablet's Download folder (`adb push "<the piece's audio>.wav" /sdcard/Download/`) and open it with the app (Daily use, A new piece), typing THE PIECE'S OWN NAME, the folder's name: that name is taken, since setup placed the piece's folder, so the app asks `Replace '<name>'?`, and Replace starts the piece over, its markers the templates, the wav placed under its own file name. Then HISTORY: the piece's checkpoints are there, and LOAD on the newest brings the markers, the title, the scale and the BPM back (Getting markers back, below). Then the piece's score, by its zip (Daily use, A score).
 
 ```bash
 scripts/warptempo_setup -n
@@ -280,7 +234,7 @@ The typeface ships with nothing either: at every launch the program asks Android
 
 A `noise/` folder (`files/warptempo_gui/noise/`) that a tablet still holds from the days of the background sound is dead data the program never reads and `scripts/warptempo_setup` neither writes nor deletes; remove it by hand if wanted.
 
-The first run writes the file's lines of the repository's `assets/device_config_defaults` — the same seven keys in the same order, their values the tablet's own config as last snapshotted (`tools/snapshot_device_defaults.sh <adb serial>` refreshes it from the tablet at the end of each arc of work, and the changed file is committed with it; the APK packs the file and the app reads it at every launch, so a file that breaks the grammar stops the startup like a bad config). Its `projects_path=` is `/storage/emulated/0/Android/data/com.warptempo.gui/files/projects`, the `projects/` of the app's external files folder, where `scripts/warptempo_setup` places the tablet's clone; its `last_project=` names the piece the tablet had open, and a fresh tablet without that folder opens its first valid project instead. Change every key but `last_project` in the app (SETTINGS, a key of the top row, lists each key by its name over its value; a tap on one opens its value to edit, or, for Waveform Grow, Palette and Frame Rate, lists the key's values, a tap applying one (Palette's and Frame Rate's at the next launch); `lit_lamps` has no line there: the lamps set it). A hand edit is for when the app is stopped (it rewrites the whole file at every commit), and a line that breaks the grammar stops the app at startup, naming the line in its log (`adb logcat -s warptempo:I`).
+The first run writes the file's lines of the repository's `assets/device_config_defaults` — the same seven keys in the same order, their values the tablet's own config as last snapshotted (`tools/snapshot_device_defaults.sh <adb serial>` refreshes it from the tablet at the end of each arc of work, and the changed file is committed with it; the APK packs the file and the app reads it at every launch, so a file that breaks the grammar stops the startup like a bad config). Its `projects_path=` is `/storage/emulated/0/Android/data/com.warptempo.gui/files/projects`, the `projects/` of the app's external files folder, where `scripts/warptempo_setup` places the tablet's clone; its `last_project=` names the piece the tablet had open, and a fresh tablet without that folder opens its first valid project instead, or the blank page where no project resolves. Change every key but `last_project` in the app (SETTINGS, a key of the top row, lists each key by its name over its value; a tap on one opens its value to edit, or, for Waveform Grow, Palette and Frame Rate, lists the key's values, a tap applying one (Palette's and Frame Rate's at the next launch); `lit_lamps` has no line there: the lamps set it). A hand edit is for when the app is stopped (it rewrites the whole file at every commit), and a line that breaks the grammar stops the app at startup, naming the line in its log (`adb logcat -s warptempo:I`).
 
 ### Wireless adb
 
@@ -363,33 +317,31 @@ If the link gets stuck (architect 2026-11-26): when the car misses a codec switc
 
 ## Daily use
 
-A new piece. Keep its audio in the laptop's projects folder as `<name>/<name>.wav` (`<name>` the piece's folder name, a number as a rule): that copy is what the drive backs up and what setup carries to a new tablet. Then push it to the tablet's Download folder:
+A new piece, or a piece's audio on a new tablet. The laptop keeps each piece's audio as a plain file outside any project, under the name it has (the drive backs that copy up); the drop is the one road it reaches the tablet by. Push it to the tablet's Download folder:
 
 ```bash
-projects="$WARPTEMPO_PROJECTS_PATH"
-adb push "$projects/<name>/<name>.wav" /sdcard/Download/
+adb push "<the piece's audio>.wav" /sdcard/Download/
 # a line saying "1 file pushed"
 ```
 
-On the tablet: My Files, Download, the file; Share (or Open with), Warptempo. The app asks for the piece's name in a dialog whose field starts empty: type `<name>` and OK. A name the tablet cannot keep as a folder (empty, a slash, a line break, a space at either end) is refused on the field's own line. A name already taken asks `Replace '<name>'?`: Cancel returns to the name as typed; Replace makes that piece's folder new, its markers the templates again (the old ones stay in GitHub's history: Getting markers back, below). The app then copies the file into its own projects folder ("Copying...", with a Cancel that leaves nothing) and checks it as a new piece's source (stereo WAV, 16- or 24-bit, 44100 Hz or above; a refusal says why). Then it closes the piece open and opens the new one, writing its markers' templates: where the piece open is another with unsaved markers, it asks first as OPEN does; where it is the piece replaced, it asks nothing and saves nothing. The copy in Download is then not needed: delete it at will.
+On the tablet: My Files, Download, the file; Share (or Open with), Warptempo; the app may be standing on its blank page (no project), where the drop is taken up too. The app asks for the piece's name in a dialog whose field starts empty: type `<name>` (the piece's folder name, a number as a rule) and OK. The audio is placed under ITS OWN FILE NAME in `<name>/`; a file name the tablet's storage will not keep is placed as `<name>.wav`. A name the tablet cannot keep as a folder (empty, a slash, a line break, a space at either end) is refused on the field's own line. A name already taken asks `Replace '<name>'?`: Cancel returns to the name as typed; Replace makes that piece's folder new, its markers the templates again (the old ones stay in GitHub's history: Getting markers back, below). The app then copies the file into its own projects folder ("Copying...", with a Cancel that leaves nothing) and checks it as a new piece's source (stereo WAV, 16- or 24-bit, 44100 Hz or above; a refusal says why). Then it closes the piece open and opens the new one, writing its markers' templates: where the piece open is another with unsaved markers, it asks first as OPEN does; where it is the piece replaced, it asks nothing and saves nothing. The copy in Download is then not needed: delete it at will.
 
-A score. Make its folder (A movement's score, above), then its zip, push it and open it with the app:
+A score. Make its pages in its folder (A movement's score, above), then zip the folder to a zip named as the project, push it (or land it in the tablet's files by any road, Google Drive among them) and open it with the app:
 
 ```bash
-projects="$WARPTEMPO_PROJECTS_PATH"
-tools/score_extract.py "<the video or the PDF>" "$projects/<name>/score" --fit 2304:1028
-tools/score_extract.py --zip "$projects/<name>/score" "<name> score.zip"
-# the zip holds pages.txt, the pages it names and audio.wav, never viewer.txt
-adb push "<name> score.zip" /sdcard/Download/
+tools/score_extract.py "<the score's folder>/<the video or the PDF>" "<the score's folder>" --fit 2304:1028
+tools/score_extract.py --zip "<the score's folder>" "<project name>.zip"
+# the zip holds pages.txt, the pages it names and audio.wav, nothing else: the source file and the scan cache beside them are left out, and never viewer.txt
+adb push "<project name>.zip" /sdcard/Download/
 ```
 
-On the tablet: My Files, Download, the zip; Share (or Open with), Warptempo. A list titled Add Score shows the projects, the open one marked: tap the one the score belongs to (Cancel leaves nothing). A project that already holds a score asks `Replace the score of '<name>'?`. The app copies and unpacks the zip ("Copying...") and says `Score added to '<name>'`; that piece's SCORE then shows the new pages, at once where it is the piece open. A zip the tool did not make is refused, `Not a score zip`. Another movement of the same video names this score's folder by its Score Path, as A movement's score says.
+On the tablet: My Files, Download, the zip; Share (or Open with), Warptempo. A list titled Add Score shows the projects, the open one marked: tap the one the score belongs to (Cancel leaves nothing; the zip's own name is not read). A project that already holds a score asks `Replace the score of '<name>'?`. The app copies and unpacks the zip ("Copying...") and says `Score added to '<name>'`; that piece's SCORE then shows the new pages, at once where it is the piece open. A zip the tool did not make is refused, `Not a score zip`. Another movement of the same video names this score's folder by its Score Path, as A movement's score says.
 
-Deleting a piece: OPEN (Open Project), then on the Projects page walk the marked row to the piece with the down and up keys at the page's foot (a tap on a row opens it), and DELETE; `Delete '<name>'?`, Delete. The folder goes whole, the audio, the markers, the renders and the score with it. Deleting the piece open opens the first other project, asking nothing and saving nothing (with no other project, DELETE is dimmed on it). GitHub is not told: the piece and its checkpoints stay there.
+Deleting a piece: OPEN (Open Project), then on the Projects page walk the marked row to the piece with the down and up keys at the page's foot (a tap on a row opens it), and DELETE; `Delete '<name>'?`, Delete. The folder goes whole, the audio, the markers, the batch renders and the score with it; the piece's final render stays in the archive. Deleting the piece open opens the next project that can be opened, asking nothing and saving nothing, and where there is none the app stands on its blank page. GitHub is not told: the piece and its checkpoints stay there.
 
-Getting markers back after a Replace or a Delete: GitHub holds the three marker files alone, so the audio comes from the laptop. Drop the piece's audio in again under the same name (A new piece, above), then on the tablet HISTORY: the piece's checkpoints are there, the name being what joins them. LOAD on the newest checkpoint restores both marker columns and the settings `title`, `scale`, `bpm`, `notes`, `url` and `cover`; THE TRIM IS NOT RESTORED by anything in the history view: set it again. A new audio file shorter than a marker's place refuses the load whole. Load before you commit: SAVE in the history view (Force Save and Commit) pressed first commits the templates as a new checkpoint, the older ones still there one step back.
+Getting markers back after a Replace or a Delete: GitHub holds the three marker files alone, so the audio comes from the laptop. Drop the piece's audio in again under the project's name (A new piece, above), then on the tablet HISTORY: the piece's checkpoints are there, the folder's name being what joins them. A piece's checkpoints are seen from 2026-12-09 on, the day its sidecars took their fixed names; the earlier ones stand on GitHub and the app does not read them. LOAD on the newest checkpoint restores both marker columns and the settings `title`, `scale`, `bpm`, `notes`, `url` and `cover`; THE TRIM IS NOT RESTORED by anything in the history view: set it again. A new audio file shorter than a marker's place refuses the load whole. Load before you commit: SAVE in the history view (Force Save and Commit) pressed first commits the templates as a new checkpoint, the older ones still there one step back.
 
-No render comes back from the tablet: commit there, pull on the laptop (below) and render the piece again with the CLI, which makes the same file to within a few ULPs.
+A render leaves the tablet by the archive: the final render of every piece is one file in the render player's archive list (the Archive lamp, a key of the player's foot row), and SHARE there hands the lit render to Android's share sheet, to Drive or any app that takes a file.
 
 A shell on the tablet as the app, for the rare look inside: `adb shell run-as com.warptempo.gui` opens one in the app's data folder, with the app running; the projects are under `/sdcard/Android/data/com.warptempo.gui/files/projects`.
 
@@ -397,14 +349,7 @@ The tablet commits the marker files: in the app, SAVE in the history view (HISTO
 
 The tablet's pull overwrites whatever it changes: a file GitHub's newer checkpoints change becomes GitHub's even when the tablet holds saved edits to it, or a file of its own at that name. If a pull fails partway (`Pull failed: the files were updated but the branch did not move`), pull again.
 
-The laptop never commits: it takes the tablet's work with plain git when you want it, and may stay behind GitHub as long as you like. The CLI writes only into `render/`, which the clone ignores, so the pull always fast-forwards:
-
-```bash
-projects="$WARPTEMPO_PROJECTS_PATH"
-git -C "$projects/.." pull --ff-only
-# "Fast-forward" and the files it changed, or "Already up to date."
-./build/warptempo_cli "$projects/<piece>/<its source file name>.wav"
-```
+The laptop holds no projects clone and never commits; GitHub is the hub, and the markers are read there.
 
 The tablet is the one device that authors: if it breaks, the unfinished movements wait for the replacement. With the same screen resolution, continue where GitHub left off; with a different one, restart the unfinished pieces.
 
@@ -427,7 +372,7 @@ adb logcat -d -s warptempo:I | tail -20
 # the last lines name the reason: usually the config file, or a piece folder missing a file
 ```
 
-With no project on the tablet at all the app closes at launch too (`No project under …`), and a dropped WAV cannot help, the app having nothing open to take it: put the projects on it with `scripts/warptempo_setup` (Put the projects on it).
+With no project on the tablet the app does not close: it stands on its blank page, where a dropped WAV is taken up (A new piece). Only a tablet with no `projects` folder at all refuses the start (`No projects folder at …`): run `scripts/warptempo_setup` (Put the projects on it).
 
 `The file could not be opened` after a file was opened with the app or shared to it: Android would not hand its bytes over, and the app's log has the reason (`adb logcat -d -s warptempo | tail -20`); push the file to Download and open it from My Files. `Not a score zip`: the zip was not made by `tools/score_extract.py --zip`, or was changed after; make it again. `The score zip is damaged`: push it again. `The file could not be copied` or `The score could not be added`: the tablet's storage is likely full; the log names the reason.
 
@@ -438,27 +383,19 @@ adb pull /sdcard/Android/data/com.warptempo.gui/files ~/tablet_files_copy
 # then run scripts/warptempo_setup again, reading its plan before you answer y
 ```
 
-The laptop has no deploy key (`Permission denied (publickey)` from git in the clone):
+The tablet has no deploy key (`GitHub refused this device`, above): make one and add it to GitHub:
 
 ```bash
-ssh-keygen -t ed25519 -N '' -C warptempo-laptop -f ~/.ssh/warptempo_projects_deploy_key
-cat ~/.ssh/warptempo_projects_deploy_key.pub
+ssh-keygen -t ed25519 -N '' -C warptempo-tablet -f "$WARPTEMPO_TABLET_DEPLOY_KEY"
+cat "$WARPTEMPO_TABLET_DEPLOY_KEY.pub"
 # copy the printed line. In a browser: the projects repository on GitHub > Settings >
-# Deploy keys > Add deploy key: title "laptop", paste it, tick "Allow write access", Add key.
-# Delete the old "laptop" key there.
+# Deploy keys > Add deploy key: title "tablet", paste it, tick "Allow write access", Add key.
+# Delete the old "tablet" key there.
 ```
 
-The laptop's clone diverged (`git status -sb` says `ahead` and `behind` at once, and the pull refuses): the laptop and GitHub have both moved, which only a commit on the laptop can cause. The laptop holds nothing authored, so drop its local commits:
+The tablet's clone diverged (the dialog "This device and GitHub have both moved"): its clone is re-placed by `scripts/warptempo_setup` (copy its files home first, above).
 
-```bash
-projects="$WARPTEMPO_PROJECTS_PATH"
-git -C "$projects/.." reset --hard origin/main
-# HEAD is now at … : the laptop is GitHub's again. On the tablet, diverged (the dialog
-# "This device and GitHub have both moved") means its
-# clone is re-placed by scripts/warptempo_setup (copy its files home first, above)
-```
-
-Moving the projects to another GitHub repository: point each clone's origin at it (`git remote set-url origin ssh://git@ssh.github.com:443/<owner>/<repository>.git`), give it the devices' deploy keys, and change Projects Repository in the app's Settings to match on the tablet. The program pins GitHub's host keys, so the projects stay on GitHub.
+Moving the projects to another GitHub repository: point the tablet clone's origin at it (`git remote set-url origin ssh://git@ssh.github.com:443/<owner>/<repository>.git`), give it the tablet's deploy key, and change Projects Repository in the app's Settings to match. The program pins GitHub's host keys, so the projects stay on GitHub.
 
 A config or `.settings` carrying a retired key refuses to start or to load: Migrating, below.
 
@@ -467,15 +404,8 @@ A config or `.settings` carrying a retired key refuses to start or to load: Migr
 A folder from before the project model (a bare `.warpmarkers` / `.phaseresetmarkers` pair, perhaps still in the legacy `MM:SS.mmm` timestamps, with a `renders/` folder or a stray output wav in its root) comes into the current layout like this:
 
 1. Make a folder for the project directly under `projects_path`, named for the project, and copy the source wav into it.
-2. Copy the `.warpmarkers` and `.phaseresetmarkers` in beside it.
-3. If those files still hold timestamps, build the conversion tool (not part of the product build; `tools/` is its source) and convert the warp file first, then the phase-reset file, which needs the finished warp map:
-   ```bash
-   cmake -B build-tools -S tools && cmake --build build-tools
-   build-tools/migrate_sidecar_to_frames <sample_rate> <stem>.warpmarkers
-   build-tools/migrate_sidecar_to_frames <sample_rate> <stem>.phaseresetmarkers <stem>.wav
-   ```
-   `<sample_rate>` is the source's own (`44100`, for instance); each file is rewritten in place and the original kept as `<path>.bak`.
-4. Do not bring the old `.settings` across. Move the two converted files aside, open the project with the wav alone (the first open writes all three templates), close the program (swipe its card away on the Recents screen), and copy the two back over their templates. Re-enter `title`, `notes`, `url` and `cover` by hand.
-5. Rename `renders/` to `tmp/`, and move the current `title`'s `<title>.wav` and `.fingerprint` from the root into `render/` (anything else there is deleted at the next publish).
+2. The conversion tools for timestamps (`migrate_sidecar_to_frames`, `snap_sidecar_to_grid`) left the tree with the laptop's projects (2026-12-09): a pair still in timestamps is not brought forward by this repository.
+3. Do not bring the old `.settings` across. Open the project with the wav alone (the first open writes the three templates under their fixed names, `.warpmarkers`, `.phaseresetmarkers` and `.settings`), close the program (swipe its card away on the Recents screen), and where the old frames-format pair is to come across, copy it over the two templates by those fixed names. Re-enter `title`, `notes`, `url` and `cover` by hand.
+4. A `renders/` folder is not read: a final render belongs in the archive beside the projects folder (`<title>.wav`), batch renders in `tmp/`. A sidecar left in the root under a stem (`<stem>.warpmarkers`) refuses the folder.
 
 An unknown key is fatal, with no migration: the fix is deleting the line by hand, with the program not running. A device config still carrying `gui_scale=` (the scale's key until 2026-11-30), or the lamp word `tips` in its `lit_lamps=` line, stops the program at startup: `scripts/warptempo_setup` deletes both from the tablet's config. A `.settings` still carrying `score_path`, `score_first_page`, `score_last_page`, `tab_a_score_position` or `tab_b_score_position` (the score's keys for a few hours of 2026-10-26, in the piece's `score/viewer.txt` since that night) refuses to load the same way: delete those five lines. A `.settings` still carrying `gui_scale`, `audio_player`, `projects_repo`, `playback_speed`, `follow`, `centered`, `center_on_next_marker`, `waveform_magnification_level`, `font_size`, `libm_hash`, `libmvec_hash`, `fftw3_hash` or `fftw3_threads_hash` refuses to load. A device config carrying any of these stops the program at startup: `audio_player=`, `sync_path=`, `hold_delay_ms=`; any `waveform_gain_…=` or `waveform_expander_…=`; `waveform_magnified_ink=`, `waveform_ghost_ink=`; `waveform_magnified_gain=`, `waveform_ghost_reduction=`, `waveform_magnified_gain_db=`, `waveform_ghost_gain_db=`, `waveform_magnification_foreground_db=`, `waveform_magnification_background_db=`; `waveform_compressor_threshold_db=`, `waveform_compressor_ratio=`, `waveform_foreground_gain_db=`; `fg_color=`, `bg_color=`, `fg_border_color=`, `bg_border_color=`, `fg_blend_loud=`, `fg_blend_quiet=`, `waveform_widening=`; `pen_plane_distance=`, `pen_plane_enter=`, `pen_plane_exit=`; `palette_passes=`, `waveform_passes=`; `cue_triangle_rows=`, `cue_triangle_aa=`, `cue_text=` and `cue_lead=`, the cue tuning keys of 2026-10-26, settled the same day at 8 rows authored at 300 %, the staircase, 22 and a gap of 8, and `cue_shadow=`, settled that morning at on; `led_glow=`, the lit LED's glow tuning key of 2026-10-23, settled 2026-10-26 at 4; `rain_fade_in_ms=`, `rain_fade_out_ms=`, `rain_level=`, `rain_crossfade_ms=` and `noise_crossfade_ms=`, the background sound's first keys of 2026-10-28, and `true_colors=`, `calibration=`, `noise=`, `noise_level=`, `noise_restore_level=`, `noise_attenuation_level=` and `noise_crossfade_s=`, the seven retired 2026-11-29 with the conversion, the calibration and the sound (delete the lines with the program not running; `scripts/warptempo_setup` deletes them from the tablet's config). A config still carrying `theme_level=` or any of the twelve colour keys (`waveform_ink=`, `waveform_canvas=`, `waveform_outline=`, `flag_face=`, `flag_face_selected=`, `flag_label=`, `flag_label_selected=`, `invalid_face=`, `invalid_face_selected=`, `invalid_label=`, `playhead_head=`, `playhead_stem=`; 2026-10-03 to 2026-10-04, when every colour moved into the theme files) stops it too: delete those lines (`scripts/warptempo_setup` deletes them from the tablet's config). A `theme=`, `icons=` or `bright_mix=` line (removed 2026-11-21: The config) stops it as an unknown key: delete the line. So does a `key_height=`, `key_width=`, `run_gap=`, `lamp_hold_ms=`, `tooltip_delay_ms=`, `sweep_highlight=` or `waveform_fade_px=` line, the seven settings under tuning removed 2026-11-22, each now built into the program at its settled number (the buttons 36 x 28 U and 6 U apart, Arc's; the lamps' hold 85 ms; the tooltip's waits GTK's own, 500 and 60 ms; the sweep's lightening Arc's 3 %; the waveform's fade over the whole zoom from one level to the next): delete the lines (`scripts/warptempo_setup` deletes them from the tablet's config). The themes folder an earlier build left beside the config is orphaned data nothing reads: remove it by hand if wanted. A config still carrying the line of the waveform's height cap (a key from 2026-09-13 to 2026-10-07; the waveform now takes all the height the other rows leave it) stops it too, as an unknown key naming the line: delete that line. A config missing one of its seven lines stops it the same way, every line being required (a `waveform_switch_px=` line, a key of part of 2026-11-14, stops it as an unknown key, which `scripts/warptempo_setup` deletes; `waveform_grow=` joined them 2026-10-31: add `waveform_grow=1`, which `scripts/warptempo_setup` adds the same way; `osk_key_w=`, `osk_key_h=` and `osk_font_px=`, the on-screen keyboard's settings until 2026-11-26, stop it as unknown keys, which `scripts/warptempo_setup` deletes; `true_colors=`, `calibration=` and the background sound's five, required until 2026-11-29, stop it as unknown keys, which `scripts/warptempo_setup` deletes; `strip_pad=`, required 2026-10-22 to 2026-10-23, `bevel_light=` and `bevel_dark=`, required 2026-10-21 to 2026-10-23, and `text_shadow=`, required 2026-10-21 to 2026-10-22, are removed and stop it as unknown keys: delete the lines); `role=`, required 2026-10-10 to 2026-10-30, is removed and stops it as an unknown key: delete the line (`scripts/warptempo_setup` deletes it from the tablet's config). The keys `waveform=` (the waveform color preset, required 2026-10-14 to 2026-11-01, removed with the presets: the program has one palette), `waveform_column_px=` (the waveform's column width, a tuning key required for part of 2026-11-01, removed 2026-11-01 night: one device pixel at every scale), `tooltip_gap=` (the space between a tooltip and its button, a tuning key required for part of 2026-11-07, removed the same day: 1 U, built in), `chrome=` (its name until 2026-10-21), `caption=` (removed 2026-10-21 with the title bar's color schemes), `scheme=` and `palette=` (renamed `caption=` and `chrome=` 2026-10-13), `font=` (removed 2026-10-12) stop the program too, whatever they say: delete them (`scripts/warptempo_setup` deletes the tablet's `waveform=`, `waveform_column_px=`, `tooltip_gap=`, `chrome=` and `caption=`).

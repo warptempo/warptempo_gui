@@ -565,20 +565,23 @@ only road in here (the hardware keyboard is closed, 2026-10-30). The layout unde
 mirrored:
 
 ```
-projects/<name>/         the source .wav, its three sidecars sharing that
-                         stem, render/ (the deliverable) and tmp/ (the
+projects/<name>/         the source .wav (its own name), its three sidecars
+                         under the fixed names .warpmarkers,
+                         .phaseresetmarkers and .settings, and tmp/ (the
                          disposable batch cells) beside them
+archive/                 beside projects/: every piece's final render
 ```
 
-`resolve_project` (`src/gui/project_model.h`) names a folder's source by its
-sidecar stem, or, for a folder with no sidecar at all, the one `.wav` it
-holds — the whole rule is in `src/gui/project_model.h`'s head comment, shared
-verbatim with the laptop. There is no longer a `current`-shaped grammar to
+(Since 2026-12-09 the laptop holds no projects, the sidecars have fixed names
+and the final render lives in the archive.) `resolve_project`
+(`src/gui/project_model.h`) names a folder's source as the one `.wav` it
+holds — the whole rule is in `src/gui/project_model.h`'s head comment. There is no longer a `current`-shaped grammar to
 refuse on this device: at STARTUP an invalid folder is discarded silently
 whether or not `last_project` named it — `startup_source` tries the remembered
 name first, drops a failed resolve without a word, and walks on to the first
-valid project in name order, exiting with `No project under <projects path>`
-only when the walk finds none. A folder's own refusal reason reaches the
+valid project in name order, and with none standing on the blank page (since
+2026-12-09 no project is a valid state; the exit with `No project under` is
+gone, a missing projects folder alone refusing the start). A folder's own refusal reason reaches the
 status line through File → `Open project` alone — and only from a name the
 prompt's field carries that the picker's list does not, the list holding
 exactly the folders that WILL open, so an invalid folder is simply absent from
@@ -1380,7 +1383,7 @@ exactly one entry, `playback_common.cpp.o`. `libaaudio.so` stays the only new
 
 ## 12. The Java sliver — immersive mode (2026-08-26)
 
-*(Since the port of 2026-11-29 / 30 the activity is an `AppCompatActivity`: §17. The port showed the system's bars; since 2026-12-08 the main page hides them again, sticky as in §12.7 (the transient behavior, a swipe showing them for a few seconds over the status row of the app's own), the full-screen pages keeping theirs; the default behavior, opaque, was measured and taken back the same day (One UI's task handle composed on the GPU at every touch): the rule and its measured reason are `MainActivity`'s class comment. This section is the record of the NativeActivity sliver.)*
+*(Since the port of 2026-11-29 / 30 the activity is an `AppCompatActivity`: §17. The port showed the system's bars; since 2026-12-08 the main page hides them again, sticky as in §12.7 (the transient behavior, a swipe showing them for a few seconds over the status row of the app's own), and since 2026-12-09 the full-screen pages hide them too; the default behavior, opaque, was measured and taken back the same day (One UI's task handle composed on the GPU at every touch): the rule and its measured reason are `MainActivity`'s class comment. This section is the record of the NativeActivity sliver.)*
 
 > **IMMERSIVE MODE WAS RETIRED THE NEXT DAY** (architect 2026-08-27) as a
 > reversible experiment — one commit a later `git revert` undoes whole. The
@@ -2100,7 +2103,7 @@ record of what the port replaced.
 - **The activity.** `MainActivity` is an `AppCompatActivity` under `Theme.Warptempo` (Material 3 Expressive,
   day / night, the tablet's own palette through Material's dynamic color, applied by `MainActivity.onCreate` before the decor is made; Google's baseline scheme stands beneath it, `apk/res/values/themes.xml`'s head, worn only where the platform has no dynamic color, never on this tablet, or when the device config's `palette` is `material`; a change of the tablet's palette while the app is open ends it). Its layout, `apk/res/layout/main.xml`, is a top
   row of keys, the canvas's host, a bottom row of keys; the system's status and navigation bars are shown and the
-  window is laid inside them (targetSdk 34 earns its first reason again: §1's note on Android 15's edge-to-edge enforcement). (Since 2026-12-08 the main page hides the bars and is laid over the whole window, a status row of its own and a blank band at the bars' own heights; the full-screen pages keep the bars shown and are laid inside them: `MainActivity`'s class comment and `apk/res/layout/main.xml`'s head.) The library is
+  window is laid inside them (targetSdk 34 earns its first reason again: §1's note on Android 15's edge-to-edge enforcement). (Since 2026-12-08 the main page hides the bars and is laid over the whole window, a status row of its own and a blank band at the bars' own heights; the full-screen pages hide the bars too (2026-12-09) and are laid below the status row of ours with a blank band of their own: `MainActivity`'s class comment and `apk/res/layout/main.xml`'s head.) The library is
   Material Components for Android 1.14.0 over AppCompat, the Views library, in Java.
 - **No Gradle.** The Java half is assembled by hand (`apk/package_java.sh`): aapt2 compiles each library's
   resources and the app's and links them once with the libraries as overlays, javac compiles against
