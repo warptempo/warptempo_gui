@@ -286,10 +286,10 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
     const bool is_publish = is_publish_key(key, mods);
     // THE RENDER CHORDS (architect 2026-08-07), both of them, spelled as their
     // dispatch arms are (handle_render_dispatch_keys). A render READS the
-    // authored state and writes audio beside the source; it changes no marker
+    // authored state and writes audio; it changes no marker
     // and no engine setting, so the lock has nothing to protect from it.
-    // Ctrl+Alt+R is the single render, or — with the iteration bit set — the
-    // sweep; Ctrl+Alt+Shift+R is the miscellaneous-render cell. THE TWO
+    // What each chord renders is that body's table (the Render key's tap and
+    // hold, architect 2026-12-08), and the lock admits every row of it. THE TWO
     // COMMIT ACTS ARE ADMITTED THROUGH THEIR ONE CHORD, Ctrl+Shift+S
     // (is_publish above): a save and a checkpoint publish
     // the state the tab already holds and author nothing.
@@ -4097,7 +4097,8 @@ bool GuiInputHandler::cancel_archival_session() {
 // looking"). That column is simply the LIVE one: the W/P switch is one of the
 // acts the iteration lock refuses, so it cannot have moved since the press
 // that lit the lamp.
-// Output lands in `<source parent>/tmp/<N>_iterations/`, one cell per product
+// Output lands in `<source parent>/tmp/<N>_grid/` (kGridBatchTag,
+// renders_dir.h's THE BATCH FOLDERS' TOKENS), one cell per product
 // point; each cell renders one `.wav`.
 //
 // THE BASENAME IS `<seq>_<csv>`, one CSV because there is one column: a warp
@@ -4113,8 +4114,9 @@ bool GuiInputHandler::cancel_archival_session() {
 // handled by the batch runner (start_render_batch and the ActiveBatch
 // lifecycle).
 //
-// ONE CALLER, Ctrl+Alt+R's iteration arm (architect 2026-08-02: with the mode on
-// that chord IS the sweep). The caller has
+// ONE CALLER, the Render key's tap with the mode lit (handle_render_dispatch_keys'
+// table; architect 2026-08-02: with the mode on that press IS the sweep). The
+// caller has
 // already established both of this body's outer facts — a non-empty
 // source_audio_path and iteration mode ON — so they are not re-tested here; the
 // refusals below (no brackets authored, the inverted-bracket breach, the cell
@@ -4319,26 +4321,29 @@ void GuiInputHandler::run_iteration_sweep_render() {
         per_phase_cell_frames.push_back(std::move(member_frames));
     }
 
-    // THE VERDICT IS THE FACE'S OWN (architect 2026-09-02). All three refusals
-    // below are decided by iteration_sweep_plan (app_state.h), which has TWO
-    // readers — its own boolean face iteration_sweep_actionable, which the
-    // Render button's enabled arm asks, and this dispatch — so the button
-    // greys exactly where this body would refuse, the grey being the roster's
-    // whole message and the card below the key's. Nothing is counted twice:
+    // THE VERDICT IS ONE OWNER'S (architect 2026-09-02). All three refusals
+    // below are decided by iteration_sweep_plan (app_state.h), this dispatch
+    // its one reader, and EACH IS ANSWERED BY ITS CARD AT THE TAP: the
+    // Render key stays lit over a refused sweep under the twin rule, its
+    // hold rendering the final render in every state (architect 2026-12-08;
+    // redesign_button_enabled's Render arm), so the card below is the whole
+    // answer to the tap. Nothing is counted twice:
     // the owner walks the same store through the same eligibility predicate
     // this body does, and no hand-rolled product survives here — the LIT
     // COLUMN'S store in both cases, the owner and this body forking on the one
     // stamp. THE BREACH ABOVE IS NOT ITS
-    // BUSINESS — the owner counts an inverted bracket as one swept cell so the
-    // face stays lit for it, and the loud refusal is the dispatch's alone.
+    // BUSINESS — the owner counts an inverted bracket as one swept cell, and
+    // the loud refusal is the dispatch's alone, raised above before the plan
+    // is asked.
     const IterationSweepPlan plan = iteration_sweep_plan(app);
     if (plan.refusal == IterationSweepRefusal::NoBracketAuthored) {
         // AND IT SAYS SO (architect 2026-08-30): with iteration mode on,
-        // Ctrl+Alt+R IS the sweep, so a chord that renders nothing at all
+        // the Render key's tap IS the sweep (handle_render_dispatch_keys'
+        // table), so a chord that renders nothing at all
         // must not look like a chord that rendered silently. THE CARD IS THE
-        // WHOLE ANSWER (2026-09-12): the Render key greys on this same
-        // verdict and a hover name states no reason — the grey is the key's
-        // cue and this card is the key's.
+        // WHOLE ANSWER (2026-09-12): a hover name states no reason, and the
+        // key stays lit for its hold (the twin rule), so this card is the
+        // tap's.
         std::fprintf(stderr,
             "warptempo_gui: render-iterations: No iter ranges "
             "authored; nothing to render\n");
@@ -4377,9 +4382,8 @@ void GuiInputHandler::run_iteration_sweep_render() {
         //
         // THE STDERR LINE NAMES THE CAUSE IN FULL because a terminal can carry
         // it; the card is the one clause (kIterSweepUnloadableCellCard,
-        // app_state.h, which argues its wording). The Render button greys on
-        // this verdict as it does on the other two — the grey is the roster's
-        // whole message and this card is the key's.
+        // app_state.h, which argues its wording), the tap's whole answer as
+        // at the other two.
         std::fprintf(stderr,
             "warptempo_gui: render-iterations: a marker already carries the "
             "most tempo deviation terms a payload may spell, so the term a "
@@ -4412,10 +4416,9 @@ void GuiInputHandler::run_iteration_sweep_render() {
     const int next_index =
         max_renders_batch_index(queue_root).max_index + 1;
 
-    const std::string command_tag = "iterations";
     const std::filesystem::path batch_folder =
         queue_root /
-        (std::to_string(next_index) + "_" + command_tag);
+        (std::to_string(next_index) + "_" + kGridBatchTag);
     // The batch folder is created BEFORE requests are built here, the
     // reverse of the bpm sweep (which creates AFTER building): the
     // iteration sweep's delta enumeration is total, so no cell can be
@@ -4693,8 +4696,8 @@ void GuiInputHandler::card_trim_fallback_if_any(int64_t begin_frame,
     // window that produced it in target view. The strictness ruling's test is what shows, and
     // what shows here would mislead — so the press answers with a sentence.
     //
-    // AT THE COMMAND, NOT AT THE DISPATCH. Both chords may PARK behind a
-    // running render (kill_running_render_and_park) and reach
+    // AT THE COMMAND, NOT AT THE DISPATCH. Every single render may PARK
+    // behind a running render (kill_running_render_and_park) and reach
     // dispatch_single_archival_render only when the worker drains; carding at
     // the dispatcher would therefore fire once for a direct press and once
     // more for the parked one, and a park that is later replaced by a newer
@@ -4702,13 +4705,17 @@ void GuiInputHandler::card_trim_fallback_if_any(int64_t begin_frame,
     // the site that reads the live trim to build the request.
     //
     // ONE CARD PER PRESS, NO EDGE — the deliberate-press rule (notifications.h):
-    // a second Ctrl+Alt+R under the same tiny window is a second explicit
-    // command producing a second untrimmed deliverable, and it gets its own
-    // card. The PREVIEW's edge gate exists because its dispatches are not
+    // a second press under the same tiny window is a second explicit
+    // command producing a second untrimmed render, and it gets its own
+    // card. The card and THE PROGRESS PAGE the render then stands under
+    // (architect 2026-12-08, every commanded render under it) arrive in one
+    // publish, and the notice is raised in the window in front
+    // (NoticeSurface's class comment). The PREVIEW's edge gate exists because its dispatches are not
     // presses at all (last_dispatch_trim_fallback_, target_render.h — the edge
     // scoped to the tab and trim pair that produced the verdict).
     //
-    // THE PAIR JUDGED IS THE REQUEST'S: the two chords pass the live trim,
+    // THE PAIR JUDGED IS THE REQUEST'S: the Render key's two single renders
+    // (handle_render_dispatch_keys' table) pass the live trim,
     // the trim presets list's Render (architect 2026-11-25) THE PRESET'S
     // PAIR, its request carrying the live stores and that pair, so the verdict
     // is exactly the worker's for that cell.
@@ -4735,42 +4742,88 @@ void GuiInputHandler::card_trim_fallback_if_any(int64_t begin_frame,
     }
 }
 
+// THE RENDER KEY'S TWO PRESSES — THE ONE TABLE (architect 2026-12-08: "the
+// long press on render should go to the archival render because it's the
+// more rare one. Single press should be miscellaneous render"; "Yes, with
+// grid iterations lit, it hijacks the meaning of render"). The two chords are
+// the dispatch's internal key (no hardware keyboard reaches the app) and the
+// key's hold is its shift (run_roster_key), so the roster's row spells
+// Ctrl+Alt+R and its hold Ctrl+Alt+Shift+R, and THE MEANINGS ARE SET HERE;
+// every other site points at this table:
+//
+//   press  chord             Grid Iterations  act
+//   tap    Ctrl+Alt+R        dark             THE MISCELLANEOUS CELL, a
+//                                             numbered cell in the newest
+//                                             `<N>_misc` folder under `tmp/`,
+//                                             or a new one
+//   tap    Ctrl+Alt+R        lit              THE GRID SWEEP
+//                                             (run_iteration_sweep_render)
+//   hold   Ctrl+Alt+Shift+R  either           THE FINAL RENDER, `<title>.wav`
+//                                             into the archive
+//
+// EVERY ONE STANDS UNDER THE PROGRESS PAGE FROM THE PRESS TO ITS END AND ENDS
+// IN THE PLAYER (architect 2026-12-08; the rule at AppState::BatchProgress's
+// head): the two single renders through dispatch_single_archival_render, the
+// sweep through start_render_batch. THEIR SHARED REFUSALS: a blank piece (no
+// source) is each arm's first line, silent; NEITHER CHORD ARRIVES IN THE
+// HISTORY VIEW — both are off that view's allowlist, which is also where the
+// key's grey in there comes from (the view's Force Save and Commit is the
+// publish chord, Ctrl+Shift+S, the two acts at run_publish_chord's head);
+// BOTH ARE ADMITTED UNDER THE READ-ONLY AND ITERATION LOCKS (a render reads
+// the authored state; read_only_key_blocked's THE RENDER CHORDS). The sweep's
+// own refusals are the tap's alone, with the mode lit.
 bool GuiInputHandler::handle_render_dispatch_keys(GuiKey key,
                                                   GuiInputState mods) {
     const bool ctrl  = mods.ctrl;
     const bool shift = mods.shift;
     const bool alt   = mods.alt;
-    // Ctrl+Alt+R: single render into the archive beside the projects folder
-    // (render_output_directory, render_output_naming.h) using
-    // `title` from settings. Empty batch_folder/batch_basename selects the
-    // deliverable naming convention inside do_render, which creates that
-    // folder if it is missing. A successful deliverable publish emits
-    // the .fingerprint sidecar, but not batch-only sidecars
-    // (.warpmarkers / .phaseresetmarkers / .settings).
-    // Title-not-set is a hard error surfaced from do_render.
+    // THE TAP, Ctrl+Alt+R.
     //
-    // ONE MODE BIT RE-AIMS THIS CHORD, the iteration one. The history view
-    // never reaches it — neither render chord is on that view's allowlist,
-    // which is also where the Render button's disabled face in there comes
-    // from; the view's Force Save and Commit is the publish chord,
-    // Ctrl+Shift+S (the two acts at run_publish_chord's head).
-    //
-    // ITERATION MODE RE-AIMS IT (architect 2026-08-02): with that mode
-    // on, Ctrl+Alt+R IS the iteration sweep — the same body, the same output
+    // ITERATION MODE RE-AIMS IT (architect 2026-08-02; the table above): with
+    // that mode on, the tap IS the grid sweep — the same body, the same output
     // under tmp/, the same refusals — and there is no second chord for it.
-    // The single render below is the mode-off meaning. THE SWEEP DISPATCHES
-    // FROM TARGET VIEW, the one view the mode can stand in (2026-09-13;
-    // AppState::iteration_mode_enabled): the bit alone selects the command,
-    // and no view clause is owed. This is also what keeps the Render button
-    // honest, its "Render Grid Iterations" face following the same bit — and
-    // that face also greys wherever the sweep would refuse before it
-    // dispatched (2026-09-02), reading iteration_sweep_plan (app_state.h)
-    // through its boolean face, the verdict the sweep's own three refusals
-    // read. The sweep's own body
+    // The miscellaneous cell below is the mode-off meaning. THE SWEEP
+    // DISPATCHES FROM TARGET VIEW, the one view the mode can stand in
+    // (2026-09-13; AppState::iteration_mode_enabled): the bit alone selects
+    // the command, and no view clause is owed. This is also what keeps the
+    // Render key honest, its "Render Grid Iterations" name following the same
+    // bit. The sweep's own body
     // carries no view assumption (it builds per-cell marker copies off the
     // LIT COLUMN'S store and renders are view-independent); its success-tail
     // wipe is the granted home-view-binding exception recorded at
     // run_iteration_sweep_render.
+    //
+    // THE MISCELLANEOUS CELL renders the current authoring
+    // state — the SAME recipe the final render captures (live stores + the
+    // active tab's trim) — into a numbered cell inside a `_misc` batch folder
+    // under tmp/: the final render's single-dispatch path with an extra mkdir
+    // and a different output location, no batch runner. Folder logic (in
+    // allocate_miscellaneous_cell): look at the most-recent folder BY INDEX
+    // in tmp/; if it is a `_misc` folder, append into it; otherwise (or tmp/
+    // empty/missing) create `<max+1>_misc`. The cell is the next
+    // `<N>.wav` inside that folder. Because the target is a batch folder,
+    // do_render writes the FULL entry sidecar set (.warpmarkers /
+    // .phaseresetmarkers / .settings / .fingerprint), so each misc cell is a
+    // first-class entry the player plays and loads in place. Repeat presses
+    // with unchanged state are DELIBERATE — each is an explicit command that
+    // produces one more cell; identical bytes come cheap from do_render's reuse
+    // rungs (render_cache, then the on-disk artifact against its .fingerprint).
+    //
+    // The AUTHORING recipe (markers, settings, trim, snapshot, resources) is
+    // frozen here at command time; only the OUTPUT naming (batch_folder /
+    // batch_basename) is late-bound, at dispatch-to-worker time, on BOTH
+    // routes. Late binding is load-bearing on the busy route: the running
+    // render this command kills can still publish into tmp/ during its
+    // cancellation drain (after any command-time scan but before the cancel
+    // flag lands, through do_render's reuse-rung renames), so a cell name
+    // scanned at command time could be stolen and then overwritten — two
+    // successful publications collapsing to one pathname. Allocating only
+    // once the worker is confirmed idle makes the scan exact: idle drains the
+    // whole CompletionPending interval, so worker publication is fully done
+    // before the scan, and every other tmp/ mutation (batch-folder
+    // creation, the load-in-place wipe) runs on this same GUI thread, so none can
+    // interleave with it. The idle route allocates here inline for the same
+    // one implementation.
     if (ctrl && alt && !shift &&
         key == GuiKeys::R) {
         if (app.source_audio_path.empty()) return true;
@@ -4778,6 +4831,64 @@ bool GuiInputHandler::handle_render_dispatch_keys(GuiKey key,
             run_iteration_sweep_render();
             return true;
         }
+
+        // Dispatch validates nothing (the final render's arm below says why):
+        // the render worker's own resolve->build chain is the tripwire
+        // surface.
+
+        // Build EXACTLY the final render's request; batch_folder/basename
+        // stay empty here and are assigned at dispatch-to-worker time.
+        RenderRequest req = build_render_request(
+            app.source_audio_path, app.warpmarkers.markers(),
+            app.phaseresetmarkers.markers(), app.engine_settings,
+            app.trim.begin_frame, app.trim.end_frame);
+        req.authoring = snapshot_current_authoring_state();
+        attach_shared_render_resources(req);
+
+        // The cell this press produces may be the WHOLE piece under a hairline
+        // trim — the final render's recipe, so the same answer (definition
+        // above).
+        card_trim_fallback_if_any(app.trim.begin_frame, app.trim.end_frame);
+
+        // The final render's single-dispatch path: kill the running render
+        // and park (newest-wins) when busy, else dispatch now.
+        if (async_renderer.is_busy()) {
+            AppState::PendingArchivalCommand cmd;
+            cmd.single        = true;
+            cmd.miscellaneous = true;   // late-bind the cell at the pump
+            cmd.reqs.push_back(std::move(req));
+            kill_running_render_and_park(std::move(cmd));
+            return true;
+        }
+        std::string folder, basename;
+        if (!allocate_miscellaneous_cell(folder, basename)) {
+            // Folder creation failed; the allocator's stderr line and card
+            // are already raised, and no page opened.
+            return true;
+        }
+        req.batch_folder   = std::move(folder);
+        req.batch_basename = std::move(basename);
+        dispatch_single_archival_render(std::move(req));
+        return true;
+    }
+
+    // THE HOLD, Ctrl+Alt+Shift+R: THE FINAL RENDER into the archive beside
+    // the projects folder (render_output_directory, render_output_naming.h)
+    // using `title` from settings. Empty batch_folder/batch_basename selects
+    // the deliverable naming convention inside do_render, which creates that
+    // folder if it is missing. A successful deliverable publish emits
+    // the .fingerprint sidecar, but not batch-only sidecars
+    // (.warpmarkers / .phaseresetmarkers / .settings).
+    // Title-not-set is a hard error surfaced from do_render.
+    //
+    // IN EVERY STATE (architect 2026-12-08, the table above): no mode bit
+    // re-aims the hold, Grid Iterations lit included — the mode's brackets
+    // are session-only and the request carries none of them (the slices drop
+    // them at the render boundary), so the final render under a lit lamp is
+    // the piece as authored, the lamp and its brackets standing after it.
+    if (ctrl && alt && shift &&
+        key == GuiKeys::R) {
+        if (app.source_audio_path.empty()) return true;
 
         // Dispatch validates nothing: the render worker's own resolve->build
         // chain is the tripwire surface (the resolver normalizes ambiguous
@@ -4811,106 +4922,6 @@ bool GuiInputHandler::handle_render_dispatch_keys(GuiKey key,
         // The dispatch hands the request to the worker thread; on_done
         // fires on the GUI thread when the render finishes (success,
         // failure, or cancel).
-        dispatch_single_archival_render(std::move(req));
-        return true;
-    }
-
-    // Ctrl+Alt+Shift+R (miscellaneous render): render the current authoring
-    // state — the SAME recipe Ctrl+Alt+R captures (live stores + the active
-    // tab's trim) — into a numbered cell inside a `_miscellaneous` batch folder
-    // under tmp/. This is Ctrl+Alt+R with an extra mkdir and a different output
-    // location: no queue, no batch runner, one request through the same
-    // single-dispatch path. Folder logic (in allocate_miscellaneous_cell):
-    // look at the most-recent folder BY INDEX in tmp/; if it is a
-    // `_miscellaneous` folder, append into it; otherwise (or tmp/
-    // empty/missing) create `<max+1>_miscellaneous`. The cell is the next
-    // `<N>.wav` inside that folder. Because the target is a batch folder,
-    // do_render writes the FULL entry sidecar set (.warpmarkers /
-    // .phaseresetmarkers / .settings / .fingerprint), so each misc cell is a
-    // first-class `l`-auditionable entry that `'` loads in place. Repeat presses
-    // with unchanged state are DELIBERATE — each is an explicit command that
-    // produces one more cell; identical bytes come cheap from do_render's reuse
-    // rungs (render_cache, then the on-disk artifact against its .fingerprint).
-    //
-    // The AUTHORING recipe (markers, settings, trim, snapshot, resources) is
-    // frozen here at command time; only the OUTPUT naming (batch_folder /
-    // batch_basename) is late-bound, at dispatch-to-worker time, on BOTH
-    // routes. Late binding is load-bearing on the busy route: the running
-    // render this command kills can still publish into tmp/ during its
-    // cancellation drain (after any command-time scan but before the cancel
-    // flag lands, through do_render's reuse-rung renames), so a cell name
-    // scanned at command time could be stolen and then overwritten — two
-    // successful publications collapsing to one pathname. Allocating only
-    // once the worker is confirmed idle makes the scan exact: idle drains the
-    // whole CompletionPending interval, so worker publication is fully done
-    // before the scan, and every other tmp/ mutation (batch-folder
-    // creation, the load-in-place wipe) runs on this same GUI thread, so none can
-    // interleave with it. The idle route allocates here inline for the same
-    // one implementation.
-    //
-    // ARCHIVAL IS A PLAIN-MODE ACT (architect 2026-08-02): while iteration mode
-    // is on this chord is a CONSUMED NO-OP. The refusal lives here, inside the
-    // route, rather than at any of the surfaces that reach it — so the keyboard
-    // press and the Render key's hold are one refusal, not two. The
-    // key's face follows the same bit (its hover name drops the hold's line in
-    // iteration mode; redesign_button_tooltip, app_state.h), so nothing
-    // advertises a press this arm swallows.
-    //
-    // WHILE THE HISTORY MODE STANDS THIS CHORD NEVER ARRIVES, and neither
-    // does its unshifted twin — the mode's keyboard allowlist admits NEITHER
-    // render chord, the checkpoint act being Ctrl+S (2026-08-08) — so the press is consumed a gate above and this arm is not reached from
-    // either surface. The Render key is simply dead in there, hover name and all,
-    // which is the derived partition's own answer.
-    if (ctrl && alt && shift &&
-        key == GuiKeys::R) {
-        if (app.source_audio_path.empty()) return true;
-        if (app.iteration_mode_enabled) {
-            // AND THE REFUSAL SAYS SO (architect 2026-08-30). It stays where
-            // it is — inside the route, so the keyboard press and the Render
-            // key's hold are one refusal — and the card rides with
-            // it for the same reason: one press, one answer, whichever
-            // surface asked. The key's hover name already drops its hold's line
-            // in this mode, so nothing advertises the press; what is left is
-            // the user who pressed it anyway.
-            notifications.notify(
-                AppState::NotificationClass::Normal,
-                "Turn off grid iterations to render one file");
-            return true;
-        }
-
-        // Dispatch validates nothing (same as Ctrl+Alt+R): the render worker's
-        // own resolve->build chain is the tripwire surface.
-
-        // Build EXACTLY the Ctrl+Alt+R request; batch_folder/basename stay
-        // empty here and are assigned at dispatch-to-worker time.
-        RenderRequest req = build_render_request(
-            app.source_audio_path, app.warpmarkers.markers(),
-            app.phaseresetmarkers.markers(), app.engine_settings,
-            app.trim.begin_frame, app.trim.end_frame);
-        req.authoring = snapshot_current_authoring_state();
-        attach_shared_render_resources(req);
-
-        // The cell this press produces may be the WHOLE piece under a hairline
-        // trim — the same recipe, so the same answer (definition above).
-        card_trim_fallback_if_any(app.trim.begin_frame, app.trim.end_frame);
-
-        // Same single-dispatch path as Ctrl+Alt+R: kill the running render and
-        // park (newest-wins) when busy, else dispatch now.
-        if (async_renderer.is_busy()) {
-            AppState::PendingArchivalCommand cmd;
-            cmd.single        = true;
-            cmd.miscellaneous = true;   // late-bind the cell at the pump
-            cmd.reqs.push_back(std::move(req));
-            kill_running_render_and_park(std::move(cmd));
-            return true;
-        }
-        std::string folder, basename;
-        if (!allocate_miscellaneous_cell(folder, basename)) {
-            // Folder creation failed; the stderr line is already printed.
-            return true;
-        }
-        req.batch_folder   = std::move(folder);
-        req.batch_basename = std::move(basename);
         dispatch_single_archival_render(std::move(req));
         return true;
     }
@@ -6459,7 +6470,7 @@ void GuiInputHandler::trim_presets_apply(int index) {
 // shape).
 //
 // THE REQUEST IS THE MISCELLANEOUS RENDER'S (handle_render_dispatch_keys'
-// Ctrl+Alt+Shift+R arm) BUT FOR THE TRIM: the live stores and engine
+// tap arm) BUT FOR THE TRIM: the live stores and engine
 // settings, the authoring snapshot and the shared resources, with THE
 // PRESET'S PAIR in the request and in the snapshot, so the cell's own
 // `.settings` records the trim it was rendered with. NOTHING IS WRITTEN TO
@@ -6560,7 +6571,8 @@ void GuiInputHandler::trim_presets_render(bool all) {
     // A folder the press cannot make cards (the allocator) and the list
     // stands. Otherwise the list closes BEFORE the progress page opens: the
     // batch's terminal opens the render player on the folder, and the list
-    // must not stand under it.
+    // must not stand under it (a cancelled or short batch's end is the main
+    // page, the list gone).
     static constexpr const char* kRenderAllLabel = "trim presets";
     if (all) {
         std::string folder;
@@ -6602,8 +6614,12 @@ void GuiInputHandler::trim_presets_render(bool all) {
     // request and the preset's name, and the pump binds both; on the idle
     // road they are bound here, and a folder the press cannot make cards and
     // the list stands. THE TRIM FALLBACK'S CARD judges THE PRESET'S PAIR
-    // (card_trim_fallback_if_any, one per press). The list closes at the
-    // dispatch, the main page back while the render runs.
+    // (card_trim_fallback_if_any, one per press). RENDER ALL'S ROAD BUT FOR
+    // THE COUNT (architect 2026-12-08: "Every render goes to the progress
+    // page."): the list closes at the dispatch, BEFORE the progress page
+    // opens with one entry (dispatch_single_archival_render, or the park),
+    // and the render's end opens the render player on its folder with this
+    // cell's row lit — or, failed or cancelled, the main page, the list gone.
     const GuiTrimPreset& p = subjects.front();
     if (async_renderer.is_busy()) {
         RenderRequest req = request_for(p, std::string(), std::string());

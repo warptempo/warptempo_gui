@@ -707,11 +707,17 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
 //                    Cancel's, every question's dismissal whether or not a
 //                    button carries it: fact (ii)): Answer's `a`
 //       str word     the answer's word, the act's own verb
-//   the progress page carries (a batch's or the drop's copy's, its two
-//   producers: AppState::BatchProgress's head):
+//   the progress page carries (a commanded render's, single or batch, or the
+//   drop's copy's, its two producers: AppState::BatchProgress's head):
 //     str sentence   BatchProgress::sentence, "Rendering..." or "Copying..."
-//     str count      BatchProgress::count, "3 of 11" or "12 of 48 MB"
-//     f64 done       BatchProgress::done_fraction, 0 to 1
+//     str count      BatchProgress::count, "3 of 11", or "12 of 48 MB" / "12
+//                    MB"; EMPTY for a run of one entry, which shows no
+//                    count line
+//     f64 done       BatchProgress::done_fraction, 0 to 1; not shown while
+//                    the bar is indeterminate
+//     u8  indeterminate  BatchProgress::indeterminate, 1 where nothing can be
+//                    counted (a run of one entry, a copy with no size): the
+//                    bar's mode, the rule at that predicate
 //     str cancel     its one button's word, kModalCancelLabel
 void write_modal(std::vector<std::byte>& out, const AppState& app) {
     if (app.prompt.active) {
@@ -732,6 +738,7 @@ void write_modal(std::vector<std::byte>& out, const AppState& app) {
         put_str(out, app.batch_progress.sentence());
         put_str(out, app.batch_progress.count());
         put_f64(out, app.batch_progress.done_fraction());
+        put_u8(out, app.batch_progress.indeterminate() ? 1 : 0);
         put_cstr(out, kModalCancelLabel);
         return;
     }

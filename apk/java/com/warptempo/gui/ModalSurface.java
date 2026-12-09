@@ -40,13 +40,24 @@ import com.google.android.material.progressindicator.LinearProgressIndicator;
  * sends Cancel's answer, every question's dismissal, a button or not
  * (app_state.h, PromptState's fact (ii)).
  *
- * <p>THE PROGRESS PAGE (a batch's, or a dropped file's copy's: the model
- * says which by its words alone, AppState::BatchProgress) is the same alert
+ * <p>THE PROGRESS PAGE (a commanded render's, a single one's as a batch's,
+ * or a dropped file's copy's: the model says which by its words alone,
+ * AppState::BatchProgress) is the same alert
  * dialog with the model's sentence as
- * its message, a determinate LinearProgressIndicator on the model's fraction
- * and the count beneath it (res/layout/modal_surface_progress.xml), and one
- * button, the model's Cancel word, its negative. A TAP OUTSIDE DOES NOT
- * DISMISS IT (a batch is not stopped by a stray tap); Back cancels it, the
+ * its message, the library's LinearProgressIndicator and the count beneath
+ * it (res/layout/modal_surface_progress.xml), and one
+ * button, the model's Cancel word, its negative. THE BAR'S MODE IS THE
+ * MODEL'S (its `indeterminate` bit; the rule and the spec's words, read, at
+ * BatchProgress::indeterminate): DETERMINATE on the model's fraction where
+ * progress is counted (a batch's entries, a copy's bytes of a known size),
+ * INDETERMINATE at the library's default animation where nothing can be
+ * counted (a run of one entry, a copy with no size), nothing custom. The
+ * mode is set at the show; ONE SWITCH HAS A PRODUCER, indeterminate to
+ * determinate (a dropped score's zip offered with no size learning its
+ * total), and it is the library's own (fill); the other direction has none
+ * and is not handled. AN EMPTY COUNT SHOWS NO LINE (a run of one entry:
+ * "1 of 1" says nothing). A TAP OUTSIDE DOES NOT
+ * DISMISS IT (a render is not stopped by a stray tap); Back cancels it, the
  * stock dismissal, and sends the page's Cancel. A model of the same page
  * (its session unchanged) updates the dialog in place.
  *
@@ -117,6 +128,9 @@ final class ModalSurface implements UiSurface {
                 .inflate(R.layout.modal_surface_progress, null);
         bar = view.findViewById(R.id.modal_surface_progress_bar);
         count = view.findViewById(R.id.modal_surface_progress_count);
+        // The bar's mode as the model gives it, set before the dialog shows
+        // (the class comment: the library's own indeterminate animation).
+        bar.setIndeterminate(modal.indeterminate);
         builder.setMessage(modal.text)
                 .setView(view)
                 .setNegativeButton(modal.cancelWord, null)
@@ -146,11 +160,20 @@ final class ModalSurface implements UiSurface {
     // from the same model text as the message beside it, at the show and at
     // every update, so the two never disagree; the amount is the platform's
     // own, ProgressBar's range and state description.
+    // AN INDETERMINATE MODEL SETS NO PROGRESS: on an indeterminate bar the
+    // library's setProgressCompat is its own switch to determinate (it holds
+    // the value and changes mode at the end of the animation's cycle), so a
+    // determinate model arriving over an indeterminate bar — the one switch
+    // with a producer, the class comment — takes the stock switch here, and
+    // nothing else sets the mode after the show. AN EMPTY COUNT IS NO LINE.
     private void fill(UiModels.Modal modal, boolean animated) {
-        bar.setProgressCompat(
-                (int) Math.round(modal.done * bar.getMax()), animated);
+        if (!modal.indeterminate) {
+            bar.setProgressCompat(
+                    (int) Math.round(modal.done * bar.getMax()), animated);
+        }
         bar.setContentDescription(modal.text);
         count.setText(modal.count);
+        count.setVisibility(modal.count.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     // Shown, it is the window in front (UiHub.inFront).

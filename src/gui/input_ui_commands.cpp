@@ -141,8 +141,9 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
         return;
 
     // THE PROGRESS PAGE'S CANCEL: the live page's session, no question over
-    // it (a question owns the page while it stands), then the batch's cancel
-    // road (cancel_batch_progress), whose copy arm is the drop's copy's.
+    // it (a question owns the page while it stands), then the render's cancel
+    // road, a single render's or a batch's (cancel_batch_progress), whose
+    // copy arm is the drop's copy's.
     case Kind::ProgressCancel:
         if (!app.batch_progress.active ||
             app.batch_progress.session != cmd.session)

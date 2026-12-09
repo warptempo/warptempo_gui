@@ -21,7 +21,8 @@
 // THE DISPOSABLE BATCH CELLS — the iteration and BPM sweeps, the
 // miscellaneous cell and the trim presets' renders,
 // `<N>_<tag>/<basename>.wav` with their per-cell sidecar
-// sets. Lowercase and named for what they are: scratch, which the `'` load in
+// sets, each tag one constant below (THE BATCH FOLDERS' TOKENS). Lowercase
+// and named for what they are: scratch, which the `'` load in
 // place deletes wholesale (every batch folder, permanently). The batch cells
 // are the GUI's alone, which is why their folder is named here; they stay in
 // each project's `tmp/` (architect 2026-12-08: "I agree TMP stays put. And
@@ -78,8 +79,8 @@ struct RendersBatchScan {
 // here): the iteration sweep (run_iteration_sweep_render) and the BPM sweep
 // (render_bpm_sweep) use `max_index + 1` alone for their next batch folder (a
 // missing/empty dir yields max_index 0, so the first folder is index 1); the
-// miscellaneous cell's allocator (allocate_miscellaneous_cell,
-// Ctrl+Alt+Shift+R) also reads `max_index_folder_name` to decide
+// miscellaneous cell's allocator (allocate_miscellaneous_cell, the Render
+// key's tap) also reads `max_index_folder_name` to decide
 // append-vs-new; the trim presets' allocator (allocate_trim_preset_folder)
 // reads it for the plain Render's append-vs-new and `max_index + 1` alone
 // for Render All's always-new folder; and THE RENDER PLAYER'S OPEN
@@ -91,11 +92,38 @@ struct RendersBatchScan {
 RendersBatchScan max_renders_batch_index(
     const std::filesystem::path& renders_dir);
 
+// THE BATCH FOLDERS' TOKENS (architect 2026-12-08: "the folder names should
+// be BPM, grid, and MISC, short for miscellaneous, lowercase"), the `<tag>`
+// of `<N>_<tag>/`, FOUR, each ONE CONSTANT, the one spelling every composer
+// and every reader takes: `grid` the iteration sweep's
+// (run_iteration_sweep_render, Grid Iterations' sweep),
+// `bpm` the BPM sweep's (render_bpm_sweep), `misc` the miscellaneous cell's
+// (allocate_miscellaneous_cell) and `presets` the trim presets' (below). A
+// token is DATA, lowercase whatever the prose around it capitalizes (the
+// display's "BPM" is a word, the folder's `bpm` a file name). A FOLDER OF
+// ANOTHER TOKEN IS AN ORDINARY BATCH FOLDER: every folder under `tmp/` is
+// listed, played, loaded in place and deleted by its leading number alone
+// (GuiRendersDir::enumerate_render_entries, max_renders_batch_index), and no
+// reader classifies one by a token but the two allocators that append, each
+// into its own token's folder alone (is_misc_batch_folder,
+// is_trim_presets_batch_folder) — so a folder standing under a token no
+// product writes stays until he deletes it, and nothing renames it.
+inline constexpr const char* kGridBatchTag = "grid";
+inline constexpr const char* kBpmBatchTag  = "bpm";
+inline constexpr const char* kMiscBatchTag = "misc";
+
+// THE MISCELLANEOUS CELL'S FOLDER, `<N>_misc/`: the Render key's tap joins
+// the newest folder when it is one, else makes a new one
+// (GuiInputHandler::allocate_miscellaneous_cell).
+inline bool is_misc_batch_folder(const std::string& folder_name) {
+    return folder_name.ends_with(std::string("_") + kMiscBatchTag);
+}
+
 // THE TRIM PRESETS' BATCH FOLDER (architect 2026-11-25: "New render folder
 // category"), `<N>_presets/`: the presets list's Render joins the newest
 // folder when it is one, else makes a new one, and its Render All always makes
 // a new one (GuiInputHandler::trim_presets_render). The token is DATA,
-// lowercase (the BPM sweep's `bpm` token's rule, render_bpm_sweep). ITS CELLS
+// lowercase (THE BATCH FOLDERS' TOKENS above). ITS CELLS
 // TAKE THE SWEEPS' INDEX STYLE, `<number>_<name>.wav` (trim_presets_render's
 // cell naming: Render All numbers from 1, a Render takes the folder's next
 // number), so the folder lists by every folder's one numbered rule
@@ -117,8 +145,8 @@ inline bool is_trim_presets_batch_folder(const std::string& folder_name) {
 // (GuiFailure, failure.h): the diagnostic is the tagged stderr line with the
 // WHOLE path (`render-bpm: Could not create '/…/tmp/3_bpm': Permission
 // denied`), and the display is the card's. A PATH IN A SENTENCE IS ITS BASENAME (failure.h), which on the
-// card is the folder the render would have gone into — `3_iterations`,
-// `2_miscellaneous` — the only part of it the user authored. SINGLE-QUOTED,
+// card is the folder the render would have gone into — `3_grid`,
+// `2_misc` — the only part of it the user authored. SINGLE-QUOTED,
 // the product's one quoting form on a card (notifications.h's card rules).
 // `tag` is the road's own stderr tag, the
 // one thing the lines differ by. Advisory in class: the dispatch

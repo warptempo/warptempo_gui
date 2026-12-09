@@ -434,7 +434,8 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // main window (architect 2026-10-29, GuiPlaybackLifecycle::
         // toggle_restrict; the `h` view's allowlist refuses it there, its
         // seat Session History's there), and Ctrl+Alt+R / Ctrl+Alt+Shift+R are the render
-        // pair, the dispatch and the archival one. Shift+R and Ctrl+R bind
+        // pair, the Render key's tap and hold (the table at
+        // handle_render_dispatch_keys' head). Shift+R and Ctrl+R bind
         // nothing.
         case GuiKeys::R: return bare || ca || cas;
 

@@ -245,7 +245,8 @@ inline int64_t offered_size_bytes(int fd) {
 // until the read knows the entries (an upper bound: a stored entry's bytes
 // lie inside the zip), then the staged file's size plus the entries' exact
 // sum, which only lowers it — or -1 with no size known
-// (AppState::BatchProgress's copy arm shows the bytes alone then).
+// (AppState::BatchProgress's copy arm shows the bytes alone then, over an
+// indeterminate bar that turns determinate once the total is known).
 class GuiDropCopy {
 public:
     // THE ENDS, by their producers: Copied is the WAV's copy whole (start);

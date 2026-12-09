@@ -183,7 +183,7 @@ inline std::string format_phase_iter_bound_cell(const GuiPhaseResetMarker& m,
 // this column's terms (the TIE's verdict owner among them —
 // iter_tie_toggle_verdict, app_state.h, which refuses a member the sweep does
 // not read, 2026-09-19): the sweep's dispatch
-// (run_iteration_sweep_render, input_key_dispatch.cpp) and its face's plan
+// (run_iteration_sweep_render, input_key_dispatch.cpp) and its plan
 // (iteration_sweep_plan, app_state.h) skip the reset, so its bracket neither
 // multiplies the cell count nor names a cell; the flag painter
 // (render_phase_reset_flags, render.cpp) paints the two bound cells on exactly

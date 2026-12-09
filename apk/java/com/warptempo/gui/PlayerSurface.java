@@ -62,7 +62,8 @@ import java.util.Set;
  * auto-advance, the car) is brought into view by the least move; A NEW
  * LISTING IN ANOTHER PLACE (a folder entered, Up to the folders, the
  * Archive lamp's switch either way) rests at its top, or centered on its lit
- * row (the folder just left, the playing item), while a new listing IN THE
+ * row (the folder just left, the playing item, the render just written at
+ * the open its end makes), while a new listing IN THE
  * SAME PLACE (a delete, which rebuilds the list it stood in) keeps the
  * scroll where it stood. THE MODEL SAYS WHICH PLACE (Overlay.place: the
  * root, a batch folder, the archive), the rows' kinds being unable to tell

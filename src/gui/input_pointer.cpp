@@ -98,6 +98,10 @@ constexpr ToolbarChord kToolbarChords[] = {
     // hold's translation spells (run_roster_key's chord build).
     {RedesignButton::Undo,       GuiKeys::Z,   true,  false, false},   // Ctrl+Z (+hold: UndoAll)
     {RedesignButton::Redo,       GuiKeys::Z,   true,  true,  false},   // Ctrl+Shift+Z (+hold: RedoAll)
+    // RENDER ADMITS SHIFT, no translation: its tap is Ctrl+Alt+R and its hold
+    // Ctrl+Alt+Shift+R, what each renders being the table at
+    // handle_render_dispatch_keys' head (architect 2026-12-08: the tap the
+    // miscellaneous cell or the grid sweep, the hold the final render).
     {RedesignButton::Render,     GuiKeys::R,   true,  false, true},   // Ctrl+Alt+R (+Shift)
     // (The view axes' buttons are the two radio pairs
     // below, architect 2026-10-14, each member its own absolute chord; the
@@ -819,8 +823,8 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 //   cannot reach and the walk's two WALLS for Older / Newer (which this
 //   partition cannot see either, both chords being the mode's own vocabulary).
 //   Ctrl+O and Ctrl+Alt+O stay admitted.
-//   DEAD — Undo (Ctrl+Z) and Redo (Ctrl+Shift+Z); RENDER (Ctrl+Alt+R, off
-//   the allowlist with its shifted twin — so the key greys in its seat in
+//   DEAD — Undo (Ctrl+Z) and Redo (Ctrl+Shift+Z); RENDER (its tap's chord off
+//   the allowlist with its hold's — so the key greys in its seat in
 //   the view, and the walk says so with nothing hand-listed); the BPM opener (Ctrl+B), iteration mode (bare
 //   `i`), PLAY RENDERS (bare `l`, off the allowlist, architect 2026-12-07:
 //   "render player doesn't need to be reachable in history, so we can gray
@@ -4627,15 +4631,18 @@ void GuiInputHandler::run_roster_key(int index, int glyph, bool held) {
         // holds the face's contract) the tap runs THE CANCEL ACT ITSELF
         // (cancel_archival_session, the render cancel's one body) and
         // dispatches no chord at all. The divergence is his ruling, both
-        // halves: Ctrl+Alt+R keeps its own semantics unchanged (a dispatch
-        // kills the running render and starts a new one — the
+        // halves: the render chords keep their own semantics unchanged (a
+        // dispatch kills the running render and starts a new one — the
         // render-dispatch rule), while the BUTTON "doesn't need to exist
-        // while nothing's rendering" and so becomes the cancel — the one
-        // road to a single render's cancel (architect 2026-10-30).
+        // while nothing's rendering" and so becomes the cancel.
         // THE HOLD CANCELS TOO: one face, one act — while the button IS
-        // Cancel, letting the hold slip through to the miscellaneous render
+        // Cancel, letting the hold slip through to the final render
         // would start a render from a button that says Cancel; this branch
         // returns ABOVE the chord build where the hold is read.
+        // EVERY RUN THAT WEARS THE FACE STANDS UNDER THE PROGRESS PAGE
+        // (architect 2026-12-08), whose veil drops the tap ahead of this
+        // branch (roster_arm_veiled) and whose own Cancel is the run's, so
+        // no tap of this build reaches it.
         if (tc.id == RedesignButton::Render && glyph != 0) {
             // BOTH HALVES OF THE FACE-MIRRORS-THE-ACT HONESTY (architect
             // 2026-09-24): the CLAIM reads the glyph as shown, so a tap on a

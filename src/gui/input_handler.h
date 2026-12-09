@@ -617,8 +617,9 @@ bool history_mode_key_blocked(GuiKey key, GuiInputState mods,
 // and the engine settings — AND NOTHING ELSE (architect 2026-08-07); the
 // definition carries the ruling, and it is the model's ONE authoritative home.
 // Authoring-mutation chords (Delete, undo/redo, the propagate's two pastes,
-// `i`, `'`) are blocked here at the gate, while Ctrl+S, the two Ctrl+Alt+R
-// renders, Reset Trim (Shift+T) and the propagate's copy (bare P, architect
+// `i`, `'`) are blocked here at the gate, while Ctrl+S, the two render
+// chords (the Render key's tap and hold, handle_render_dispatch_keys' table),
+// Reset Trim (Shift+T) and the propagate's copy (bare P, architect
 // 2026-11-17) are ADMITTED — a save writes the state the tab already
 // holds, a render reads it, trim is band and a copy fills the clipboard
 // alone — and so is `;`, the settings page (2026-10-28) and the editor
@@ -2137,8 +2138,8 @@ struct GuiInputHandler {
     // Pump half of the kill-and-park dispatch rule, reached through
     // GuiTargetRender's dispatch_pending_archival hook on every
     // worker-completion path. Dispatches the parked archival command
-    // (app.pending_archival) when one is armed and the worker is idle: the
-    // Ctrl+Alt+R shape through dispatch_single_archival_render, a batch
+    // (app.pending_archival) when one is armed and the worker is idle: a
+    // single render through dispatch_single_archival_render, a batch
     // through start_render_batch. Returns true iff a session was started, so
     // the caller leaves its own pending preview queued behind it.
     bool dispatch_pending_archival_command();
@@ -2256,15 +2257,17 @@ private:
     // to the entry to run.
     void dispatch_next_batch_entry();
 
-    // -- THE PROGRESS MODAL (architect 2026-10-14; the model and its three
-    //    terminals at AppState::BatchProgress) -------------------------------
+    // -- THE PROGRESS MODAL (architect 2026-10-14; every render he commands,
+    //    architect 2026-12-08; the model, its producers and its three
+    //    terminals at AppState::BatchProgress) ------------------------------
     //
-    // open_batch_progress: THE OPENER, at the batch's Render press — its two
-    //   seats are start_render_batch (the batch dispatching at once) and
-    //   kill_running_render_and_park for a batch command (the batch waiting
-    //   out a killed render's drain), so every batch opens it at the press
-    //   whichever road it takes. Idempotent: the parked batch's later start
-    //   finds it standing and keeps its session. The modal
+    // open_batch_progress: THE OPENER, at the render's press — its three
+    //   seats are start_render_batch (a batch dispatching at once),
+    //   dispatch_single_archival_render (a single render dispatching at once,
+    //   one entry) and kill_running_render_and_park (either waiting out a
+    //   killed render's drain), so every commanded render opens it at the
+    //   press whichever road it takes. Idempotent: the parked command's later
+    //   start finds it standing and keeps its session. The modal
     //   stop (stop_playback_for_modal_open), a fresh session, entry 1 of
     //   `total`, and a whole-window damage, the prompts' own open; the page
     //   is the Material chrome's (ModalSurface.java), the keys greyed under
@@ -2272,22 +2275,27 @@ private:
     // set_batch_progress_index: the entry now starting (1-based), from
     //   dispatch_next_batch_entry at each dispatch; it damages nothing (the
     //   page is the Material chrome's, ModalSurface.java).
-    // close_batch_progress: the CANCELLED and SHORT terminals' close, and the
-    //   parked batch's cancel — the state reset and a whole-window damage,
-    //   as a prompt's answer takes.
-    // swap_batch_progress_for_player: the COMPLETE terminal's swap — the
-    //   modal closes and the render player opens on the newest batch folder,
-    //   which is this batch's (GuiRenderPlayer::open's own seat: the highest
-    //   leading index, the number the sweep minted its folder with).
+    // close_batch_progress: the CANCELLED and SHORT (a single render's
+    //   FAILED) terminals' close, a parked command's cancel and a parked
+    //   command whose late-bound folder cannot be made
+    //   (dispatch_pending_archival_command) — the state reset and a
+    //   whole-window damage, as a prompt's answer takes.
+    // swap_batch_progress_for_player: the COMPLETE terminal's swap, a batch's
+    //   and a single render's, THE ONE ROAD — the page closes and the render
+    //   player opens on what was rendered (GuiRenderPlayer::open's seat,
+    //   `rendered`): a batch passes none and the player opens on the newest
+    //   batch folder, which is this batch's (the highest leading index, the
+    //   number the sweep minted its folder with); a single render names its
+    //   wav.
     // cancel_batch_progress: CANCEL'S ACT — the page's Cancel (the
     //   ProgressCancel door, input_ui_commands.cpp): the render cancel road
-    //   (cancel_archival_session, which also disarms a parked batch), and,
-    //   when the batch was still PARKED and so will reach no terminal of its
-    //   own, the close here.
+    //   (cancel_archival_session, which also disarms a parked command), and,
+    //   when the command was still PARKED and so will reach no terminal of
+    //   its own, the close here.
     void open_batch_progress(int total);
     void set_batch_progress_index(int index);
     void close_batch_progress();
-    void swap_batch_progress_for_player();
+    void swap_batch_progress_for_player(const GuiRenderedSeat& rendered);
     void cancel_batch_progress();
 
     // Finalize the current single-render-or-batch run on the GUI thread:
@@ -2302,11 +2310,14 @@ private:
     // make the call safe in every worker/view state.
     void maybe_reestablish_target_buffer();
 
-    // Dispatch a single archival render (the Ctrl+Alt+R shape) on an idle
-    // worker: deliverable naming (empty batch_folder/basename inside
-    // do_render), session bookkeeping, and an on_done that finalizes the
-    // run and re-arms target view. Caller must have verified the worker is
-    // idle.
+    // Dispatch a single archival render (the final render, the miscellaneous
+    // cell, a trim preset's cell) on an idle worker: the progress page opened
+    // with one entry (or already standing from the park), deliverable naming
+    // (empty batch_folder/basename inside do_render) or the cell's late-bound
+    // names, session bookkeeping, and an on_done that finalizes the run and
+    // ends the page at the batch's three terminals with one entry — the
+    // player on this render, the failure's card, or nothing after a cancel.
+    // Caller must have verified the worker is idle.
     void dispatch_single_archival_render(RenderRequest req);
 
     // The busy half of the dispatch rule: kill the running render with the
@@ -2324,12 +2335,14 @@ private:
     // switch_active_tab_view_to.
     AuthoringSnapshot snapshot_current_authoring_state() const;
 
-    // Allocate the Ctrl+Alt+Shift+R miscellaneous output cell: derive tmp/
+    // Allocate the miscellaneous output cell, the Render key's tap's
+    // (handle_render_dispatch_keys' table): derive tmp/
     // from the (process-immutable) source path, decide append-into-the-most-
-    // recent `_miscellaneous` folder vs. a new `<max+1>_miscellaneous`,
+    // recent `_misc` folder (is_misc_batch_folder, renders_dir.h) vs. a new
+    // `<max+1>_misc`,
     // create the folder, and scan it for the next `<N>.wav` cell. Writes the
     // folder path into `out_folder` and `<max_cell+1>` into `out_basename`;
-    // returns false after printing the one stderr line on directory-creation
+    // returns false after the stderr line and the card on directory-creation
     // failure. MUST only run when the render worker is idle: idle means
     // GuiAsyncRenderer::is_busy() is false, which spans the whole
     // CompletionPending interval, so the prior worker has finished do_render
@@ -2490,16 +2503,14 @@ private:
     // frames nothing.
     void run_span_framing_command();
 
-    // Render-trigger chords: Ctrl+Alt+R and Ctrl+Alt+Shift+R, and nothing else.
-    // Both read the ITERATION-MODE bit (architect 2026-08-02): mode off, they
-    // are the single render beside the source and the `_miscellaneous` cell as
-    // ever; mode ON, the plain chord becomes the ITERATION SWEEP and the shift
-    // chord is a consumed no-op. Returns true if key+mods matched one (on_key
-    // then returns), false otherwise.
+    // Render-trigger chords: Ctrl+Alt+R and Ctrl+Alt+Shift+R, and nothing else,
+    // the Render key's tap and hold — THE TABLE (press, mode, act) is at the
+    // definition's head and nowhere else (architect 2026-12-08). Returns true
+    // if key+mods matched one (on_key then returns), false otherwise.
     bool handle_render_dispatch_keys(GuiKey key, GuiInputState mods);
 
-    // The iteration sweep's body, called from the one place its chord lives —
-    // handle_render_dispatch_keys' Ctrl+Alt+R arm, with the mode on. Its
+    // The grid sweep's body, called from the one place its chord lives —
+    // handle_render_dispatch_keys' tap arm, with the mode on. Its
     // preconditions and its own refusals are stated at the definition.
     void run_iteration_sweep_render();
 
@@ -2984,7 +2995,10 @@ private:
     //       the definition), in the newest folder when that is a presets
     //       folder, else a new `<N>_presets/` (allocate_trim_preset_cell),
     //       the folder and the number late-bound at the pump on the busy
-    //       road; no cell is overwritten. THE HOLD (`all` true) is RENDER
+    //       road; no cell is overwritten; it runs under the progress page,
+    //       one entry, and ends in the player on that cell, its row lit
+    //       (dispatch_single_archival_render; architect 2026-12-08: "Every
+    //       render goes to the progress page."). THE HOLD (`all` true) is RENDER
     //       ALL: every preset, one cell each in the list's order numbered
     //       from 1, into a NEW presets folder through the batch runner
     //       (start_render_batch: the progress page, its Cancel, the player at
@@ -3000,8 +3014,9 @@ private:
     //       none to run nothing is dispatched and the list stands. A folder
     //       the press cannot create cards and leaves the list standing.
     //       Otherwise THE LIST CLOSES AT THE DISPATCH (close_picker), before
-    //       a batch's progress page; a running render is killed and the
-    //       command parked, newest wins (kill_running_render_and_park).
+    //       the progress page, Render's and Render All's alike; a running
+    //       render is killed and the command parked, newest wins
+    //       (kill_running_render_and_park).
     //
     //   THE BPM FORM (architect 2026-10-29: "since
     //   settings has a multiline page, we should make bpm a form like

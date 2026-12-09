@@ -98,12 +98,12 @@ struct RenderRequest {
     // when batch_folder is set, this list is written verbatim as
     // `<batch_folder>/<batch_basename>.phaseresetmarkers`, including the
     // empty-file form for an empty list. The single-phase reset sidecar
-    // path used by the immediate Ctrl+Alt+R render branch does not read
+    // path used by the final render (the deliverable branch) does not read
     // this field for sidecar emission.
     std::vector<GuiPhaseResetMarker> phase_resets;
 
-    // Settings-side trim, sourced from AppState by the Ctrl+Alt+R / queue
-    // submission paths. AppState::trim is the live mirror of the active tab's
+    // Settings-side trim, sourced from AppState by the single-render / queue
+    // submission paths (a trim preset's Render carries the preset's pair). AppState::trim is the live mirror of the active tab's
     // trim; .settings stores tab_a_trim_begin / tab_a_trim_end and the B-tab
     // counterparts. do_render forwards these bounds to the prepost trimmer
     // (plan_trim: cut source view, translated maps, output crop; a plan
@@ -140,7 +140,7 @@ struct RenderRequest {
     // The folder must already exist; do_render does not create it. When
     // `batch_folder` is empty, do_render composes THE DELIVERABLE — the
     // title-named wav in the archive beside the projects folder, the
-    // immediate Ctrl+Alt+R path — and creates that folder if it is missing. A
+    // final render's path — and creates that folder if it is missing. A
     // deliverable publish still emits the `.fingerprint` sidecar; batch-only
     // sidecars are not written on that path.
     std::string batch_folder;

@@ -2039,8 +2039,10 @@ enum class RedesignButton {
     // marker verb but Add to Selection, Down, Up and Play greyed.
     //
     // NO ESC KEY (architect 2026-08-15: "looks like a missing button with
-    // that cross out"): the mid-render CANCEL is the RENDER key's
-    // stateful face.
+    // that cross out"): the mid-render CANCEL is the progress page's own,
+    // every commanded render standing under it (architect 2026-12-08;
+    // AppState::BatchProgress), beside the RENDER key's stateful face, which
+    // that page's greyed roster never shows.
     //
     // PLAY AND STOP ARE ONE KEY WITH TWO FACES (architect 2026-08-15, at his
     // live look at the row): bare Space is ONE TOGGLE, so the roster carries
@@ -2820,7 +2822,8 @@ struct PromptState {
 // window shortens the target audition as well as the wait, the preview buffer
 // being the window (source-view playback runs to the song's end); Home / End
 // land on its bounds, the passage under work; and the `h` view, which auditions
-// nothing and dispatches no render, freezes it. A trimmed Ctrl+Alt+R lands the
+// nothing and dispatches no render, freezes it. A trimmed final render (the
+// Render key's hold) lands the
 // excerpt under the full title in the archive (architect 2026-09-02,
 // accepted):
 // truthful at the press, the scrim showing the window the render takes in
@@ -4241,7 +4244,7 @@ struct AppState {
     std::string phaseresetmarkers_path;
 
     // Absolute or relative path of the currently loaded audio file. Used by
-    // the render hotkeys (Ctrl+Alt+R and its shifted twin) and
+    // the render chords (handle_render_dispatch_keys) and
     // the render pipeline to compute output paths. Empty when no file is
     // loaded (blank state).
     std::string source_audio_path;
@@ -5822,7 +5825,7 @@ struct AppState {
     // membership below is RE-DERIVED from the code (the retell rule: walk the
     // chord table against the two predicates rather than edit an inherited
     // list), 2026-08-08.
-    //   DEAD — Undo (Ctrl+Z), Redo (Ctrl+Shift+Z), RENDER (Ctrl+Alt+R), copy
+    //   DEAD — Undo (Ctrl+Z), Redo (Ctrl+Shift+Z), RENDER (both its chords), copy
     //   and paste (bare P / Ctrl+P / Ctrl+Shift+P, the Copy Phase Resets key,
     //   hidden in the view),
     //   the bpm opener (Ctrl+B), iteration (`i`), follow (`f`), restrict (`r`, 2026-10-29), listen (`l`), and
@@ -6892,8 +6895,9 @@ struct AppState {
     int64_t last_tick_live_total = 0;
 
     // Archival render dispatch state. `queue_running` is true while any
-    // archival render dispatch is in flight (the Ctrl+Alt+R one-shot and the
-    // iteration/BPM sweep batch runs). `queue_cancel_requested` is set by
+    // archival render dispatch is in flight (a single render — the Render
+    // key's tap or hold, a trim preset's Render — and the
+    // iteration/BPM sweep and Render All batch runs). `queue_cancel_requested` is set by
     // the render cancel (cancel_archival_session: the RENDER key's Cancel
     // face and the progress modal's Cancel) or a killing dispatch during a
     // run, and read between batch entries.
@@ -6901,40 +6905,66 @@ struct AppState {
     bool queue_cancel_requested  = false;
 
     // THE PROGRESS MODAL (architect 2026-10-10 evening) — A MEMBER OF THE
-    // MODAL FAMILY (modal_page_stands, below). EVERY BATCH — the grid
-    // iterations and the BPM sweep — opens it AT THE RENDER PRESS: THE
-    // PROGRESS PAGE (architect 2026-11-20; the chrome's own dialog, the MODAL
-    // section, ui_snapshot.cpp, architect 2026-11-29) — the sentence, the bar
-    // over the entries done and the count under it, and CANCEL ALONE, the
-    // modal's one road (the ProgressCancel command); every roster key
-    // greyed while it stands (roster_greyed_whole). The lines are `sentence()` and
-    // `count()` below, the count rewritten as each entry starts.
+    // MODAL FAMILY (modal_page_stands, below). EVERY RENDER THE USER COMMANDS,
+    // A SINGLE ONE AS A BATCH, STANDS UNDER IT FROM ITS PRESS TO ITS END
+    // (architect 2026-12-08: "Every usage of the render button, whether long
+    // press or normal, opens up the dialog and then pops the user into the
+    // render player. Leaving it is just a single tap on the player. Costs
+    // nothing. Maintains cohesiveness."; "Every render goes to the progress
+    // page."). THE RULE'S ONE STATEMENT; its producers:
+    //   THE SINGLE RENDERS, THREE, one entry each — the Render key's tap (the
+    //     miscellaneous cell), its hold (the final render) — the table at
+    //     GuiInputHandler::handle_render_dispatch_keys — and the trim
+    //     presets page's Render (one preset's cell, trim_presets_render),
+    //     through dispatch_single_archival_render;
+    //   THE BATCHES, as they stand — the grid sweep (the Render key's tap
+    //     under a lit Grid Iterations), the BPM sweep and the presets' Render
+    //     All — through start_render_batch.
+    // The target view's preview is no commanded render and stays in the
+    // background. THE PROGRESS PAGE (architect 2026-11-20; the chrome's own
+    // dialog, the MODAL section, ui_snapshot.cpp, architect 2026-11-29) — the
+    // sentence, the bar over the entries done and the count under it, and
+    // CANCEL ALONE, the modal's one road (the ProgressCancel command); every
+    // roster key greyed while it stands (roster_greyed_whole). The lines are
+    // `sentence()` and `count()` below, the count rewritten as each entry
+    // starts; a single render is the same model with a total of one, its lines
+    // composed by the same rule: "Rendering..." over an INDETERMINATE bar and
+    // no count line (indeterminate() and count() below: nothing inside one
+    // render can be counted).
     //   `active`   it stands — from the press (GuiInputHandler::
-    //              open_batch_progress: at the batch's first dispatch, or at
-    //              the park when the batch waits out a killed render's drain)
-    //              to the batch's terminal;
+    //              open_batch_progress: at the render's first dispatch, or at
+    //              the park when the command waits out a killed render's
+    //              drain) to the run's terminal;
     //   `session`  its modal session id from the one counter
     //              (text_editor::next_session_id), minted at the open;
-    //   `index`    the 1-based entry now rendering (1 while the batch is
+    //   `index`    the 1-based entry now rendering (1 while the command is
     //              parked: the first entry is the one it waits to start);
-    //   `total`    the batch's count, the entries the build produced — the
-    //              same M the terminal's "Rendered N of M" counts.
-    // ITS END IS THE BATCH'S TERMINAL, one of three (dispatch_next_batch_entry
-    // owns each): COMPLETE — every entry rendered — swaps the modal for THE
-    // RENDER PLAYER on the batch's folder; CANCELLED closes it back to the main
-    // window; SHORT — fewer cells than counted, the failure road — closes it
-    // under the existing "Rendered N of M" card. A cancel while the batch is
-    // still PARKED closes it at the cancel (GuiInputHandler::
-    // cancel_batch_progress): the parked batch is disarmed and never runs.
+    //   `total`    the run's count, the entries the build produced — the
+    //              same M a batch's terminal's "Rendered N of M" counts; 1
+    //              for a single render.
+    // ITS END IS THE RUN'S TERMINAL, one of three (dispatch_next_batch_entry
+    // owns a batch's, dispatch_single_archival_render's completion a single
+    // render's): COMPLETE — every entry rendered, a single render's success,
+    // a reuse rung's included — swaps the modal for THE RENDER PLAYER
+    // (GuiInputHandler::swap_batch_progress_for_player, the one road): a
+    // batch on its folder with no row lit, a single render on what it wrote,
+    // its row lit (GuiRenderPlayer::open's seat); CANCELLED closes it back to
+    // the main window, no player; SHORT — fewer cells than counted, the
+    // failure road — closes it under the existing "Rendered N of M" card, and
+    // a single render's FAILED under its "Render failed: ..." card, no player.
+    // A cancel while the command is still PARKED closes it at the cancel
+    // (GuiInputHandler::cancel_batch_progress): the parked command is disarmed
+    // and never runs; a parked command whose late-bound folder cannot be made
+    // closes it at the pump (dispatch_pending_archival_command).
     // ITS SECOND PRODUCER IS THE DROP'S COPY (architect 2026-12-08; the
     // planner's design: "the same dialog the batch render's is: generalize
     // the model the smallest way"): `copy` set, the page stands from the copy's
     // start to its end (GuiInputHandler::start_drop_copy, tick_file_drop),
     // its sentence "Copying...", its count the bytes copied of the offered
     // file's size in whole MB ("12 of 48 MB"; the bytes copied alone, "12
-    // MB", where the descriptor gives no size), its bar that fraction (EMPTY
-    // with no size: the page's bar has no indeterminate arm,
-    // ModalSurface.java), and its Cancel the copy's (cancel_batch_progress's
+    // MB", where the descriptor gives no size), its bar that fraction, or
+    // INDETERMINATE with no size (THE BAR'S RULE, at indeterminate() below),
+    // and its Cancel the copy's (cancel_batch_progress's
     // copy arm). A batch and a copy never both stand: each opens only with
     // no modal standing. A DROPPED SCORE'S ZIP (architect 2026-12-08) is the
     // same arm over its worker's TWO PASSES, ONE BAR THAT ONLY GROWS: the
@@ -6963,7 +6993,12 @@ struct AppState {
         // entry rendering of the batch, "3 of 11" — his sentence of
         // 2026-10-14, "Rendering 3 of 11...", parted across the two lines
         // (no new word). THE FRACTION the bar shows is the entries done,
-        // (index − 1) / total.
+        // (index − 1) / total. A RUN OF ONE ENTRY HAS NO COUNT LINE (the
+        // empty count; ModalSurface shows no line for it): "1 of 1" says
+        // nothing, and its bar is indeterminate (the bar's rule below). The
+        // rule reads the total, so a batch whose build made one entry (a
+        // one-cell sweep, Render All over one preset) reads as a single
+        // render does, for the same reason.
         // THE COPY'S THREE (the head's second producer): "Copying...", the
         // render's ellipsis on the copy's own word; the count in WHOLE MB,
         // the decimal megabyte Android's own file sizes show, the bytes
@@ -6980,7 +7015,40 @@ struct AppState {
                 return done_mb + " of " +
                        std::to_string((copy_total + kMB - 1) / kMB) + " MB";
             }
+            if (total == 1) return std::string();
             return std::to_string(index) + " of " + std::to_string(total);
+        }
+        // THE BAR'S RULE (architect 2026-12-08; Material's progress
+        // indicators guidelines, level 1, READ in the saved spec page, which
+        // says: "Determinate: Known progress and wait time"; "Indeterminate:
+        // Unknown progress and wait time"; "Use indeterminate indicators to
+        // show that a process is happening, but the wait time is unknown";
+        // "When using a determinate indicator, the indicator must accurately
+        // represent the progress of what it's measuring"; and "As more
+        // information about a process becomes available, a progress
+        // indicator should change from indeterminate to determinate"): THE
+        // BAR IS DETERMINATE WHERE PROGRESS CAN BE COUNTED AND INDETERMINATE
+        // WHERE IT CANNOT. It cannot in TWO cases:
+        //   A RUN OF ONE ENTRY: the run's only measure is its entries, and
+        //     NOTHING INSIDE ONE RENDER IS COUNTED — the engine reports no
+        //     progress to its caller (its live percentage goes to stderr
+        //     alone, synthesis.h; the engine is frozen and the pipeline's
+        //     contract is that every progress report goes to stderr,
+        //     render_pipeline.h's do_render), so an entry's fraction would be
+        //     an empty bar for the whole render;
+        //   A COPY WITH NO SIZE: the bytes copied have no total to be a
+        //     fraction of (the count line still says the bytes alone).
+        // A batch of several entries and a copy with a size stay determinate.
+        // ONE SWITCH HAS A PRODUCER, indeterminate to determinate, the spec's
+        // own direction: a dropped score's zip offered with no size learns
+        // its total once its second pass has read the zip (GuiDropCopy's
+        // class comment), so its page's bar turns determinate where it stood
+        // (the library's own switch, ModalSurface). The other has none: a
+        // known total never becomes unknown, and a batch never becomes one
+        // entry. Published in the MODAL section beside the fraction
+        // (ui_snapshot.cpp's write_modal).
+        bool indeterminate() const {
+            return copy ? copy_total < 0 : total == 1;
         }
         double done_fraction() const {
             if (copy) {
@@ -6997,8 +7065,8 @@ struct AppState {
     BatchProgress batch_progress;
 
     // One-slot pending archival render command. An archival dispatch
-    // (Ctrl+Alt+R / the iteration or bpm sweep / the trim presets list's
-    // Render and Render All) that finds the
+    // (the Render key's tap or hold / the iteration or bpm sweep / the trim
+    // presets list's Render and Render All) that finds the
     // worker busy kills the running render (the cancel pair: request_cancel +
     // queue_cancel_requested) and parks its fully built request set here;
     // the worker-idle pump (GuiTargetRender::maybe_dispatch_pending, via
@@ -7010,19 +7078,20 @@ struct AppState {
     // right after the cancel lands; cancel_archival_session).
     struct PendingArchivalCommand {
         bool armed = false;
-        // Ctrl+Alt+R shape (single): reqs holds exactly one request,
+        // A single render (single): reqs holds exactly one request,
         // dispatched through dispatch_single_archival_render. Batches
         // (armed && !single) go through start_render_batch with
         // `batch_label`.
         bool                       single = false;
         std::vector<RenderRequest> reqs;
         std::string                batch_label;
-        // A parked Ctrl+Alt+Shift+R command late-binds its output folder/cell
+        // A parked miscellaneous cell (the Render key's tap with the mode
+        // dark) late-binds its output folder/cell
         // at the worker-idle pump, not at command time: a command-time scan can
         // be invalidated by the very render this command kills (that render
         // may still publish into tmp/ during its cancellation drain,
         // after the scan but before the cancel flag lands, stealing the
-        // scanned cell name). Set only by the Ctrl+Alt+Shift+R park site; the
+        // scanned cell name). Set only by that arm's park site; the
         // pump allocates the folder/cell here. Because the cancel disarming the slot
         // (the wholesale `pending_archival = {}` reset) clears this flag with
         // everything else, a parked-then-abandoned misc command creates no
@@ -7632,13 +7701,15 @@ struct AppState {
         //   * THE END OF EVERY ARCHIVAL RUN, GuiInputHandler::
         //     finalize_render_run, the one terminal of a single render (the
         //     deliverable — the archive's one writer, its publish or a
-        //     failed render's removal of its pair — Render's hold's
+        //     failed render's removal of its pair — Render's tap's
         //     miscellaneous cell, a trim
         //     preset's cell) and of a batch (complete, short or cancelled),
         //     reached after a failed cell's removal and an emptied folder's;
         //     a run killed for a parked command reaches it too. While a run
-        //     stands the key greys on the run (load_in_place_render_blocked),
-        //     so a cell written mid-run needs no refresh of its own. The
+        //     stands the progress page greys the key with the whole roster
+        //     (roster_greyed_whole; its own term the run,
+        //     load_in_place_render_blocked), so a cell written mid-run needs
+        //     no refresh of its own. The
         //     target view's preview writes nothing under `tmp/`.
         //   * THE PLAYER'S CLOSE (GuiRenderPlayer::close), which answers
         //     everything the standing player does to `tmp/` and the archive:
@@ -7865,7 +7936,7 @@ inline bool score_viewer_stands(const AppState& a) {
 // DOES A QUESTION OR THE PROGRESS PAGE STAND? (architect 2026-11-20;
 // 2026-11-29, the port to real Material 3 components: each is the
 // chrome's own dialog, the MODAL section, ui_snapshot.cpp) — THE ONE
-// PREDICATE: a prompt up or a batch's progress standing, each over whatever
+// PREDICATE: a prompt up or a render's (or a copy's) progress standing, each over whatever
 // stands — the main page, the `h` view or an overlay, which stays open
 // under it. Its readers: the MODAL section's writer, the doors that drop an
 // overlay's or a row's command while it stands (input_ui_commands.cpp), and
@@ -8531,10 +8602,11 @@ bool render_player_button_enabled(const AppState& a,
 // one arm per act: the HIGHLIGHT PAIR where its walk would move the
 // highlight (folder_overlay::move_highlight_actionable, the player's own
 // answer); RENDER (architect 2026-11-25) with a preset in the list, a
-// loaded source and the Grid Iterations lamp dark — the terms of the
-// roster's own one-file archival render into a batch cell (the
-// miscellaneous render's arm, handle_render_dispatch_keys: no source is
-// silent, and "archival is a plain-mode act"), where Render All, its hold,
+// loaded source and the Grid Iterations lamp dark — the roster's own
+// one-file render into a batch cell is the mode-dark meaning of its tap (the
+// miscellaneous cell, handle_render_dispatch_keys' table: no source is
+// silent, and under a lit lamp the same press is the sweep), so a cell's
+// render here is a plain-mode act, and Render All, its hold,
 // refuses too. THE PLAIN PRESS RENDERS THE LIT PRESET AND THE HOLD EVERY
 // PRESET, so the face is their OR under the twin rule, the hold's list: A
 // KEY THAT ACTS ON A ROW BUT WHOSE LONG PRESS ACTS GLOBALLY STAYS ENABLED
@@ -9469,7 +9541,7 @@ inline constexpr const char* kCoincidentCollapseStepCard =
 // (GuiFlagEditor::enter_iter_bound_edit), the bound step's leading refusal
 // (iter_bound_step_actionable below) and the sweep's plan and dispatch, which
 // walk the lit column's store alone. A site that asks whether THE MODE is on —
-// the `i` arm, the Grid Iterations lamp, Ctrl+Alt+R's fork, the sweep's tail —
+// the `i` arm, the Grid Iterations lamp, the Render key's tap's fork, the sweep's tail —
 // reads the bit and not this.
 inline bool iteration_column_lit(const AppState& app, char column) {
     return app.iteration_mode_enabled && app.active_markers_view == column;
@@ -12663,13 +12735,15 @@ inline std::size_t history_walk_step_landing(
     return shift ? 0 : here - 1;
 }
 
-// WOULD THE GRID-ITERATION SWEEP RENDER ANYTHING? — the sweep's two
-// USER-CONSTRUCTIBLE pre-dispatch refusals asked ahead of the press (architect
-// 2026-09-02). With iteration mode on, Ctrl+Alt+R
-// IS the sweep and the Render button dispatches that same chord, so a button
-// that stays lit over a store carrying no bracket at all — or over a bracket
-// product the cap refuses — promises a render the press then answers with a
-// card, which is the drift the truthful-buttons ruling exists to prevent.
+// WOULD THE GRID-ITERATION SWEEP RENDER ANYTHING? — the sweep's three
+// USER-CONSTRUCTIBLE pre-dispatch refusals as one verdict (architect
+// 2026-09-02). With iteration mode on, the Render key's tap
+// IS the sweep (handle_render_dispatch_keys' table), and the dispatch
+// switches on this verdict for each refusal's card, ahead of anything it
+// builds. THE KEY'S FACE DOES NOT READ IT (architect 2026-12-08: the hold is
+// the final render in every state): under THE TWIN RULE (the roster's, at
+// redesign_button_enabled's head) the key stays lit while the hold would
+// render, so a refused sweep is answered by the tap's card alone.
 // The cap and CellWouldNotLoad below are the owning stage's constructive
 // refusals of a LEGAL but unhonorable request, each reachable and asked
 // pre-mutation (no allocation, folder, request or render kill), so the mode
@@ -12678,8 +12752,8 @@ inline std::size_t history_walk_step_landing(
 // ONE WALK ANSWERS BOTH QUESTIONS, and neither is restated: the eligibility is
 // the sweep's own on each column (iter_popup_eligible_marker, warpmarkers.h,
 // and phase_reset_iter_eligible_marker, phaseresetmarkers.h — CALLED rather
-// than spelled again, so a change to either predicate lands on the face for
-// free; a disabled marker is
+// than spelled again, so a change to either predicate lands on the verdict
+// for free; a disabled marker is
 // invisible here as at the dispatch, and it carries no bracket for either to
 // see, disablement and a standing bracket being mutually unreachable under the
 // lock), and the cell count
@@ -12706,22 +12780,20 @@ inline std::size_t history_walk_step_landing(
 // frozen with the walls. The editor's refusal at the commit and the step's
 // clamp at the landing are the walls' whole enforcement.
 //
-// AN INVERTED BRACKET IS A BREACH AND DOES NOT DRIVE THE FACE. The editor
+// AN INVERTED BRACKET IS A BREACH AND NOT THIS VERDICT'S. The editor
 // commit enforces start <= end and the bracket is session-only, so start > end
 // is an internal breach the dispatch refuses loudly on its own ("A marker's
-// iteration bracket runs backwards"), on either column. It is counted here as ONE swept cell —
+// iteration bracket runs backwards"), on either column, in its own walk
+// ahead of asking this plan. It is counted here as ONE swept cell —
 // swept, so the store is not "no ranges authored", and one cell, so it cannot
-// inflate the product — precisely so the face stays LIT and the press can
-// raise that card: a greyed button raises none, and a breach that greys the
-// button in silence is a breach nobody sees.
+// inflate the product — so the verdict never names a refusal of its own for
+// a store whose one fault is the breach.
 //
-// TWO READERS: the sweep's own refusals (run_iteration_sweep_render,
-// input_key_dispatch.cpp, which raises each sentence at its own arm) and the
-// Render button's face while the mode is on and no cancel face outranks it
-// (redesign_button_enabled below). No tooltip reads it: a tooltip states no
-// reason (architect 2026-09-12), so the grey is the button's whole share of
-// this verdict. The face reads this
-// per tick while the mode stands; the walk is the two stores', tens of markers
+// ONE READER: the sweep's own refusals (run_iteration_sweep_render,
+// input_key_dispatch.cpp, which raises each sentence at its own arm), once
+// a press. No tooltip and no face reads it: a tooltip states no reason
+// (architect 2026-09-12), and the key's face follows the twin rule above.
+// The walk is the two stores', tens of markers
 // each, and it allocates nothing on a piece whose tempos carry no DEVIATION
 // CHAIN — the phase arm's window walk is at most kIterHopMax landings per
 // bracketed reset over a memoized map, and the warp arm's would-be-cell check
@@ -12851,8 +12923,8 @@ inline IterationSweepPlan iteration_sweep_plan(const AppState& a) {
     // THE STAMP SELECTS THE STORE, and it does so by bounding each walk: the
     // unlit column's loop runs zero times, so neither its eligibility nor its
     // brackets can reach the count. With the mode OFF both are zero and the
-    // answer is NoBracketAuthored, which no reader asks for (the face and the
-    // dispatch both ask only under a lit lamp) and which is true either way —
+    // answer is NoBracketAuthored, which no reader asks for (the dispatch
+    // asks only under a lit lamp) and which is true either way —
     // the off edge wipes both stores.
     const std::vector<GuiWarpMarker>& mv = a.warpmarkers.markers();
     const int warp_n = iteration_column_lit(a, 'W')
@@ -12926,7 +12998,7 @@ inline IterationSweepPlan iteration_sweep_plan(const AppState& a) {
         // of its members, all carrying the SAME appended term, so any member
         // at the term cap refuses the whole press. The gate stays per member —
         // a member with no chain is still never asked — which is what keeps
-        // this per-tick face free of a parse in every piece that carries no
+        // this verdict free of a parse in every piece that carries no
         // chain. An unchained marker's cell grows exactly ONE term, and that
         // term's count (1), its magnitude (the walled bound) and the total it
         // rides are all legal by construction. The bounds are the LEADER'S,
@@ -13029,10 +13101,6 @@ inline IterationSweepPlan iteration_sweep_plan(const AppState& a) {
     }
     plan.cells = cells;
     return plan;
-}
-
-inline bool iteration_sweep_actionable(const AppState& a) {
-    return iteration_sweep_plan(a).refusal == IterationSweepRefusal::None;
 }
 
 // THE BPM SWEEP'S OPEN VERDICT (2026-09-04) — the BPM opener's (Ctrl+B)
@@ -13294,8 +13362,10 @@ inline bool playback_launch_playable(const AppState& a,
 // preflight, ab_audition_preflight_ok, as the arm's third term) and DROP
 // MARKER (lit wherever bare `s` or Shift+S would act) among them. The members
 // whose twin already refuses exactly where the plain form does — the history
-// walk pair at its walls, Render on a blank piece — satisfy it with nothing
-// added.
+// walk pair at its walls, and RENDER, whose hold, the final render, acts
+// wherever a piece is loaded (architect 2026-12-08), so its face is lit
+// wherever a source stands and the tap's refusals card. SAVE'S FACE IS A
+// RECORDED DEPARTURE (its arm below): its hold is a convenience over the tap.
 //
 // WHAT EACH ENTRY MIRRORS, read off the routes themselves:
 //   * ALL FOUR toolbar chords (Save / Undo / Redo / Render) drop at on_key's
@@ -13304,8 +13374,8 @@ inline bool playback_launch_playable(const AppState& a,
 //     2026-08-07): read-only protects the AUTHORED MUSICAL CONTENT — the marker
 //     stores and the engine settings — so its allowlist
 //     (read_only_key_blocked, input_key_dispatch.cpp) admits Ctrl+S and
-//     Ctrl+Alt+R (a save writes the state the tab already holds; a render reads
-//     it) while still dropping Ctrl+Z and Ctrl+Shift+Z. So among these four a
+//     both render chords (a save writes the state the tab already holds; a
+//     render reads it) while still dropping Ctrl+Z and Ctrl+Shift+Z. So among these four a
 //     locked tab greys UNDO AND REDO ALONE and leaves Save and Render live,
 //     which is the truth the keys have — the term lives in the per-button
 //     switch below rather than as a blanket line, because it is not a
@@ -13323,7 +13393,8 @@ inline bool playback_launch_playable(const AppState& a,
 //     its THIRD class, a write that failed: a face cannot
 //     predict a disk, so the save answers that one with a card at the arm that
 //     met it (save_ops.cpp).
-//   * Render takes Ctrl+Alt+R's own first line, an empty source_audio_path. Its
+//   * Render takes its two chords' shared first line, an empty
+//     source_audio_path (handle_render_dispatch_keys). Its
 //     history-view grey needs no arm here: in the view both render
 //     chords are off the allowlist (2026-08-08), so the mode line at the top of
 //     this body answers for it through the derived partition, exactly as it does
@@ -14058,11 +14129,12 @@ inline bool redesign_button_enabled(const AppState& a,
         // refusal this face mirrors; the key admits no twin, so the face reads
         // the plain act alone. The
         // KEYS section, built on every tick, carries the run's start and
-        // end onto the key, and each refresh of the bit with them. A batch's
-        // run opens the progress page, under
+        // end onto the key, and each refresh of the bit with them. EVERY
+        // commanded run opens the progress page (architect 2026-12-08, a
+        // single render's as a batch's), under
         // which the first arm has already greyed the whole roster
-        // (roster_greyed_whole, architect 2026-11-20), so this arm is reached
-        // only where no progress page stands (a single render's run).
+        // (roster_greyed_whole, architect 2026-11-20), so the run's term here
+        // meets no state of this build the first arm has not already greyed.
         // THE TWO TERMS IN THE OPENER'S ORDER: the run's refusal, then the
         // listing's.
         case RedesignButton::IconListen:
@@ -14319,7 +14391,8 @@ inline bool redesign_button_enabled(const AppState& a,
         // the reason it is every other member's: the BPM opener's chord
         // (Ctrl+B) and bare `i` sit on no read_only_key_blocked
         // allowlist entry — a tempo sweep rewrites the warp store and the mode
-        // bit selects what Ctrl+Alt+R renders — so the gate eats both chords.
+        // bit selects what the Render key's tap renders — so the gate eats
+        // both chords.
         // Neither admits a modified press, so the twin rule
         // has nothing to compose here.
         //
@@ -14939,7 +15012,7 @@ inline bool redesign_button_enabled(const AppState& a,
     // body's comments names that head term.)
     // THE READ-ONLY TERM IS UNDO'S AND REDO'S ALONE among the toolbar four
     // (2026-08-07): the gate admits Ctrl+S
-    // and Ctrl+Alt+R in a locked tab, so greying their buttons would be the face
+    // and both render chords in a locked tab, so greying their buttons would be the face
     // promising less than the key delivers — the exact drift this predicate
     // exists to prevent. It stays a mirror of the gate, one arm per chord.
     switch (b) {
@@ -15011,20 +15084,27 @@ inline bool redesign_button_enabled(const AppState& a,
             return history_step_button_actionable(a, a.history.undo_stack);
         case RedesignButton::Redo:
             return history_step_button_actionable(a, a.history.redo_stack);
-        // RENDER'S ITERATION TERM (2026-09-02):
-        // with grid iterations on, this button's chord IS the sweep, so the
-        // face reads the sweep's own pre-dispatch verdict
-        // (iteration_sweep_actionable, above — no brackets authored on
-        // THE LIT column, or a cell product past the cap) and greys where the
-        // press would only card. THE CANCEL FACE OUTRANKS IT, as it outranks the iteration
-        // hover name: while a render or sweep is in flight this button IS the
-        // cancel act (the ruled chord divergence), and cancelling is always
-        // actionable whatever the store would sweep next. The mode-off
-        // render has no such term — a single render always renders.
+        // RENDER IS LIVE WHEREVER A SOURCE STANDS, UNDER THE TWIN RULE (its
+        // statement at this body's head: a button with an admitted twin greys
+        // only when EVERY variant would change nothing). THE HOLD IS THE
+        // FINAL RENDER IN EVERY STATE (architect 2026-12-08;
+        // handle_render_dispatch_keys' table), and it renders wherever a
+        // piece is loaded, so no state the tap refuses greys the key: with
+        // grid iterations on and a sweep its own verdict refuses
+        // (iteration_sweep_plan — no brackets authored on THE LIT column, a
+        // cell product past the cap, a cell the loader would refuse), the key
+        // stays lit, the tap cards that refusal at its arm in
+        // run_iteration_sweep_render, and the hold renders the final render.
+        // The arm's one term is both chords' shared first line, an empty
+        // source_audio_path. WHAT GREYS BOTH PRESSES IS THIS BODY'S STANDING
+        // GATES, ahead of the switch: roster_greyed_whole (an editor, a
+        // question, the progress page — every commanded run stands under
+        // it, so the Cancel face's run greys it there), no_audio_to_dispatch_on
+        // (loading, no piece), an overlay that admits its opener alone, and
+        // the history view's derived partition (both chords off its
+        // allowlist).
         case RedesignButton::Render:
-            return !a.source_audio_path.empty() &&
-                   (!a.iteration_mode_enabled || a.queue_running ||
-                    iteration_sweep_actionable(a));
+            return !a.source_audio_path.empty();
         // PLAY (2026-08-30; the succession and the twin rule's reach are at
         // its case in the first switch): STOP and live while a session is
         // live; at rest, lit iff the plain Space launch would play — the
@@ -15410,7 +15490,7 @@ inline int redesign_button_glyph(const AppState& a, RedesignButton b) {
         // button when there's something rendering... it doesn't need to exist
         // while nothing's rendering"; NARROWED the same day at his live
         // look): the face covers THE ACTS THAT WRITE FILES — the single
-        // Ctrl+Alt+R render, the iteration sweep, the archival queue — and
+        // renders, the iteration sweep, the archival queue — and
         // deliberately NOT the automatic target-view preview updates
         // ("Updating..."). HIS RATIONALE, recorded: a preview needs no cancel
         // surface because it overrides nothing and any map-mutating
@@ -15435,6 +15515,11 @@ inline int redesign_button_glyph(const AppState& a, RedesignButton b) {
         // Render arm of redesign_button_enabled, both face SOURCES; the
         // stateful hover-name overload reads the glyph this arm produces, not
         // the bit, so the hover name follows the key (architect 2026-09-24).
+        // EVERY RUN THE BIT COVERS STANDS UNDER THE PROGRESS PAGE (architect
+        // 2026-12-08, AppState::BatchProgress's head), behind which the
+        // roster is greyed whole and the drawing keeps RENDER
+        // (redesign_button_icon's stateful overload): the index still moves
+        // with the bit, and no live roster shows it.
         case RedesignButton::Render:
             return a.queue_running;
         // THE TRANSPORT BUTTON prints STOP while an audition runs and PLAY
@@ -15472,9 +15557,10 @@ inline bool redesign_button_glyph_swapped(const AppState& a, RedesignButton b) {
 // shift-enabled gesture whose BARE form has a button admits that button's
 // long press, and says so on its hover name's second line. Each
 // member is here for that one reason, its twin:
-//   * RENDER: Ctrl+Alt+R renders the deliverable into the archive,
-//     Ctrl+Alt+Shift+R a numbered cell inside a `_miscellaneous` batch
-//     folder under `tmp/`;
+//   * RENDER (architect 2026-12-08, the swap): its tap renders a numbered
+//     cell inside a `_misc` batch folder under `tmp/` (the grid sweep with
+//     Grid Iterations lit) and its hold the final render into the archive,
+//     in every state — the table at handle_render_dispatch_keys' head;
 //   * THE WALK'S TWO ARROWS (2026-08-07): the walk's WALL JUMPS — bare `,`
 //     steps one checkpoint older and Shift+`,` goes to the oldest, bare `.`
 //     steps one newer and Shift+`.` goes to the newest
@@ -15592,10 +15678,9 @@ inline bool redesign_button_glyph_swapped(const AppState& a, RedesignButton b) {
 // the pointer.
 //
 // THIS STAYS THE STRUCTURAL FACT — "the dispatch spells a twin for this chord"
-// — and is therefore stateless. Render's twin does NOTHING in iteration mode
-// (Ctrl+Alt+Shift+R is a consumed no-op there, refused inside the render route),
-// but the shift press still routes to it and is still swallowed by the one
-// refusal rather than by a second gate here. So too the walk pair's holds in
+// — and is therefore stateless. A twin that does NOTHING in some state still
+// routes there and is swallowed by its own route's refusal rather than by a
+// second gate here: the walk pair's holds in
 // the `h` view (architect 2026-11-24): the marches run on the main page
 // alone, and the view's own dispatch consumes both chords as nothing
 // (handle_history_mode_key). What follows the state is the advertised FACE:
@@ -15828,8 +15913,14 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // no-gesture-hints rule targets PROSE inside a label that tells the
         // user what to press. redesign_button_shift_admits owns the
         // membership and this comment does not restate it.
+        // RENDER (architect 2026-12-08, the swap; the planner's words, his to
+        // correct): the tap's name, and the hold's line naming the final
+        // render by where it goes, the archive (handle_render_dispatch_keys'
+        // table); the stateful overload names the sweep under a lit Grid
+        // Iterations and keeps this line there, the hold rendering in every
+        // state.
         case RedesignButton::Render:     return {"Render",
-                                                 "Hold for miscellaneous render"};
+                                                 "Hold to render to the archive"};
         // CENTER (2026-08-12; on the bottom row's walk group, 2026-09-29) IS
         // STATE-FREE HERE ONLY (2026-09-01, the overload): with nothing
         // focused it centers on the playhead — each press does something,
@@ -16294,14 +16385,15 @@ inline constexpr icons::Icon redesign_button_icon(RedesignButton b) {
 //   press cancels (architect 2026-10-25, "agree"): redesign_button_glyph's
 //   Render arm, queue_running — the glyph index the key's tap runs the
 //   cancel on (run_roster_key's Render arm) and the tooltip's
-//   "Cancel" reads — AND NO PROGRESS MODAL STANDING. queue_running is a
-//   batch's bit too (start_render_batch sets it and opens the progress
-//   modal in the same call), and a batch's run stands behind that modal,
-//   where the key is dead behind the veil and keeps RENDER: nothing behind
-//   a modal changes face (the classes' record at redesign_button_enabled's
-//   head), and the modal's own Cancel is the batch's. THE SINGLE
-//   Ctrl+Alt+R RENDER, which opens no modal, is the one state that wears
-//   CANCEL. No single owner answers "a single render runs with the key
+//   "Cancel" reads — AND NO PROGRESS MODAL STANDING. Every run that sets
+//   queue_running opens the progress modal in the same call
+//   (dispatch_single_archival_render, start_render_batch; architect
+//   2026-12-08, every commanded render under the page), and the run stands
+//   behind that modal, where the key is dead behind the veil and keeps
+//   RENDER: nothing behind a modal changes face (the classes' record at
+//   redesign_button_enabled's head), and the modal's own Cancel is the
+//   run's. So no state of this build wears CANCEL on a live roster. No
+//   single owner answers "a render runs with the key
 //   live": the tap's road reads the published glyph index behind the veil's
 //   own refusal, so the arm is the index's predicate under the veil's own
 //   term, the shape Play Renders' enabled arm takes for the same modal;
@@ -16390,13 +16482,14 @@ inline icons::Icon redesign_button_icon(const AppState& a, RedesignButton b) {
 //   itself (architect 2026-08-11 — the ruling, the rank over the iteration
 //   hint and the condition are at redesign_button_glyph_swapped's Render
 //   arm and the divergence
-//   record at run_roster_key's Render arm; the Ctrl+Alt+R chord
-//   keeps its own kill-and-redispatch semantics).
+//   record at run_roster_key's Render arm; the two render chords
+//   keep their own kill-and-redispatch semantics).
 //
 //   RENDER, WITH ITERATION MODE ON (and nothing live) → the SAME media-record
 //   glyph (architect 2026-08-12: no second render glyph, "the context makes
-//   it clear") under the one-line "Render Grid Iterations" hint — the
-//   TOOLTIP alone forks the two idle meanings. The history mode gives Render
+//   it clear") under the "Render Grid Iterations" hint, its hold line
+//   standing (the final render, every state; architect 2026-12-08) — the
+//   TOOLTIP alone forks the two idle meanings of the tap. The history mode gives Render
 //   NO face of its own: in the view both render chords are consumed, so the
 //   button keeps its ordinary icon, disabled.
 //
@@ -16444,13 +16537,13 @@ inline icons::Icon redesign_button_icon(const AppState& a, RedesignButton b) {
 // line, which is a description by construction. "Force Save and Commit" is a
 // control's name like every other (2026-09-03).
 //
-// RENDER'S SHIFT LINE GOES WITH ITS ITERATION FACE, and that is the same fact
-// rather than a second decision: Ctrl+Alt+Shift+R is a consumed no-op in
-// iteration mode (the refusal is in the render route, input_key_dispatch.cpp),
-// so advertising a shift press there would advertise nothing. The rule the
-// static_assert below states — the hint exists exactly where a shift press does
-// something — therefore holds on this form too, not only on the constant table
-// it overrides.
+// RENDER'S HOLD LINE STANDS ON ITS ITERATION FACE (architect 2026-12-08: the
+// hold is the final render in every state, handle_render_dispatch_keys'
+// table), the hold doing something different from the sweep the tap runs
+// there; it drops on the Cancel face alone, where the hold cancels as the tap
+// does. The rule the static_assert below states — the hint exists exactly
+// where a shift press does something different — holds on this form too, not
+// only on the constant table it overrides.
 // THE OVERLOAD TAKES WHAT ITS FORKS READ, AND A PARAMETER LEAVES WITH ITS
 // PRODUCER (2026-09-01, the truthful-tooltips ruling, under
 // redesign_button_enabled's own standing rule): a hint forks on the predicate
@@ -16503,8 +16596,7 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
     // rather than dispatching any key. NO SHIFT LINE either: while the face is
     // Cancel a long press cancels too — one face, one act — and the hint
     // exists only where shift does something DIFFERENT (the static_assert's
-    // rule, met here by the stateful form exactly as iteration mode's
-    // does).
+    // rule, met here by the stateful form).
     // THE HINT IS A FACE AND FOLLOWS THE GLYPH (architect 2026-09-24): the
     // fork reads the glyph the key wears (redesign_button_glyph, whose
     // Render arm is queue_running), the very value the KEYS section
@@ -16514,11 +16606,16 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
         redesign_button_glyph(a, RedesignButton::Render) != 0) {
         return {"Cancel", nullptr};
     }
-    // RENDER WITH THE MODE ON NAMES THE SWEEP, in every state: the grey says
-    // the press would do nothing, and the chord cards each refusal at its own
-    // arm in run_iteration_sweep_render.
+    // RENDER WITH THE MODE ON NAMES THE SWEEP, the tap's act there, in every
+    // state: the key stays lit over a refused sweep for its hold (the twin
+    // rule, redesign_button_enabled's Render arm), and the tap cards each
+    // refusal at its own arm in run_iteration_sweep_render. THE HOLD'S LINE
+    // STANDS, the constant table's own (architect 2026-12-08, the planner's
+    // words), in every state but the Cancel face above: the hold is the final
+    // render in every state (handle_render_dispatch_keys' table).
     if (b == RedesignButton::Render && a.iteration_mode_enabled) {
-        return {"Render Grid Iterations", nullptr};
+        return {"Render Grid Iterations",
+                redesign_button_tooltip(RedesignButton::Render).line2};
     }
     // THE TRANSPORT BUTTON'S OTHER HALF (2026-08-15, the play/stop collapse):
     // one button over bare Space, so the hint names whichever act the press

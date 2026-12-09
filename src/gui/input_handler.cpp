@@ -140,15 +140,16 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     if (app.prompt.active) return;
 
     // THE PROGRESS MODAL IS MODAL THE SAME WAY (architect 2026-10-14,
-    // AppState::BatchProgress), ranked directly under the prompt (a close
-    // request's unsaved-work question can stand over a running batch) and
+    // AppState::BatchProgress; every commanded render under it, architect
+    // 2026-12-08), ranked directly under the prompt (a close
+    // request's unsaved-work question can stand over a running render) and
     // above every other gate — no list owner or editor stands beside it. ITS ONE ROAD IS
-    // ITS CANCEL BUTTON (the batch's cancel road, cancel_batch_progress — the
+    // ITS CANCEL BUTTON (the render's cancel road, cancel_batch_progress — the
     // render cancel's own act); no key reaches it (the prompt's reasons, the
     // roster's tap refused under it at roster_arm_veiled), so this gate consumes whatever could,
-    // and authoring stays locked for the batch's whole run. The
+    // and authoring stays locked for the run's whole length. The
     // platform's close (platform_android.h's set_on_close) is the quit
-    // road, and over a running batch it asks the unsaved-work question (or
+    // road, and over a running render it asks the unsaved-work question (or
     // proceeds), request_close taking nothing down that the progress modal
     // owns.
     if (app.batch_progress.active) return;
@@ -408,10 +409,10 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     //                              and the close prompt's Save answer, which sits
     //                              above this gate, always did save from a
     //                              locked tab through the same owner
-    //   - Ctrl+Alt+R,            → the renders (2026-08-07): the single render
-    //     Ctrl+Alt+Shift+R          or the iteration sweep, and the
-    //                              miscellaneous cell. A render READS the
-    //                              authored state
+    //   - Ctrl+Alt+R,            → the renders (2026-08-07): the Render key's
+    //     Ctrl+Alt+Shift+R          tap and hold, every row of the table at
+    //                              handle_render_dispatch_keys' head. A render
+    //                              READS the authored state
     //   - Shift+T (no ctrl/alt)  → the trim maximizer, Reset Trim (2026-08-07;
     //                              PRESETS' hold). Trim is BAND, view state,
     //                              not content
@@ -754,10 +755,9 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         return;
     }
 
-    // Render-trigger chords: Ctrl+Alt+R (the single render, or the ITERATION
-    // SWEEP while iteration mode is on) and Ctrl+Alt+Shift+R (the
-    // miscellaneous render, a consumed no-op in iteration mode). (The
-    // load-editor opener is bare `'`, handled separately below.)
+    // Render-trigger chords: Ctrl+Alt+R and Ctrl+Alt+Shift+R, the Render
+    // key's tap and hold (the table at handle_render_dispatch_keys' head).
+    // (The load-editor opener is bare `'`, handled separately below.)
     if (handle_render_dispatch_keys(key, mods)) return;
 
     // BARE `v` — THE HISTORY VIEW'S REVERT ACT (architect 2026-08-05; on the

@@ -328,7 +328,8 @@ struct GuiPlaybackLifecycle {
     // editor (bpm_form_commit), each of those two a dialog editor opened
     // over a closed picker; THE
     // PROGRESS MODAL's open (GuiInputHandler::open_batch_progress,
-    // input_render_dispatch.cpp, the batch's Render press);
+    // input_render_dispatch.cpp, every commanded render's press, a single
+    // one's or a batch's);
     // GuiSettingsEditor::open (settings_editor.cpp); in
     // input_key_dispatch.cpp the `h` view's `'` LOAD CONFIRMATION
     // (history_load_in_place), THE BPM FORM (open_bpm_form,

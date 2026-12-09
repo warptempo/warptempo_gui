@@ -673,7 +673,7 @@ RenderOutcome do_render(const RenderRequest& req,
         return finish_success("reused_up_to_date");
     }
 
-    // On-disk wav publishes finish here. Ctrl+Alt+R one-off wavs are primary
+    // On-disk wav publishes finish here. Final renders (the deliverable) are primary
     // artifacts: .fingerprint is warning-only. Sweep batch wavs are
     // loadable-in-place artifact sets: wav plus source-domain .warpmarkers,
     // source-domain .phaseresetmarkers (including the empty-file form),
@@ -725,7 +725,7 @@ RenderOutcome do_render(const RenderRequest& req,
     if (cancel_requested()) return cancelled_outcome();
     if (!req.output_buffer) {
         // Rung: project artifact candidate. The ONE candidate is the
-        // current-title deliverable in the archive (the Ctrl+Alt+R output);
+        // current-title deliverable in the archive (the final render's output);
         // when its .fingerprint attests this exact recipe it is published by
         // byte copy — the highest-integrity reuse there is. The archive is
         // every project's, so the file under this title may be another
@@ -735,7 +735,7 @@ RenderOutcome do_render(const RenderRequest& req,
         // replace it. This rung serves a
         // batch/misc cell adopting an existing identical deliverable.
         // final_output_path is skipped (the != guard): the up-to-date rung
-        // above owns it, and for a Ctrl+Alt+R one-off the deliverable IS
+        // above owns it, and for a final render the deliverable IS
         // final_output_path. There is no directory scan and no retitle reuse:
         // every engine field is in the key, so a provenance edit changes the
         // fingerprint and simply re-renders (architect 2026-07-17 — provenance

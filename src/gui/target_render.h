@@ -134,8 +134,9 @@ struct GuiTargetRender {
     }
 
     // WOULD THE TRIM PAIR [begin, end] FALL BACK? — the archival commands'
-    // read of the verdict below, and the reason it is public. Ctrl+Alt+R and
-    // Ctrl+Alt+Shift+R build their request from the LIVE stores and the LIVE
+    // read of the verdict below, and the reason it is public. The Render
+    // key's two single renders (handle_render_dispatch_keys' table) build
+    // their request from the LIVE stores and the LIVE
     // trim, and the trim presets list's Render (architect 2026-11-25) from the
     // live stores and THE PRESET'S PAIR, each asking with the pair its request
     // carries, so this answers exactly what the worker's own plan_trim will

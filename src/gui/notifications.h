@@ -24,13 +24,14 @@
 //
 // THE SPLIT, STATE AND EVENTS (2026-08-29), which decides the surface: STATE
 // is what is true right now, replaced as it changes, never timed out and
-// never cleared by a key press — A BATCH'S PROGRESS IS THE PROGRESS PAGE'S
-// (2026-10-14: "Rendering...", the bar and "X of Y" from the Render press to
-// the batch's terminal, AppState::BatchProgress, published in the MODAL
-// section, ui_snapshot.cpp's write_modal), and NO STANDING LINE IS PUBLISHED
-// (architect 2026-11-29: "Selection count, gone. The process line, gone.
-// The history walk, none of that stuff is really that important.";
-// ui_snapshot.h), so a single render's "Rendering...", a preview's
+// never cleared by a key press — A COMMANDED RENDER'S PROGRESS IS THE
+// PROGRESS PAGE'S, a single render's as a batch's (2026-10-14; every render
+// he commands, architect 2026-12-08: "Rendering...", the bar and "X of Y"
+// from the press to the run's terminal, AppState::BatchProgress, published
+// in the MODAL section, ui_snapshot.cpp's write_modal), and NO STANDING LINE
+// IS PUBLISHED (architect 2026-11-29: "Selection count, gone. The process
+// line, gone. The history walk, none of that stuff is really that
+// important."; ui_snapshot.h), so a preview's
 // "Updating..." and the `h` walk's line are shown nowhere; an
 // EVENT is an act answered with a sentence, or a background act that
 // finished badly — a CARD. The state surface has NO TIMEOUTS because nothing
@@ -148,8 +149,8 @@
 //     display clause through lowercase_initial) and a sweep's "Rendered N of
 //     M" when it produced fewer cells than it counted and was not cancelled
 //     (a failed CELL raises nothing of its own — one sweep, one answer);
-//     kTrimFallbackCard below; the render chords' refusals ("Turn off grid
-//     iterations to render one file", "A marker's iteration bracket runs
+//     kTrimFallbackCard below; the render chords' refusals, the sweep's
+//     alone ("A marker's iteration bracket runs
 //     backwards", "No iteration ranges are authored", the sweep's two verdict
 //     cards at iteration_sweep_plan, app_state.h) and
 //     render_folder_creation_failure (renders_dir.h). THE TWO SWEEPS ARE NOT
@@ -614,9 +615,9 @@ class GuiAudio;
 // grid-iteration sweep's three cards live at app_state.h next to
 // iteration_sweep_plan, the owner whose refusal each of them names, because
 // this header includes app_state.h and not the reverse. They are raised from
-// one translation unit — the sweep's own dispatch — the Render button reading
-// only the verdict, its grey being the roster's whole message since the
-// refusal-reason tooltip class went on 2026-09-12. The third item below is
+// one translation unit — the sweep's own dispatch, which raises each at the
+// Render key's tap; the key stays lit over a refused sweep for its hold, the
+// final render (architect 2026-12-08, the twin rule). The third item below is
 // not a sentence at all
 // but the one COMPOSER several sites share, lowercase_initial, homed here for
 // the same reason.

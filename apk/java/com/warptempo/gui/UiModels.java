@@ -360,10 +360,12 @@ final class UiModels {
         final String text;
         /** A question's answers; empty otherwise. */
         final List<Answer> answers;
-        /** A progress page's count, "3 of 11" (a batch's) or "12 of 48 MB" (a copy's); empty otherwise. */
+        /** A progress page's count, "3 of 11" (a batch's) or "12 of 48 MB" (a copy's); empty for a run of one entry, which shows no count line, and otherwise. */
         final String count;
         /** A progress page's done fraction, 0 to 1; 0 otherwise. */
         final double done;
+        /** A progress page's bar is indeterminate (nothing to count: a run of one entry, a copy with no size; BatchProgress::indeterminate); false otherwise. */
+        final boolean indeterminate;
         /** A progress page's one button's word, "Cancel"; empty otherwise. */
         final String cancelWord;
 
@@ -377,16 +379,19 @@ final class UiModels {
                 for (int i = 0; i < n; ++i) list.add(new Answer(b));
                 count = "";
                 done  = 0.0;
+                indeterminate = false;
                 cancelWord = "";
             } else if (kind == KIND_PROGRESS) {
                 text  = string(b);
                 count = string(b);
                 done  = b.getDouble();
+                indeterminate = b.get() != 0;
                 cancelWord = string(b);
             } else {
                 text  = "";
                 count = "";
                 done  = 0.0;
+                indeterminate = false;
                 cancelWord = "";
             }
             answers = Collections.unmodifiableList(list);

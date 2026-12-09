@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE PROGRESS DIALOG'S CUSTOM VIEW (ModalSurface, whose head owns the
-     page's rules): under the dialog's own message (the batch's sentence), a
-     determinate LinearProgressIndicator at its stock style and the count
-     ("3 of 11") beneath it. The dialog's custom panel carries no padding of
+     page's rules): under the dialog's own message (the render's or the
+     copy's sentence), a LinearProgressIndicator at its stock style,
+     determinate here and set indeterminate by ModalSurface where the model
+     says nothing can be counted, and the count ("3 of 11") beneath it, gone
+     where the model's count is empty. The dialog's custom panel carries no padding of
      its own (the library's m3expressive_alert_dialog.xml), so this view takes
      the message's side padding, ?attr/dialogPreferredPadding. The library
      sets no step between a message and a custom view: the bar stands 16 dp

@@ -462,7 +462,7 @@ inline bool iter_bracket_carrier(const GuiWarpMarker& m) {
 // iter_tie_toggle_verdict, app_state.h, which refuses a member the sweep does
 // not read, so a tie can never hold a marker whose cells do not paint),
 // and a disabled marker is invisible at all seven: the sweep's
-// dispatch (run_iteration_sweep_render, input_key_dispatch.cpp) and its face's
+// dispatch (run_iteration_sweep_render, input_key_dispatch.cpp) and its
 // plan (iteration_sweep_plan, app_state.h) skip the marker, so its bracket
 // neither multiplies the cell count nor names a byte-identical cell — the
 // marker's tempo is render-filtered whatever value a cell wrote into it; the

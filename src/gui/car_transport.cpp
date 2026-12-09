@@ -26,8 +26,9 @@ std::string car_transport_title_line(const UndoHistory& history) {
 // bit ahead of this cluster, so the overlay term below is the picker's.
 bool GuiCarTransport::admits() const {
     if (app.prompt.active) return false;
-    // THE PROGRESS PAGE (2026-10-14): a batch's modal stops playback at its
-    // open and covers the waveform, so the console starts nothing under it.
+    // THE PROGRESS PAGE (2026-10-14; every commanded render under it,
+    // 2026-12-08): its modal stops playback at its open and covers the
+    // waveform, so the console starts nothing under it.
     if (app.batch_progress.active) return false;
     if (folder_overlay_stands(app)) return false;
     // THE SCORE VIEWER (2026-10-26): its open stops playback and nothing of

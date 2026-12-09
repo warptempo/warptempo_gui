@@ -150,22 +150,26 @@ bool GuiInputHandler::allocate_miscellaneous_cell(std::string& out_folder,
         project_batch_root(app.source_audio_path);
 
     // Append into the most-recent misc folder, else start a new one at the
-    // shared first-index convention (max_index + 1 == 1 when empty).
+    // shared first-index convention (max_index + 1 == 1 when empty). The
+    // token is kMiscBatchTag's (renders_dir.h, THE BATCH FOLDERS' TOKENS): a
+    // folder of another token is never appended into, so a newest folder
+    // standing under any other name makes the next `<N + 1>_misc`.
     const RendersBatchScan scan = max_renders_batch_index(queue_root);
     std::filesystem::path target_folder;
     if (!scan.max_index_folder_name.empty() &&
-        scan.max_index_folder_name.ends_with("_miscellaneous")) {
+        is_misc_batch_folder(scan.max_index_folder_name)) {
         target_folder = queue_root / scan.max_index_folder_name;
     } else {
-        target_folder = queue_root /
-            (std::to_string(scan.max_index + 1) + "_miscellaneous");
+        target_folder = queue_root / (std::to_string(scan.max_index + 1) +
+                                      "_" + kMiscBatchTag);
     }
 
     std::error_code ec;
     std::filesystem::create_directories(target_folder, ec);
     if (ec) {
         // THE CARD IS THIS BODY'S, not its callers' (architect 2026-08-30):
-        // TWO roads allocate a cell — the Ctrl+Alt+Shift+R arm and the
+        // TWO roads allocate a cell — the Render key's tap (the miscellaneous
+        // arm of handle_render_dispatch_keys) and the
         // worker-idle pump's late binding — and both refuse for exactly this
         // reason and add none of their own, so one card here is one card per
         // press on either. Both clauses are the batch folders' one composer's
@@ -316,17 +320,25 @@ void GuiInputHandler::maybe_reestablish_target_buffer() {
 void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
     app.queue_cancel_requested = false;
     app.queue_running          = true;
+    // THE SINGLE RENDER STANDS UNDER THE PROGRESS PAGE, ONE ENTRY (architect
+    // 2026-12-08; the rule at AppState::BatchProgress's head): opened here
+    // with the run, start_render_batch's own seat, or already standing,
+    // opened at the park when this render waited out a killed one
+    // (kill_running_render_and_park), the opener keeping that session.
+    open_batch_progress(1);
     // WHICH FOLDER THIS REQUEST PUBLISHES INTO, read before the move: an empty
     // batch_folder selects the deliverable naming convention inside do_render
     // (`<archive>/<title>.wav`), a set one a batch cell under `tmp/`. It is
-    // the whole of the failed render's removal's membership below —
-    // Ctrl+Alt+R's plain single render
-    // is the deliverable arm, and Ctrl+Alt+Shift+R's miscellaneous cell and
+    // the whole of the failed render's removal's membership below and of the
+    // player's list at the end —
+    // the Render key's hold, the final render,
+    // is the deliverable arm, and its tap's miscellaneous cell and
     // the trim presets list's Render's cell (architect 2026-11-25), which
     // arrive here with their folder late-bound, are not: a batch cell
     // publishes its cell and nothing else, and its audio is never the live
     // target view's (an archival render never touches target_buffer,
-    // maybe_reestablish_target_buffer) nor the title's deliverable.
+    // maybe_reestablish_target_buffer) nor the title's deliverable (the three
+    // presses at handle_render_dispatch_keys' head).
     const bool publishes_deliverable = req.batch_folder.empty();
     // THE PAIR THIS REQUEST WOULD PUBLISH, composed from the REQUEST's own
     // settings and read before the move for the same reason the flag above is:
@@ -339,8 +351,18 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
                   render_output_directory(req.source_audio_path),
                   render_output_stem(req.engine_settings))
             : std::filesystem::path();
+    // THE RENDER THE PLAYER NAMES AT THE END (GuiRenderedSeat,
+    // render_player.h): the wav this request publishes, the deliverable's
+    // above or the cell's, composed through the same owner the cell's file
+    // set reads (batch_cell_file_set, renders_dir.h), before the move.
+    const GuiRenderedSeat rendered{
+        publishes_deliverable
+            ? deliverable_wav
+            : compose_render_output_path(
+                  std::filesystem::path(req.batch_folder), req.batch_basename),
+        publishes_deliverable};
     async_renderer.dispatch(std::move(req),
-        [this, publishes_deliverable, deliverable_wav](
+        [this, publishes_deliverable, deliverable_wav, rendered](
                 RenderOutcome o, const GuiFailure& failure) {
             const bool success = (o == RenderOutcome::Success);
             if (o == RenderOutcome::Cancelled) {
@@ -423,10 +445,11 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
                             deliverable_wav.string())),
                     });
                 }
-                // THE FAILURE'S CARD (architect 2026-09-02): a background act
-                // the user was not watching finishing badly is an EVENT
-                // (notifications.h), never the blank a rung-served success
-                // leaves in the state cell. The reason is do_render's own
+                // THE FAILURE'S CARD (architect 2026-09-02): an act finishing
+                // badly is an EVENT (notifications.h), and the progress page
+                // closing is no answer of its own — a cancel closes it too —
+                // so the page closes under this card, no player opening
+                // (architect 2026-12-08). The reason is do_render's own
                 // composition,
                 // ITS DISPLAY CLAUSE (GuiFailure, failure.h — the worker
                 // printed the diagnostic with the full paths on its `Render
@@ -439,16 +462,32 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
                 // sentence rather than a dangling colon. BOTH ARMS CARD: the
                 // deliverable's failure and a batch cell's alike,
                 // each an explicit command of his that produced nothing.
+                close_batch_progress();
                 notifications.notify(
                     AppState::NotificationClass::Normal,
                     failure.display.empty()
                         ? std::string("Render failed")
                         : "Render failed: " +
                               lowercase_initial(failure.display));
+                return;
             }
-            // On success, re-establish a cold/stale target buffer (see
-            // maybe_reestablish_target_buffer for the full rationale).
-            if (success) maybe_reestablish_target_buffer();
+            // THE PAGE'S END, the batch's three terminals with one entry
+            // (AppState::BatchProgress's head; dispatch_next_batch_entry's
+            // order: after the run is finalized, so the player's open meets no
+            // standing run). FAILED closed it above under its card; CANCELLED
+            // closes it and nothing more — the cancel is his deliberate act
+            // and the page leaving is its answer; SUCCESS, a render made or
+            // served by a reuse rung alike, re-establishes a cold/stale target
+            // buffer (maybe_reestablish_target_buffer has the full rationale)
+            // and gives the page way to THE RENDER PLAYER NAMING THIS RENDER
+            // (swap_batch_progress_for_player, the one road for a single and
+            // a batch).
+            if (!success) {
+                close_batch_progress();
+                return;
+            }
+            maybe_reestablish_target_buffer();
+            swap_batch_progress_for_player(rendered);
         });
 }
 
@@ -456,12 +495,12 @@ void GuiInputHandler::kill_running_render_and_park(
         AppState::PendingArchivalCommand cmd) {
     async_renderer.request_cancel();
     app.queue_cancel_requested = true;
-    // A PARKED BATCH OPENS ITS PROGRESS MODAL HERE, AT THE PRESS (architect
-    // 2026-10-14), not at the start the drain's pump gives it later: the
-    // modal is the Render press's answer whichever road the batch takes
-    // (open_batch_progress's contract).
-    if (!cmd.single)
-        open_batch_progress(static_cast<int>(cmd.reqs.size()));
+    // A PARKED COMMAND OPENS ITS PROGRESS PAGE HERE, AT THE PRESS (architect
+    // 2026-10-14 for a batch, 2026-12-08 for every render he commands), not
+    // at the start the drain's pump gives it later: the page is the press's
+    // answer whichever road the render takes (open_batch_progress's
+    // contract), a single one entry.
+    open_batch_progress(static_cast<int>(cmd.reqs.size()));
     cmd.armed = true;
     app.pending_archival = std::move(cmd);
 }
@@ -479,10 +518,17 @@ bool GuiInputHandler::dispatch_pending_archival_command() {
             // Late-bind the output cell now that the worker is idle — the
             // killed render cannot be mid-publication, so this scan is
             // exact (see allocate_miscellaneous_cell). A creation failure
-            // drops the command (stderr already printed) and reports false so
-            // the caller's own pending target preview still gets the idle beat.
+            // drops the command (the allocator's stderr line and card already
+            // raised), CLOSES THE PROGRESS PAGE the park opened — a command
+            // that will never run reaches no terminal of its own, the parked
+            // cancel's own reason (cancel_batch_progress) — and reports false
+            // so the caller's own pending target preview still gets the idle
+            // beat.
             std::string folder, basename;
-            if (!allocate_miscellaneous_cell(folder, basename)) return false;
+            if (!allocate_miscellaneous_cell(folder, basename)) {
+                close_batch_progress();
+                return false;
+            }
             cmd.reqs.front().batch_folder   = std::move(folder);
             cmd.reqs.front().batch_basename = std::move(basename);
         } else if (cmd.trim_preset) {
@@ -490,11 +536,13 @@ bool GuiInputHandler::dispatch_pending_archival_command() {
             // for the same reason (PendingArchivalCommand::trim_preset): the
             // cell `<n + 1>_<name>` composed here from the parked name
             // (allocate_trim_preset_cell). A creation failure drops the
-            // command as the miscellaneous one's does.
+            // command and closes the page as the miscellaneous one's does.
             std::string folder, basename;
             if (!allocate_trim_preset_cell(cmd.trim_preset_name, folder,
-                                           basename))
+                                           basename)) {
+                close_batch_progress();
                 return false;
+            }
             cmd.reqs.front().batch_folder   = std::move(folder);
             cmd.reqs.front().batch_basename = std::move(basename);
         }
@@ -566,14 +614,18 @@ void GuiInputHandler::close_batch_progress() {
     viewport.invalidate_all();
 }
 
-void GuiInputHandler::swap_batch_progress_for_player() {
+void GuiInputHandler::swap_batch_progress_for_player(
+        const GuiRenderedSeat& rendered) {
     close_batch_progress();
-    // THE RENDER PLAYER ON THE NEW FOLDER: open() enters the newest batch
-    // folder (max_renders_batch_index, renders_dir.h), which is this batch's
-    // — the sweep minted its folder with that very next index, and nothing
-    // can write a newer one under the modal. Its refusals card as they do on
-    // every road; with the batch finalized, the run-standing one cannot fire.
-    render_player.open();
+    // THE RENDER PLAYER ON WHAT WAS JUST RENDERED (GuiRenderPlayer::open's
+    // seat): a batch names nothing and open() enters the newest batch folder
+    // (max_renders_batch_index, renders_dir.h), which is this batch's — the
+    // sweep minted its folder with that very next index, and nothing can
+    // write a newer one under the page — with no row lit; a single render
+    // names its wav, a cell in the newest folder the same way or the final
+    // render in the archive's list, its row lit. Its refusals card as they do
+    // on every road; with the run finalized, the run-standing one cannot fire.
+    render_player.open(rendered);
 }
 
 void GuiInputHandler::cancel_batch_progress() {
@@ -588,13 +640,15 @@ void GuiInputHandler::cancel_batch_progress() {
     }
     // THE RENDER CANCEL ROAD, unchanged (cancel_archival_session): the
     // running render interrupted, the batch told to stop at its next
-    // completion, and a parked batch command disarmed.
+    // completion, and a parked command disarmed.
     (void)cancel_archival_session();
-    // A BATCH THAT NEVER STARTED reaches no terminal of its own — it was the
-    // parked command the road just disarmed — so its modal closes here; a
-    // started batch's closes at its terminal (dispatch_next_batch_entry),
-    // once the worker has acknowledged the cancel.
-    if (!batch_.active) close_batch_progress();
+    // A RENDER THAT NEVER STARTED reaches no terminal of its own — it was the
+    // parked command the road just disarmed, waiting out a killed preview —
+    // so its page closes here; a STANDING RUN's closes at its terminal, once
+    // the worker has acknowledged the cancel: a batch's at
+    // dispatch_next_batch_entry, a single render's at its completion
+    // (dispatch_single_archival_render), queue_running standing until then.
+    if (!batch_.active && !app.queue_running) close_batch_progress();
 }
 
 void GuiInputHandler::dispatch_next_batch_entry() {
@@ -688,7 +742,9 @@ void GuiInputHandler::dispatch_next_batch_entry() {
         // on the batch's folder, the held press dropped first; a cancelled or
         // short one closes it back to the main window, the short one under
         // its "Rendered N of M" card above.
-        if (complete) swap_batch_progress_for_player();
+        // A BATCH NAMES NO RENDER: the player opens on its folder with no
+        // row lit (architect 2026-12-08: a batch opens with no row lit).
+        if (complete) swap_batch_progress_for_player(GuiRenderedSeat{});
         else          close_batch_progress();
         return;
     }
@@ -863,15 +919,14 @@ bool GuiInputHandler::render_bpm_sweep() {
     const int next_index = max_renders_batch_index(queue_root).max_index + 1;
 
     // FILENAME TOKEN, therefore DATA and lowercase: it names the on-disk
-    // batch folder `<N>_bpm/`, which the `l` listen and `'` load-in-place
-    // routes reach by name. The display label below is the separate, capitalized
+    // batch folder `<N>_bpm/` (kBpmBatchTag, renders_dir.h's THE BATCH
+    // FOLDERS' TOKENS). The display label below is the separate, capitalized
     // "BPM" — the case ruling reaches every PROSE surface, the terminal
     // included since the 2026-08-02 pass, so the split here is prose versus
     // DATA rather than display versus stderr.
-    const std::string command_tag = "bpm";
     const std::filesystem::path batch_folder =
         queue_root /
-        (std::to_string(next_index) + "_" + command_tag);
+        (std::to_string(next_index) + "_" + kBpmBatchTag);
 
     int pad_width = 1;
     for (int n = static_cast<int>(bpm_values.size());

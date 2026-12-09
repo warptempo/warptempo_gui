@@ -75,7 +75,11 @@
 // score list at its open), a
 // setting's current value (a value list), the playing render
 // (GuiRenderPlayer::play_wav) or the transport's item at an entry, the
-// folder just left by Up (GuiRenderPlayer::up), the preset whose pair is the
+// folder just left by Up (GuiRenderPlayer::up), the render just written, at
+// the open its end makes (architect 2026-12-08: a single render — the Render
+// key's tap or hold, a trim preset's Render — opens the player with its own
+// row lit, a batch with none; GuiRenderPlayer::open, GuiRenderedSeat), the
+// preset whose pair is the
 // trim or the one just saved or named (open_trim_presets and its re-lists),
 // the settings row or BPM field just edited (the editor's return onto its
 // row), and the row the user tapped or walked to — save that under the

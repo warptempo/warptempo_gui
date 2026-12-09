@@ -81,7 +81,7 @@ std::vector<Row> GuiRenderPlayer::listing_wavs() const {
     return wavs;
 }
 
-void GuiRenderPlayer::rebuild_rows(const std::filesystem::path& seat_folder) {
+void GuiRenderPlayer::rebuild_rows(const std::filesystem::path& seat) {
     AppState::FolderOverlay& ov = app.folder_overlay;
     AppState::RenderPlayer&  rp = app.render_player;
     ov.rows.clear();
@@ -149,20 +149,26 @@ void GuiRenderPlayer::rebuild_rows(const std::filesystem::path& seat_folder) {
 
     // THE INITIAL HIGHLIGHT of every rebuild, THREE ARMS IN ORDER: the
     // transport's item's row when it is in this listing; else the row of
-    // `seat_folder` when the caller named one and it is listed; else NONE —
+    // `seat` when the caller named one and it is listed; else NONE —
     // A ROW IS LIT ONLY WHERE IT REFLECTS SOMETHING (architect 2026-11-27,
     // folder_overlay.h's head), and the first two arms are what a row here
     // can reflect.
-    // THE SECOND ARM IS THE UP ACT'S ALONE (architect 2026-09-11): pressing
-    // Up inside a batch folder is not a memory of where the band once was but
-    // something happening right now — "I'm pressing Up on a specific folder,
-    // and I expect that folder to be highlighted" — so up() names the folder
-    // it is leaving and the root listing seats the band on that folder's row.
+    // THE SECOND ARM HAS TWO NAMERS, each something happening right now and
+    // never a memory of where the band once was. UP (architect 2026-09-11):
+    // pressing Up inside a batch folder — "I'm pressing Up on a specific
+    // folder, and I expect that folder to be highlighted" — so up() names the
+    // folder it is leaving and the root listing seats the band on that
+    // folder's row. THE OPEN A RENDER'S END MAKES (architect 2026-12-08, a
+    // single render opens the player with its own row lit; GuiRenderedSeat):
+    // open() names the render just written and its listing — the newest batch
+    // folder, or the archive's — seats the band on that render's row, nothing
+    // bound and nothing playing, so Play plays it and the row keys act on it.
     // EVERY OTHER CALLER NAMES NONE, and ENTERING A FOLDER STAYS
     // MEMORY-LESS: no row lit, or the item's row when the item lives there,
     // and a file played earlier that is no longer the item is never sought
-    // out. A named folder that is not in the listing — deleted while the
-    // player stood, the listing being rebuilt from disk at every entry —
+    // out. A named row that is not in the listing — a folder deleted while
+    // the player stood, the listing being rebuilt from disk at every entry,
+    // or a named render missing after its success, a breach no road makes —
     // falls through to none like any other miss. FROM NONE the Play button
     // and the car's toggle resume a bound item listed here or play the
     // listing's first render (render_player_band_row; at the root, nothing
@@ -180,16 +186,17 @@ void GuiRenderPlayer::rebuild_rows(const std::filesystem::path& seat_folder) {
             }
         }
     }
-    if (!seated && !seat_folder.empty()) {
+    // A path names one row (a folder's path is never a wav's), so the arm
+    // asks the path alone, up()'s folder row and the open's render row alike.
+    if (!seated && !seat.empty()) {
         for (size_t i = 0; i < ov.rows.size(); ++i) {
-            if (ov.rows[i].kind == Row::Kind::Folder &&
-                ov.rows[i].path == seat_folder) {
+            if (ov.rows[i].path == seat) {
                 ov.highlight_row = static_cast<int>(i);
                 break;
             }
         }
     }
-    // THE SEATED ROW LANDS CENTERED on EVERY rebuild — the open's root
+    // THE SEATED ROW LANDS CENTERED on EVERY rebuild — the open's
     // listing, a folder entered and the Up act's root entry — since each is
     // a fresh listing opening, and with none lit the listing rests at its
     // top (the chrome's scroll rules, folder_overlay.h's head; architect
@@ -209,10 +216,10 @@ void GuiRenderPlayer::rebuild_rows(const std::filesystem::path& seat_folder) {
 }
 
 void GuiRenderPlayer::enter(Folder folder, const std::filesystem::path& dir,
-                            const std::filesystem::path& seat_folder) {
+                            const std::filesystem::path& seat) {
     app.render_player.folder    = folder;
     app.render_player.batch_dir = dir;
-    rebuild_rows(seat_folder);
+    rebuild_rows(seat);
 }
 
 // THE UP WALL'S ONE OWNER (the contract is at the declaration, app_state.h):
@@ -1609,7 +1616,7 @@ void GuiRenderPlayer::share() {
                          "The render could not be shared");
 }
 
-bool GuiRenderPlayer::open() {
+bool GuiRenderPlayer::open(const GuiRenderedSeat& rendered) {
     AppState::RenderPlayer& rp = app.render_player;
     if (rp.active) return false;
     if (app.source_audio_path.empty()) return false;
@@ -1617,7 +1624,8 @@ bool GuiRenderPlayer::open() {
     // and its Up re-express the view through unload_item, whose target-view
     // ensure_ready would kill the run — the reasoning is at the predicate,
     // app_state.h. ONE PLACE for every road (the Play Renders key's
-    // tap, bare `l`, and a complete batch's terminal), and ahead of the listing's
+    // tap, bare `l`, and a commanded render's success, whose run is
+    // finalized ahead of the open), and ahead of the listing's
     // walk, a run being the more fundamental answer. THE CONSEQUENCE: nothing
     // starts a render while the player stands — its router admits its
     // opener's chord alone, its full-screen page stands over the main page's
@@ -1639,13 +1647,23 @@ bool GuiRenderPlayer::open() {
         return false;
     }
     // THE OPEN SEATS THE BATCH LISTS, THE LAMP DARK (architect 2026-12-08,
-    // his pick "A"): whatever the archive holds, and on every road in (the
-    // Play Renders key's tap and a complete batch's terminal alike), the
-    // player opens where it always has — the newest batch folder, else the
-    // root (batch_lists_seat) — so a project whose renders are all in the
-    // archive opens on the root's empty list, one press of the lamp showing
-    // them.
-    const BatchSeat seat = batch_lists_seat();
+    // his pick "A"): whatever the archive holds, on the Play Renders key's
+    // tap and at a batch's or a cell's end, the player opens where it always
+    // has — the newest batch folder, else the root (batch_lists_seat) — so a
+    // project whose renders are all in the archive opens by the key on the
+    // root's empty list, one press of the lamp showing them. THE ONE OPEN ON
+    // THE ARCHIVE, THE LAMP LIT, IS THE FINAL RENDER'S END (architect
+    // 2026-12-08: "creating an archival render with the long press should
+    // open the render player onto the archival"; GuiRenderedSeat): the lamp is
+    // the list read (rp.folder), so that open is the archive entered and no
+    // second bit. A CELL'S END needs no seat of its own: its folder is the
+    // newest, the batch lists' seat, the cell just written into it.
+    BatchSeat seat;
+    if (rendered.archive && !rendered.wav.empty()) {
+        seat.folder = Folder::Archive;
+    } else {
+        seat = batch_lists_seat();
+    }
     // A modal surface is opening: the shared modal stop
     // (stop_playback_for_modal_open — its declaration owns the decision table
     // and names this opener). Past every refusal above, as the rule demands.
@@ -1677,20 +1695,25 @@ bool GuiRenderPlayer::open() {
     // overlay, and every other field of the panel is reset with it.
     app.folder_overlay       = AppState::FolderOverlay{};
     app.folder_overlay.owner = AppState::FolderOverlay::Owner::Player;
-    // The open names no folder to seat on: ENTERING STAYS MEMORY-LESS
-    // whichever listing rp.folder now names, so NO ROW IS LIT (nothing is
-    // bound; folder_overlay.h's head) in the newest batch folder, or in
-    // tmp/'s own listing on the fallback. ONE REBUILD,
+    // THE OPEN SEATS THE RENDER IT NAMES, AND NOTHING ELSE: ENTERING STAYS
+    // MEMORY-LESS whichever listing rp.folder now names, so NO ROW IS LIT
+    // (nothing is bound; folder_overlay.h's head) in the newest batch folder,
+    // in tmp/'s own listing on the fallback, or in the archive — but THE ROW
+    // OF THE RENDER JUST WRITTEN where a render's end names one (rebuild_rows'
+    // second arm; architect 2026-12-08, the row reflecting the file just
+    // written), nothing bound and nothing playing: Play plays it, and Share
+    // (the archive) or Load in place and Delete (a batch folder) act on it at
+    // once. A BATCH NAMES NONE (no row lit, as ruled). ONE REBUILD,
     // ONE PUSH: rp.folder / rp.batch_dir are already the folder decided
     // above, so this is the whole entry — no separate enter() call chases
     // it with a second rebuild and a second publish. THE HEAD UNIT IS
     // PUBLISHED BY THIS REBUILD and the open adds no push of its own: the
     // session goes ACTIVE with the mode (2026-08-28) and its title is the
     // silence track naming the fresh band's row (render_player_band_row) —
-    // the newest batch folder's first cell, what Play would start from none,
-    // or on the fallback `tmp/` naming itself. Every field the push reads
-    // is written above this line.
-    rebuild_rows({});
+    // the lit render, else the listing's first cell, what Play would start
+    // from none, or on the fallback `tmp/` naming itself. Every field the
+    // push reads is written above this line.
+    rebuild_rows(rendered.wav);
     // THE OPEN DAMAGES THE WHOLE CANVAS, as the close does: the canvas
     // repaints whole under the player's page.
     viewport.invalidate_all();

@@ -157,9 +157,10 @@ struct GuiPrompt {
     // prompt (GuiPrompt::request_close from main.cpp's set_on_close) on the
     // platform's clock, with no key and no gesture behind it, force-ending
     // every live gesture through their release bodies and hiding the floating
-    // hint (GuiInputHandler::on_window_close); (2) a batch's completion opens
+    // hint (GuiInputHandler::on_window_close); (2) a commanded render's
+    // success, a single one's or a batch's, opens
     // the RENDER PLAYER, which raises no modal over the user's work: it
-    // REPLACES the progress modal that has stood since the Render press
+    // REPLACES the progress modal that has stood since the render's press
     // (GuiInputHandler::swap_batch_progress_for_player), the held press on
     // that modal dropped and the hint hidden before the player opens.
 
