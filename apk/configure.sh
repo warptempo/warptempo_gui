@@ -8,8 +8,7 @@
 # build_apk.sh calls this itself, so packaging from a clean tree is one command.
 #
 # WHAT THIS SCRIPT OWNS, and why it rather than CMakeLists.txt: every path into
-# the M1 sysroot. The root CMakeLists' if(ANDROID) branch names no directory at
-# all -- it asks pkg-config for cairo/cairo-ft/harfbuzz/freetype2 and reads
+# the M1 sysroot. The root CMakeLists.txt names no directory at all -- it asks pkg-config for cairo/cairo-ft/harfbuzz/freetype2 and reads
 # FFTW3_THREADS_LIB -- so the two knobs below are the whole binding between the
 # product build and deps/prebuilt/<abi>.
 #
@@ -17,7 +16,7 @@
 #                          PKG_CONFIG_LIBDIR at the staging prefix so a host
 #                          .pc can never leak into a cross build. It must be
 #                          set on the command line because find_package(PkgConfig)
-#                          runs at the TOP of CMakeLists.txt, before any branch.
+#                          runs at the TOP of CMakeLists.txt, before any lookup.
 #   FFTW3_THREADS_LIB      the one dependency with no .pc file upstream. The
 #                          top-level find_library cannot find it here: the NDK
 #                          toolchain file sets CMAKE_FIND_ROOT_PATH_MODE_LIBRARY
@@ -45,9 +44,9 @@ wt_say "configuring $BUILD (NDK $WT_NDK_RELEASE, $WT_ABI, android-$WT_API)"
 # CMAKE_BUILD_TYPE is deliberately EMPTY. The project appends its own
 # -O3 -ffp-contract=off to every target (the flag block at the bottom of
 # CMakeLists.txt), and a Release build type would add a second -O and an
-# -DNDEBUG the laptop's CLI build does not have -- the two products must
-# compile the frozen stages under the same options. No product flag: an
-# Android configuration builds the GUI library alone (CMakeLists.txt's head).
+# -DNDEBUG that silences every assert, each a live breach check in the
+# shipped library. No product flag: the tree builds the GUI library alone
+# (CMakeLists.txt's head).
 cmake -S "$WT_REPO_ROOT" -B "$BUILD" \
     -DCMAKE_TOOLCHAIN_FILE="$WT_NDK/build/cmake/android.toolchain.cmake" \
     -DANDROID_ABI="$WT_ABI" \

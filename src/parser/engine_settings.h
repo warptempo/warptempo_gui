@@ -51,8 +51,7 @@ bool is_canonical_engine_key(const std::string& key);
 
 // The default render title for a source: the source stem plus "-rendered".
 // Sole consumer is the GUI first-open template (format_default_settings_template
-// in settings_io.cpp), which assigns it at source load. The CLI reads titles
-// from the .settings file through the shared schema, so it never composes one.
+// in settings_io.cpp), which assigns it at source load.
 std::string default_render_title(const std::string& source_stem);
 
 // Validate (key, value) per the canonical engine rules and assign to the

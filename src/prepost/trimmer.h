@@ -83,8 +83,8 @@ struct TrimPlan {
 // through the full map). NOTHING else refuses — a one-frame fady trim
 // renders; it is not degenerate in the strictest sense, which is what is
 // applied. Returns {} when valid, else std::unexpected with the concise
-// reason. A refusal no longer fails anyone's render: plan_trim's callers
-// (GUI do_render, warptempo_cli) interpret it as "render untrimmed" — one
+// reason. A refusal fails no render: plan_trim's callers (the GUI's
+// do_render and target render) interpret it as "render untrimmed" — one
 // stderr line carrying the reason verbatim, then the full, untrimmed
 // deliverable. The reasons authored here remain the product's sole
 // trim-validity vocabulary. plan_trim calls this first, so callers routing
@@ -143,9 +143,8 @@ std::expected<void, std::string> validate_render_projection(
     int64_t engine_output_frames, int64_t encoded_frames,
     int channels, bool encode_to_disk);
 
-// The shared post-engine chain — ONE implementation compiled by both
-// warptempo_gui (do_render's wav arm) and warptempo_cli, so the CLI stays
-// byte-identical to the GUI by construction. The output-buffer contract
+// The post-engine chain — ONE implementation, do_render's (both its disk
+// route and its target-view buffer route). The output-buffer contract
 // (channels > 0, sample_rate > 0, whole interleaved frames, every sample
 // finite) is validated once at entry, before the crop, the limiter, and sink
 // selection, so the routes downstream may assume it; the finiteness check is
@@ -167,8 +166,8 @@ std::expected<void, std::string> validate_render_projection(
 // after the snap, before Completed) and returns Cancelled without
 // publishing further work — a killed session must not spend seconds
 // finishing a deliverable nobody will adopt, nor report Completed for a
-// buffer nobody will adopt. Null (the CLI, which has no
-// kill semantics) always completes. On Cancelled the buffer may hold a
+// buffer nobody will adopt. Null always completes. On Cancelled the buffer
+// may hold a
 // partially processed state; callers discard it.
 // Returns the completion status on success, else the failure message
 // (open/write/close detail); callers add their own context prefix.

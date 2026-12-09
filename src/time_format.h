@@ -13,19 +13,14 @@
 // WRITE-ONLY BY DESIGN, and that is why this header is <regex>-free (architect
 // 2026-07-30). Nothing in the product ever READS a timestamp, and a parse
 // direction's std::regex would drag that library's headers into EVERY consumer
-// of this header. THE INVENTORY: SIX translation units include this header,
-// all of them DIRECTLY (no header re-exports it) — THREE under src/gui
-// (paint_handler, input_render_dispatch, phase_reset_propagate) and THREE
-// under src/parser (marker_store_validate, warp_frame_map_build,
-// phase_reset_frame_map_build), the only FROZEN-directory consumers; the
-// CLI's own main does not include it. Because the parser sources are compiled
-// into both products, that is nine object compilations. The parse helpers
-// (is_valid_timestamp_format, parse_timestamp) live tool-locally in
-// tools/migrate_sidecar_to_frames.cpp, their only consumer and the sole
-// legacy-sidecar conversion route, beside the tool's other local mirrors. Do
-// not introduce a parse direction here: an old-format sidecar is load-fatal in
-// both products by ruling, so a product-side timestamp reader would have no
-// honest caller.
+// of this header. THE INVENTORY: SEVEN translation units include this header,
+// all of them DIRECTLY (no header re-exports it) — FOUR under src/gui
+// (paint_handler, input_render_dispatch, phase_reset_propagate, ui_snapshot)
+// and THREE under src/parser (marker_store_validate, warp_frame_map_build,
+// phase_reset_frame_map_build), the only FROZEN-directory consumers. The tree
+// holds no timestamp parser. Do not introduce a parse direction here: an
+// old-format sidecar is load-fatal by ruling, so a timestamp reader would have
+// no honest caller.
 
 inline std::string format_timestamp(double seconds) {
     if (seconds < 0) seconds = 0;

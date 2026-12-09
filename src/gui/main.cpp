@@ -114,8 +114,7 @@ namespace {
 
 // The settings format / write helpers live in settings_io.{h,cpp} so
 // file_loader.cpp and the save (GuiSaveOps::save) can both reach them; the
-// .settings reader is the parser-side schema (settings_file.h), shared with
-// the CLI.
+// .settings reader is the parser-side schema (settings_file.h).
 
 // WaveformCache lives in paint_handler.{h,cpp} so paint_handler.cpp can
 // reach it. The instance is a local in run_project and is passed by reference

@@ -621,8 +621,8 @@ bool write_fingerprint_sidecar(const std::string& wav_path,
 bool read_fingerprint_sidecar(const std::string& wav_path,
                               FingerprintSidecarRecord& out) {
     // One stat serves both the sidecar's size/mtime validation and the
-    // TOCTOU capture handed back in the record's identity: with concurrent
-    // GUI/CLI processes publishing the same title, the wav can be atomically
+    // TOCTOU capture handed back in the record's identity: with a concurrent
+    // publication of the same title, the wav can be atomically
     // replaced between this validation and the caller's later read/copy
     // while the not-yet-replaced sidecar still validates — atomic
     // publication of each file does not make the wav/sidecar PAIR atomic.

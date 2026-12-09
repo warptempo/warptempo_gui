@@ -525,8 +525,8 @@ struct GuiHistoryCommitLoad {
 // THE STRICT WHOLE-SET LOAD — the load-in-place gate, and THE WALK'S
 // MEMBERSHIP TEST (2026-08-04), one predicate for both askers by the
 // architect's ruling (no second predicate, no relaxed variant anywhere). The
-// product's third adversarial load boundary beside the GUI's and the CLI's
-// loaders, differing only in reading a git blob: the same strict parsers, first
+// product's second adversarial load boundary beside the GUI's loader,
+// differing only in reading a git blob: the same strict parsers, first
 // error.
 //
 // The sequence is the `'` act's own validation, whole: read_commit_sidecars

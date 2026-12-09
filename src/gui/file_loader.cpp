@@ -581,8 +581,8 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     app.engine_settings = EngineSettings{};
 
     // The whole-file strict settings schema (read_settings_file,
-    // settings_file.h), shared verbatim with warptempo_cli so a sidecar set
-    // is loadable in both products or neither. Any schema violation —
+    // settings_file.h), shared verbatim with the dry run so a sidecar set
+    // is loadable on both roads or neither. Any schema violation —
     // unknown key, duplicate, malformed value, missing required
     // key — aborts the load with the first error,
     // the same shape as a corrupt audio file: the load fails and the
@@ -730,8 +730,8 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // outside the GUI. BOTH tabs' trim is checked — trim is per-tab, and an
     // inactive-tab bound would otherwise load and go live on the next tab
     // switch. The seven wall comparisons live in first_past_eof_wall_defect
-    // (marker_store_validate.h), the one implementation the CLI runs too —
-    // a file set is loadable or not, the same in both binaries. The
+    // (marker_store_validate.h), the one implementation the dry run runs too —
+    // a file set is loadable or not, the same on both roads. The
     // render-boundary EOF refusals downstream stay as breach backstops for
     // hand-edited maps.
     {
@@ -781,9 +781,9 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     //
     // Deliberately AFTER the adversarial past-EOF
     // hard-fail above: a crossed pair containing a past-EOF bound must
-    // still abort the load, identically in warptempo_cli (which loads the
+    // still abort the load, identically in the dry run (which reads the
     // same values, runs the same wall check, and has no reset) — resetting
-    // first would swallow the adversarial defect in one product only. The
+    // first would swallow the adversarial defect on one road only. The
     // live app.trim mirror was copied from the active tab at activation
     // above, so it re-syncs after the resets. Render-entry sidecars reach
     // memory through load_render_entry_in_place's own application path and

@@ -9,9 +9,10 @@
 #include <string>
 #include <vector>
 
-// The shared adversarial load guard, run identically by the GUI file loader
-// and the headless CLI so a sidecar set is loadable in both products or
-// neither: the past-EOF marker/trim walls. It refuses the class of file the
+// The shared adversarial load guard, the one implementation every load road
+// runs (the GUI file loader, its dry run, the promote roads), so a sidecar
+// set is loadable on every road or on none: the past-EOF marker/trim walls.
+// It refuses the class of file the
 // GUI can never author — a marker or trim bound past the audio it was
 // authored against (the audio was swapped outside the GUI) — with a
 // first-offender detail string; the caller adds its product prefix. It never
@@ -25,7 +26,7 @@
 // state the GUI lets the user COMMIT always loads and always renders,
 // normalized to 1.00 / no trim where ambiguous with stderr the signal; a state
 // it can NEVER produce is adversarial and hard-fails the load, stderr only,
-// FIRST error only, identically in both binaries — no friendly listing, since
+// FIRST error only, at the load boundary, the one gate — no friendly listing, since
 // fixing one defect can create another. Gestures move freely and NOTHING
 // POPS: no commit opens a modal (the defect-resolution funnel is retired,
 // directive #11), ambiguity being normalized at the render boundary instead
@@ -33,7 +34,7 @@
 // 2026-09-28).
 
 // The adversarial past-EOF load guard (see the past-EOF paragraph above),
-// shared by GUI file_loader and CLI so the six wall checks can never
+// shared by every load road so the six wall checks can never
 // drift: warp markers (wall total-1), phase reset markers (wall total-1),
 // then tab A trim begin (wall total-1), tab A end (wall total-1), tab B
 // begin, tab B end — first offender only, disabled markers included (the

@@ -10,9 +10,9 @@
 
 // Terminal message strings in this file carry sentence-initial capitals
 // (architect approval 2026-08-02, the terminal capitalization pass —
-// text-only, otherwise byte-identical output). The refusal below is a
-// standalone message after the CLI's program-name prefix, so it takes the
-// capital at its definition; it also appears mid-message in the GUI render
+// text-only, otherwise byte-identical output). The refusal below is written
+// as a standalone sentence, so it takes the capital at its definition; it
+// appears mid-message in the GUI render
 // pipeline's "Render error: %s", the accepted cost recorded for the six
 // GUI-painted refusals (warp_frame_map_build.cpp).
 std::expected<std::vector<double>, std::string> build_phase_reset_source_frames(

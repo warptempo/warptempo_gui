@@ -14,7 +14,7 @@
 // serialized as plain integer text. These two helpers are the single
 // definition of the on-disk position form; every producer and
 // consumer of an authored position — the marker parsers, the settings trim
-// reader, the serializers, and the CLI — goes through exactly this pair, so
+// reader, and the serializers — goes through exactly this pair, so
 // persistence round-trips bit-exactly and there is no second representation
 // to disagree with the walls. The on-disk spelling IS the grammar: the plain
 // canonical integer text format_authored_frame writes, or nothing. Fractional,

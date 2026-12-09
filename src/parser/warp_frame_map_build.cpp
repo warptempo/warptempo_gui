@@ -911,10 +911,8 @@ std::string resolved_marker_payload(
 // correct english... but change nothing else"), which that day's terminal pass
 // extended to every other frozen refusal reaching the GUI — the ones ending at
 // stderr or at an editor's refusal card — so the case is uniform across the tree
-// and no distinction rests on where a string lands. The CLI prints these same
-// strings and its bytes move with them — accepted under the grant, since one
-// string cannot serve two cases. Wording, punctuation and vocabulary are
-// otherwise untouched.
+// and no distinction rests on where a string lands. Wording, punctuation and
+// vocabulary are otherwise untouched.
 std::expected<std::vector<WarpFrameMapSegment>, std::string>
 build_warp_frame_map(const std::vector<MarkerForRender>& markers,
                      double scale, long sample_rate, long total_frames) {
@@ -969,7 +967,7 @@ build_warp_frame_map(const std::vector<MarkerForRender>& markers,
             // the products (comment retold under architect approval 2026-08-02;
             // the guard itself is unchanged). Every AUTHORED product (tempo *
             // marker scale) stays in [1/8, 8] by the value brackets, so a
-            // GUI/CLI marker never trips it. The clause that used to stand here
+            // GUI marker never trips it. The clause that used to stand here
             // — that the sweep batches' per-cell tempo mutations are unbracketed
             // and can drive a cell's effective product non-positive, making this
             // the sweep's ruled async-stderr backstop — IS FALSE (comment retold

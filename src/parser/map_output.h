@@ -10,8 +10,8 @@
 // The framemap pair writers (warp column + phase reset column). Together the
 // two files are exactly the engine's input for a full render. The GUI's
 // archival render pipeline drops the pair into the RenderCache per-process dir
-// as future-proofing; it is the writers' one caller, the CLI writing no pair
-// since 2026-10-30 (comment only, 2026-10-30).
+// as future-proofing; it is the writers' one caller (comment only,
+// 2026-10-30).
 
 // Serialize a built frame map to the canonical .warpframemap text form: one
 // "src_frame tgt_frame" line per segment, every segment included — the

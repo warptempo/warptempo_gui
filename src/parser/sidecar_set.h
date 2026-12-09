@@ -9,13 +9,11 @@
 #include <string_view>
 
 // THE PROJECT'S SIDECAR SET AND ITS REQUIRED-FILE PREFLIGHT — the parser-domain
-// core BOTH PRODUCTS COMPILE (architect approval 2026-09-16, the frozen-touch
-// grant of 2026-09-15). The list and the all-or-nothing rule lived GUI-side
-// until this file, where only the GUI asked them; the CLI and the render
-// player's load-in-place read the files one after another instead, so a
-// PARTIAL set was refused by whichever strict reader happened to run first,
-// wearing that reader's cannot-open words, rather than by the set rule ahead of
-// any parsing. Every road now asks THIS, then reads.
+// core (architect approval 2026-09-16, the frozen-touch grant of 2026-09-15).
+// A road that read the files one after another without it would refuse a
+// PARTIAL set by whichever strict reader happened to run first, wearing that
+// reader's cannot-open words, rather than by the set rule ahead of any
+// parsing. Every road asks THIS, then reads.
 //
 // Nothing here parses, opens or writes: it is a stat of the set's three names
 // and nothing else. The GUI's
@@ -43,7 +41,7 @@ inline constexpr std::size_t kSidecarCount = std::size(kSidecarExtensions);
 // three members are required on every load, and ANY OTHER FILE beside the
 // source — a `.magnificationlevelmarkers` left from when the set was four
 // included — is unrecognized and unread on every road (the GUI's project open,
-// the argument road, Revert, the picker's dry run, the CLI, the render-entry
+// the argument road, Revert, the picker's dry run, the render-entry
 // batch cells, the history walk). Nothing is load-fatal for being a file the
 // product does not recognize.
 
@@ -103,10 +101,10 @@ inline std::expected<bool, std::string> sidecar_exists(
 // (a crash between the three template writes aside, which the next open
 // answers the same way). Every road CALLS this one owner.
 //
-// WHAT `None` MEANS IS THE CALLER'S, and the three callers differ by what they
+// WHAT `None` MEANS IS THE CALLER'S, and the callers differ by what they
 // are allowed to author: the GUI's source load treats it as a NEW PROJECT and
-// writes the three templates; the CLI and the render-entry load in place author
-// nothing at all, so for them None is simply "all three missing" and refuses.
+// writes the three templates; the render-entry load in place authors
+// nothing at all, so for it None is simply "all three missing" and refuses.
 enum class SidecarSetPresence { None, All };
 
 struct SidecarSetDefect {

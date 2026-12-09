@@ -98,8 +98,7 @@ struct WarpMarker {
 // kind (architect approval 2026-09-16; the record is at
 // parse_single_canonical_line) — so any byte past it, a ` //` included, is
 // GUI-unproducible and load-fatal like any other adversarial line.
-// This is the canonical .warpmarkers reader for both the GUI store and the
-// headless CLI.
+// This is the canonical .warpmarkers reader for the GUI store.
 //
 // `path_free_reason`, when given, receives THE PATH-BEARING REFUSALS' WORDS
 // WITH NO PATH IN THEM — "cannot open file", "read error in file" — while the
@@ -108,8 +107,7 @@ struct WarpMarker {
 // composing lambda). It is written by those two arms alone, so its presence
 // tells a caller that this refusal named the file it handed in and lets that
 // caller name the file ONCE, its own way, on a card; a line-numbered parse
-// error leaves it untouched. The CLI passes nothing and its stderr line is
-// byte-identical.
+// error leaves it untouched. Null leaves nothing written.
 std::expected<std::vector<WarpMarker>, std::string>
 parse_warpmarkers_file(const std::string& path,
                        std::optional<std::string>* path_free_reason = nullptr);

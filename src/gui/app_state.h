@@ -45,7 +45,7 @@ struct GuiTargetRender;
 
 // Zoom level numbering: the range constants (kMinZoom, kMaxZoom) live in
 // settings_file.h — the persisted zoom vocabulary the whole-settings schema
-// enforces in both products — and app_state.h re-exports them through the
+// enforces — and app_state.h re-exports them through the
 // include above.
 //
 // The zoom level is a real-valued exponent resting anywhere in the ONE
@@ -2843,8 +2843,8 @@ struct PromptState {
 // THE FULL WINDOW [0, total-1] MEANS NO TRIM: it renders
 // UNTRIMMED (no trim plan built at all), plays to the natural end, hashes as
 // untrimmed, and Home/End reach the song edges. The recognition
-// has ONE owner, trim_window_is_full (settings_file.h — placed there so the
-// GUI and the CLI cannot disagree); every consumer asks it and no site spells
+// has ONE owner, trim_window_is_full (settings_file.h, beside the trim's
+// schema); every consumer asks it and no site spells
 // the compare a second time. A PROPER sub-window is the set trim.
 //
 // Every trim GESTURE clamps each bound to its own absolute walls: BOTH bounds
@@ -2865,7 +2865,7 @@ struct PromptState {
 // format-representability floor, not a validity rule. A past-EOF bound is
 // adversarial (the gesture walls make it uncommittable and a .settings applies
 // only to its own audio, so a past-EOF bound means the audio was swapped
-// outside the GUI), hard-failed at the load boundary (file_loader / CLI) like a
+// outside the GUI), hard-failed at the load boundary (file_loader) like a
 // corrupt audio file. validate_trim_frames (trimmer.h) stays the sole author of
 // the trim-validity vocabulary, but it sees SUB-WINDOWS ONLY (the full
 // window never reaches plan_trim), and a refusal at render time still means

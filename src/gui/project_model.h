@@ -44,7 +44,7 @@
 // A WAV IN THE ROOT THAT IS NOT THE SOURCE IS A FILE OUT OF PLACE. The
 // product's outputs have two homes and neither is the project root: the final
 // render in THE ARCHIVE beside the projects folder (named by the parser's
-// render_output_naming.h because both products write it) and the batch cells
+// render_output_naming.h) and the batch cells
 // in the project's `tmp/` (named by renders_dir.h, whose head says what the
 // product writes and where). So a second wav beside the source is a hand's,
 // and the refusal names the file to move rather than guessing where it

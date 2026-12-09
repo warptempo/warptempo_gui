@@ -26,7 +26,7 @@
 // build_warp_frame_map — so this build refuses only enabled past-end resets,
 // as a breach backstop for hand-edited artifacts. A past-end reset is
 // unreachable through the GUI (the gesture wall), and one in a hand-edited
-// sidecar is load-fatal at the orchestrator (GUI file_loader / CLI, disabled
+// sidecar is load-fatal at the orchestrator (GUI file_loader, disabled
 // markers included) as adversarial input — a reset file applies only to the
 // audio it was authored against. Ordering: the load parser rejects only
 // DECREASING times (equal times load intact), so the input here is

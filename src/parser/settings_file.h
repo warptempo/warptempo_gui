@@ -12,9 +12,9 @@
 
 // Whole-file strict schema for the `.settings` sidecar — the single owner
 // of key membership, duplicate detection, and per-key value grammar over an
-// all-required canonical key set, run by BOTH products
-// (GuiFileLoader::load_file and warptempo_cli) before any value is applied.
-// A sidecar set is loadable in the GUI and the CLI, or in neither.
+// all-required canonical key set, run by every road that reads one
+// (GuiFileLoader::load_file first) before any value is applied. A sidecar set
+// is loadable on every road or on none.
 //
 // IT IS THE PIECE'S FILE AND NOTHING ELSE (architect 2026-08-27, the grant this
 // paragraph lands under, extended the same day by a fifth grant): the four
@@ -55,26 +55,23 @@
 // new key belongs on both.
 //
 // This schema owns the zoom-level range too: a zoom outside
-// [kMinZoom, kMaxZoom] is refused here in both products. What
+// [kMinZoom, kMaxZoom] is refused here. What
 // stays caller-side, ON TOP of this schema, is the audio-relative past-EOF
 // wall check on authored marker/trim positions, which needs the loaded
-// source's frame count this reader never sees: both loaders (GUI file_loader
-// and CLI) run it load-fatally through the one shared
+// source's frame count this reader never sees: every load road runs it
+// load-fatally through the one shared
 // first_past_eof_wall_defect (marker_store_validate.h). Persisted
 // viewport/playhead positions are NOT range-checked at load — they are
 // display scratch, not authored data, and the runtime clamps own any
 // out-of-range value. This schema does not check trim bound ordering itself: GUI load
 // reads the raw values, then the caller's auto-clear pass clears a crossed
-// or equal per-tab pair (one stderr line) before the store can rest; the
-// CLI loads the values verbatim, and a still-crossed or -equal pair simply
-// makes its render plan fall back to rendering untrimmed. A trim value is a
+// or equal per-tab pair (one stderr line) before the store can rest. A trim value is a
 // canonical whole source frame and nothing else — the `-1` unset spelling was
 // deleted when the trim window became always-set
 // (architect approval 2026-07-30), so a sidecar still carrying it is
 // adversarial and refuses here.
 
-// The persisted zoom-level vocabulary, enforced by this schema in both
-// products. The zoom LEVEL is a real-valued exponent that rests anywhere in
+// The persisted zoom-level vocabulary, enforced by this schema. The zoom LEVEL is a real-valued exponent that rests anywhere in
 // the ONE continuous domain [kMinZoom, kMaxZoom] — there is no sentinel and no
 // fit-file mode. Full zoom-out rests at whole-song-visible, the top of a
 // per-file effective ceiling; that ceiling is a GUI-runtime clamp
@@ -89,9 +86,8 @@
 // samples_per_pixel_at), so level 2 is exactly one working column per pixel,
 // each whole step is 2x, a persisted level means the same RELATIVE zoom on any
 // device, and the fit-equivalent level is the one whose painted span covers
-// the song (fit_zoom_level). The constants live here rather than in the GUI
-// so an out-of-vocabulary persisted zoom refuses identically in the GUI and
-// the CLI.
+// the song (fit_zoom_level). The constants live here, beside the schema that
+// refuses an out-of-vocabulary persisted zoom.
 constexpr double kMinZoom = 1.0;
 // kMaxZoom is BOUNDED by audio_io's structural source caps, not invented. The
 // longest loadable source is bounded by the RIFF uint32 data-chunk size limit
@@ -126,11 +122,8 @@ struct SettingsTrim {
     int64_t end_frame   = 0;
 };
 
-// THE FULL-WINDOW PREDICATE — the ONE owner, deliberately here rather than in
-// the GUI for exactly the reason kMinZoom/kMaxZoom live here: the recognition
-// must be IDENTICAL in warptempo_gui and warptempo_cli, which share no other
-// header. BOTH PRODUCTS ASK IT, and that is the entire reason the predicate
-// sits in a shared header at all — the two must never disagree about what
+// THE FULL-WINDOW PREDICATE — the ONE owner, here beside the trim's schema:
+// every consumer asks it, so no two sites can disagree about what
 // "untrimmed" means.
 // (architect approval 2026-07-30 — the same grant that retired the `-1`
 // grammar above.)
@@ -142,7 +135,7 @@ struct SettingsTrim {
 // the one worth stating: every consumer CALLS this predicate — no site spells
 // the compare a second time — and inside the GUI most of them ask through the
 // single TrimState forwarder (trim_is_full_window, app_state.h). The kinds:
-//   - the RENDER ORCHESTRATORS, in both products: a full window builds NO trim
+//   - the RENDER ORCHESTRATORS (do_render, the target render): a full window builds NO trim
 //     plan, so plan_trim and its vocabulary see proper SUB-WINDOWS only (the
 //     predicate refuses nothing: it scopes the trimmer's constructive refusal);
 //   - the PLAYBACK / NAVIGATION range owners: a full source pair becomes the
@@ -216,15 +209,15 @@ struct SettingsFile {
     // replaced the spawn (architect approval 2026-08-28, comment-only); that
     // config's keys are enumerated at `kDeviceConfigKeys`
     // (src/gui/device_config.cpp), none of them a field of this struct's
-    // (architect approval 2026-09-27, comment only). Nothing in either
-    // product sizes text from a setting, nothing in either product plays at a
-    // speed other than the source's own, nothing in either product spawns a
+    // (architect approval 2026-09-27, comment only). Nothing in the
+    // product sizes text from a setting, nothing plays at a
+    // speed other than the source's own, nothing spawns a
     // player, and the repository that is the
     // projects home is the one user's one device's fact, not each piece's.
     // `follow`, `centered` and `center_on_next_marker` went 2026-09-11
     // (architect approval 2026-09-11): the three camera postures answer what
     // the user is doing right now rather than what the piece determines, so
-    // they are the GUI's own per-project session state and no product reads
+    // they are the GUI's own per-project session state and nothing reads
     // them from a file — a sidecar or checkpoint still carrying one is
     // load-fatal here by the unknown-key refusal, no migration and no reader
     // leniency. The waveform magnification level went 2026-09-14 (architect
@@ -234,17 +227,17 @@ struct SettingsFile {
 };
 
 // Parse and validate the whole `.settings` file at `path`. An unopenable
-// file is an error (the GUI writes the template before its first read; the
-// CLI checks existence with its own message first). Errors carry a
+// file is an error (the GUI writes the template before its first read).
+// Errors carry a
 // "line N: " prefix where a line is at fault; callers add the path context.
 //
 // `path_free_reason` is the marker loaders' out-parameter, with their
 // contract (warpmarkers_parse.h; architect approval 2026-09-02, the granted
 // frozen touch): when given, THE ONE REFUSAL THAT NAMES THE PATH — the
 // unopenable file — writes its words with no path in them there ("could not
-// open"), while the returned string stays the composed sentence, so the CLI's
-// line is byte-identical and a card's composer, which already names this
-// file, can name it once. A line-numbered schema error leaves it untouched.
+// open"), while the returned string stays the composed sentence, so a caller
+// printing it whole is unchanged and a card's composer, which already names
+// this file, can name it once. A line-numbered schema error leaves it untouched.
 std::expected<SettingsFile, std::string> read_settings_file(
     const std::string& path,
     std::optional<std::string>* path_free_reason = nullptr);

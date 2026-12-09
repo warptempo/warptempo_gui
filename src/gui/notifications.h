@@ -823,13 +823,13 @@ inline constexpr const char* kHistoryViewMovesNoMarkersCard =
 //
 // ITS FIRST FAMILY IS THE ONE THAT IS BOTH — the past-EOF wall
 // defects (first_past_eof_wall_defect, src/parser/marker_store_validate.cpp),
-// which are used WHOLE by the picker's dry-run card and by the CLI's stderr
-// and APPENDED by four GUI seams: "Revert Selection refused: " (the `h`
+// which are used WHOLE by the picker's dry-run card and APPENDED by four GUI
+// seams: "Revert Selection refused: " (the `h`
 // view's revert of the selected diff items), the render entry load's
 // own `refuse`, the `h` view's "Load in place refused: " and the loader's
 // "Source load aborted: ". The producer is under the parser's
 // PERMANENT HARD FREEZE, so the case moves at the APPENDING seams instead of
-// at the producer, which is also what keeps the two whole-message consumers
+// at the producer, which is also what keeps the whole-message consumer
 // right without a second edit.
 //
 // SIX CALLERS ACROSS THREE PRODUCER FAMILIES (re-grep `lowercase_initial(`
@@ -851,7 +851,7 @@ inline constexpr const char* kHistoryViewMovesNoMarkersCard =
 // capitalization pass — text-only, otherwise byte-identical; stderr / stdout
 // prose follows the product's one set of text rules, notifications.h's
 // text-rules block): the first prose word after the program-name prefix
-// capitalizes (`warptempo_gui:` / `warptempo_cli:` and any routing tag keep
+// capitalizes (`warptempo_gui:` and any routing tag keep
 // their spelling); a new sentence after ". " capitalizes; text
 // after ":" or ";" stays lowercase; a message headed by an identifier, key
 // name, path or expression keeps that token verbatim and starts

@@ -8,8 +8,7 @@
 #include "warp_frame_map.h"      // WarpFrameMapSegment
 
 // Parameter struct for the warptempo DSP pipeline. Constructed by the render
-// orchestrators (the GUI's do_render and warptempo_cli) and passed to
-// run_warptempo_engine().
+// orchestrator (the GUI's do_render) and passed to run_warptempo_engine().
 struct EngineParams {
     // Source audio as interleaved float, sample rate, and channel count. The
     // engine reads this caller-owned interleaved float buffer directly. The
@@ -39,9 +38,7 @@ struct EngineParams {
     // the limiter applied no attenuation or the render was cancelled
     // (Limiter::process owns the contract). It exists for the GUI's limiter
     // lamp, which lights during target playback where the playhead passes
-    // an engaged frame; the CLI supplies a vector and discards it (its
-    // stdout pass-3 line already reports the count). Caller-owned; must
-    // outlive run_warptempo_engine.
+    // an engaged frame. Caller-owned; must outlive run_warptempo_engine.
     std::vector<int64_t>* limiter_engaged_frames = nullptr;
 
     std::vector<WarpFrameMapSegment> warp_frame_map;  // rounded + precise breakpoints
@@ -97,8 +94,8 @@ enum class EngineResult { Success, Failed, Cancelled };
 // `progress_percent` is optional (architect approval 2026-12-09). When
 // non-null, the synthesis pass stores its percent there at the very place it
 // prints it (the same value, the same stride, channel 0 alone), and 100 where
-// it prints 100% — a report beside the render, not a change to it. Left null
-// by warptempo_cli.
+// it prints 100% — a report beside the render, not a change to it. do_render
+// passes its caller's pointer through (render_pipeline.h's THE PERCENT).
 EngineResult run_warptempo_engine(const EngineParams& p,
                                   const std::atomic<bool>* cancel_flag = nullptr,
                                   std::atomic<int>* progress_percent = nullptr);

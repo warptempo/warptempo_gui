@@ -41,8 +41,7 @@ struct LoadInPlaceCriticalSidecars {
 
 // write_frame_map_pair (over write_warp_frame_map / write_phase_reset_frame_map)
 // lives in the parser (map_output.cpp), the one all-or-nothing write-or-clean
-// home for the render pipeline's cache-dir framemap pair; the CLI writes no
-// pair (2026-10-30).
+// home for the render pipeline's cache-dir framemap pair.
 
 // resolve_warp_markers_for_render lives in warp_frame_map_build.cpp (public
 // function) so the target-view paint can reach it without crossing the
@@ -187,9 +186,9 @@ RenderOutcome do_render(const RenderRequest& req,
     // project's final render, one flat folder, the title-named wav and its
     // .fingerprint, while the batch cells stay in the project's `tmp/`
     // (project_batch_root; what stands where is renders_dir.h's head). The
-    // archive is composed by the parser's render_output_directory, which
-    // warptempo_cli calls too, so both products publish the same command's
-    // output into the same folder.
+    // archive is composed by the parser's render_output_directory, the one
+    // composition every road calls, so the same command's output lands in
+    // the same folder.
     const bool batch_render = !req.batch_folder.empty();
     auto compose_deliverable_path = [&]() {
         return compose_render_output_path(
@@ -248,7 +247,7 @@ RenderOutcome do_render(const RenderRequest& req,
     // (architect-ruled): no product path reads it back — its intended
     // consumer is a hypothetical future diff-capable algorithm — so nothing
     // may come to depend on it. Buffer-route previews
-    // deliberately skip, and the CLI writes no pair (2026-10-30). This write
+    // deliberately skip. This write
     // is non-fatal — a
     // failure prints one stderr line and the render proceeds — and needs no
     // staging/rename dance
@@ -413,7 +412,7 @@ RenderOutcome do_render(const RenderRequest& req,
 
             // `.settings` sidecar: the SAME standard whole-file schema a
             // source carries, so the entry is a complete state on disk — a file
-            // the strict reader, the CLI and a plain source load all take whole.
+            // the strict reader and a plain source load both take whole.
             {
                 // The dispatch tab (named by active_tab_view) seeds the
                 // queue/dispatch-moment position that built this render
@@ -428,7 +427,7 @@ RenderOutcome do_render(const RenderRequest& req,
                 // GuiInputHandler::apply_recipe_in_place, input_handler.h). They
                 // are still written, and written truthfully, because the schema
                 // is strict and requires EVERY key, and because the file is a
-                // whole state that the CLI and a plain source load do read whole.
+                // whole state that a plain source load does read whole.
                 // So the values below stay the dispatch-moment ones and stay
                 // CLAMPED into this entry's own map domain before writing — a
                 // sweep cell rewrites its markers per cell, giving the cell a
@@ -519,9 +518,9 @@ RenderOutcome do_render(const RenderRequest& req,
         return RenderOutcome::Success;
     };
 
-    // Trim plan — one of the THREE render orchestrators (the CLI and the
-    // target-view buffer anchor are the others), all three asking the same
-    // question in the same shape.
+    // Trim plan — one of the TWO render orchestrators (the target-view
+    // buffer anchor is the other), both asking the same question in the same
+    // shape.
     //
     // THE FULL WINDOW MEANS NO TRIM PLAN (architect 2026-07-30). The trim window
     // is always set, so there is no "unset" to branch on; the default
@@ -767,7 +766,7 @@ RenderOutcome do_render(const RenderRequest& req,
             // re-stat it AFTER the copy completes and require the exact
             // object the sidecar validation saw (dev, inode, size,
             // mtime_ns — the capture at fingerprint_sidecar_matches). A
-            // mismatch means a concurrent GUI/CLI publication replaced the
+            // mismatch means a concurrent publication replaced the
             // wav between validation and copy — the staged bytes may be
             // another recipe's.
             bool identity_stable = true;
@@ -930,9 +929,7 @@ RenderOutcome do_render(const RenderRequest& req,
         // to the exact authored window when trimmed, the peak limiter, then
         // the pcm24 sink — encode to the staging path on the disk route, or
         // the in-place PCM_24 snap (no encode) on the target-view buffer
-        // route. One implementation shared with warptempo_cli, so the CLI
-        // stays byte-identical to the GUI by construction (the CLI passes no
-        // cancel flag, so its chain always completes).
+        // route.
         std::optional<FinishRenderSinkFailure> sink_failure;
         auto fin = finish_render(
             *out_buf, src_ch, src_sr,

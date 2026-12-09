@@ -179,7 +179,7 @@ EngineResult run_warptempo_engine(const EngineParams& p,
 
     // Buffer-out only: the output buffer is the engine's sole sink; encode
     // lives orchestrator-side in the prepost chain. The null check is a
-    // crash-prevention breach check, breach-only (both orchestrators set it).
+    // crash-prevention breach check, breach-only (the orchestrator sets it).
     if (p.output_buffer == nullptr) {
         std::cerr << "Error: output_buffer is required "
                      "(the engine is buffer-out only).\n";
@@ -187,8 +187,8 @@ EngineResult run_warptempo_engine(const EngineParams& p,
     }
     // The limiter's engaged-frames report is required the same way (architect
     // approval 2026-11-05; the field's contract at engine.h): a
-    // crash-prevention breach check, breach-only — both orchestrators supply
-    // one, the CLI discarding it.
+    // crash-prevention breach check, breach-only — the orchestrator supplies
+    // one.
     if (p.limiter_engaged_frames == nullptr) {
         std::cerr << "Error: limiter_engaged_frames is required "
                      "(the spectral limiter reports where it engaged).\n";

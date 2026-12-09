@@ -126,7 +126,7 @@
 // frame form the .settings file persists (parse_authored_frame rejects
 // negatives as malformed) — a format-representability floor, not a spacing
 // or validity rule. Past-EOF bounds are unreachable: the gesture walls
-// forbid authoring one, and the load boundary (file_loader / CLI)
+// forbid authoring one, and the load boundary (file_loader)
 // hard-fails a past-EOF bound in a hand-edited .settings as adversarial
 // input (a .settings applies only to its own audio). validate_trim_frames
 // (trimmer.h) still authors the trim-validity vocabulary, but it sees

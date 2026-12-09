@@ -19,9 +19,6 @@ tmp/
 # docs
 docs/references/*.pdf
 
-# tools
-tools/build/
-
 # android cross-compiled dep sysroot: reproducible from deps/ scripts;
 # kept out of the public repo so no GPL/LGPL binary-distribution obligations
 # attach (fftw is GPL, cairo LGPL/MPL) — architect ruling 2026-08-23

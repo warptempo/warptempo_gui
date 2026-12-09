@@ -12,9 +12,9 @@
 // Terminal message strings in this file carry sentence-initial capitals
 // (architect approval 2026-08-02, the terminal capitalization pass —
 // text-only, otherwise byte-identical output). These refusals are printed
-// as standalone messages after the program-name prefix (the CLI's bare
-// "warptempo_cli: %s" sites, and the orchestrators' "%s; rendering
-// untrimmed" line), so the capital belongs here at the definition; the
+// as standalone messages after the program-name prefix (the orchestrators'
+// "warptempo_gui: %s; rendering untrimmed" line), so the capital belongs
+// here at the definition; the
 // GUI render pipeline also shows some of them after its "Render error: "
 // category words, the same accepted cost recorded for the six GUI-painted
 // refusals (warp_frame_map_build.cpp).

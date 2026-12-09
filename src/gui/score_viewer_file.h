@@ -4,8 +4,8 @@
 // load-fatal: other users shouldn't need the exact same file I use") — the
 // score's five keys in a GUI-OWNED file the piece's own score folder holds,
 // `<project>/score/viewer.txt`, and in no sidecar: the `.settings` schema
-// does not know them (settings_file.cpp's key record) and the CLI reads none
-// of this. THE FILE NEVER TRAVELS AND IS NEVER COMMITTED: the projects
+// does not know them (settings_file.cpp's key record) and the render reads
+// none of this. THE FILE NEVER TRAVELS AND IS NEVER COMMITTED: the projects
 // repository ignores `projects/*/score/`, a score's zip (score_zip.h) and the
 // setup script carry the pages and the audio and never this file, and the
 // tablet makes its own ("not hard to recreate"). A movement whose

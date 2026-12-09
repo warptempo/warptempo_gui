@@ -20,9 +20,8 @@ static_assert(sizeof(long) == 8);
 // Terminal message strings in this file carry sentence-initial capitals and
 // spell WAV as the acronym in prose (architect approval 2026-08-02, the
 // terminal capitalization pass — text-only, otherwise byte-identical
-// output). They reach the terminal as standalone messages after the
-// program-name prefix (the CLI's bare "warptempo_cli: %s" load and
-// projection sites), so the capital belongs here at the definition; where a
+// output). They are written as standalone sentences, so the capital belongs
+// here at the definition; where a
 // caller shows them after its own category words the embedded capital is the
 // accepted cost recorded for the six GUI-painted refusals
 // (warp_frame_map_build.cpp). FourCC chunk ids (fmt, data) and
@@ -161,7 +160,7 @@ bool guid_is_subformat(const unsigned char* p, uint32_t tag)
 }
 
 // Every container refusal below is the adversarial-load contract: load-fatal,
-// first error only, in both products, reachable only by a hand-made or corrupt
+// first error only, reachable only by a hand-made or corrupt
 // file; the short-read and seek arms are the same class's IO arms.
 std::expected<WavLayout, std::string> parse_wav_layout(ByteSource& src)
 {

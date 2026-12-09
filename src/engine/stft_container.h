@@ -196,8 +196,8 @@ struct AudioSTFT {
     // the flag through its pre-queue and per-peak phases the same way, and
     // engine.cpp re-checks the raw flag alongside cancellation_observed at
     // every pass boundary and before the Success return. Set by
-    // run_warptempo_engine from its optional parameter — left null by
-    // warptempo_cli, which has no kill semantics.
+    // run_warptempo_engine from its optional parameter, which do_render
+    // passes through from its caller.
     const std::atomic<bool>* cancel_flag = nullptr;
     bool cancellation_observed = false;
 
@@ -206,7 +206,7 @@ struct AudioSTFT {
     // it prints it (the same value, the same stride, channel 0 alone,
     // relaxed), and 100 where it prints 100% — a report beside the render,
     // not a change to it. Set by run_warptempo_engine from its optional
-    // parameter — left null by warptempo_cli.
+    // parameter, which do_render passes through from its caller.
     std::atomic<int>* progress_percent = nullptr;
 
     // --- Generate the canonical source frame positions ---

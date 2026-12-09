@@ -36,8 +36,8 @@ shopt -s nocaseglob
 # GitHub is the hub. This script
 # carries only what git does not: the audio and the scores in, nothing out
 # (a
-# render is never fetched from the tablet, architect 2026-10-26 night: the laptop
-# pulls the committed sidecars and renders the same file again, within a few ULPs).
+# render is never fetched from the tablet, architect 2026-10-26 night: the
+# renders are the tablet's own).
 # ONE DEVICE PER
 # MOVEMENT: a movement is authored on one device, so nothing here ever settles a
 # disagreement.

@@ -403,8 +403,8 @@ void GuiTargetRender::dispatch_render_now() {
 
     // This rung auditions the current-title archival deliverable only — the
     // one in the archive beside the projects folder (render_output_directory,
-    // render_output_naming.h), composed exactly as do_render composes it, and
-    // exactly where warptempo_cli publishes the same deliverable. The archive
+    // render_output_naming.h), composed exactly as do_render composes it.
+    // The archive
     // is every project's, so the file under this title may be another
     // piece's; the fingerprint keys the source's path and identity
     // (render_fingerprint, render_cache.h), so that file is a miss here and
@@ -429,7 +429,7 @@ void GuiTargetRender::dispatch_render_now() {
         // require the exact wav object the sidecar validation saw (dev,
         // inode, size, mtime_ns — the capture at
         // fingerprint_sidecar_matches). A mismatch means a concurrent
-        // GUI/CLI publication replaced the wav between validation and
+        // publication replaced the wav between validation and
         // read — the buffer may hold another recipe's audio.
         ArtifactStatIdentity post_read{};
         if (stat_artifact_identity(artifact_candidate, post_read) &&
@@ -750,7 +750,7 @@ GuiTargetRender::compute_buffer_start_frame_for(
     // coordinates and the exact authored begin/end display falls out.
     //
     // THE FULL-WINDOW TRANSLATION COMES FIRST (architect 2026-07-30), exactly as
-    // at the other two orchestrators: a full window [0, total-1] produces NO
+    // at the other orchestrator, do_render: a full window [0, total-1] produces NO
     // trim plan, so the buffer is the full deliverable anchored at 0 — and it is
     // NOT a fallback, so nothing is flagged and no reason string is set. Asking
     // it AHEAD of the crossed / sub-sample diagnostics is what keeps a one-frame
@@ -760,7 +760,7 @@ GuiTargetRender::compute_buffer_start_frame_for(
     //
     // Survival verdict (orchestrator decoupling; rationale at the struct in
     // target_render.h). For a proper SUB-WINDOW, two fallbacks render the FULL,
-    // untrimmed buffer with anchor 0, mirroring do_render / the CLI:
+    // untrimmed buffer with anchor 0, mirroring do_render:
     //   - "Trim end at or before trim begin": unreachable from a resting store
     //     (a sub-window can never rest crossed/equal — commit and load reset it
     //     to the full window), kept as the breach mirror of

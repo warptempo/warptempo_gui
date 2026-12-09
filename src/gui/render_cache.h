@@ -31,8 +31,8 @@ bool stat_file_identity(const std::string& path, RenderFileIdentity& out);
 // size, mtime in nanoseconds. Captured by fingerprint_sidecar_matches at
 // validation time so a reuse consumer can BIND its later read/copy to the
 // exact wav object the sidecar validated (the TOCTOU guard: atomic
-// publication of each file does not make the wav/sidecar pair atomic across
-// concurrent GUI/CLI processes).
+// publication of each file does not make the wav/sidecar pair atomic against
+// a concurrent publication).
 // Distinct from RenderFileIdentity above: this is the EPHEMERAL TOCTOU race
 // token on an OUTPUT wav, re-compared after the read/copy and never
 // serialized; the two are never interconverted.
@@ -110,7 +110,7 @@ std::vector<uint8_t> render_fingerprint(
     // 0.0 on both sides): every spelling of "render the whole piece" hashes
     // alike (architect 2026-07-30). It is true for a proper sub-window, which
     // writes its two frames. The caller owns the recognition (trim_window_is_full, settings_file.h
-    // — one owner, GUI and CLI alike); this function is pure serialization.
+    // — one owner); this function is pure serialization.
     bool trimmed, int64_t trim_begin_frame, int64_t trim_end_frame,
     // THE ARM (architect 2026-11-24): the plan the render runs under, null
     // when it runs untrimmed (the full window, or a plan_trim refusal). The

@@ -27,8 +27,8 @@ enum class RenderOutcome { Success, Failed, Cancelled };
 // per-entry `.settings` writer inside do_render, which composes the
 // standard whole-file schema from these fields (the dispatch tab's trim and
 // identity plus the session prefs) so the entry is a COMPLETE state on disk —
-// the strict schema requires every key, and the CLI and a plain source load
-// read such a file whole. (The `'` load-in-place reads past all of it but the
+// the strict schema requires every key, and a plain source load reads such a
+// file whole. (The `'` load-in-place reads past all of it but the
 // engine block; it is not what these fields are for.) The
 // trim fields duplicate the request's own trim
 // on purpose: the request trim feeds the engine, this block feeds the
@@ -199,7 +199,7 @@ RenderOutcome do_render(const RenderRequest& req,
 
 // Output-path composition (render_output_directory / render_output_stem /
 // compose_render_output_path) lives parser-side in render_output_naming.h so
-// the GUI render pipeline and the headless CLI binaries compose byte-identical
+// every road that renders or reads a deliverable composes byte-identical
 // paths — the deliverable's folder, the archive, included — from one
 // implementation.
 

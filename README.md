@@ -16,15 +16,9 @@ Once a section has taken shape, its labels carry the rest of the movement: copy 
 
 ## Building and running
 
-The GUI runs on one Android tablet, over the Android framework and AAudio. It is built on a Linux laptop, `bash apk/build_apk.sh` against cross-built libraries; the road, from the toolchain to the install, is in the runbook, [`docs/INSTALL.md`](docs/INSTALL.md). The same laptop renders with the headless CLI, which a plain configure builds alone, needing fftw and nothing of the GUI's (it builds under WSL2 too), and which renders what the tablet renders through the same stages:
+The program runs on one Android tablet, over the Android framework and AAudio, and does all its work there: the authoring, the renders, the commits. It is built on a Linux laptop, `bash apk/build_apk.sh` against cross-built libraries, the tree's one product; the road, from the toolchain to the install, is in the runbook, [`docs/INSTALL.md`](docs/INSTALL.md).
 
-```bash
-cmake -B build -S .
-cmake --build build -j$(nproc)
-./build/warptempo_cli "path/to/project/source.wav"
-```
-
-The program always opens a project — a folder under the tablet's `projects_path`, holding the source WAV and the program-written sidecar files beside it. It opens the project it had open last, or the first valid project folder it finds; Open Project (the OPEN key) switches projects from inside. A new piece's source WAV, or a score's zip, reaches the tablet as a file opened with the app or shared to it, and `scripts/warptempo_setup` carries every piece's audio and score to a new tablet; nothing comes back: the tablet commits the sidecars, and the laptop pulls them and renders again (the runbook has the detail).
+The program always opens a project — a folder under the tablet's `projects_path`, holding the source WAV and the program-written sidecar files beside it. It opens the project it had open last, or the first valid project folder it finds; Open Project (the OPEN key) switches projects from inside. A new piece's source WAV, or a score's zip, reaches the tablet as a file opened with the app or shared to it, and `scripts/warptempo_setup` carries every piece's audio and score to a new tablet; nothing comes back: the tablet renders and commits the sidecars (the runbook has the detail).
 
 Two documents carry the rest: [`docs/HELP.md`](docs/HELP.md), the concepts and the working method, and [`docs/INSTALL.md`](docs/INSTALL.md), the runbook for installing, building, rendering, the tablet and upkeep. The interface is documented by the names its keys show under the hovering pen.
 

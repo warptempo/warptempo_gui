@@ -7,11 +7,11 @@
 
 // Terminal message strings in this file carry sentence-initial capitals
 // (architect approval 2026-08-02, the terminal capitalization pass —
-// text-only, otherwise byte-identical output). The CLI prints this defect
-// as a standalone message after its program-name prefix, so the capital
-// belongs here at the definition; the GUI shows it after "Source load
-// aborted: ", the embedded capital being the accepted cost recorded for the
-// six GUI-painted refusals (warp_frame_map_build.cpp).
+// text-only, otherwise byte-identical output). The defect is written as a
+// standalone sentence, so the capital belongs here at the definition; the
+// GUI shows it after "Source load aborted: ", the embedded capital being the
+// accepted cost recorded for the six GUI-painted refusals
+// (warp_frame_map_build.cpp).
 std::optional<std::string> first_past_eof_wall_defect(
         const std::vector<WarpMarker>&       warp_markers,
         const std::vector<PhaseResetMarker>& phase_resets,

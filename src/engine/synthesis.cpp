@@ -719,11 +719,9 @@ void Synthesis::process_to_buffer(AudioSTFT& stft,
                 // text-only, otherwise byte-identical output); the
                 // dot-leader progress rows above are structured readout,
                 // not prose, and are unchanged. The "warptempo_gui:"
-                // prefix is CORRECT in both binaries (architect ruling
-                // 2026-08-02): warptempo_gui is the PROJECT name (the
-                // GitHub repository name), not the GUI binary's name, so
-                // the engine — compiled into both products — prefixes
-                // with it in the CLI too.
+                // prefix is CORRECT (architect ruling 2026-08-02):
+                // warptempo_gui is the PROJECT name (the GitHub
+                // repository name), the engine's prefix as every stage's.
                 std::fprintf(stderr,
                              "warptempo_gui: Synthesis output buffer shorter "
                              "than the frame emission; internal breach\n");

@@ -28,8 +28,8 @@
 // each project's `tmp/` (architect 2026-12-08: "I agree TMP stays put. And
 // only the archive is shared").
 //
-// THE ARCHIVE (architect 2026-12-08) is the PARSER'S, both products writing
-// it — kDeliverableFolderName / render_output_directory,
+// THE ARCHIVE (architect 2026-12-08) is the PARSER'S —
+// kDeliverableFolderName / render_output_directory,
 // render_output_naming.h: ONE FLAT FOLDER, `archive`, beside the projects
 // folder, EVERY PROJECT'S, holding each piece's final render under its title,
 // `<title>.wav` with its `.fingerprint` beside it. THE RENDER PLAYER LISTS IT

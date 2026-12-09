@@ -32,7 +32,7 @@ namespace {
 // instead of the engine pair, plus its SettingKind and format_nonengine_value
 // arm here and its NonEngineSettingsSnapshot member (settings_io.h). REMOVING
 // a key is the same inventory in reverse, and a file still carrying it is
-// then unknown-key fatal in both products, no migration (the retired-key
+// then unknown-key fatal, no migration (the retired-key
 // record at kCanonicalSettingsKeys).
 enum class SettingKind {
     EnginePassthrough,

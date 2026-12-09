@@ -1,8 +1,7 @@
 # Statically linked dependencies
 
-Every library compiled INTO a binary of this project, with its licence. The repository distributes no binary: the
-laptop builds the CLI (`CMakeLists.txt`), which links the distribution's fftw alone and is not listed here, and
-cross-builds the APK's libraries into the gitignored `deps/prebuilt/` (`deps/`, each source tarball pinned by sha256
+Every library compiled INTO this project's one product, the APK's native library, with its licence. The repository
+distributes no binary: the laptop cross-builds the APK's libraries into the gitignored `deps/prebuilt/` (`deps/`, each source tarball pinned by sha256
 in `deps/common.sh`, provenance in `docs/engineering/android_notes.md` §6); the APK is installed on one tablet only.
 The licence texts live in each pinned source; this file is the list. NO FONT IS PACKED INTO THE APK: the canvas's
 text is drawn from the tablet's own system font files, asked of the system at start (`src/gui/gui_font.h`), as the

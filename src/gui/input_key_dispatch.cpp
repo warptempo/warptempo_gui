@@ -5157,8 +5157,8 @@ bool GuiInputHandler::load_render_entry_in_place(
     // (sidecar_set_presence_core, sidecar_set.h) before it opens anything — a
     // partial cell is then refused as the MISSING MEMBER it is, named on the
     // card, instead of by whichever strict reader ran first wearing that
-    // reader's cannot-open words. NONE REFUSES HERE TOO, and for the CLI's
-    // reason: `None` is the GUI source load's new-project fork, which answers
+    // reader's cannot-open words. NONE REFUSES HERE: `None` is the GUI
+    // source load's new-project fork, which answers
     // by WRITING three templates, and this act authors nothing at all — a cell
     // with no sidecars is three missing files. The refusal keeps this body's own
     // shape: `refuse` puts the full path on stderr and the card names the file
@@ -5264,8 +5264,8 @@ bool GuiInputHandler::load_render_entry_in_place(
     // through the shared owner apply_recipe_in_place, whose declaration
     // (input_handler.h) states the rule. The file's view keys, its two tab bands
     // and its session prefs are READ PAST: the entry sidecar carries them
-    // because it is a whole standard-schema `.settings` a CLI or a plain source
-    // load could read, not because this act wants them.
+    // because it is a whole standard-schema `.settings` a plain source load
+    // could read, not because this act wants them.
 
     // NO `h` VIEW STANDS HERE: the view refuses the player's opener
     // (architect 2026-12-07: "render player doesn't need to be reachable in

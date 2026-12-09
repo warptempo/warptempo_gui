@@ -4,38 +4,37 @@ project(warptempo_gui VERSION 2.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# THE BUILD'S SHAPE (architect 2026-10-30: the laptop GUI dropped, the tablet
-# the one platform, the GL canvas the one road): NO OPTIONS, ONE PRODUCT PER
-# PLATFORM. Cross-built for Android (apk/configure.sh, the `if(ANDROID)`
-# branch below) the configuration's product is warptempo_gui, the tablet's
-# native library, which MainActivity loads; on the laptop, a plain `cmake -B build -S .`, it is
-# warptempo_cli, the headless render the laptop keeps for git pull and render,
-# byte-identical to the GUI through the shared stages. The laptop is the APK's
-# cross-build host besides, and builds no GUI.
+# THE BUILD'S SHAPE (architect 2026-10-30: the tablet the one platform, the GL
+# canvas the one road; architect 2026-12-09: the laptop renders nothing): NO
+# OPTIONS, ONE PRODUCT, warptempo_gui, the tablet's native library, which
+# MainActivity loads, cross-built for Android on the laptop through
+# apk/configure.sh (`bash apk/build_apk.sh` calls it). The laptop is its
+# cross-build host alone; a configuration for any other platform stops here.
+if(NOT ANDROID)
+    message(FATAL_ERROR
+        "This tree builds one product, the Android library: run `bash apk/build_apk.sh`.")
+endif()
 
-# --- FFTW: needed by the engine sources, which both products compile, so
-# discovered top-level for either configuration. ---
+# --- FFTW: the engine's FFT, found through the toolchain's pkg-config wrapper
+# and FFTW3_THREADS_LIB, both passed by apk/configure.sh. ---
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(FFTW3 REQUIRED fftw3)
 find_library(FFTW3_THREADS_LIB fftw3_threads HINTS ${FFTW3_LIBRARY_DIRS} REQUIRED)
 
 # ============================================================
 #  Per-directory source lists.
-#  Each binary compiles these .cpp lists directly rather than linking a shared
-#  archive. The duplicated object code across binaries is accepted deliberately:
-#  a single source text per list makes drift between products impossible, which
-#  is what matters — not the packaging. The GUI is canonical and warptempo_cli
-#  is the insurance render path; both draw the same four lists.
+#  The one target compiles these .cpp lists directly beside the GUI's own,
+#  one list a directory.
 #
 #  audio_io: in-tree audio container boundary (WAV-only: probing, reading,
 #  and writing all in-tree, no third-party codec).
 #  parser: map / file-parse core (no GUI, no engine; the shared headers
 #  warp_frame_map.h and time_format.h live in src/). No FFT use and no fftw
-#  dependency of its own; both products link fftw for the engine regardless.
+#  dependency of its own; the target links fftw for the engine.
 #  engine: PGHI DSP core (needs fftw; reads warp_frame_map.h header-only, no
 #  parser dependency). Buffer-out only: analysis, PGHI, synthesis, spectral
 #  limiter, map-extent emission.
-#  prepost: the pre-/post-engine stages both render orchestrators share — the
+#  prepost: the pre-/post-engine stages the render orchestrators share — the
 #  trimmer (plan_trim / apply_post_trim), the lifted peak limiter, and the
 #  post-engine chain (crop -> peak -> encode). Calls audio_io's writers.
 # ============================================================
@@ -63,13 +62,13 @@ set(WARPTEMPO_ENGINE_SOURCES
     src/engine/synth_spectrum_trig.cpp
 )
 # Scoped fast-math: unlocks GCC's libmvec vectorization of the synthesis trig in
-# this ONE TU only (appended after the global -O3 -march=native below). A source
-# property in this directory scope binds every target that compiles the file, so
-# both warptempo_gui and warptempo_cli pick it up. Must not spread to any other
-# source — the rest of the engine keeps strict FP semantics. This TU is the
-# tree's one fast-math boundary and must stay a normal non-LTO object even under
-# an LTO build, so whole-program optimization can never inline or re-form it
-# across FP-option domains (-fno-lto is inert in the default non-LTO build).
+# this ONE TU only (appended after the global -O3 below). A source property in
+# this directory scope binds the target that compiles the file. Must not
+# spread to any other source — the rest of the engine keeps strict FP
+# semantics. This TU is the tree's one fast-math boundary and must stay a
+# normal non-LTO object even under an LTO build, so whole-program optimization
+# can never inline or re-form it across FP-option domains (-fno-lto is inert in
+# the default non-LTO build).
 # -ffast-math must also stay a COMPILE option: on the GCC LINK line it would add
 # crtfastmath.o, which sets FTZ/DAZ process-wide at startup — flushing denormals
 # in every stage, a silent global reference change, not a scoped one.
@@ -86,9 +85,8 @@ set(WARPTEMPO_PREPOST_SOURCES
 
 # ============================================================
 #  THE GUI'S SOURCE LIST, less the four per-directory lists and the activity
-#  bridge: the Android library below, the GUI's one target since the
-#  laptop GUI's drop (architect 2026-10-30), compiles it. A new GUI source is
-#  added HERE.
+#  bridge: the Android library below, the tree's one target, compiles it. A
+#  new GUI source is added HERE.
 # ============================================================
 set(WARPTEMPO_GUI_SOURCES
     src/gui/main.cpp
@@ -98,9 +96,8 @@ set(WARPTEMPO_GUI_SOURCES
     src/gui/input_core.cpp
     src/gui/audio.cpp
     # GUI-ONLY: HarfBuzz text shaping is a painting concern and exists only
-    # here, so it is deliberately in none of the four shared per-directory
-    # source lists — warptempo_cli must never carry it, nor the
-    # harfbuzz/cairo-ft link it implies.
+    # here, so it is deliberately in none of the four per-directory source
+    # lists, which carry no painting.
     src/gui/text_shape.cpp
     # GUI-ONLY, beside text_shape.cpp: the glyphs' raster road (text_raster.h:
     # FreeType direct, every glyph at its exact place) — cairo, cairo-ft and
@@ -120,7 +117,7 @@ set(WARPTEMPO_GUI_SOURCES
     # THE GL CANVAS (2026-10-13; the one canvas road since the laptop GUI's
     # drop, architect 2026-10-30): its owner GuiGlCanvas (gl_canvas.h) — the
     # programs, the textures, the upload walk and the frame's draw — over
-    # EGL / GLES 3.0, the two libraries on the Android branch's link line.
+    # EGL / GLES 3.0, the two libraries on the link line below.
     src/gui/gl_canvas.cpp
     # THE WAVEFORM'S FLING AND ITS STRETCH AT THE SONG'S ENDS (architect
     # 2026-11-29): Android's scroll physics ported (scroll_physics.h: the
@@ -149,9 +146,8 @@ set(WARPTEMPO_GUI_SOURCES
     src/gui/selection.cpp
     src/gui/settings_io.cpp
     # THE PER-DEVICE PREFERENCES FILE (2026-08-27; its keys are
-    # kDeviceConfigKeys in device_config.cpp, the one list). GUI-ONLY
-    # by construction: warptempo_cli never read any of them, and the file
-    # describes the panel in front of the user rather than the piece.
+    # kDeviceConfigKeys in device_config.cpp, the one list). GUI-ONLY: the
+    # file describes the panel in front of the user rather than the piece.
     src/gui/device_config.cpp
     src/gui/project_model.cpp
     src/gui/undo.cpp
@@ -175,20 +171,19 @@ set(WARPTEMPO_GUI_SOURCES
     src/gui/save_ops.cpp
     # GUI-ONLY: the GitHub recheck's history model reads the projects
     # repository's corpus AND owns the product's three mutating git routes
-    # (the checkpoint act, the GitHub check's fetch, the pull). Like text_shape.cpp it is
-    # deliberately in none of the four shared per-directory source lists —
-    # warptempo_cli must never carry it. Its git questions go through
-    # git_repo.cpp below.
+    # (the checkpoint act, the GitHub check's fetch, the pull). Like
+    # text_shape.cpp it is deliberately in none of the four per-directory
+    # source lists. Its git questions go through git_repo.cpp below.
     src/gui/history_diff.cpp
     # THE ONE GIT ROAD (architect 2026-09-27): libgit2 in process, the history
     # module's only way into a repository, with the fetch's and the push's
     # deploy key and host-key pin. The one file that includes <git2.h>, so the one file that
     # needs libgit2 — the cross-built static one (deps/80_libgit2.sh),
-    # found in the Android branch below; the APK always carries it.
+    # found below; the APK always carries it.
     src/gui/git_repo.cpp
     # GUI-ONLY, and for history_diff.cpp's reason: it is the thread that
     # runs that file's network git routes (the checkpoint act, the GitHub
-    # check) off the GUI thread. warptempo_cli reads no history of any kind.
+    # check) off the GUI thread.
     src/gui/history_commit_worker.cpp
     src/gui/history_prefetch.cpp
     src/gui/settings_editor.cpp
@@ -206,7 +201,7 @@ set(WARPTEMPO_GUI_SOURCES
     # score viewer's own file (score/viewer.txt, the five keys), the
     # soundtrack's reader (a worker thread, the 2026-10-26 night player), and
     # the viewer's acts over them (its page the chrome's, ScoreSurface.java).
-    # GUI-only: the CLI reads no score.
+    # GUI-only: the render reads no score.
     src/gui/score_pages.cpp
     src/gui/score_viewer_file.cpp
     src/gui/score_audio.cpp
@@ -217,7 +212,7 @@ set(WARPTEMPO_GUI_SOURCES
     src/gui/score_zip.cpp
     # THE TRIM PRESETS (2026-10-28 night): the piece's named trim windows in
     # a GUI-owned device-local file (trim/presets.txt), the Presets key's list.
-    # GUI-only: the CLI reads no preset, the rendering trim being the
+    # GUI-only: the render reads no preset, the rendering trim being the
     # sidecar's.
     src/gui/trim_presets_file.cpp
     # THE CAR TRANSPORT (2026-09-17): the head unit's SECOND owner — the
@@ -262,187 +257,133 @@ set(WARPTEMPO_GUI_SOURCES
 #  apk/configure.sh passes PKG_CONFIG_EXECUTABLE (the toolchain's
 #  wrapper, which hard-forces PKG_CONFIG_LIBDIR at deps/prebuilt/<abi>) and
 #  FFTW3_THREADS_LIB (whose find_library above cannot search a sysroot the NDK
-#  toolchain file has re-rooted), so this branch itself names no path.
+#  toolchain file has re-rooted), so this file itself names no path.
 # ============================================================
-if(ANDROID)
-    # Cairo needs its FT backend (gui_font_system.cpp builds the canvas's
-    # faces from the system's font files, and this cairo is built with no
-    # fontconfig at all) and HarfBuzz shapes on those faces. freetype2 gets
-    # its own check because the static link needs its archive named
-    # explicitly inside the group below.
-    pkg_check_modules(WT_ANDROID_GFX REQUIRED cairo cairo-ft harfbuzz freetype2)
-    # The history view's git (git_repo.cpp): libgit2 with its SSH transport.
-    # Static like everything here; libgit2.pc's Requires.private names
-    # libssh2, whose own .pc names libcrypto, so --static (the STATIC_LDFLAGS
-    # below) carries the whole chain -lgit2 -lssh2 -lcrypto -ldl. zlib is
-    # libgit2's bundled copy, so the chain adds nothing to DT_NEEDED
-    # (deps/80_libgit2.sh owns the build's choices).
-    pkg_check_modules(WT_ANDROID_GIT REQUIRED libgit2)
+# Cairo needs its FT backend (gui_font_system.cpp builds the canvas's
+# faces from the system's font files, and this cairo is built with no
+# fontconfig at all) and HarfBuzz shapes on those faces. freetype2 gets
+# its own check because the static link needs its archive named
+# explicitly inside the group below.
+pkg_check_modules(WT_ANDROID_GFX REQUIRED cairo cairo-ft harfbuzz freetype2)
+# The history view's git (git_repo.cpp): libgit2 with its SSH transport.
+# Static like everything here; libgit2.pc's Requires.private names
+# libssh2, whose own .pc names libcrypto, so --static (the STATIC_LDFLAGS
+# below) carries the whole chain -lgit2 -lssh2 -lcrypto -ldl. zlib is
+# libgit2's bundled copy, so the chain adds nothing to DT_NEEDED
+# (deps/80_libgit2.sh owns the build's choices).
+pkg_check_modules(WT_ANDROID_GIT REQUIRED libgit2)
 
-    # THE ACTIVITY BRIDGE (architect 2026-11-29, the port to real Material 3
-    # components): android_bridge_glue.cpp REPLACES the NDK's
-    # android_native_app_glue.c (one library cannot carry both glues) and
-    # offers the same `struct android_app`, so the NDK's glue DIRECTORY stays
-    # on the include path for its header alone (the types), and no NDK
-    # source is compiled. The bridge's head holds the JNI contract.
-    set(WARPTEMPO_GLUE_DIR ${CMAKE_ANDROID_NDK}/sources/android/native_app_glue)
-    if(NOT EXISTS ${WARPTEMPO_GLUE_DIR}/android_native_app_glue.h)
-        message(FATAL_ERROR
-            "native_app_glue's header not found under ${WARPTEMPO_GLUE_DIR}")
-    endif()
-
-    add_library(warptempo_gui SHARED
-        ${WARPTEMPO_GUI_SOURCES}
-        src/gui/android_bridge_glue.cpp
-        ${WARPTEMPO_AUDIO_IO_SOURCES}
-        ${WARPTEMPO_PARSER_SOURCES}
-        ${WARPTEMPO_ENGINE_SOURCES}
-        ${WARPTEMPO_PREPOST_SOURCES}
-    )
-    target_include_directories(warptempo_gui PRIVATE
-        ${CMAKE_SOURCE_DIR}/src
-        ${CMAKE_SOURCE_DIR}/src/parser
-        ${CMAKE_SOURCE_DIR}/src/engine
-        ${CMAKE_SOURCE_DIR}/src/audio_io
-        ${CMAKE_SOURCE_DIR}/src/prepost
-        ${CMAKE_SOURCE_DIR}/src/gui
-        ${WARPTEMPO_GLUE_DIR}
-        ${FFTW3_INCLUDE_DIRS}
-        ${WT_ANDROID_GFX_INCLUDE_DIRS}
-        ${WT_ANDROID_GIT_INCLUDE_DIRS}
-    )
-    # -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ IS LOAD-BEARING and is
-    # mentioned in no NDK document: without it bionic marks every symbol newer
-    # than minSdk `strict`, and a strict-unavailable symbol is a hard BUILD
-    # ERROR that no __builtin_available(android N, *) guard can open. With it
-    # such a call becomes a weak reference the guard makes safe. Nothing in
-    # this target reaches past minSdk 30 today; the define stays because the
-    # first thing that does would otherwise fail with an error that reads like
-    # a missing library.
-    target_compile_definitions(warptempo_gui PRIVATE
-        __ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__)
-    # --start-group covers the freetype <-> harfbuzz static cycle (cairo pulls
-    # freetype, freetype's autohinter reaches back into harfbuzz), which a
-    # single-pass static link cannot resolve on its own. --no-undefined makes a
-    # missing symbol a BUILD failure rather than something the device's loader
-    # discovers at launch. The git chain sits inside the same group for the
-    # same reason (its archives are ordered by pkg-config, not by hand).
-    target_link_libraries(warptempo_gui PRIVATE
-        -Wl,--no-undefined
-        -Wl,--start-group
-        ${WT_ANDROID_GFX_STATIC_LDFLAGS}
-        ${WT_ANDROID_GIT_STATIC_LDFLAGS}
-        ${FFTW3_THREADS_LIB}
-        ${FFTW3_LIBRARIES}
-        -Wl,--end-group
-        aaudio
-        android
-        # libnativewindow, and it is NOT covered by libandroid (2026-08-27).
-        # Most of the ANativeWindow_* surface this backend uses — the geometry
-        # setter and the width and height queries — is re-exported by
-        # libandroid, but the frame-rate pin at window adoption
-        # (kPanelRefreshHz, platform_android.cpp) calls
-        # ANativeWindow_setFrameRate (API
-        # 30), which lives in libnativewindow alone, and --no-undefined turns its
-        # absence into the build failure it should be rather than a
-        # launch-time surprise.
-        nativewindow
-        # THE GL CANVAS'S TWO (gl_canvas.h): libEGL and libGLESv3, both NDK
-        # stable-ABI libraries, the whole of what the canvas adds to
-        # DT_NEEDED (build_apk.sh's allowlist).
-        EGL
-        GLESv3
-        log
-        m
-        dl
-    )
-    target_link_directories(warptempo_gui PRIVATE ${FFTW3_LIBRARY_DIRS})
-else()
-# ============================================================
-#  warptempo_cli — the laptop's one product, the headless wav render
-#  (architect 2026-10-30: the laptop keeps the CLI to git pull and render).
-#  Reads <source-stem>.{warpmarkers,phaseresetmarkers,settings} and writes
-#  the warped wav the GUI would render for the same project. Runs the full PGHI
-#  engine; renders are wav-only. Compiles the parser and engine sources
-#  directly, needing no GUI toolchain: fftw alone.
-# ============================================================
-    add_executable(warptempo_cli
-        src/cli/cli_main.cpp
-        ${WARPTEMPO_AUDIO_IO_SOURCES}
-        ${WARPTEMPO_PARSER_SOURCES}
-        ${WARPTEMPO_ENGINE_SOURCES}
-        ${WARPTEMPO_PREPOST_SOURCES}
-    )
-    target_include_directories(warptempo_cli PRIVATE
-        ${CMAKE_SOURCE_DIR}/src
-        ${CMAKE_SOURCE_DIR}/src/parser
-        ${CMAKE_SOURCE_DIR}/src/engine
-        ${CMAKE_SOURCE_DIR}/src/audio_io
-        ${CMAKE_SOURCE_DIR}/src/prepost
-        ${FFTW3_INCLUDE_DIRS}
-    )
-    target_link_libraries(warptempo_cli PRIVATE
-        ${FFTW3_THREADS_LIB}
-        ${FFTW3_LIBRARIES}
-        pthread
-    )
+# THE ACTIVITY BRIDGE (architect 2026-11-29, the port to real Material 3
+# components): android_bridge_glue.cpp REPLACES the NDK's
+# android_native_app_glue.c (one library cannot carry both glues) and
+# offers the same `struct android_app`, so the NDK's glue DIRECTORY stays
+# on the include path for its header alone (the types), and no NDK
+# source is compiled. The bridge's head holds the JNI contract.
+set(WARPTEMPO_GLUE_DIR ${CMAKE_ANDROID_NDK}/sources/android/native_app_glue)
+if(NOT EXISTS ${WARPTEMPO_GLUE_DIR}/android_native_app_glue.h)
+    message(FATAL_ERROR
+        "native_app_glue's header not found under ${WARPTEMPO_GLUE_DIR}")
 endif()
+
+add_library(warptempo_gui SHARED
+    ${WARPTEMPO_GUI_SOURCES}
+    src/gui/android_bridge_glue.cpp
+    ${WARPTEMPO_AUDIO_IO_SOURCES}
+    ${WARPTEMPO_PARSER_SOURCES}
+    ${WARPTEMPO_ENGINE_SOURCES}
+    ${WARPTEMPO_PREPOST_SOURCES}
+)
+target_include_directories(warptempo_gui PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_SOURCE_DIR}/src/parser
+    ${CMAKE_SOURCE_DIR}/src/engine
+    ${CMAKE_SOURCE_DIR}/src/audio_io
+    ${CMAKE_SOURCE_DIR}/src/prepost
+    ${CMAKE_SOURCE_DIR}/src/gui
+    ${WARPTEMPO_GLUE_DIR}
+    ${FFTW3_INCLUDE_DIRS}
+    ${WT_ANDROID_GFX_INCLUDE_DIRS}
+    ${WT_ANDROID_GIT_INCLUDE_DIRS}
+)
+# -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ IS LOAD-BEARING and is
+# mentioned in no NDK document: without it bionic marks every symbol newer
+# than minSdk `strict`, and a strict-unavailable symbol is a hard BUILD
+# ERROR that no __builtin_available(android N, *) guard can open. With it
+# such a call becomes a weak reference the guard makes safe. Nothing in
+# this target reaches past minSdk 30 today; the define stays because the
+# first thing that does would otherwise fail with an error that reads like
+# a missing library.
+target_compile_definitions(warptempo_gui PRIVATE
+    __ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__)
+# --start-group covers the freetype <-> harfbuzz static cycle (cairo pulls
+# freetype, freetype's autohinter reaches back into harfbuzz), which a
+# single-pass static link cannot resolve on its own. --no-undefined makes a
+# missing symbol a BUILD failure rather than something the device's loader
+# discovers at launch. The git chain sits inside the same group for the
+# same reason (its archives are ordered by pkg-config, not by hand).
+target_link_libraries(warptempo_gui PRIVATE
+    -Wl,--no-undefined
+    -Wl,--start-group
+    ${WT_ANDROID_GFX_STATIC_LDFLAGS}
+    ${WT_ANDROID_GIT_STATIC_LDFLAGS}
+    ${FFTW3_THREADS_LIB}
+    ${FFTW3_LIBRARIES}
+    -Wl,--end-group
+    aaudio
+    android
+    # libnativewindow, and it is NOT covered by libandroid (2026-08-27).
+    # Most of the ANativeWindow_* surface this backend uses — the geometry
+    # setter and the width and height queries — is re-exported by
+    # libandroid, but the frame-rate pin at window adoption
+    # (kPanelRefreshHz, platform_android.cpp) calls
+    # ANativeWindow_setFrameRate (API
+    # 30), which lives in libnativewindow alone, and --no-undefined turns its
+    # absence into the build failure it should be rather than a
+    # launch-time surprise.
+    nativewindow
+    # THE GL CANVAS'S TWO (gl_canvas.h): libEGL and libGLESv3, both NDK
+    # stable-ABI libraries, the whole of what the canvas adds to
+    # DT_NEEDED (build_apk.sh's allowlist).
+    EGL
+    GLESv3
+    log
+    m
+    dl
+)
+target_link_directories(warptempo_gui PRIVATE ${FFTW3_LIBRARY_DIRS})
 
 # --- Compiler Optimizations ---
-# Applied to the configuration's one target (WARPTEMPO_OPT_TARGETS below). The
-# engine's PGHI hot path and the parser's frame-map math must compile under the
-# same -O3 -ffp-contract=off on both products, with -march=native on the
-# laptop's.
+# The engine's PGHI hot path and the parser's frame-map math compile under
+# -O3 -ffp-contract=off, with every other source of the target.
 #
-# No CMAKE_BUILD_TYPE is set on either host (apk/configure.sh empties
-# it too), so NDEBUG is never defined: every assert in the tree is a live
-# breach check in the shipped binaries, a breach stopping the program rather
-# than running on.
+# No CMAKE_BUILD_TYPE is set (apk/configure.sh empties it), so NDEBUG is
+# never defined: every assert in the tree is a live breach check in the
+# shipped library, a breach stopping the program rather than running on.
 #
 # -ffp-contract=off forbids FMA contraction, measured as the SOLE source of
-# output divergence between this engine's two x86-64 GCC codegens: a contracting
-# -march=native build differs from a non-contracting generic one in 14% of
-# output samples, peaking at -87 dBFS, and with contraction off the two are
-# byte-identical. It costs nothing measurable — the vectorization -march=native
-# buys is worth ~5% and changes no output bit, while contraction is worth no
-# measurable time at all. So -O3 and -march are pure speed knobs: renders are
-# byte-reproducible across rebuilds and -march targets under an unchanged
-# toolchain and unchanged math libraries. Any future port compiles with
-# contraction off as well; clang contracts by default too. Measurement record
+# output divergence between two codegens of this engine: a contracting
+# x86-64 GCC -march=native build differs from a non-contracting generic one
+# in 14% of output samples, peaking at -87 dBFS, and with contraction off the
+# two are byte-identical. Contraction is worth no measurable time at all, so
+# -O3 is a pure speed knob: renders are byte-reproducible across rebuilds
+# under an unchanged toolchain and unchanged math libraries. The NDK's clang
+# contracts by default, so the flag is load-bearing on this build, off by the
+# reproducibility argument rather than as a speed knob. Measurement record
 # and the claim's exact scope in docs/engineering/perf_campaign_2026_07.md §15.
 #
-# -march=native IS THE ONE HOST-ONLY FLAG here, and the only conditional one: it
-# compiles for whatever CPU is doing the compiling, which a cross build has no
-# answer for. An Android build therefore takes the NDK's own armv8-a default and
-# adds nothing — the ABI the device already assumes. -O3 and -ffp-contract=off
-# stay unconditional on every target and every platform, contraction being off
-# by the reproducibility argument above rather than as a speed knob.
-set(WARPTEMPO_ARCH_FLAGS -march=native)
-if(ANDROID)
-    set(WARPTEMPO_ARCH_FLAGS)
-endif()
-
-if(ANDROID)
-    set(WARPTEMPO_OPT_TARGETS warptempo_gui)
-else()
-    set(WARPTEMPO_OPT_TARGETS warptempo_cli)
-endif()
+# No -march flag: the build takes the NDK's own armv8-a default, the ABI the
+# device already assumes.
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    foreach(tgt ${WARPTEMPO_OPT_TARGETS})
-        target_compile_options(${tgt} PRIVATE -Wall -Wextra -O3 ${WARPTEMPO_ARCH_FLAGS} -ffp-contract=off)
-    endforeach()
+    target_compile_options(warptempo_gui PRIVATE -Wall -Wextra -O3 -ffp-contract=off)
     # -Wfloat-conversion is a STANDING TRIPWIRE on the GUI's C++ and must report
     # ZERO: every fractional->integer conversion in src/gui is either an
     # explicit static_cast on a std::nearbyint / llrint result (the rounding
     # rule; snap_authored_frame for authored positions) or an audited exact
     # conversion cast explicitly at its site, so a new warning is a rounding
-    # off the rule to route through the chokepoint, not a cast to add. Scoped
-    # to the GUI target alone and OUTSIDE the shared loop above: the CLI shares
-    # only the frozen stages, which pass the flag but are not its subject; and
-    # scoped to C++ alone, the GUI's own language (the target compiles no C
-    # file: the activity bridge is android_bridge_glue.cpp).
-    if(ANDROID)
-        target_compile_options(warptempo_gui PRIVATE
-            $<$<COMPILE_LANGUAGE:CXX>:-Wfloat-conversion>)
-    endif()
+    # off the rule to route through the chokepoint, not a cast to add. The
+    # frozen stages the same target compiles pass the flag but are not its
+    # subject; it is scoped to C++ alone, the GUI's own language (the target
+    # compiles no C file: the activity bridge is android_bridge_glue.cpp).
+    target_compile_options(warptempo_gui PRIVATE
+        $<$<COMPILE_LANGUAGE:CXX>:-Wfloat-conversion>)
 endif()

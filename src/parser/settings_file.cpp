@@ -46,7 +46,7 @@ using warptempo_parse::prefix_line_error;
 // `fftw3_hash`, `fftw3_threads_hash` — LEFT THE SCHEMA 2026-08-09 (architect
 // approval 2026-08-09), with the load-time advisory notice they fed. The same
 // consequence applies to them as to `font_size` before them: a `.settings`
-// still carrying one of the four is load-fatal in both products by the
+// still carrying one of the four is load-fatal by the
 // ordinary UNKNOWN-key refusal below, hand-edit is the whole recovery, and
 // there is no migration tool and no reader leniency.
 //
@@ -54,7 +54,7 @@ using warptempo_parse::prefix_line_error;
 // 2026-08-26), REQUIRED from its first day like every key since
 // `projects_repo`'s one-day exception was retired — and it carries the standing
 // consequence in the other direction: a `.settings` carrying no
-// waveform magnification level line is load-fatal in both products by the
+// waveform magnification level line is load-fatal by the
 // missing-required-key refusal below. Legacy on-disk formats are never
 // supported here; the architect re-saves his projects (and the checkpoints
 // committed before the key drop out of the `h` walk by the same gate, the
@@ -74,11 +74,10 @@ using warptempo_parse::prefix_line_error;
 // `projects_repo`) and the consequence is the standing one, in the UNKNOWN-key
 // direction: `playback_speed` RETIRED WHOLE — the architect runs 1.0
 // everywhere, so the key, its preset vocabulary and the variable-speed
-// machinery behind it are gone from both products; `gui_scale`, `audio_player`
+// machinery behind it are gone; `gui_scale`, `audio_player`
 // and `projects_repo` are per DEVICE rather than per piece and moved to the
 // GUI's own device config (src/gui/device_config.h,
-// `$XDG_CONFIG_HOME/warptempo_gui/config`), which the CLI has no business
-// reading — the first two because the panel and the spawnable player are the
+// `$XDG_CONFIG_HOME/warptempo_gui/config`) — the first two because the panel and the spawnable player are the
 // machine's, the third because ONE user has ONE repository and the recheck
 // reads it from the device now. ONE OF THE THREE DID NOT SURVIVE THE MOVE:
 // `audio_player` RETIRED WHOLE from the device config on 2026-08-28, the GUI
@@ -91,7 +90,7 @@ using warptempo_parse::prefix_line_error;
 // once since and none of them is readable from here (architect approval
 // 2026-09-27, comment only). A `.settings` still carrying
 // any of the four
-// is load-fatal in both products by the ordinary unknown-key refusal below —
+// is load-fatal by the ordinary unknown-key refusal below —
 // hand-editing the lines out is the whole recovery, NO migration and no reader
 // leniency, exactly as for `font_size` and the four attestation keys before
 // them; the architect hand-edits his own files. He accepted both consequences
@@ -105,7 +104,7 @@ using warptempo_parse::prefix_line_error;
 // the piece determines, so a stored value is wrong as often as right; they are
 // per-project GUI state now, in no settings vocabulary and on no sidecar. The
 // consequence is the standing one: a `.settings`, a `renders/` recipe or a
-// checkpoint still carrying one of the three is load-fatal in both products by
+// checkpoint still carrying one of the three is load-fatal by
 // the unknown-key refusal below — no migration, no reader leniency, the
 // recipe refusing `'` and the checkpoint dropping out of the `h` walk, exactly
 // as for every key retired before them.
@@ -114,8 +113,8 @@ using warptempo_parse::prefix_line_error;
 // 2026-09-14): the waveform picture's magnification is no longer one number for
 // the piece but the GUI's own, derived from the source audio since 2026-09-23
 // (retold under architect approval 2026-09-23). The consequence is the standing one: a `.settings`,
-// a `renders/` recipe or a checkpoint still carrying the key is load-fatal in
-// both products by the unknown-key refusal below — no migration, no reader
+// a `renders/` recipe or a checkpoint still carrying the key is load-fatal
+// by the unknown-key refusal below — no migration, no reader
 // leniency, the recipe refusing `'` and the checkpoint dropping out of the `h`
 // walk, exactly as for every key retired before it.
 //
@@ -124,7 +123,7 @@ using warptempo_parse::prefix_line_error;
 // file I use"): `score_path`, `score_first_page`, `score_last_page` and
 // `tab_X_score_position` stood here for the hours of 2026-10-26 and live in
 // the GUI-owned `<project>/score/viewer.txt` (src/gui/score_viewer_file.h),
-// which neither product's `.settings` reader sees. A `.settings` carrying
+// which the `.settings` reader never sees. A `.settings` carrying
 // one is the ordinary unknown-key refusal below.
 constexpr const char* kCanonicalSettingsKeys[] = {
     "title", "scale", "bpm", "notes", "url", "cover",
@@ -270,7 +269,7 @@ std::optional<std::expected<GuiSettingValue, std::string>> validate_gui_setting(
             // so `-1` refuses through parse_authored_frame like any other
             // malformed value. The GUI can never write it, which makes a
             // sidecar still carrying one adversarial by the two-category rule:
-            // load-fatal, first error only, identically in both products. The
+            // load-fatal, first error only, at the load boundary. The
             // past-EOF wall stays state-dependent (caller-side).
             int64_t v = 0;
             if (!parse_authored_frame(value, v))
@@ -308,7 +307,7 @@ std::optional<std::expected<GuiSettingValue, std::string>> validate_gui_setting(
     // answers each of them is the unknown-key arm in read_settings_file below,
     // and a reader looking for the arm that used to be here needs to find the
     // reason instead. NONE of them is deprecated or tolerated: a `.settings`
-    // still carrying one is load-fatal in BOTH products by the ordinary
+    // still carrying one is load-fatal by the ordinary
     // unknown-key rule, hand-editing the line out is the whole recovery, and
     // there is no migration tool and no reader leniency — the architect updates
     // his own files, by his explicit instruction.
@@ -326,8 +325,7 @@ std::optional<std::expected<GuiSettingValue, std::string>> validate_gui_setting(
     //
     // `gui_scale` (architect approval 2026-08-27): MOVED, not retired. The
     // GUI's rendering scale is a fact about the PANEL in front of the user
-    // rather than about the piece: the tablet runs the program and wants the
-    // scale, while the laptop's CLI reads this same file and has no panel
+    // rather than about the piece
     // (architect approval 2026-10-30, comment only) — so it lives in the GUI's own
     // per-device config now (`$XDG_CONFIG_HOME/warptempo_gui/config`,
     // src/gui/device_config.h), which also took over the RANGE this schema
@@ -335,8 +333,7 @@ std::optional<std::expected<GuiSettingValue, std::string>> validate_gui_setting(
     // [50, 1000] since 2026-10-05, when the architect raised the ceiling to
     // try 400 on the tablet. The ONE owner is is_gui_scale_percent
     // there, called by that file's reader and by the settings editor's
-    // refusal alike, so this sentence names no bracket of its own. The CLI
-    // never read the key.
+    // refusal alike, so this sentence names no bracket of its own.
     // (architect approval 2026-08-29, comment only)
     // (architect approval 2026-09-16, comment only)
     //
@@ -352,8 +349,7 @@ std::optional<std::expected<GuiSettingValue, std::string>> validate_gui_setting(
     // name anywhere. The key, its blank opt-out, the settings editor's arm and
     // the spawn itself are deleted; the device config's keys are enumerated
     // at `kDeviceConfigKeys` (src/gui/device_config.cpp; architect approval
-    // 2026-09-27, comment only). It was
-    // never the CLI's key in either home.
+    // 2026-09-27, comment only).
     //
     // `projects_repo` (architect approval 2026-08-27, the fifth grant on this
     // file): MOVED beside the two above and for the model's reason — ONE user,
@@ -381,8 +377,8 @@ std::expected<SettingsFile, std::string> read_settings_file(
     // warpmarkers_parse.cpp's lambda): the ONE refusal here that names the
     // path composes its sentence and publishes its words apart from it, so a
     // card's composer — which already names this file, having handed it in —
-    // says the words once and the file once. The returned string is unchanged
-    // by construction, which is what leaves warptempo_cli's line untouched.
+    // says the words once and the file once. The returned string stays the
+    // composed sentence by construction, for the callers that print it whole.
     // Every other refusal below is the line scanner's, line-numbered and
     // naming no path, and leaves the out-parameter alone.
     const auto path_refusal = [&](const char* words) {

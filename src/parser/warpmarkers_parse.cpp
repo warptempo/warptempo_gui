@@ -358,9 +358,8 @@ parse_warpmarkers_file(const std::string& path,
     // filename the user cannot act on. Pulling the path back out of the
     // English would be the parsing the two-clause rule forbids (a path may
     // hold a quote or a colon), so the words travel beside the sentence
-    // instead. The returned string is unchanged by construction — one
-    // composition, both readers — which is what keeps warptempo_cli's own
-    // line byte-identical. The reason is PATH-FREE, not path-bearing: its
+    // instead. The returned string stays the composed sentence by
+    // construction — one composition, every caller. The reason is PATH-FREE, not path-bearing: its
     // presence is also how a caller tells an open or read refusal (the path
     // is the loader's subject) from a line-numbered parse error (no path in
     // it at all), and the path a caller would name is the one it passed.

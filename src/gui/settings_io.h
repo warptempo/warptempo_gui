@@ -19,9 +19,8 @@ struct ViewState;
 struct AppState;
 
 // The `.settings` reader is the parser-side whole-file schema
-// (read_settings_file in settings_file.h), shared verbatim with
-// warptempo_cli. This header carries the GUI-only settings surfaces: the
-// writers.
+// (read_settings_file in settings_file.h). This header carries the GUI-only
+// settings surfaces: the writers.
 
 // Atomic write: tmp + fsync + rename, preserving the existing file's
 // permission bits when present (0644 fallback). Returns false on any I/O
@@ -32,8 +31,8 @@ bool atomic_write_string_to_path(const std::string& path,
 
 // SIDECAR PRESENCE IS ONE PREDICATE and it lives at the PARSER
 // (sidecar_exists, sidecar_set.h — with kSidecarExtensions, kSidecarCount,
-// SidecarSetPresence and the all-or-nothing core, all there so the CLI and
-// the render-entry load compile the same preflight). "Present"
+// SidecarSetPresence and the all-or-nothing core, all there so every road,
+// the render-entry load included, asks the same preflight). "Present"
 // is EXISTS, for the reason stated there. What lives HERE is the GUI's
 // GuiFailure-composing wrapper of each: a stat that fails answers with the
 // system's own words, never a silent "absent" — as the TWO CLAUSES of a
@@ -55,10 +54,10 @@ std::expected<bool, GuiFailure> sidecar_present(
 // must agree — the real load (GuiFileLoader::load_file, where `None` means a
 // NEW project and writes the three templates, and a refusal is fatal) and its
 // strict preview (source_load_dry_run, where the refusal is the picker's and
-// Revert's card). THE OTHER TWO ROADS ASK THE CORE DIRECTLY, each composing
-// its own surface's sentence: the CLI (cli_main.cpp) and the render player's
-// load in place (load_render_entry_in_place, input_key_dispatch.cpp), neither
-// of which authors a template, so `None` refuses there.
+// Revert's card). THE OTHER ROAD ASKS THE CORE DIRECTLY, composing its own
+// surface's sentence: the render player's load in place
+// (load_render_entry_in_place, input_key_dispatch.cpp), which authors no
+// template, so `None` refuses there.
 std::expected<SidecarSetPresence, GuiFailure> sidecar_set_presence(
     const std::filesystem::path& parent, const std::string& stem);
 

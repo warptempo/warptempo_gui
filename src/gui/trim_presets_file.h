@@ -5,7 +5,7 @@
 // folder_overlay.h), in a GUI-OWNED DEVICE-LOCAL FILE the project folder
 // holds, `<project>/trim/presets.txt`, the score viewer's file's shape
 // (score_viewer_file.h): the project folder by score_viewer_project_folder's
-// rule, no sidecar, no `.settings` key, nothing in the parser, and the CLI
+// rule, no sidecar, no `.settings` key, nothing in the parser, and the render
 // reads none of it. THE FILE NEVER TRAVELS AND IS NEVER COMMITTED: the
 // projects repository ignores `projects/*/trim/` beside `score/`, and the sync
 // script touches nothing of it; the rendering trim itself travels in the
