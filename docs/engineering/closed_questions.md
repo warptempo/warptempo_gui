@@ -175,6 +175,11 @@ Closed 2026-12-09 with Round 39 (the section "Round 39" below):
 
 - A typed field for a setting of the piece on the tablet (`title`, `notes`, `url`, `cover`, a score's path).
 
+Closed 2026-12-09 with Round 40 (the section "Round 40" below):
+
+- A rename of a project that changes its capitals alone (a two-step rename inside the app); the Projects page brought back after the open project's rename.
+- A check listed as owed to his glass that the planner has already driven on the tablet with the same result near certain.
+
 ## Authored data model
 
 - **A render-display position pair and the `.renderwarpmarkers` / `.renderphaseresetmarkers` sidecars** — retired, 2026-07-11: positions on a render's target axis are computed live through the snapshot map and never serialized. Owner: the header of `src/parser/frame_format.h`.
@@ -1471,6 +1476,14 @@ HIS WORDS AT SESSION 238'S CLOSE AND HIS ANSWERS THE SAME DAY ON THE TYPED SETTI
 - **Projects Path taking effect at the next start, or any guard for two projects folders holding a project of one name (the outside review's first finding of Round 39: a path changed while a piece is open gives the session two roots, and a Replace or a Delete of the new folder's same-named project skips the open piece's unsaved question)** — left, architect 2026-12-09: "1, leave it." His tablet has one projects folder; the commit stays in force for the next Open at once (`apply_device_setting`, settings_editor.cpp).
 - **Another seat, name or question for the score's Delete** — kept as built, architect 2026-12-09: "2, keep.": the last of the score page's foot row's left group, "Delete Score", "Delete the score of '<name>'?" with Cancel and Delete, live under a read-only tab (score_viewer.h's THE DELETE).
 - **The earlier checkpoints brought back into the history view's walk (a reader lenient to the four retired keys, a rewrite of the repository's history)** — none, architect 2026-12-09: "Once I save and commit, will they all be shown? I was expecting them to be hidden, and I had accepted that." They stay hidden for good; each piece's walk begins at its checkpoint of 2026-12-09, committed from the tablet on his word ("just commit manually").
+
+## Round 40 (2026-12-09)
+
+HIS ANSWERS AT SESSION 240'S END ON THE PROJECTS PAGE'S RENAME, built in Round 40 (`rounds_log.md`'s ROUND 40); the rule in full is `design_as_it_stands.md`, Surfaces, THE PROJECTS PAGE'S RENAME.
+
+- **A rename that changes a project's capitals alone, done inside the app by two renames through a scratch name (the planner's other option: the tablet's storage folds case, and its rename of a name onto its own other case answers success and changes nothing, measured 2026-12-09)** — not built, architect 2026-12-09: "1 keep, although i dont useletters on project name": such a name is refused on the field's error line as a taken name, the storage's own answer (`GuiInputHandler::commit_project_rename`); by hand, rename away and back.
+- **The Projects page brought back after the open project's rename (the planner's point: renaming another project returns to the page on the renamed row, renaming the open one ends the session and returns to the main page on the renamed piece)** — kept as built, architect 2026-12-09: "2 keep": the rename of the open project is a reopen between two sessions and the page ends with its session, as after an Open of another project.
+- **A check listed as owed to his glass that the planner has already driven on the tablet with the same result near certain** — none, architect 2026-12-09: "remove all test i'm supposed to do where oyu have alreayd test with extremely high lieklyhood of the sme result from the todo list for me": what the planner drove over adb and saw working is not listed for him; what stays owed to his glass is what only his eye, ear, hand or pen can judge and what adb cannot drive (`ruled_not_built.md`'s head).
 
 ## Reopened or moot by the port to Material 3, 2026-11-29 / 30
 
