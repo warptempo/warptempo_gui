@@ -139,7 +139,7 @@
        hover layer and press ripple its icon's role at Material's
        state-layer opacities (the hover HoverLayer's; the press the stock
        ripple). THE BANDS ARE THE PAGES' FOOT ROWS, each with the
-       navigation bar beside it: the bands' role, bandColor,
+       page's blank band under it: the bands' role, bandColor,
        colorSurfaceContainer under either word, the docked toolbar's
        standard container; a foot's key the docked toolbar's icon button (Widget.Warptempo.FootKey), a
        lit one's icon colorOnSecondaryContainer on colorSecondaryContainer. The dialogs and the full-screen pages copy the
@@ -151,8 +151,9 @@
 <resources>
     <!-- THE BANDS' ROLE, an attribute of the app's own (architect
          2026-12-06; 2026-12-07, the bands the pages' foot rows alone, on
-         surface container under either word): the one color every foot row
-         and the navigation bar beside it read, set by
+         surface container under either word): the one color every foot row,
+         the blank band under it and the page's navigation bar item read,
+         set by
          Base.Theme.Warptempo.Window (its items say what it resolves to and
          why). -->
     <attr name="bandColor" format="color" />
@@ -194,13 +195,15 @@
              specs' tokens, read: "Toolbar standard container color" #F3EDF7,
              the baseline's light surface container; Material Components
              1.14.0's Base.Widget.Material3.DockedToolbar, read:
-             backgroundTint ?attr/colorSurfaceContainer), and THE NAVIGATION
-             BAR BESIDE IT WEARS IT WITH IT, the row and the bar one band (the
-             same style runs its container under the navigation bar,
-             fitsSystemWindows true). THE BAND'S COLOR IS ONE ATTRIBUTE OF
-             OURS, bandColor, set here, read by every page's foot row
-             (layout/page_shell.xml's page_shell_foot) and by the navigation
-             bar beside it (values/page_shell.xml's
+             backgroundTint ?attr/colorSurfaceContainer), and THE PAGE'S BLANK
+             BAND UNDER IT, the taskbar's room, WEARS IT WITH IT, the row and
+             the band one band (the same style runs its container under the
+             navigation bar, fitsSystemWindows true; architect 2026-12-09,
+             every page keeps its blank band, PageShell's THE BLANK BAND).
+             THE BAND'S COLOR IS ONE ATTRIBUTE OF OURS, bandColor, set here,
+             read by every page's foot row (layout/page_shell.xml's
+             page_shell_foot), by the blank band under it (PageShell) and by
+             the page's navigation bar item (values/page_shell.xml's
              ThemeOverlay.Warptempo.Page.Foot), ONE ROLE UNDER EVERY WORD:
              surface container, the spec's token and the library's default
              (his word of it under `material`: "I think this background
@@ -226,32 +229,33 @@
                status bar over the status row's seat and the taskbar over the
                blank band, both seats holding nothing else, so nothing of the
                page shows through, and the system hides them again by itself. A dialog
-               over the main page leaves the bars hidden (the platform keeps
-               the main window their control target), but for the keyboard: an
-               editor's dialog under the input method shows the navigation bar
-               over the blank band (MainActivity's class comment, THE DIALOGS
-               OVER THE MAIN PAGE).
-             - EVERY FULL-SCREEN PAGE (values/page_shell.xml's overlay): the
-               status bar surface, these items' own, beside the page's top
-               app bar at rest (the App bars specs' tokens, read: "App bar
-               container color" #FEF7FF, the baseline's light surface); the
-               navigation bar the bands' role beside the page's foot row of
-               keys, a band (the render player's, the score's, the trim
-               presets', the BPM form's; the overlay's child,
-               ThemeOverlay.Warptempo.Page.Foot), and surface, these items'
-               own, on a page with no foot row (the projects page, the
-               settings page).
+               or a page over the main page leaves the bars hidden (the
+               platform keeps the main window their control target), but for
+               the keyboard: an editor's dialog under the input method shows
+               the navigation bar over the blank band, the main page's or a
+               page's (MainActivity's class comment, THE DIALOGS OVER THE
+               MAIN PAGE AND OVER A PAGE).
+             - EVERY FULL-SCREEN PAGE (values/page_shell.xml's overlay): THE
+               BARS HIDDEN UNDER IT TOO (architect 2026-12-09), the page's
+               window laid below the status row of ours (PageShell's THE
+               WINDOW), so no status bar strip of its own; its navigation
+               bar's item the bands' role on a page with a foot row (the
+               render player's, the score's, the trim presets', the BPM
+               form's; the overlay's child, ThemeOverlay.Warptempo.Page.Foot)
+               and surface, these items' own, on a page with none (the
+               projects page, the settings page): the ground of the page's
+               blank band either way, so a strip its decor draws there reads
+               as the band (values/page_shell.xml's head says when).
              - The alert dialogs and the one-field editors float and draw no
                bar.
-             WHAT MOVES AS A PAGE COMES AND GOES: each window's two bar
-             grounds, its decor's own views, are its screen's: the page's go
-             with its window's animation, its foot's band and the navigation
-             bar's beside it as one; the main window's are the main page's
-             own surface; the clock, the icons and the taskbar, the system's
-             own content of the bars, stand (architect 2026-12-06: "leave the
-             clock and the taskbar where they are, but move the background
-             since we're the ones setting that"; PageShell's THE MOTION owns
-             the rule).
+             WHAT MOVES AS A PAGE COMES AND GOES (PageShell's THE MOTION owns
+             the rule; architect 2026-12-06: "leave the clock and the taskbar
+             where they are, but move the background since we're the ones
+             setting that"): the status row of ours, at the top on the main
+             window's surface, stands, the one row under every screen; the
+             page's foot row and its blank band, the page's own views, go
+             with its window's animation as one; the main page's blank band
+             goes with the main page's half.
              HOW A PAGE'S WINDOW TAKES ITS BARS: Dialog wraps its context in
              a ContextThemeWrapper whose theme is a copy of the activity's,
              the page's overlay applied over it (Dialog's constructor;
@@ -262,10 +266,10 @@
              (Window.getWindowStyle), floating or not, and a window that does
              not float draws them (windowDrawsSystemBarBackgrounds) (AOSP
              android-15.0.0_r1, read); the copy is of the theme as it
-             stands, the palette laid, so a page's foot and the navigation bar
-             beside it read the palette's surface container through
-             bandColor. So a page's overlay names only the bar that differs
-             from these items.
+             stands, the palette laid, so a page's foot, its blank band and
+             its navigation bar item read the palette's surface container
+             through bandColor. So a page's overlay names only the bar that
+             differs from these items.
              Light mode and dark take the same roles, so the two modes stay
              one rule. The ?attr is read when the window's decor is made
              (setContentView, a page's show), after MainActivity.onCreate has

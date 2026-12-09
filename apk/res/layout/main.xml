@@ -4,7 +4,8 @@
      the page laid where the system lays it with its bars showing): THE
      STATUS ROW, ONE TOP ROW OF KEYS, CanvasView (the SurfaceView on which
      the painted canvas stands and takes its touches), ONE BOTTOM ROW and THE
-     BLANK BAND, top to bottom; the system's bars hidden, a swipe showing
+     BLANK BAND, top to bottom; the system's bars hidden, here and under
+     every page (PageShell's THE WINDOW), a swipe showing
      them for a moment as the platform's transient bars, the status bar
      over the status row on the same pixels and the taskbar over the blank
      band, the system hiding them again by itself (MainActivity's class
@@ -29,13 +30,23 @@
      class comment). A RESIZE OF THE WINDOW ITSELF still reaches the
      canvas: it wears its view's size, and the frame after each resize is
      painted whole at it (architect 2026-12-05;
-     src/gui/platform_android.cpp's GuiPlatform::adopt_window). THE ROOT (UiHub's root) holds the page
-     (main_page: the status row, the two rows, the canvas and the blank
-     band). As a
-     full-screen page comes and goes, main_page slides and fades beside the
-     page's window over the window's own surface, and the canvas fades on
-     its own alpha with it, never hidden and never relaid (PageShell's THE
-     MOTION).
+     src/gui/platform_android.cpp's GuiPlatform::adopt_window). THE ROOT
+     (UiHub's root) holds one column: THE STATUS ROW, then main_page (the
+     two rows, the canvas and the blank band). As a full-screen page comes
+     and goes, main_page slides and fades beside the page's window over the
+     window's own surface, and the canvas fades on its own alpha with it,
+     never hidden and never relaid; THE STATUS ROW TAKES NO PART, standing
+     at rest above both (PageShell's THE MOTION).
+
+     THE STATUS ROW STANDS OUTSIDE main_page (architect 2026-12-09, the
+     system's bars hidden under every page; his ruling of 2026-12-06, "leave
+     the clock ... where [it is]"): every page's window is laid below the
+     row (PageShell's THE WINDOW), so the row is THE ONE STATUS ROW, under
+     the main page and under every page, and the clock stays where it is
+     while a page comes and goes. It is main_page's sibling in the root's
+     column, not its child, so the motion's targets, main_page and the
+     canvas, never carry it: the smallest change of the nesting that leaves
+     the half's targets as they stand.
 
      THE KEYS wear Widget.Warptempo.Key (values/styles.xml: Material 3's
      standard icon button in a 40 dp cell with the touch padding off, no
@@ -213,11 +224,12 @@
      THE BARS HIDDEN (architect 2026-12-08: "we keep the dimensions that we
      had before we started this whole arc, when we just still allow the top
      status bar and the bottom toolbar to show up"; "let's not have a config
-     key for waveform height"): main_page is the stock vertical
-     LinearLayout, top to bottom THE STATUS ROW, as tall as the system's
-     status bar; the top row, 40 dp; the canvas; the bottom row, 40 dp; and
-     THE BLANK BAND, as tall as the system's navigation bar (the taskbar on
-     this tablet). Both heights are THE SYSTEM'S OWN, read through the
+     key for waveform height"): the root's column is the stock vertical
+     LinearLayout, THE STATUS ROW at its top, as tall as the system's status
+     bar, and main_page under it, the stock vertical LinearLayout taking the
+     rest, top to bottom the top row, 40 dp; the canvas; the bottom row, 40
+     dp; and THE BLANK BAND, as tall as the system's navigation bar (the
+     taskbar on this tablet). Both heights are THE SYSTEM'S OWN, read through the
      platform while the bars are hidden and seated once before the first
      layout (MainActivity.seatPage), no number of ours; a change of either
      (another navigation mode, another density) is the next launch's, as
@@ -231,9 +243,11 @@
      SYSTEM'S OWN BAR STANDS HIDDEN (architect 2026-12-08: "as close to the
      real Samsung one as possible"): THE CLOCK and THE DATE at its start,
      two TextClocks, and THE BATTERY'S PILL at its end, every part of it its
-     child. IT STANDS ALWAYS: a swiped-in system status bar comes in over it
-     on the same pixels and the two read as one bar (MainActivity's class
-     comment, THE SWIPE-IN); StatusRow's class comment
+     child. IT STANDS ALWAYS, under every page too, at rest through a page's
+     coming and going (THE STATUS ROW STANDS OUTSIDE main_page, above): a
+     swiped-in system status bar comes in over it on the same pixels and the
+     two read as one bar (MainActivity's class comment, THE SWIPE-IN);
+     StatusRow's class comment
      owns what it shows, its three battery states, its measured sizes and
      places (dp, not sp: the system's bar ignores the font scale) and its
      tones, and the row's behavior. It presses nothing.
@@ -260,8 +274,8 @@
      (bottom_main). It is the snackbar's anchor while the activity's window
      is in front (UiHub.noticeAnchor).
 
-     MOTION-EVENT SPLITTING IS OFF ON THE ROOT AND ON THE PAGE
-     (splitMotionEvents): every further pointer of a gesture goes to the view
+     MOTION-EVENT SPLITTING IS OFF ON THE ROOT, ON ITS COLUMN AND ON THE
+     PAGE (splitMotionEvents): every further pointer of a gesture goes to the view
      that took its first, so a finger cannot tap a key while the pen holds
      the canvas; the touch window keeps one owner, as the key tap's door also
      keeps (GuiInputHandler::ui_key_tap). -->
@@ -272,8 +286,9 @@
     android:layout_height="match_parent"
     android:splitMotionEvents="false">
 
+  <!-- THE COLUMN: the status row over main_page (the head's THE STATUS ROW
+       STANDS OUTSIDE main_page). -->
   <LinearLayout
-    android:id="@+id/main_page"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -358,6 +373,18 @@
                 android:textSize="11dp" />
         </LinearLayout>
     </LinearLayout>
+
+    <!-- THE MAIN PAGE BELOW THE STATUS ROW, the room the row leaves: the
+         top row, the canvas, the bottom row and the blank band, what a
+         page's motion moves (the head's THE STATUS ROW STANDS OUTSIDE
+         main_page). -->
+    <LinearLayout
+      android:id="@+id/main_page"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:orientation="vertical"
+      android:splitMotionEvents="false">
 
     <LinearLayout
         android:id="@+id/top_row"
@@ -878,5 +905,6 @@
         android:id="@+id/blank_band"
         android:layout_width="match_parent"
         android:layout_height="0dp" />
+    </LinearLayout>
   </LinearLayout>
 </FrameLayout>

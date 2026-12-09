@@ -31,6 +31,11 @@ import java.util.Locale;
  * WOULD LAY IT), so a swiped-in status bar stands exactly over it, "without
  * laying anything over our app" (architect 2026-12-08). It shows no status
  * text, no cover art and no performance readout (architect 2026-12-08).
+ * IT IS THE ONE STATUS ROW, UNDER EVERY PAGE TOO (architect 2026-12-09):
+ * the system's bars stay hidden under the full-screen pages, each page's
+ * window laid below this row (PageShell's THE WINDOW), and the row stands
+ * at rest while a page comes and goes, outside the main page's motion
+ * (res/layout/main.xml's THE STATUS ROW STANDS OUTSIDE main_page).
  *
  * <p>NOTHING OF IT CROSSES THE CONTRACT: it is no UiSurface, reads no
  * section and sends no command; the clock is the platform's, the battery the

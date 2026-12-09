@@ -25,7 +25,8 @@
        Widget.Warptempo.PageBar.Navigation), the stock 4 dp titleMargin, so
        the arrow's icon is centered 28 dp from the bar's start and the title
        starts at 56 dp.
-     - THE CONTENT, taking the room the bar and the foot row leave, one of
+     - THE CONTENT, taking the room the bar, the foot row and the blank band
+       leave, one of
        two, the other taken out (PageShell): THE LIST, a RecyclerView with
        the library's stock scroll and fling; or THE PICTURE (the score's
        page, ScoreSurface), a stock ImageView, its drawing DRAWN ONE TO ONE
@@ -36,6 +37,17 @@
        the window's colorSurface round the picture.
      - THE FOOT ROW, a band, empty until the page fills it (PageShell; its
        rule there), gone on a page that has none.
+     - THE BLANK BAND (architect 2026-12-09: "the taskbar should have enough
+       room to show up completely. Just enough room and no more"), every
+       page's last view, as the main page's blank band is its own
+       (layout/main.xml): empty, pressing nothing, as tall as the system's
+       navigation bar (the taskbar on this tablet), the one number
+       MainActivity.seatPage reads for the main page's band and PageShell
+       seats here; its ground the foot row's, the bands' role, on a page
+       with a foot row, so the row and the band read as one, and none of
+       its own on a page with none, the window's colorSurface. The page
+       takes no inset from the system (PageShell's THE WINDOW), so this band
+       is the whole of the room under the page's last row.
 
      THE TOP BAR TINTS ON SCROLL AS MATERIAL'S DOES (architect 2026-12-01: "we
      follow the spec unless there's a reason to discuss it"), in THE
@@ -120,4 +132,11 @@
         android:paddingStart="4dp"
         android:paddingEnd="4dp"
         android:visibility="gone" />
+
+    <!-- THE BLANK BAND, empty, its height and its ground seated by
+         PageShell (the head's THE BLANK BAND). -->
+    <View
+        android:id="@+id/page_shell_band"
+        android:layout_width="match_parent"
+        android:layout_height="0dp" />
 </LinearLayout>

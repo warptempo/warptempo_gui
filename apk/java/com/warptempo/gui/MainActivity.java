@@ -31,6 +31,7 @@ import android.view.ViewGroup;
 import android.view.ViewConfiguration;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.WindowMetrics;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
 import androidx.core.view.WindowCompat;
@@ -87,10 +88,14 @@ import java.nio.charset.StandardCharsets;
  * the manifest's theme is Google's own default scheme, the config's palette
  * `material`; onCreate lays the tablet's own over it, by Material dynamic
  * color, where the config's palette is `system`, the default (the theme's
- * head says who wins where). The full-screen pages are windows of their
- * own and keep the system's bars shown, as they have them (architect
- * 2026-12-08); they ask nothing of the bars here (targetSdk 34;
- * deps/toolchain/00_env.sh owns the number and says why it stays).
+ * head says who wins where). THE BARS STAY HIDDEN UNDER EVERY FULL-SCREEN
+ * PAGE TOO (architect 2026-12-09: "I prefer to leave that for only when I
+ * ask for it by swiping up from the bottom"): a page is a window of its
+ * own laid below the status row (PageShell's THE WINDOW), which asks
+ * nothing of the bars, so this window keeps their control and its hidden
+ * request stands under it, by the platform's rule THE DIALOGS OVER THE
+ * MAIN PAGE AND OVER A PAGE cite below (targetSdk 34; deps/toolchain/00_env.sh owns the
+ * number and says why it stays).
  *
  * <p>THE SWIPE-IN IS THE PLATFORM'S TRANSIENT BAR (architect 2026-12-08:
  * "make sure there's no transparency"; "if I pull down ... I'm going to
@@ -119,11 +124,12 @@ import java.nio.charset.StandardCharsets;
  * under the default behavior 26 and 34 frames late of about 967, about 118
  * a run composed on the GPU; under the transient behavior 3, 2 and 2 late
  * of about 981 in three runs of the built page, none composed on the GPU.
- * - THE DIALOGS OVER THE MAIN PAGE (a question and the progress page,
- *   ModalSurface; an editor, EditorSurface; a failure's dialog,
- *   NoticeSurface) NEED NOTHING: THE PLATFORM KEEPS THE BARS HIDDEN UNDER
- *   THEM, and shown under one over a full-screen page, under either
- *   behavior, the rule reading the windows' requested visibility. Read at
+ * - THE DIALOGS OVER THE MAIN PAGE AND OVER A PAGE (a question and the
+ *   progress page, ModalSurface; an editor, EditorSurface; a failure's
+ *   dialog, NoticeSurface; the value list over the settings page,
+ *   PickerSettingsSurface) AND THE PAGES THEMSELVES NEED NOTHING: THE
+ *   PLATFORM KEEPS THE BARS HIDDEN UNDER THEM, under either behavior, the
+ *   rule reading the windows' requested visibility. Read at
  *   AOSP android-15.0.0_r1, InsetsPolicy.getStatusControlTarget and
  *   getNavControlTarget alike: where the focused window cannot be the top
  *   full-screen opaque window (canBeTopFullscreenOpaqueWindow: an
@@ -139,17 +145,23 @@ import java.nio.charset.StandardCharsets;
  *   MaterialAlertDialogBuilder's, floating, so PhoneWindow.generateLayout
  *   lays them WRAP_CONTENT (MaterialAlertDialogBuilder.create sets no layout;
  *   Material Components 1.14.0, read): none can be the top full-screen
- *   window, so over the main page the main window keeps the control and its
- *   hidden bars. A full-screen page's window IS one (PageShell lays it
- *   MATCH_PARENT), it asks for the bars shown, so a dialog over a page
- *   controls its own bars, shown by default. ONE EXCEPTION IS THE
+ *   window. NOR CAN A PAGE'S WINDOW: PageShell lays it the full width but
+ *   a set height, the screen's less the status row's, at the screen's
+ *   bottom (PageShell's THE WINDOW; architect 2026-12-09), so its layout is
+ *   not MATCH_PARENT both ways at 0, 0. So over the main page, under a page
+ *   and under a dialog over a page alike, THIS window, the one top
+ *   full-screen app window, keeps the control and its hidden bars, and the
+ *   transient swipe-in is its behavior (THE SWIPE-IN). ONE EXCEPTION IS THE
  *   PLATFORM'S: while the soft keyboard shows (an editor's), the navigation
  *   bar is forced shown (getNavControlTarget: the permanent control target
  *   while the input method's window is visible, unless the device's
  *   config_hideNavBarForKeyboard), which no window of ours can override;
- *   it stands over the blank band, our ground.
- * - A SWIPE WHILE A DIALOG STANDS over the main page shows the transient
- *   bars as over the page — a transient bar's control is the platform's own
+ *   it stands over the blank band, our ground, the main page's or a
+ *   page's own (layout/page_shell.xml's THE BLANK BAND).
+ * - A SWIPE WHILE A DIALOG OR A PAGE STANDS shows the transient bars as
+ *   over the bare main page, the status bar over our status row and the
+ *   taskbar over a page's blank band as over the main page's — a transient
+ *   bar's control is the platform's own
  *   transient target's under any focused window, the window that had it
  *   keeping a fake one (the same file, updateBarControlTarget and
  *   getStatusControlTarget's transient test, which stands before the rule
@@ -173,7 +185,11 @@ import java.nio.charset.StandardCharsets;
  * THE BLANK BAND, "without laying anything over our app" (architect
  * 2026-12-08). A change of either height (another navigation mode, another
  * density) is the next launch's, as the density's is: nothing here reads
- * them again, and the canvas is never relaid after its first layout.
+ * them again, and the canvas is never relaid after its first layout. THE
+ * SAME READ SEATS EVERY PAGE (architect 2026-12-09; seatPage): its window
+ * below the status row, its blank band the navigation bar's height, so a
+ * page's rows stand where they stood with the bars shown and the status
+ * row is the one status row under every screen.
  *
  * <p>THE CLASSES BESIDE THIS ONE: CanvasView, the surface's view, whose head
  * says what it forwards; CanvasScheme, the canvas's colors' one sender; and
@@ -867,10 +883,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // THE BARS' REQUEST RESTATED AT EVERY FOCUS GAIN (the class comment's
-    // THE SYSTEM'S BARS ARE HIDDEN ON THE MAIN PAGE): a page in front is a
-    // window of its own and asks for the bars its own way, and the
-    // notification shade or another app takes the focus, so the main page's
-    // window restates its request when it has the focus again; restating a
+    // THE SYSTEM'S BARS ARE HIDDEN ON THE MAIN PAGE): the notification shade
+    // or another app takes the focus, and a page or a dialog in front takes
+    // it while asking nothing of the bars, so the main page's window
+    // restates its request when it has the focus again; restating a
     // standing request changes nothing.
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
@@ -910,13 +926,39 @@ public class MainActivity extends AppCompatActivity {
     //   it stands with the taskbar showing.
     // The canvas between them takes the rest (its weight). Read once:
     // nothing reseats either.
+    // THE PAGES' TWO HEIGHTS COME FROM THE SAME READ (architect 2026-12-09;
+    // PageShell's THE WINDOW): EVERY PAGE'S WINDOW is laid from the status
+    // row's bottom edge to the screen's bottom edge, its height the
+    // metrics' bounds (the window's whole area, the screen's: this window
+    // is laid over all of it, the decor fitting no system window) less the
+    // status row's; ITS BLANK BAND is the main page's, the navigation bar's.
+    // Kept here, handed to every page's shell (pageWindowHeightPx,
+    // pageBandHeightPx), so no page reads the platform by a road of its own.
     private void seatPage() {
-        final WindowInsets windowInsets =
-                getWindowManager().getCurrentWindowMetrics().getWindowInsets();
-        seatHeight(R.id.status_row, windowInsets.getInsetsIgnoringVisibility(
-                WindowInsets.Type.statusBars()).top);
-        seatHeight(R.id.blank_band, windowInsets.getInsetsIgnoringVisibility(
-                WindowInsets.Type.navigationBars()).bottom);
+        final WindowMetrics metrics = getWindowManager().getCurrentWindowMetrics();
+        final WindowInsets windowInsets = metrics.getWindowInsets();
+        final int statusPx = windowInsets.getInsetsIgnoringVisibility(
+                WindowInsets.Type.statusBars()).top;
+        final int bandPx = windowInsets.getInsetsIgnoringVisibility(
+                WindowInsets.Type.navigationBars()).bottom;
+        seatHeight(R.id.status_row, statusPx);
+        seatHeight(R.id.blank_band, bandPx);
+        pageWindowPx = metrics.getBounds().height() - statusPx;
+        pageBandPx = bandPx;
+    }
+
+    // seatPage's two numbers for the pages, in px (PageShell's THE WINDOW).
+    private int pageWindowPx;
+    private int pageBandPx;
+
+    /** A page's window's height: the screen's less the status row's. */
+    int pageWindowHeightPx() {
+        return pageWindowPx;
+    }
+
+    /** A page's blank band's height: the main page's blank band's. */
+    int pageBandHeightPx() {
+        return pageBandPx;
     }
 
     // One view's height seated in px (seatPage's two).

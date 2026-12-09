@@ -83,9 +83,11 @@ import java.util.List;
  * <li>hub.inFront(dialog), right after every show() of a dialog of the
  *   surface's own (a question, an editor, a page): THE FRONT
  *   WINDOW's registry, which NoticeSurface raises a timed card in (the
- *   registry's comment below); hub.inFront(dialog, foot) for a page with
- *   a foot row (PageShell.show: the render player, the score, the trim
- *   presets, the BPM form), whose timed cards stand above that foot.
+ *   registry's comment below); hub.inFront(dialog, foot) for a page
+ *   (PageShell.show), whose timed cards stand above that foot: its foot
+ *   row where it has one (the render player, the score, the trim presets,
+ *   the BPM form), else its blank band (the projects page, the settings
+ *   page).
  * </ul>
  * Nothing may resize, hide or reorder the layout's fixed parts (main.xml's
  * head says why). A pointer that goes down on the canvas belongs to the
