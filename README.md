@@ -24,7 +24,7 @@ cmake --build build -j$(nproc)
 ./build/warptempo_cli "path/to/project/source.wav"
 ```
 
-The program always opens a project — a folder under the tablet's `projects_path`, holding the source WAV and the program-written sidecar files beside it. It opens the project it had open last, or the first valid project folder it finds; Open Project (the OPEN key) switches projects from inside. `scripts/warptempo_sync` moves the source audio and the scores from the laptop to the tablet, and nothing back: the tablet commits the sidecars, and the laptop pulls them and renders again (the runbook has the detail).
+The program always opens a project — a folder under the tablet's `projects_path`, holding the source WAV and the program-written sidecar files beside it. It opens the project it had open last, or the first valid project folder it finds; Open Project (the OPEN key) switches projects from inside. A new piece's source WAV, or a score's zip, reaches the tablet as a file opened with the app or shared to it, and `scripts/warptempo_setup` carries every piece's audio and score to a new tablet; nothing comes back: the tablet commits the sidecars, and the laptop pulls them and renders again (the runbook has the detail).
 
 Two documents carry the rest: [`docs/HELP.md`](docs/HELP.md), the concepts and the working method, and [`docs/INSTALL.md`](docs/INSTALL.md), the runbook for installing, building, rendering, the tablet and upkeep. The interface is documented by the names its keys show under the hovering pen.
 

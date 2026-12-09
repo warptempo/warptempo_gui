@@ -585,26 +585,26 @@ exactly the folders that WILL open, so an invalid folder is simply absent from
 it rather than refused at the tap. Either way a filesystem
 refusal — including the mode-770 one below — carries the system's own words.
 
-The producer is the sync script (`scripts/warptempo_sync` since 2026-09-30,
-the architect's alone to run; its recipe is `docs/INSTALL.md`), four
-verbs: `warptempo_sync setup` places the tablet's CLONE of
+The producer is the setup script (`scripts/warptempo_setup`, one command with
+no verb since 2026-12-08, the sync script `scripts/warptempo_sync` with verbs
+from 2026-09-30; its recipe is `docs/INSTALL.md`): it places the tablet's CLONE of
 github.com/warptempo/warptempo_projects — a fresh clone made on the laptop, its
 `.git` and tracked tree pushed so that `<externalDataPath>` is the clone's root
 and `projects/` its pieces — with the clone config the tablet's storage needs
 (`core.filemode=false`, `core.symlinks=false`, `core.ignorecase=true`, the
 commit identity, origin over `ssh.github.com:443`), the tablet's deploy key into
 `files/warptempo_gui/` through `run-as`, the device config's `projects_repo`
-line, and the audio — having first printed its whole plan (every file it
-deletes or copies over, the settings file, the audio) read-only and asked
+line, and every piece's source `.wav` and score folder — having first printed
+its whole plan (every file it deletes or copies over, the settings file, the
+audio and the scores) read-only and asked
 `Proceed? [y/N]`, the app not even stopped before a `y`; nothing is backed up
 (architect 2026-09-28: the confirmation is the insurance), so the tablet's old
-`.git` goes whole with any commit GitHub lacks; `warptempo_sync tt` pushes each piece's
-source `.wav` and its score folder, and nothing comes back (a render is made
-again on the laptop from the pulled markers); `warptempo_sync ot` opens an interactive shell on
-the tablet as the app, in its projects folder or a named piece's, the app
-stopped while the shell stands and started again on exit. The sidecars
-never travel by the sync script: the app commits, pushes and pulls them (history_diff.h's commit act and pull).
-The `current` file an older sync script wrote is read by nothing; `warptempo_sync setup` deletes
+`.git` goes whole with any commit GitHub lacks. After setup a new piece's
+source `.wav`, and a score as its zip, reach the tablet as a file opened with
+the app or shared to it (`src/gui/file_drop.h`'s head), and nothing comes back
+(a render is made again on the laptop from the pulled markers). The sidecars
+never travel by the setup script: the app commits, pushes and pulls them (history_diff.h's commit act and pull).
+The `current` file an older sync script wrote is read by nothing; `warptempo_setup` deletes
 it with the exported `history/` folders and any `.magnificationlevelmarkers`. Placing a
 source by hand is one push plus the chmod below:
 
@@ -624,7 +624,7 @@ device 2026-08-27); since the project model landed the same permission failure
 surfaces as `resolve_project`'s own "Permission denied" on whichever folder
 it hit. `chmod` does take on this device's external storage, so one pass over
 the shell-owned directories (`.git`'s included) is the whole fix; the files
-under them are already world-readable. Every sync verb that pushes runs it.
+under them are already world-readable. The setup script runs it.
 
 **THE SIDECAR TRAVELS VERBATIM since 2026-08-27.** `gui_scale` left the
 `.settings` for the per-device config that day (`$XDG_CONFIG_HOME/warptempo_gui/
