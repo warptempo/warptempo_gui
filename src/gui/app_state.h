@@ -2041,8 +2041,7 @@ enum class RedesignButton {
     // NO ESC KEY (architect 2026-08-15: "looks like a missing button with
     // that cross out"): the mid-render CANCEL is the progress page's own,
     // every commanded render standing under it (architect 2026-12-08;
-    // AppState::BatchProgress), beside the RENDER key's stateful face, which
-    // that page's greyed roster never shows.
+    // AppState::BatchProgress), its one cancel.
     //
     // PLAY AND STOP ARE ONE KEY WITH TWO FACES (architect 2026-08-15, at his
     // live look at the row): bare Space is ONE TOGGLE, so the roster carries
@@ -2057,16 +2056,14 @@ enum class RedesignButton {
     // `phase != Idle`), which is what keeps the face honest through the act's
     // rests; the ORDINARY term is each site's own — the face follows the
     // canvas's scanner, the fork follows the device — and the two can drift for
-    // a sub-tick natural-end window, an accepted cost recorded at the fork. It
-    // is RENDER-IS-CANCEL's own shape (one key, one chord, a
-    // stateful face driven by one bit), and the resolvers are
-    // redesign_button_glyph_swapped for the glyph's fork and
+    // a sub-tick natural-end window, an accepted cost recorded at the fork.
+    // One key, one chord, a stateful face driven by one bit: the resolvers
+    // are redesign_button_glyph_swapped for the glyph's fork and
     // redesign_button_tooltip's stateful overload for the words.
     //
     // ONE KEY, AND THAT IS THE POINT. The key
     // dispatches bare Space and Space toggles, so KEY-IS-ITS-CHORD HOLDS
-    // EXACTLY and the Render-is-Cancel exception stays the roster's ONLY break
-    // from it: there is no lit/unlit question, no press to consume, no wrong
+    // EXACTLY: there is no lit/unlit question, no press to consume, no wrong
     // half to press (two keys over one chord would need one), and no way
     // for the glyph to contradict the act (the tap carries the glyph it was
     // made on, and ui_key_tap drops one the face has since changed).
@@ -6897,10 +6894,13 @@ struct AppState {
     // Archival render dispatch state. `queue_running` is true while any
     // archival render dispatch is in flight (a single render — the Render
     // key's tap or hold, a trim preset's Render — and the
-    // iteration/BPM sweep and Render All batch runs). `queue_cancel_requested` is set by
-    // the render cancel (cancel_archival_session: the RENDER key's Cancel
-    // face and the progress modal's Cancel) or a killing dispatch during a
-    // run, and read between batch entries.
+    // iteration/BPM sweep and Render All batch runs), every one of them
+    // under the progress page (BatchProgress below). `queue_cancel_requested`
+    // is set by the render's one cancel (cancel_archival_session, through
+    // the progress page's Cancel, cancel_batch_progress), by a batch entry's
+    // cancelled completion and by the preview's trigger
+    // (GuiTargetRender::trigger), and read between batch entries
+    // (dispatch_next_batch_entry).
     bool queue_running           = false;
     bool queue_cancel_requested  = false;
 
@@ -7067,15 +7067,17 @@ struct AppState {
     // One-slot pending archival render command. An archival dispatch
     // (the Render key's tap or hold / the iteration or bpm sweep / the trim
     // presets list's Render and Render All) that finds the
-    // worker busy kills the running render (the cancel pair: request_cancel +
-    // queue_cancel_requested) and parks its fully built request set here;
+    // worker busy kills the running render — the target view's preview, the
+    // one render that runs outside the progress page (a commanded render
+    // stands under the page, where no render command arrives) — and parks
+    // its fully built request set here, under the progress page the park
+    // opens (GuiInputHandler::kill_running_render_and_park);
     // the worker-idle pump (GuiTargetRender::maybe_dispatch_pending, via
     // GuiInputHandler::dispatch_pending_archival_command) dispatches it once
     // the cooperative cancellation drains — never a synchronous wait on the
-    // GUI thread. A newer command replaces an older parked one wholesale.
-    // The render cancel during the drain disarms the slot (cancel means stop
-    // rendering, and the parked command would otherwise resurrect a render
-    // right after the cancel lands; cancel_archival_session).
+    // GUI thread. The page's Cancel during the drain disarms the slot (cancel
+    // means stop rendering, and the parked command would otherwise start a
+    // render right after the cancel lands; cancel_archival_session).
     struct PendingArchivalCommand {
         bool armed = false;
         // A single render (single): reqs holds exactly one request,
@@ -7087,15 +7089,15 @@ struct AppState {
         std::string                batch_label;
         // A parked miscellaneous cell (the Render key's tap with the mode
         // dark) late-binds its output folder/cell
-        // at the worker-idle pump, not at command time: a command-time scan can
-        // be invalidated by the very render this command kills (that render
-        // may still publish into tmp/ during its cancellation drain,
-        // after the scan but before the cancel flag lands, stealing the
-        // scanned cell name). Set only by that arm's park site; the
-        // pump allocates the folder/cell here. Because the cancel disarming the slot
-        // (the wholesale `pending_archival = {}` reset) clears this flag with
-        // everything else, a parked-then-abandoned misc command creates no
-        // folder at all — the allocation never runs.
+        // at the worker-idle pump, not at command time: the cell is scanned
+        // and its folder made only once the command is sure to run. Set only
+        // by that arm's park site; the pump allocates the folder/cell here.
+        // Because the cancel disarming the slot (the wholesale
+        // `pending_archival = {}` reset) clears this flag with everything
+        // else, a parked-then-cancelled misc command creates no folder at all
+        // — the allocation never runs. (The render the park kills is the
+        // target view's preview, which publishes nothing under `tmp/`, so
+        // no drain can take the scanned name.)
         bool                       miscellaneous = false;
         // A parked TRIM PRESET'S RENDER (architect 2026-11-25; the presets
         // list's Render, GuiInputHandler::trim_presets_render) late-binds its
@@ -7704,12 +7706,10 @@ struct AppState {
         //     failed render's removal of its pair — Render's tap's
         //     miscellaneous cell, a trim
         //     preset's cell) and of a batch (complete, short or cancelled),
-        //     reached after a failed cell's removal and an emptied folder's;
-        //     a run killed for a parked command reaches it too. While a run
-        //     stands the progress page greys the key with the whole roster
-        //     (roster_greyed_whole; its own term the run,
-        //     load_in_place_render_blocked), so a cell written mid-run needs
-        //     no refresh of its own. The
+        //     reached after a failed cell's removal and an emptied folder's.
+        //     While a run stands the progress page greys the key with the
+        //     whole roster (roster_greyed_whole), so a cell written mid-run
+        //     needs no refresh of its own. The
         //     target view's preview writes nothing under `tmp/`.
         //   * THE PLAYER'S CLOSE (GuiRenderPlayer::close), which answers
         //     everything the standing player does to `tmp/` and the archive:
@@ -7778,8 +7778,8 @@ struct AppState {
     //              shows the page under the thumb (display_page, 2026-10-27);
     //   `transport` THE SOUNDTRACK'S TRANSPORT (the media player's face
     //              alone): IDLE the engine not bound to the soundtrack (the
-    //              page road, the soundtrack still loading, or a render run
-    //              standing at the open), PAUSED bound and silent at the
+    //              page road, or the soundtrack still loading at the open),
+    //              PAUSED bound and silent at the
     //              cursor, LIVE sounding. Its writers are GuiScoreViewer's
     //              acts and THE ONE STOP BODY'S SCORE FORK
     //              (GuiPlaybackLifecycle::stop_playback_if_playing), which
@@ -8547,13 +8547,9 @@ int render_player_highlight_act_row(const AppState& a);
 //   a highlight with no recipe (render_player_highlighted_entry, the act's
 //   own question — every row of the folder list, a folder naming no recipe,
 //   and NO ROW LIT, its act needing a row and its press no hold: architect
-//   2026-11-27)
-//   and WHILE A RENDER IS RUNNING —
-//   load_in_place_render_blocked, the act's own third refusal (architect
-//   2026-09-01: a lit "Load in place" over a press that cards is a lie the
-//   face tells); the grey is the button's message and the key keeps its
-//   card, the roster's shape. The render run's edges
-//   reach the face through the OVERLAY section, built every tick (below).
+//   2026-11-27). No commanded render runs while the player stands: every
+//   one stands under the progress page and ends before the player opens
+//   (GuiRenderPlayer::open's head).
 //   THE HIGHLIGHT PAIR (architect 2026-10-10) grey where the band walk would
 //   not move the highlight — an empty listing, or the wall the walk clamps
 //   to (row 0 for Highlight Previous, the last row for Highlight Next) —
@@ -8585,8 +8581,7 @@ int render_player_highlight_act_row(const AppState& a);
 // EVERY FACE EDGE REACHES THE CHROME AT THE NEXT TICK: the OVERLAY section
 // is built from the live faces every tick and sent where its bytes changed
 // (ui_snapshot.cpp's write_overlay), so the edges no act announces (the
-// device coming up or going absent, a render run starting or finishing
-// under the Load face) and the player's own (the transport writers, the
+// device coming up or going absent) and the player's own (the transport writers, the
 // highlight movers, which PLAY/PAUSE'S face and its PAUSE GLYPH read too)
 // all show with no damage call of their own. The
 // read-only bit cannot change while the player stands —
@@ -8616,8 +8611,8 @@ bool render_player_button_enabled(const AppState& a,
 // ONE CARD, "No preset is selected" (the same day: "Yes to the card for
 // delete and render with nothing selected"), the list standing — a live
 // face whose tap did nothing would read as a broken button
-// (trim_presets_render). A RUNNING RENDER IS NO TERM (the
-// dispatch kills it and parks the new command, newest wins), nor is the
+// (trim_presets_render). A RUNNING PREVIEW IS NO TERM (the
+// dispatch kills it and parks the new command), nor is the
 // tab's lock (a render writes no authoring), and a name that is no file
 // name is a refusal that cards, not a grey (trim_presets_render); SAVE live
 // on an empty list (where it creates, Save As's act — "both create",
@@ -8770,43 +8765,6 @@ bool render_player_share_actionable(const AppState& a);
 // next track is a tap on the list (architect 2026-12-05).
 // Defined in render_player.cpp beside the acts.
 bool render_player_next_track_actionable(const AppState& a);
-
-// IS A RENDER RUNNING THAT A LOAD IN PLACE MUST NOT RACE — the batch queue
-// or an armed archival, both publishing into the folders the load wipes.
-// ONE OWNER, SEVEN READERS as re-grepped 2026-11-21: the player's load act
-// (render_player_load_in_place, input_key_dispatch.cpp — the card "Cannot
-// load in place while a render is running"), the standalone mutator's own
-// backstop (load_render_entry_in_place), the Load in place button's face
-// (render_player_button_enabled), THE PLAYER'S OPEN (GuiRenderPlayer::open,
-// the card kRenderPlayerWhileRenderingCard below; 2026-09-15), the Play
-// renders key's face (redesign_button_enabled; 2026-09-30), and the score
-// viewer's soundtrack bind (GuiScoreViewer::bind_soundtrack) and its Play
-// face (score_viewer.h).
-// THE OPEN ASKS THE SAME QUESTION FOR A REASON OF ITS OWN, not the load's
-// race: closing the player — or pressing its Up — runs the unload's view
-// re-express, whose target-view ensure_ready triggers a fresh preview over a
-// dirty or empty one (a sweep parks the preview at its start, so that is the
-// usual case), and that trigger kills whatever the worker is running. So a
-// player opened over a run ends the run at its close. The armed archival is
-// the same run one beat early — a killed render draining with the next
-// command parked behind it, which the worker-idle pump then starts — so
-// both halves of this predicate are "a run stands", and the open reads it
-// whole rather than spelling a sibling that could drift from it.
-// Every reader is input routing, judging no data. The act and the mutator ask
-// it twice on one road, justified by the sentence: the act cards it because
-// no progress line shows under the player, and the mutator's self-guard is
-// breach-only from that road. Refuse, never cancel: a running batch may be
-// irreplaceable queued work.
-inline bool load_in_place_render_blocked(const AppState& a) {
-    return a.queue_running || a.pending_archival.armed;
-}
-
-// THE PLAYER'S OPEN REFUSAL WHILE A RENDER RUN STANDS (architect 2026-09-15):
-// raised by GuiRenderPlayer::open, the one opener behind bare `l`, bare `'`
-// outside the `h` view and the Play renders key's plain tap. The reason
-// is at load_in_place_render_blocked above.
-inline constexpr const char* kRenderPlayerWhileRenderingCard =
-    "Render player is unavailable while rendering";
 
 // THE PLAYER'S ITEM POSITION — the engine's cursor while the transport is
 // live (the bound item's own domain, offset 0), the resume point otherwise;
@@ -14123,23 +14081,14 @@ inline bool redesign_button_enabled(const AppState& a,
         // simple" — bare `l` off the view's allowlist), so the derived
         // partition above greys it in its seat there. THE LOAD is what the lock refuses, and that
         // refusal belongs to the player's own Load in place button.
-        // A RUNNING RENDER GREYS IT (2026-09-30): the open refuses while a run
-        // stands (load_in_place_render_blocked, carding
-        // kRenderPlayerWhileRenderingCard), a flag read and so a cheap
-        // refusal this face mirrors; the key admits no twin, so the face reads
-        // the plain act alone. The
-        // KEYS section, built on every tick, carries the run's start and
-        // end onto the key, and each refresh of the bit with them. EVERY
-        // commanded run opens the progress page (architect 2026-12-08, a
-        // single render's as a batch's), under
-        // which the first arm has already greyed the whole roster
-        // (roster_greyed_whole, architect 2026-11-20), so the run's term here
-        // meets no state of this build the first arm has not already greyed.
-        // THE TWO TERMS IN THE OPENER'S ORDER: the run's refusal, then the
-        // listing's.
+        // A RENDER RUN GREYS IT WITH THE WHOLE ROSTER: every commanded render
+        // stands under the progress page (architect 2026-12-08, a single
+        // render's as a batch's), under which the first arm has already
+        // greyed every key (roster_greyed_whole, architect 2026-11-20). The
+        // KEYS section, built on every tick, carries each refresh of the bit
+        // onto the key.
         case RedesignButton::IconListen:
-            return !load_in_place_render_blocked(a) &&
-                   a.render_player.renders_to_play;
+            return a.render_player.renders_to_play;
         // THE READ-ONLY TOGGLE (2026-08-14): bare `o` is always meaningful on
         // a loaded piece — it locks a writable tab and unlocks a locked one —
         // so the lock itself gives nothing to grey for. Its lamp, not its
@@ -14667,9 +14616,8 @@ inline bool redesign_button_enabled(const AppState& a,
         // the audition would both refuse. The hover name's hold line stays on
         // the disabled key, naming an act that is dead too.
         // The audition bit picks the button's GLYPH and its HOVER NAME
-        // (redesign_button_glyph_swapped, below), which is Render-is-Cancel's
-        // own shape, and is its enabled arm's first term: one button has no
-        // wrong half to consume a press on.
+        // (redesign_button_glyph_swapped, below), and is its enabled arm's
+        // first term: one button has no wrong half to consume a press on.
         //
         // playback_launch_playable HAS THREE READERS: the one launch body's
         // own refusal set (launch_playback_window, under the view-end entry
@@ -15098,8 +15046,8 @@ inline bool redesign_button_enabled(const AppState& a,
         // The arm's one term is both chords' shared first line, an empty
         // source_audio_path. WHAT GREYS BOTH PRESSES IS THIS BODY'S STANDING
         // GATES, ahead of the switch: roster_greyed_whole (an editor, a
-        // question, the progress page — every commanded run stands under
-        // it, so the Cancel face's run greys it there), no_audio_to_dispatch_on
+        // question, the progress page — every commanded render stands under
+        // it, so its own run greys the key), no_audio_to_dispatch_on
         // (loading, no piece), an overlay that admits its opener alone, and
         // the history view's derived partition (both chords off its
         // allowlist).
@@ -15441,9 +15389,8 @@ inline bool redesign_button_selected(const AppState& a, int64_t total_frames,
 // playhead_scanner_active, whose writers include the natural end-of-song
 // teardown and the click act's stop, and the A/B audition's standing phase
 // (2026-08-26), whose arm and clear are written by the tick and by every
-// interrupt route; RENDER's mid-render Cancel glyph rides queue_running,
-// cleared by an async completion. None of those writers calls anything for
-// the key: the KEYS section, built on every tick, carries each edge.
+// interrupt route. None of those writers calls anything for the key: the
+// KEYS section, built on every tick, carries each edge.
 //
 // EVERY SUBJECT BUT SAVE IS BINARY — two glyphs, one bit (Save's four are
 // the glyph index below).
@@ -15451,8 +15398,8 @@ inline bool redesign_button_selected(const AppState& a, int64_t total_frames,
 // A NAMED LIST WITH A `default`, deliberately, and not the exhaustive shape
 // redesign_button_enabled takes: this is not a classification of the
 // roster (where a new button must be forced to state its row) but a list of
-// the three buttons that HAVE a second glyph (Save, Render and the
-// transport), so the honest default for a new button is "wears its table icon".
+// the two buttons that HAVE a second glyph (Save and the transport), so the
+// honest default for a new button is "wears its table icon".
 //
 // SAVE HAS FOUR GLYPHS (the pull 2026-09-27, the check 2026-10-28), the one
 // wider subject, so the answer is a GLYPH INDEX and the KEYS section
@@ -15485,43 +15432,11 @@ inline int redesign_button_glyph(const AppState& a, RedesignButton b) {
             if (history_github_recheck_actionable(a)) return 3;
             return (a.history_checkpoint_in_flight || a.history_mode.active)
                        ? 1 : 0;
-        // RENDER WEARS THE CANCEL GLYPH WHILE AN EXPLICIT RENDER ACT IS LIVE
-        // (architect 2026-08-11: "change the render button into a cancel
-        // button when there's something rendering... it doesn't need to exist
-        // while nothing's rendering"; NARROWED the same day at his live
-        // look): the face covers THE ACTS THAT WRITE FILES — the single
-        // renders, the iteration sweep, the archival queue — and
-        // deliberately NOT the automatic target-view preview updates
-        // ("Updating..."). HIS RATIONALE, recorded: a preview needs no cancel
-        // surface because it overrides nothing and any map-mutating
-        // interaction already cancels-and-redispatches it as the user's own
-        // intent; Cancel exists to call off the explicit acts.
-        // THE CONDITION IS queue_running ALONE, read live — re-derived from
-        // ownership, not from the progress hint: its writers are exactly the
-        // two explicit dispatchers (dispatch_single_archival_render and
-        // start_render_batch, cleared by finalize_render_run), and the preview
-        // path (GuiTargetRender) never touches it, so the bit IS "an explicit
-        // archival act is in flight". finalize_render_run flips it from an
-        // async completion that calls nothing for the key; the KEYS section,
-        // built on every tick, carries that edge. THE TAP CLAIMS ON THE GLYPH
-        // SHOWN (architect 2026-09-24, strictly as shown): run_roster_key's
-        // Render arm runs the cancel act on a key shown as Cancel — the
-        // roster's one ruled
-        // exception to THE BUTTON IS ITS CHORD — gating the act on the live
-        // bit so it never reaches a preview session; a tap on a face the key
-        // has since left is dropped (GuiInputHandler::ui_key_tap's refusals).
-        // Readers of this condition:
-        // this arm (the KEYS section's glyph and the tap's judge) and the
-        // Render arm of redesign_button_enabled, both face SOURCES; the
-        // stateful hover-name overload reads the glyph this arm produces, not
-        // the bit, so the hover name follows the key (architect 2026-09-24).
-        // EVERY RUN THE BIT COVERS STANDS UNDER THE PROGRESS PAGE (architect
+        // (RENDER WEARS ONE GLYPH in every state: every render it commands
+        // stands under the progress page from the press to its end (architect
         // 2026-12-08, AppState::BatchProgress's head), behind which the
-        // roster is greyed whole and the drawing keeps RENDER
-        // (redesign_button_icon's stateful overload): the index still moves
-        // with the bit, and no live roster shows it.
-        case RedesignButton::Render:
-            return a.queue_running;
+        // roster is greyed whole, and the page's own Cancel is the render's
+        // cancel (GuiInputHandler::cancel_batch_progress).)
         // THE TRANSPORT BUTTON prints STOP while an audition runs and PLAY
         // otherwise. THE A/B AUDITION IS
         // ONE TRANSPORT SESSION FROM ITS FIRST PLAY TO ITS LAST (architect
@@ -15853,7 +15768,7 @@ inline bool redesign_button_hold_published(const AppState& a,
 // WHAT SURVIVES IN THE OVERLOAD IS TWO THINGS AND NO THIRD: (1) a fork that
 // NAMES WHAT THE PRESS DOES NOW — Save's "Force Save and Commit", "Pull" and
 // "Check GitHub",
-// Render's "Cancel" and "Render Grid Iterations", Play's "Stop", Center's
+// Render's "Render Grid Iterations", Play's "Stop", Center's
 // landing names, the bound-step and hop names and Toggle
 // Inherit's tie names — and (2) the DROPPING of a modifier line where the modified press does
 // nothing different in this state, which the static_assert below still binds
@@ -16381,22 +16296,6 @@ inline constexpr icons::Icon redesign_button_icon(RedesignButton b) {
 //   iteration_mode_enabled). Never an untie drawing: the act is
 //   toggle-shaped there, though the tooltip names the half the verdict
 //   admits ("Untie Markers") as the act's name;
-//   RENDER wears CANCEL (DialogCancel, the dialogs' Cancel) where its next
-//   press cancels (architect 2026-10-25, "agree"): redesign_button_glyph's
-//   Render arm, queue_running — the glyph index the key's tap runs the
-//   cancel on (run_roster_key's Render arm) and the tooltip's
-//   "Cancel" reads — AND NO PROGRESS MODAL STANDING. Every run that sets
-//   queue_running opens the progress modal in the same call
-//   (dispatch_single_archival_render, start_render_batch; architect
-//   2026-12-08, every commanded render under the page), and the run stands
-//   behind that modal, where the key is dead behind the veil and keeps
-//   RENDER: nothing behind a modal changes face (the classes' record at
-//   redesign_button_enabled's head), and the modal's own Cancel is the
-//   run's. So no state of this build wears CANCEL on a live roster. No
-//   single owner answers "a render runs with the key
-//   live": the tap's road reads the published glyph index behind the veil's
-//   own refusal, so the arm is the index's predicate under the veil's own
-//   term, the shape Play Renders' enabled arm takes for the same modal;
 //   SAVE wears PULL (VcsPull) where its press is the pull
 //   (redesign_button_glyph's Save arm at its third index —
 //   history_save_is_pull, the `h` view with GitHub behind and no checkpoint
@@ -16416,11 +16315,6 @@ inline icons::Icon redesign_button_icon(const AppState& a, RedesignButton b) {
         case RedesignButton::TransportPlayStop:
             if (redesign_button_glyph_swapped(a, b))
                 return Icon::MediaPlaybackStop;
-            break;
-        case RedesignButton::Render:
-            if (redesign_button_glyph_swapped(a, b) &&
-                !a.batch_progress.active)
-                return Icon::DialogCancel;
             break;
         case RedesignButton::Save:
             if (redesign_button_glyph(a, b) == 2) return Icon::VcsPull;
@@ -16447,9 +16341,10 @@ inline icons::Icon redesign_button_icon(const AppState& a, RedesignButton b) {
 // overload below). WHAT SAYS STATE ON THE ROW is the key's glyph (architect
 // 2026-11-02: it names the act the key's next press runs —
 // redesign_button_icon's stateful overload above, Save's COMMIT / PULL /
-// CHECK and Render's CANCEL among it); the GLYPH INDEX (Save's commit /
-// pull / check, Render's cancel — redesign_button_glyph) is the published
-// index the tap, the hover name and the drawing read. "Render Grid
+// CHECK among it); the GLYPH INDEX (Save's commit / pull / check —
+// redesign_button_glyph) is the published index the tap, the hover name and
+// the drawing read. RENDER WEARS ONE DRAWING AND ONE GLYPH INDEX (its record
+// at redesign_button_glyph's switch): the words alone fork. "Render Grid
 // Iterations" takes the mode's own name from the GRID ITERATIONS BUTTON'S
 // OWN TOOLTIP. Each is a chord whose MEANING is selected by a mode bit, and
 // the button's hint says whichever command it currently is:
@@ -16475,21 +16370,11 @@ inline icons::Icon redesign_button_icon(const AppState& a, RedesignButton b) {
 //   whole visit, while from the main page's SAVE hold it cards both
 //   (run_publish_chord).
 //
-//   RENDER, WITH AN EXPLICIT RENDER ACT LIVE (the single render, the sweep,
-//   the queue — never the automatic preview) → the dialog-cancel glyph, the
-//   one-line "Cancel" hint,
-//   and THE ROSTER'S ONE CHORD DIVERGENCE: its click runs the cancel act
-//   itself (architect 2026-08-11 — the ruling, the rank over the iteration
-//   hint and the condition are at redesign_button_glyph_swapped's Render
-//   arm and the divergence
-//   record at run_roster_key's Render arm; the two render chords
-//   keep their own kill-and-redispatch semantics).
-//
-//   RENDER, WITH ITERATION MODE ON (and nothing live) → the SAME media-record
+//   RENDER, WITH ITERATION MODE ON → the SAME media-record
 //   glyph (architect 2026-08-12: no second render glyph, "the context makes
 //   it clear") under the "Render Grid Iterations" hint, its hold line
 //   standing (the final render, every state; architect 2026-12-08) — the
-//   TOOLTIP alone forks the two idle meanings of the tap. The history mode gives Render
+//   TOOLTIP alone forks the two meanings of the tap. The history mode gives Render
 //   NO face of its own: in the view both render chords are consumed, so the
 //   button keeps its ordinary icon, disabled.
 //
@@ -16503,9 +16388,8 @@ inline icons::Icon redesign_button_icon(const AppState& a, RedesignButton b) {
 //
 //   (1) FORK THE NAME where the press means something else NOW. Save reads
 //   "Force Save and Commit" in the `h` view ("Pull" and "Check
-//   GitHub" where the chord pulls or asks again), Render reads "Cancel" while a
-//   render runs and "Render Grid Iterations" with the mode on,
-//   Play reads "Stop" while the transport is live, Center
+//   GitHub" where the chord pulls or asks again), Render reads "Render Grid
+//   Iterations" with the mode on, Play reads "Stop" while the transport is live, Center
 //   reads "Center on Playhead" with nothing focused, the Up/Down pair
 //   reads the ADDRESSED CELL's own name, and a lit overlay opener under its
 //   own overlay reads THE OVERLAY'S LEAVE WORD, Close or Cancel (the wrapper
@@ -16540,8 +16424,7 @@ inline icons::Icon redesign_button_icon(const AppState& a, RedesignButton b) {
 // RENDER'S HOLD LINE STANDS ON ITS ITERATION FACE (architect 2026-12-08: the
 // hold is the final render in every state, handle_render_dispatch_keys'
 // table), the hold doing something different from the sweep the tap runs
-// there; it drops on the Cancel face alone, where the hold cancels as the tap
-// does. The rule the static_assert below states — the hint exists exactly
+// there. The rule the static_assert below states — the hint exists exactly
 // where a shift press does something different — holds on this form too, not
 // only on the constant table it overrides.
 // THE OVERLOAD TAKES WHAT ITS FORKS READ, AND A PARAMETER LEAVES WITH ITS
@@ -16589,30 +16472,13 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
     // ordinary dead button and shows its ordinary hint, which is what every
     // dead button in the product shows, the tooltips-on-disabled ruling's own
     // shape.
-    // RENDER'S MID-RENDER HINT, ranked above its iteration form like the
-    // label: one line, "Cancel". The act is the
-    // button's own (the ruled chord divergence at
-    // run_roster_key's Render arm), which runs the cancel BODY
-    // rather than dispatching any key. NO SHIFT LINE either: while the face is
-    // Cancel a long press cancels too — one face, one act — and the hint
-    // exists only where shift does something DIFFERENT (the static_assert's
-    // rule, met here by the stateful form).
-    // THE HINT IS A FACE AND FOLLOWS THE GLYPH (architect 2026-09-24): the
-    // fork reads the glyph the key wears (redesign_button_glyph, whose
-    // Render arm is queue_running), the very value the KEYS section
-    // publishes beside these words, so the words say what the button shows
-    // — a Cancel hint never stands over a shown Render, nor the reverse.
-    if (b == RedesignButton::Render &&
-        redesign_button_glyph(a, RedesignButton::Render) != 0) {
-        return {"Cancel", nullptr};
-    }
     // RENDER WITH THE MODE ON NAMES THE SWEEP, the tap's act there, in every
     // state: the key stays lit over a refused sweep for its hold (the twin
     // rule, redesign_button_enabled's Render arm), and the tap cards each
     // refusal at its own arm in run_iteration_sweep_render. THE HOLD'S LINE
     // STANDS, the constant table's own (architect 2026-12-08, the planner's
-    // words), in every state but the Cancel face above: the hold is the final
-    // render in every state (handle_render_dispatch_keys' table).
+    // words): the hold is the final render in every state
+    // (handle_render_dispatch_keys' table).
     if (b == RedesignButton::Render && a.iteration_mode_enabled) {
         return {"Render Grid Iterations",
                 redesign_button_tooltip(RedesignButton::Render).line2};
@@ -16626,13 +16492,11 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
     // disagree about which half the button currently is. THE SHIFT LINE
     // STAYS ON THE LIVE FORM OVER A PLAIN AUDITION (2026-08-26): the long
     // press's act is the A/B audition there — its first tab switch stops
-    // that audition and the sequence begins — so, unlike Render's Cancel
-    // face (where a long press cancels exactly as the plain one does), the
-    // modified press does something DIFFERENT and the line is owed. OVER A
-    // STANDING SEQUENCE IT DROPS (2026-09-01): there the long press stops the
-    // act exactly as the plain one does —
-    // GuiAbAudition::start's head, whose test this is — so the face is
-    // Render's Cancel shape, one face, one act, no line.
+    // that audition and the sequence begins — so the modified press does
+    // something DIFFERENT and the line is owed. OVER A STANDING SEQUENCE IT
+    // DROPS (2026-09-01): there the long press stops the act exactly as the
+    // plain one does — GuiAbAudition::start's head, whose test this is — so
+    // the face is one face, one act, no line.
     if (b == RedesignButton::TransportPlayStop &&
         redesign_button_glyph_swapped(a, b)) {
         if (a.audition_sequence.phase != GuiAuditionSequence::Phase::Idle)

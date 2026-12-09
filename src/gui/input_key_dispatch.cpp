@@ -4043,9 +4043,16 @@ bool GuiInputHandler::modal_editor_key_blocked(GuiKey key,
            text_editor::KeyClass::NotEditorKey;
 }
 
-// The render cancel as a callable body, the RENDER key's Cancel face's act
-// (run_roster_key) and the progress modal's Cancel
-// (cancel_batch_progress). Requesting cancellation has two effects:
+// THE RENDER'S ONE CANCEL, as a callable body (architect 2026-12-08: "Every
+// render goes to the progress page."): the progress page's Cancel
+// (cancel_batch_progress) is its one caller, and no key wears a cancel. The
+// page stands over a running commanded render or over a parked command
+// waiting out the killed preview's drain, and in both the worker is busy:
+// a commanded run sets queue_running in the call that dispatches it onto
+// the idle worker and clears it in finalize_render_run, inside the
+// completion callback that finds the worker idle, and a park is made on a
+// busy worker and dispatched in the preview's own completion callback.
+// Requesting cancellation has two effects:
 //   1. async_renderer.request_cancel() sets the worker's cancel flag,
 //      which do_render passes through to the engine.
 //   2. app.queue_cancel_requested = true so that on_batch_entry_complete
@@ -4054,41 +4061,21 @@ bool GuiInputHandler::modal_editor_key_blocked(GuiKey key,
 // (2) stops the batch state machine from advancing after the
 // cancelled render's on_done fires.
 // Cancel also disarms both parked slots that the worker-idle pump would
-// otherwise resurrect: the parked archival command (app.pending_archival)
+// otherwise start: the parked archival command (app.pending_archival)
 // and the parked target preview (GuiTargetRender::pending_, cleared via
 // cancel_in_flight_update).
-bool GuiInputHandler::cancel_archival_session() {
-    if (async_renderer.is_busy()) {
-        async_renderer.request_cancel();
-        app.queue_cancel_requested = true;
-        // Cancel means stop rendering: a parked archival command (a
-        // dispatch that killed this render and is waiting out its drain)
-        // AND a parked target preview are both disarmed, or the
-        // worker-idle pump (finalize_render_run to maybe_dispatch_pending)
-        // would resurrect a render the moment the cancel lands. The
-        // preview slot is cleared through cancel_in_flight_update, which
-        // also covers the updating... progress text and the case where
-        // the busy render is the preview's own.
-        app.pending_archival = {};
-        target_render.cancel_in_flight_update();
-        return true;
-    }
-    if (app.queue_running) {
-        // Render-state housekeeping flag survives a frame past the
-        // worker's actual completion (worker_state_ transitions
-        // Running -> CompletionPending while is_busy() still returns
-        // true; once on_completion_event fires it goes Idle). The
-        // is_busy() branch above covers that window. This branch is
-        // the rare case where queue_running is set but the worker has
-        // already cleared — defensive.
-        // Both parked slots are disarmed here too, same pump-resurrection
-        // reason as the is_busy() branch.
-        app.queue_cancel_requested = true;
-        app.pending_archival = {};
-        target_render.cancel_in_flight_update();
-        return true;
-    }
-    return false;
+void GuiInputHandler::cancel_archival_session() {
+    async_renderer.request_cancel();
+    app.queue_cancel_requested = true;
+    // Cancel means stop rendering: a parked archival command (a dispatch
+    // that killed the preview and is waiting out its drain) AND a parked
+    // target preview are both disarmed, or the worker-idle pump
+    // (maybe_dispatch_pending) would start a render the moment the cancel
+    // lands. The preview slot is cleared through cancel_in_flight_update,
+    // which also covers the updating... progress text and the case where
+    // the busy render is the preview's own.
+    app.pending_archival = {};
+    target_render.cancel_in_flight_update();
 }
 
 // THE ITERATION SWEEP — the Cartesian product of the per-marker iter ranges
@@ -4697,12 +4684,11 @@ void GuiInputHandler::card_trim_fallback_if_any(int64_t begin_frame,
     // what shows here would mislead — so the press answers with a sentence.
     //
     // AT THE COMMAND, NOT AT THE DISPATCH. Every single render may PARK
-    // behind a running render (kill_running_render_and_park) and reach
+    // behind the running preview (kill_running_render_and_park) and reach
     // dispatch_single_archival_render only when the worker drains; carding at
     // the dispatcher would therefore fire once for a direct press and once
-    // more for the parked one, and a park that is later replaced by a newer
-    // command would card for a render that never ran. One press, one card, at
-    // the site that reads the live trim to build the request.
+    // more for the parked one. One press, one card, at the site that reads
+    // the live trim to build the request.
     //
     // ONE CARD PER PRESS, NO EDGE — the deliberate-press rule (notifications.h):
     // a second press under the same tiny window is a second explicit
@@ -4812,18 +4798,12 @@ bool GuiInputHandler::handle_render_dispatch_keys(GuiKey key,
     // The AUTHORING recipe (markers, settings, trim, snapshot, resources) is
     // frozen here at command time; only the OUTPUT naming (batch_folder /
     // batch_basename) is late-bound, at dispatch-to-worker time, on BOTH
-    // routes. Late binding is load-bearing on the busy route: the running
-    // render this command kills can still publish into tmp/ during its
-    // cancellation drain (after any command-time scan but before the cancel
-    // flag lands, through do_render's reuse-rung renames), so a cell name
-    // scanned at command time could be stolen and then overwritten — two
-    // successful publications collapsing to one pathname. Allocating only
-    // once the worker is confirmed idle makes the scan exact: idle drains the
-    // whole CompletionPending interval, so worker publication is fully done
-    // before the scan, and every other tmp/ mutation (batch-folder
-    // creation, the load-in-place wipe) runs on this same GUI thread, so none can
-    // interleave with it. The idle route allocates here inline for the same
-    // one implementation.
+    // routes. On the busy route — the target view's preview on the worker,
+    // killed and the command parked — the cell is allocated at the pump,
+    // where the command is sure to run, so a command cancelled while parked
+    // makes no folder (PendingArchivalCommand::miscellaneous). The idle route
+    // allocates here inline through the same one implementation
+    // (allocate_miscellaneous_cell, whose scan no publication can race).
     if (ctrl && alt && !shift &&
         key == GuiKeys::R) {
         if (app.source_audio_path.empty()) return true;
@@ -4850,8 +4830,8 @@ bool GuiInputHandler::handle_render_dispatch_keys(GuiKey key,
         // above).
         card_trim_fallback_if_any(app.trim.begin_frame, app.trim.end_frame);
 
-        // The final render's single-dispatch path: kill the running render
-        // and park (newest-wins) when busy, else dispatch now.
+        // The final render's single-dispatch path: kill the running preview
+        // and park when busy, else dispatch now.
         if (async_renderer.is_busy()) {
             AppState::PendingArchivalCommand cmd;
             cmd.single        = true;
@@ -5106,18 +5086,19 @@ void GuiInputHandler::apply_recipe_in_place(
 // CALLER: confirm_load_in_place's player arm, the Load in place
 // button through its confirmation, which acts on the HIGHLIGHTED batch cell
 // and so has no name to fail to resolve — its own refusals (the lock, a
-// running render, a highlight that is not a batch cell) all run before the
-// prompt is raised.
+// highlight that is not a batch cell) all run before the prompt is raised.
+// The `tmp/` wipe races no render: none publishes there while the player
+// stands (render_player_load_in_place).
 //
 // Reads-then-checks BEFORE any mutation: the entry wav must exist and all
 // three sidecars (.warpmarkers, .phaseresetmarkers, .settings) must read and
 // validate — all three REQUIRED, and a MISSING one is caught by the set rule's own preflight
 // (sidecar_set_presence_core, sidecar_set.h) ahead of every reader
 // (2026-09-16), so an absence is named as an absence rather than wearing the
-// first strict loader's cannot-open words. On ANY failure — the running-batch
-// self-guard, a missing wav, an incomplete recipe, or a malformed / unreadable
+// first strict loader's cannot-open words. On ANY failure — a missing wav,
+// an incomplete recipe, or a malformed / unreadable
 // sidecar — return false with NO state mutation, so a failure leaves authoring
-// untouched. Every false arm is one of three kinds: the self-guard, an IO
+// untouched. Every false arm is one of two kinds: an IO
 // refusal (the wav or a sidecar vanished since the listing: the trusted-
 // sidecar rule covers a file's content, not its continued existence), or
 // the reader's own adversarial grammar arm, making no new judgment here —
@@ -5154,18 +5135,6 @@ bool GuiInputHandler::load_render_entry_in_place(
                              "Load in place refused: " + reason);
         return false;
     };
-
-    // Self-guard on the standalone mutator: a successful load-in-place wipes
-    // tmp/,
-    // which must never race a batch publishing into it. The player's load act
-    // already refuses on this same condition — with its own sentence — before
-    // it raises the confirmation, so the one caller never reaches here; this
-    // backstop protects any other caller and answers like every arm below it.
-    // The condition is the one owner load_in_place_render_blocked
-    // (app_state.h), the act's, the face's and this backstop's alike.
-    if (load_in_place_render_blocked(app)) {
-        return refuse("a render batch is running or an archival is armed", {});
-    }
 
     // NOT a modal open, so NOT the modal-open owner's business
     // (stop_playback_for_modal_open belongs to the sites that open a surface):
@@ -6560,8 +6529,8 @@ void GuiInputHandler::trim_presets_render(bool all) {
     };
 
     // RENDER ALL: ALWAYS A NEW FOLDER, `<max+1>_presets/`, made at the press
-    // as the sweeps make theirs (a killed render publishes only into a folder
-    // that already stands, so the index cannot be taken under the drain); one
+    // as the sweeps make theirs (the render a busy press kills is the
+    // preview, which publishes nothing under `tmp/`); one
     // cell per preset through the batch runner, its counted noun "trim
     // presets" — the label-bearing string is the status slot's ("Rendering 3
     // of 8 trim presets...", blank while the progress page stands) and the
@@ -6608,9 +6577,9 @@ void GuiInputHandler::trim_presets_render(bool all) {
     // RENDER: ONE CELL, `<n + 1>_<name>`, joining the newest folder when it
     // is a presets folder, else a new one (allocate_trim_preset_cell). THE
     // FOLDER AND THE NUMBER ARE BOUND WHEN THE WORKER IS IDLE, the
-    // miscellaneous cell's rule and reason (the killed render may still
-    // publish into `tmp/` while it drains, so a number scanned at the press
-    // could be stolen): on the busy road the parked command carries the
+    // miscellaneous cell's rule and reason (PendingArchivalCommand::
+    // miscellaneous: a command cancelled while parked makes no folder): on
+    // the busy road the parked command carries the
     // request and the preset's name, and the pump binds both; on the idle
     // road they are bound here, and a folder the press cannot make cards and
     // the list stands. THE TRIM FALLBACK'S CARD judges THE PRESET'S PAIR
@@ -8713,10 +8682,10 @@ void GuiInputHandler::render_player_load_in_place() {
     if (app.prompt.active) return;
     // THE LOCK REFUSES AND SAYS SO (architect 2026-08-30): a load in place
     // writes the marker stores and the engine block, exactly what the
-    // read-only tab protects. THE BUTTON GREYS on this refusal, on a running
-    // render and on a recipe-less highlight (render_player_button_enabled —
-    // a greyed face never arms, the grey being the message), so this card,
-    // the running-render one and the highlight one below are the KEYBOARD's,
+    // read-only tab protects. THE BUTTON GREYS on this refusal and on a
+    // recipe-less highlight (render_player_button_enabled — a greyed face
+    // never arms, the grey being the message), so this card and the
+    // highlight one below are the KEYBOARD's,
     // bare `'`'s own (the roster's shape: the grey is the button's message,
     // the key keeps its card). A
     // command that reaches this body when one of these refusals stands
@@ -8741,21 +8710,10 @@ void GuiInputHandler::render_player_load_in_place() {
                              authoring_lock_card(app));
         return;
     }
-    // THE RUNNING-RENDER REFUSAL SAYS SO ON A CARD (architect 2026-08-29):
-    // the load wipes tmp/, which must never race a batch publishing into it.
-    // The card is the refusal's whole answer, a refusal
-    // with no answer at the press reading as a dead button (the reasoning at
-    // load_in_place_render_blocked; the batch-cell refusal one arm down is
-    // the same class). THE SENTENCE NAMES THE ACT IT REFUSES (architect
-    // 2026-08-30, his own example): a card answers a press, so it carries
-    // the verb. THE CONDITION IS ONE OWNER (load_in_place_render_blocked,
-    // app_state.h — 2026-09-01), read by the mutator's backstop and the
-    // button's face too.
-    if (load_in_place_render_blocked(app)) {
-        notifications.notify(AppState::NotificationClass::Normal,
-                             "Cannot load in place while a render is running");
-        return;
-    }
+    // THE LOAD WIPES `tmp/` AND NO RENDER PUBLISHES THERE WHILE THE PLAYER
+    // STANDS: every commanded render stands under the progress page and ends
+    // before the player opens (GuiRenderPlayer::open's head), and the target
+    // view's preview writes nothing under `tmp/`.
     const AppState::RenderEntry* entry = render_player.highlighted_entry();
     if (entry == nullptr) {
         // THE BUTTON GREYS HERE (render_player_button_enabled's Load in place

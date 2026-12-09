@@ -4615,49 +4615,17 @@ bool GuiInputHandler::roster_arm_veiled(int index) const {
 }
 
 // THE ROSTER KEY'S ACT (the declaration names the arguments), what
-// ui_key_tap runs once its own refusals have passed: Render's Cancel off
-// the glyph the key wore, the chord from the key's kToolbarChords row with
-// the hold's shift, the walk pair's, Open Project's and Undo / Redo's
-// translations, the
-// history view's Save, then on_key, where every gate the chord meets is
-// asked.
+// ui_key_tap runs once its own refusals have passed: the chord from the
+// key's kToolbarChords row with the hold's shift, the walk pair's, Open
+// Project's and Undo / Redo's translations, the history view's Save, then
+// on_key, where every gate the chord meets is asked. THE RENDER KEY IS ITS
+// CHORD IN EVERY STATE: every render it commands stands under the progress
+// page (architect 2026-12-08; AppState::BatchProgress's head), whose veil
+// drops the key's tap (roster_arm_veiled) and whose own Cancel is the
+// render's one cancel (cancel_batch_progress).
 void GuiInputHandler::run_roster_key(int index, int glyph, bool held) {
     for (const ToolbarChord& tc : kToolbarChords) {
         if (redesign_button_index(tc.id) != index) continue;
-        // THE RENDER BUTTON IS CANCEL WHILE A RENDER IS LIVE (architect
-        // 2026-08-11) — THE ROSTER'S ONE RULED EXCEPTION TO "THE BUTTON IS ITS
-        // CHORD": while the key WEARS Cancel (the glyph it was tapped on,
-        // whose Render arm at redesign_button_glyph is queue_running and
-        // holds the face's contract) the tap runs THE CANCEL ACT ITSELF
-        // (cancel_archival_session, the render cancel's one body) and
-        // dispatches no chord at all. The divergence is his ruling, both
-        // halves: the render chords keep their own semantics unchanged (a
-        // dispatch kills the running render and starts a new one — the
-        // render-dispatch rule), while the BUTTON "doesn't need to exist
-        // while nothing's rendering" and so becomes the cancel.
-        // THE HOLD CANCELS TOO: one face, one act — while the button IS
-        // Cancel, letting the hold slip through to the final render
-        // would start a render from a button that says Cancel; this branch
-        // returns ABOVE the chord build where the hold is read.
-        // EVERY RUN THAT WEARS THE FACE STANDS UNDER THE PROGRESS PAGE
-        // (architect 2026-12-08), whose veil drops the tap ahead of this
-        // branch (roster_arm_veiled) and whose own Cancel is the run's, so
-        // no tap of this build reaches it.
-        if (tc.id == RedesignButton::Render && glyph != 0) {
-            // BOTH HALVES OF THE FACE-MIRRORS-THE-ACT HONESTY (architect
-            // 2026-09-24): the CLAIM reads the glyph as shown, so a tap on a
-            // shown Cancel never dispatches a render; the ACT is gated on
-            // the LIVE explicit-act bit, so it can never reach a PREVIEW
-            // session through cancel_archival_session's wider is_busy
-            // branch — the face never advertised one. NEITHER STALE EDGE
-            // REACHES HERE: ui_key_tap drops a tap whose glyph is not the
-            // one the key wears now (architect 2026-11-29, INPUT ACTS ON THE
-            // PICTURE LAST SHOWN), so a shown Cancel arrives here only while
-            // queue_running stands, and a shown Render only while it does
-            // not.
-            if (app.queue_running) cancel_archival_session();
-            return;
-        }
         // THE HOLD IS THE KEY'S SHIFT (architect 2026-08-13; the system's
         // long click, architect 2026-11-29, "yes, accept the stock"): a
         // hold on a shift-admitting key reaches that key's shifted twin. IT
@@ -4756,8 +4724,7 @@ void GuiInputHandler::run_roster_key(int index, int glyph, bool held) {
 //     publishes). A stateful key's drawing follows the act its next press
 //     runs, so a tap on a face the key has since left asks for an act that
 //     has already happened or no longer exists — the Stop of an audition
-//     that ended by itself, the Cancel of a render that finished, Save's
-//     Pull or Check once the status has moved;
+//     that ended by itself, Save's Pull or Check once the status has moved;
 //   * A CONTACT ON THE CANVAS: no key arrives while a touch is down — the
 //     touch window has one owner (GuiInputCore::touch_down) — which the
 //     chrome's layout keeps by sending every further pointer of a gesture to

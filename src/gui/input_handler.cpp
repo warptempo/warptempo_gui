@@ -710,7 +710,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // buttons instead: the prompts and the progress modal their answers,
     // the overlays their opener keys and, where the overlay has no scrub,
     // their Close or Cancel (the rule at kModalCancelLabel, app_state.h), a running
-    // render the RENDER key's Cancel face, a card its own dismissal.
+    // render the progress page's Cancel, a card its own dismissal.
 
     // (QUIT has one road, the platform's close request (platform_android.h's
     // set_on_close), GuiPrompt::request_close through on_window_close; no

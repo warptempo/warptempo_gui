@@ -153,8 +153,7 @@ void GuiScoreViewer::step(int delta) {
 bool GuiScoreViewer::bind_soundtrack() {
     AppState::ScoreViewer& sv = app.score_viewer;
     if (sv.transport != Transport::Idle) return true;
-    if (!app.score_audio.ready() || load_in_place_render_blocked(app))
-        return false;
+    if (!app.score_audio.ready()) return false;
     // THE FENCE, then the bind (the render player's play_wav order): nothing
     // sounds under the viewer — its open took the modal stop — so the stop
     // body finds nothing to stop, and the engine's quiescence is the stop

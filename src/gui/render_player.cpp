@@ -781,16 +781,13 @@ bool render_player_button_enabled(const AppState& a,
             // is flat (2026-12-08). No twin — the
             // button admits no modifier, so the plain form is the whole set.
             return render_player_up_actionable(a);
-        // LOAD IN PLACE: the act's three leading refusals in the act's own
-        // order — the lock, the running render (load_in_place_render_blocked,
-        // a face term; the reasoning is at the declaration)
-        // and the recipe-less highlight. THE LOCK IS BOTH LOCKS
-        // (2026-09-10; authoring_locked, app_state.h): the load rewrites both
-        // marker stores and the engine block and pushes an entry, so grid
+        // LOAD IN PLACE: the act's two leading refusals in the act's own
+        // order — the lock and the recipe-less highlight. THE LOCK IS BOTH
+        // LOCKS (2026-09-10; authoring_locked, app_state.h): the load rewrites
+        // both marker stores and the engine block and pushes an entry, so grid
         // iterations greys this button exactly as a read-only tab does.
         case AppState::PlayerButtonAct::LoadInPlace:
             return !authoring_locked(a) &&
-                   !load_in_place_render_blocked(a) &&
                    render_player_highlighted_entry(a) != nullptr;
         // DELETE (architect 2026-09-29; in both lists 2026-11-25): the act's
         // questions under the twin rule — the plain press's
@@ -1620,21 +1617,18 @@ bool GuiRenderPlayer::open(const GuiRenderedSeat& rendered) {
     AppState::RenderPlayer& rp = app.render_player;
     if (rp.active) return false;
     if (app.source_audio_path.empty()) return false;
-    // A RENDER RUN REFUSES THE OPEN (architect 2026-09-15): the player's close
-    // and its Up re-express the view through unload_item, whose target-view
-    // ensure_ready would kill the run — the reasoning is at the predicate,
-    // app_state.h. ONE PLACE for every road (the Play Renders key's
-    // tap, bare `l`, and a commanded render's success, whose run is
-    // finalized ahead of the open), and ahead of the listing's
-    // walk, a run being the more fundamental answer. THE CONSEQUENCE: nothing
-    // starts a render while the player stands — its router admits its
-    // opener's chord alone, its full-screen page stands over the main page's
-    // keys, and a parked archival command cannot be armed at the open
-    // because this refusal reads it.
-    if (load_in_place_render_blocked(app)) {
-        status(kRenderPlayerWhileRenderingCard);
-        return false;
-    }
+    // NO COMMANDED RENDER STANDS AT THE OPEN, AND NONE STARTS WHILE THE
+    // PLAYER STANDS (architect 2026-12-08: every commanded render under the
+    // progress page, AppState::BatchProgress's head). Its roads are the Play
+    // Renders key's tap and bare `l`, both refused under the page (the
+    // roster's veil, on_key's gate), and a commanded render's success, whose
+    // run is finalized ahead of the open
+    // (GuiInputHandler::swap_batch_progress_for_player); and while the player
+    // stands its router admits its opener's chord alone and its full-screen
+    // page stands over the main page's keys. So the player's close and its
+    // Up, whose view re-express (unload_item) may kill what the worker runs,
+    // meet the target view's preview at most, and its Load in place never
+    // races a render publishing into `tmp/`.
     // THE TEST REFRESHES THE KEY'S REMEMBERED ANSWER (architect 2026-12-07;
     // AppState::RenderPlayer::renders_to_play): the key greys where this
     // refuses, so the refusal below is met only where a render was removed

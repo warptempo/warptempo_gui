@@ -123,9 +123,8 @@
 //     (architect 2026-12-07): the grey reads a remembered bit
 //     (AppState::RenderPlayer::renders_to_play), and a render removed from
 //     outside the app while it runs is seen by the opener's own walk alone —
-//     "Render player is unavailable while rendering", "A folder carries no
-//     recipe to load in place", "Cannot load in place while a render is
-//     running", the decode's rate / channel, empty and no-device sentences
+//     "A folder carries no recipe to load in place", the decode's rate /
+//     channel, empty and no-device sentences
 //     and the frozen reader's own words, "There is no folder to delete" /
 //     "There is no render to delete" (the latter in a folder's render list
 //     and the archive's),

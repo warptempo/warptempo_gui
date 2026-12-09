@@ -2144,13 +2144,12 @@ struct GuiInputHandler {
     // the caller leaves its own pending preview queued behind it.
     bool dispatch_pending_archival_command();
 
-    // The render cancel's body, key-free: cancel the running archival
-    // session (worker cancel flag + batch finalize sentinel) and disarm the
-    // parked archival command. Called by the RENDER key's Cancel glyph
-    // (run_roster_key) and the progress modal's Cancel
-    // (cancel_batch_progress). Returns true when there was a session to
-    // cancel.
-    bool cancel_archival_session();
+    // THE RENDER'S ONE CANCEL's body, key-free: cancel the running render
+    // (worker cancel flag + batch finalize sentinel) and disarm the parked
+    // archival command and the parked preview. Its one caller is the
+    // progress page's Cancel (cancel_batch_progress); the definition says
+    // why the worker is busy there.
+    void cancel_archival_session();
 
     // True when ANY text editor is consuming printable keys — the settings
     // editor or the top-strip flag editor in ANY of
@@ -2264,8 +2263,8 @@ private:
     // open_batch_progress: THE OPENER, at the render's press — its three
     //   seats are start_render_batch (a batch dispatching at once),
     //   dispatch_single_archival_render (a single render dispatching at once,
-    //   one entry) and kill_running_render_and_park (either waiting out a
-    //   killed render's drain), so every commanded render opens it at the
+    //   one entry) and kill_running_render_and_park (either waiting out the
+    //   killed preview's drain), so every commanded render opens it at the
     //   press whichever road it takes. Idempotent: the parked command's later
     //   start finds it standing and keeps its session. The modal
     //   stop (stop_playback_for_modal_open), a fresh session, entry 1 of
@@ -2320,14 +2319,13 @@ private:
     // Caller must have verified the worker is idle.
     void dispatch_single_archival_render(RenderRequest req);
 
-    // The busy half of the dispatch rule: kill the running render with the
-    // cancel pair (request_cancel interrupts the current render mid-stream;
-    // queue_cancel_requested stops a batch state machine from advancing
-    // after the cancelled entry's on_done) and park the fully built
-    // command in the one-slot app.pending_archival — a newer command
-    // replaces an older parked one. Cancellation is cooperative: the
-    // worker finishes acknowledging before going idle, so the slot waits
-    // for the completion pump rather than dispatching here.
+    // The busy half of the dispatch rule: kill the running render — the
+    // target view's preview, the one render that runs outside the progress
+    // page (the definition says why) — with the worker's cancel flag, open
+    // the progress page and park the fully built command in the one-slot
+    // app.pending_archival. Cancellation is cooperative: the worker
+    // finishes acknowledging before going idle, so the slot waits for the
+    // completion pump rather than dispatching here.
     void kill_running_render_and_park(AppState::PendingArchivalCommand cmd);
 
     // Authoring-state sidecar snapshot: active tab/audio view, active-tab
@@ -2352,10 +2350,9 @@ private:
     // this same GUI event thread, so none can interleave with the scan
     // either; the only other writer thread, the master-floats cache writer,
     // writes solely under the cache tree, never tmp/ — so an
-    // idle-moment scan cannot race a publication. The
-    // command-time scan it replaces could, because a cancelled render may
-    // still publish into tmp/ during its cancellation drain, after the
-    // scan but before the cancel flag lands, stealing the scanned cell name.
+    // idle-moment scan cannot race a publication. On the busy road it runs
+    // at the pump, where the parked command is sure to run
+    // (PendingArchivalCommand::miscellaneous).
     bool allocate_miscellaneous_cell(std::string& out_folder,
                                      std::string& out_basename);
 
@@ -2368,8 +2365,9 @@ private:
     // `<max+1>_presets`; create it and write its path into `out_folder`.
     // A creation failure prints the stderr line and cards through the one
     // composer (render_folder_creation_failure), answering false. Render All
-    // calls it at the press (a new folder: a killed render publishes only
-    // into a folder that already stands); Render reaches it through
+    // calls it at the press (a new folder: the render a busy press kills is
+    // the preview, which publishes nothing under `tmp/`); Render reaches it
+    // through
     // allocate_trim_preset_cell below.
     bool allocate_trim_preset_folder(bool always_new, std::string& out_folder);
 
@@ -2382,11 +2380,10 @@ private:
     // the bare integer, no padding. The cell never overwrites one: every
     // press is one more cell, the miscellaneous render's rule. Folder and
     // basename into the outs; false on the folder's failure, carded there.
-    // MUST only run when the render worker is idle, for
-    // allocate_miscellaneous_cell's reason above (the killed render may still
-    // publish into `tmp/` while it drains, so a number scanned at the press
-    // could be stolen): the idle road calls it inline, the busy road at the
-    // pump (PendingArchivalCommand::trim_preset).
+    // Runs where the command is sure to run, for allocate_miscellaneous_cell's
+    // reason (PendingArchivalCommand::miscellaneous: a command cancelled
+    // while parked makes no folder): the idle road calls it inline, the busy
+    // road at the pump (PendingArchivalCommand::trim_preset).
     bool allocate_trim_preset_cell(const std::string& name,
                                    std::string&       out_folder,
                                    std::string&       out_basename);
@@ -3015,7 +3012,7 @@ private:
     //       the press cannot create cards and leaves the list standing.
     //       Otherwise THE LIST CLOSES AT THE DISPATCH (close_picker), before
     //       the progress page, Render's and Render All's alike; a running
-    //       render is killed and the command parked, newest wins
+    //       preview is killed and the command parked
     //       (kill_running_render_and_park).
     //
     //   THE BPM FORM (architect 2026-10-29: "since
@@ -4076,9 +4073,7 @@ private:
     void jump_to_value_source();
 
     // THE LOAD ROAD (the player's design, 2026-08-28):
-    // the Load in place button's act and bare `'`'s inside the player — says
-    // "Cannot load in place while a render is running" on a card over a
-    // running or parked render and
+    // the Load in place button's act and bare `'`'s inside the player —
     // says "This tab is read-only" on a read-only tab (kTabReadOnlyCard, the
     // lock's own literal and this one of its three readers), says "A folder
     // carries no recipe to load in place" on any highlight that is not a

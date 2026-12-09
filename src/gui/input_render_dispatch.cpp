@@ -281,9 +281,10 @@ void GuiInputHandler::finalize_render_run() {
     // enumeration at AppState::RenderPlayer::renders_to_play).
     render_player.refresh_renders_to_play();
     // Worker is now idle — pump the deferred work. maybe_dispatch_pending
-    // offers the beat to a parked archival command first (an explicit user
-    // command outranks the derived preview), then to a pending target
-    // render queued by a target-view edit during this run.
+    // offers the beat to a parked archival command first, a slot no run
+    // leaves armed (no render command arrives under the progress page the
+    // run stands under), then to a pending target render the park left
+    // queued behind this run (on_render_done's state table, target_render.cpp).
     target_render.maybe_dispatch_pending();
 }
 
@@ -304,15 +305,14 @@ void GuiInputHandler::maybe_reestablish_target_buffer() {
         // entry is still registering on the writer thread. That miss
         // is benign; if finalize_render_run just launched a pending
         // target render, is_updating() is true and we leave it alone.
-        // The busy gate closes the parked-command race: finalize's pump
-        // runs first and offers the beat to a parked archival command,
-        // which sets neither pending_ nor in_flight_, so is_updating()
-        // cannot see it. Without the busy check ensure_ready's trigger
-        // would kill that explicit command in favor of this derived
-        // preview, inverting the priority the pump just enforced. The
-        // buffer re-establishment happens through the launched session's
-        // own completion path (an archival completion re-runs this helper;
-        // a preview completion rebinds itself).
+        // The busy gate keeps ensure_ready's trigger off any session
+        // is_updating() cannot see — an archival one, which sets neither
+        // pending_ nor in_flight_. finalize's pump, which runs first, starts
+        // none: its parked-command slot is empty at every run's end (no
+        // render command arrives under the progress page the run stands
+        // under). The buffer re-establishment happens through the launched
+        // session's own completion path (a preview completion rebinds
+        // itself).
         target_render.ensure_ready();
     }
 }
@@ -493,8 +493,14 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
 
 void GuiInputHandler::kill_running_render_and_park(
         AppState::PendingArchivalCommand cmd) {
+    // THE RENDER KILLED IS THE TARGET VIEW'S PREVIEW, the one render that
+    // runs outside the progress page: a commanded render stands under the
+    // page from its press to its end (AppState::BatchProgress's head), where
+    // no render command arrives, so every park finds the preview on the
+    // worker. Its cancel is the worker's flag alone; the batch's sentinel
+    // (queue_cancel_requested) has no batch to stop here, and the parked
+    // command's own start clears it.
     async_renderer.request_cancel();
-    app.queue_cancel_requested = true;
     // A PARKED COMMAND OPENS ITS PROGRESS PAGE HERE, AT THE PRESS (architect
     // 2026-10-14 for a batch, 2026-12-08 for every render he commands), not
     // at the start the drain's pump gives it later: the page is the press's
@@ -515,9 +521,8 @@ bool GuiInputHandler::dispatch_pending_archival_command() {
     if (cmd.reqs.empty()) return false;
     if (cmd.single) {
         if (cmd.miscellaneous) {
-            // Late-bind the output cell now that the worker is idle — the
-            // killed render cannot be mid-publication, so this scan is
-            // exact (see allocate_miscellaneous_cell). A creation failure
+            // Late-bind the output cell now that the command runs
+            // (PendingArchivalCommand::miscellaneous). A creation failure
             // drops the command (the allocator's stderr line and card already
             // raised), CLOSES THE PROGRESS PAGE the park opened — a command
             // that will never run reaches no terminal of its own, the parked
@@ -624,7 +629,7 @@ void GuiInputHandler::swap_batch_progress_for_player(
     // write a newer one under the page — with no row lit; a single render
     // names its wav, a cell in the newest folder the same way or the final
     // render in the archive's list, its row lit. Its refusals card as they do
-    // on every road; with the run finalized, the run-standing one cannot fire.
+    // on every road; the run is finalized ahead of this call.
     render_player.open(rendered);
 }
 
@@ -638,10 +643,11 @@ void GuiInputHandler::cancel_batch_progress() {
         cancel_drop_copy();
         return;
     }
-    // THE RENDER CANCEL ROAD, unchanged (cancel_archival_session): the
-    // running render interrupted, the batch told to stop at its next
-    // completion, and a parked command disarmed.
-    (void)cancel_archival_session();
+    // THE RENDER'S ONE CANCEL (architect 2026-12-08: "Every render goes to
+    // the progress page."; the page's own Cancel is the cancel, no key wears
+    // one): cancel_archival_session interrupts the running render, tells the
+    // batch to stop at its next completion and disarms a parked command.
+    cancel_archival_session();
     // A RENDER THAT NEVER STARTED reaches no terminal of its own — it was the
     // parked command the road just disarmed, waiting out a killed preview —
     // so its page closes here; a STANDING RUN's closes at its terminal, once
@@ -729,16 +735,14 @@ void GuiInputHandler::dispatch_next_batch_entry() {
         batch_.reqs.clear();
         batch_.reqs.shrink_to_fit();
         finalize_render_run();
-        // The parked-batch route suppresses the first render's success tail
-        // via the busy gate, so the batch's own terminal must re-establish a
-        // cold buffer, exactly like a single archival success. A cancelled
+        // The batch's own terminal re-establishes a cold buffer, exactly
+        // like a single archival success. A cancelled
         // batch stays symmetric with the single Cancelled outcome and never
         // re-establishes (Esc means the user took control; any edit re-previews).
         if (!cancelled) maybe_reestablish_target_buffer();
         // THE PROGRESS MODAL'S END, LAST — after the run is finalized, so the
-        // player's open meets no standing run (its run refusal,
-        // load_in_place_render_blocked, reads the flags finalize just
-        // cleared). A COMPLETE batch swaps the modal for the render player
+        // player opens over no standing run (GuiRenderPlayer::open's head).
+        // A COMPLETE batch swaps the modal for the render player
         // on the batch's folder, the held press dropped first; a cancelled or
         // short one closes it back to the main window, the short one under
         // its "Rendered N of M" card above.

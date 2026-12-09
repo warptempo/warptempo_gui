@@ -129,10 +129,11 @@
 // player's tick's rule).
 // THE OPEN lands at the remembered frame clamped into the range, PAUSED, the
 // engine rebound to the soundtrack behind the modal stop (the fence) — IDLE
-// instead while the soundtrack is still loading or a render run stands (the
-// close's re-express would kill the run: load_in_place_render_blocked, the
-// render player's own refusal, here a grey PLAY until it ends), the PLAY
-// press binding then. THE CLOSE (the SCORE key's tap, bare `m`; the row
+// instead while the soundtrack is still loading, the PLAY press binding
+// then. No commanded render stands while the viewer does: every one stands
+// under the progress page (architect 2026-12-08), under which neither the
+// SCORE key nor bare `m` arrives, and none starts under the viewer, whose
+// router admits its opener's chord alone. THE CLOSE (the SCORE key's tap, bare `m`; the row
 // carries no Close) takes the render player's close road
 // verbatim where the engine was the viewer's: the stop body's fence, the
 // transport down, the mode bit down, the source bound first, then the S/T
@@ -364,8 +365,7 @@ inline bool score_viewer_skip_actionable(const AppState& a,
 // first frame, FWD at its end (LIVE, its last two frames); PLAY / PAUSE
 // until the soundtrack is loaded, on a device that never came up
 // (GuiPlayback::device_absent, the render player's own term: a press reopens
-// one that went away), and while the engine is not yet the viewer's under a
-// render run (the head's THE OPEN); START at the range's first page, END at
+// one that went away); START at the range's first page, END at
 // its last, RESET when the range already is every page, all three under the
 // lock. The act asks the same.
 inline bool score_viewer_button_enabled(const AppState& a,
@@ -385,10 +385,7 @@ inline bool score_viewer_button_enabled(const AppState& a,
                    score_viewer_skip_actionable(a, playback, forward, true);
         }
         case Act::PlayPause:
-            if (!a.score_audio.ready() || playback.device_absent()) return false;
-            return a.score_viewer.transport !=
-                       AppState::ScoreViewer::Transport::Idle ||
-                   !load_in_place_render_blocked(a);
+            return a.score_audio.ready() && !playback.device_absent();
         case Act::Reset:
             return !score_viewer_range_locked(a) &&
                    !(r.first == 0 && r.last == a.score->count() - 1);
@@ -621,8 +618,8 @@ struct GuiScoreViewer {
 
 private:
     // The engine bound to the soundtrack where it is not yet: IDLE to PAUSED
-    // behind the stop body's fence. False where it cannot be (not loaded, a
-    // render run standing).
+    // behind the stop body's fence. False where it cannot be (the
+    // soundtrack not loaded).
     bool bind_soundtrack();
     // The page holding `pos` shown where it differs. Returns whether the
     // page changed.

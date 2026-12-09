@@ -239,12 +239,10 @@
 // The LOAD IN PLACE button lives in the history group (its roster
 // entry, app_state.h). It refuses with "Nothing to play: no renders" when
 // NEITHER LIST holds a render — `tmp/` no cell and the archive no final
-// render (architect 2026-12-08, has_playable_render) — and (2026-09-15) with
-// kRenderPlayerWhileRenderingCard while a render run stands (the close's
-// re-express would kill the run — app_state.h's load_in_place_render_blocked);
-// the Play Renders key greys on both (architect 2026-12-07; the first off the
-// remembered AppState::RenderPlayer::renders_to_play, which the open and the
-// close refresh);
+// render (architect 2026-12-08, has_playable_render), and the Play Renders
+// key greys there (architect 2026-12-07; off the remembered
+// AppState::RenderPlayer::renders_to_play, which the open and the close
+// refresh); no commanded render stands at the open (its head says why);
 // its callers refuse the modal
 // states (a prompt, an
 // editor, loading, no source) before it is asked; the history view admits

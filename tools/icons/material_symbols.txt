@@ -82,7 +82,6 @@ cloud_sync                  filled    Save, history view face: Check GitHub
 undo                        filled    Undo
 redo                        filled    Redo
 fiber_manual_record         filled    Render
-cancel                      filled    Render, face while rendering: Cancel
 volume_up                   lit       Magnify
 step                        lit       Follow
 #own restrict               lit       Restrict

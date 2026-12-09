@@ -162,7 +162,6 @@ final class MainPageSurface implements UiSurface {
             .put("EditUndo", R.drawable.ic_undo_filled)
             .put("EditRedo", R.drawable.ic_redo_filled)
             .put("MediaRecord", R.drawable.ic_fiber_manual_record_filled)
-            .put("DialogCancel", R.drawable.ic_cancel_filled)
             .put("DocumentRevert", R.drawable.ic_restore_page_filled)
             .put("DialogOkApply", R.drawable.ic_check_filled)
             .put("ZoomInY", R.drawable.ic_volume_up_toggle)
