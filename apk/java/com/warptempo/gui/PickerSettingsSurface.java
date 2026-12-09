@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.listitem.ListItemViewHolder;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
@@ -30,21 +31,31 @@ import java.util.function.Consumer;
  * 2026-12-06: "the open project drop-down might also just take the same
  * layout that the player and the presets do"; "that page or that layout
  * already shows a list of folders to pick from"; PageShell's class comment
- * states what every page shares: its window, its top bar, Back), with no foot
- * row: its way out is the Leave button's act, the bar's arrow and the
+ * states what every page shares: its window, its top bar, Back, its foot
+ * row): its way out is the Leave button's act, the bar's arrow and the
  * system's Back alike (the arrow's hover name the button's word, Cancel),
  * its title the page's name, "Projects" (values/picker_settings_strings.xml),
  * its list the model's rows in the model's order (the natural order is the
  * native side's), EACH THE RENDER PLAYER'S FOLDER ROW (PlayerSurface.Rows,
  * layout/player_surface_row.xml: one row for a folder in both pages), THE
- * LIT ROW THE CHECKED ITEM, the open project (none where the model lights
- * none). A row's tap is RowTap: the native side reopens that project, or
- * closes the page on the open one. THE LIT ROW IS THE MODEL'S, as a key's
- * lamp is (UiHub's class comment), and a tap never moves it: the brain's tap
- * seats nothing under the picker (GuiInputHandler::folder_overlay_highlight_row)
- * and the card never checks itself at a click (MaterialCardView: a client
- * calls setChecked), so nothing in the view changes at the tap but the
- * card's stock press. Its scroll keeps the lists' rules (showProjects).
+ * LIT ROW THE CHECKED ITEM, the open project at the page's open (none where
+ * the model lights none). ITS FOOT ROW IS THE TRIM PRESETS' (architect
+ * 2026-12-08: "yes, delete I guess should also be an act on the projects
+ * page"; AppState::ProjectsButtonAct's head): the model's buttons but the
+ * Leave in the model's order, flush right, the highlight's walk pair as
+ * keys and Delete the docked toolbar's text button, each an OverlayAct,
+ * greyed as the model greys it (PageFoot, the foot row's one owner; no main
+ * act, the page's act being a row's tap). A row's tap is RowTap: the native
+ * side reopens that project, or closes the page on the open one. THE LIT ROW
+ * IS THE MODEL'S, as a key's lamp is (UiHub's class comment), and a tap
+ * never moves it: the brain's tap seats nothing under the picker
+ * (GuiInputHandler::folder_overlay_highlight_row) and the card never checks
+ * itself at a click (MaterialCardView: a client calls setChecked), so
+ * nothing in the view changes at the tap but the card's stock press; the
+ * walk pair moves it, the walked-to row brought into view by the least
+ * move. A question over the page (Delete's) is the questions' surface, the
+ * page standing under it. Its scroll keeps the lists' rules (showProjects):
+ * a delete's re-list keeps it where the rows allow.
  *
  * <p>THE VALUE LIST (OWNER_VALUE_LIST, the settings page's sub-page for a key
  * with a short list of values; architect 2026-12-06: "if I click palette or
@@ -153,6 +164,8 @@ final class PickerSettingsSurface implements UiSurface {
     // picker model it shows now.
     private PageShell projects;
     private PlayerSurface.Rows projectRows;
+    private PageFoot projectsFoot;
+    private UiModels.Overlay projectsShown;
     private long projectsSession;
     private UiModels.Button projectsLeave;
 
@@ -246,8 +259,10 @@ final class PickerSettingsSurface implements UiSurface {
     // THE PAGE SHOWS THE NEWEST MODEL: built once the model carries its Leave
     // button, it stands across a new listing or session as the settings page
     // does; A NEW LISTING opens on its lit row centered, or at its top with
-    // none lit (folder_overlay.h's head), and a lit row that moves within a
-    // listing is rebound in place. A row's tap changes nothing in the view:
+    // none lit (folder_overlay.h's head), save a delete's re-list, which
+    // keeps the scroll; a lit row that moves within a listing (the walk
+    // pair) is rebound in place and brought into view. A row's tap changes
+    // nothing in the view:
     // it sends RowTap, the brain seats nothing under the picker
     // (GuiInputHandler::folder_overlay_highlight_row) and the card never
     // checks itself (the class comment), so the lit row stays the model's,
@@ -258,26 +273,44 @@ final class PickerSettingsSurface implements UiSurface {
         if (fresh) {
             if (leave == null) return;
             projects = new PageShell(hub, R.string.picker_settings_projects_title,
-                                     PageShell.LIST, 0, this::leaveProjects);
+                                     PageShell.LIST, R.layout.presets_bpm_foot,
+                                     this::leaveProjects);
             final RecyclerView list = projects.list();
             list.setLayoutManager(new LinearLayoutManager(list.getContext()));
             projectRows = new PlayerSurface.Rows(UiCommands::rowTap);
             list.setAdapter(projectRows);
+            projectsFoot = new PageFoot(projects, this::projectsAct);
         }
+        // A NEW LISTING UNDER THE SESSION SHOWN is the page's Delete's
+        // re-list (the native side's only one while the page stands): it
+        // keeps the scroll where the rows allow (folder_overlay.h's head).
+        final boolean relisted = !fresh && model.session == projectsSession;
+        projectsShown = model;
         projectsSession = model.session;
         projectsLeave = leave;
         if (leave != null) projects.bar().setNavigationContentDescription(leave.word);
         final RecyclerView list = projects.list();
         if (model.listing != projectRows.listing) {
             projectRows.show(model.rows, model.highlight, model.listing);
-            if (model.highlight >= 0) {
-                projectRows.center(list, model.highlight);
-            } else {
-                list.scrollToPosition(0);
+            // A re-list's scroll stands, the list clamping it to its new end.
+            if (!relisted) {
+                if (model.highlight >= 0) {
+                    projectRows.center(list, model.highlight);
+                } else {
+                    list.scrollToPosition(0);
+                }
             }
         } else if (model.highlight != projectRows.highlight) {
+            // A WALKED-TO ROW is brought into view by the least move (a tap
+            // seats nothing here, so only the walk pair moves the lit row).
             projectRows.light(model.highlight);
+            if (model.highlight >= 0) list.scrollToPosition(model.highlight);
         }
+        final List<UiModels.Button> foot = new ArrayList<>(model.buttons.size());
+        for (UiModels.Button b : model.buttons) {
+            if (!b.name.equals(LEAVE)) foot.add(b);
+        }
+        projectsFoot.bind(foot);
         if (fresh) projects.show();
     }
 
@@ -287,12 +320,23 @@ final class PickerSettingsSurface implements UiSurface {
         }
     }
 
-    // The page taken down; its rows go with its list.
+    // A foot button's act, looked up by name in the model shown (an act
+    // whose button has left that model finds nothing).
+    private void projectsAct(String name, boolean held) {
+        if (projectsShown == null) return;
+        final UiModels.Button b = projectsShown.button(name);
+        if (b == null) return;
+        UiCommands.overlayAct(projectsShown.session, b.act, held);
+    }
+
+    // The page taken down; its rows and its foot go with it.
     private void closeProjects() {
         if (projects == null) return;
         projects.close();
         projects = null;
         projectRows = null;
+        projectsFoot = null;
+        projectsShown = null;
         projectsLeave = null;
     }
 

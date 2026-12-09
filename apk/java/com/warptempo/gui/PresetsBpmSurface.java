@@ -2,16 +2,10 @@ package com.warptempo.gui;
 
 import android.os.Handler;
 import android.os.Looper;
-import android.view.LayoutInflater;
-import android.widget.Button;
-import android.widget.LinearLayout;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import com.google.android.material.button.MaterialButton;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * THE TRIM PRESETS AND THE BPM FORM, MATERIAL'S (architect 2026-11-29, the
@@ -39,25 +33,15 @@ import java.util.Map;
  * settings page's two-line row, the field's name over its value; the lit row
  * checked), A ROW'S TAP its RowTap (a preset: the native side applies its
  * pair, frames it and closes the list; a field: the native side opens the
- * field's editor); and in the page's foot row (layout/presets_bpm_foot.xml)
- * THE MODEL'S OTHER BUTTONS IN THE MODEL'S ORDER, flush right, each an
- * OverlayAct, greyed as the model greys it: the presets' highlight walk pair
- * as keys (their drawings this class's table, GLYPHS; their hover names and
- * their accessibility labels the model's words, UiKeys.name), THE PAGE'S
- * MAIN ACT, Render on either page (MAIN_ACT), the foot's one filled button,
- * and every other button the docked toolbar's text button, each wearing its
- * word (the words the live plan gives,
- * overlay_buttons.h; values/styles.xml's Widget.Warptempo.FootMain and
- * Widget.Warptempo.FootWord; architect 2026-12-07). THE LEAVE ACT IS
- * THE ARROW AND NO FOOT BUTTON, as the settings page's Leave is its arrow
- * alone.
- *
- * <p>THE HOLD: a button whose model carries a hold line (Button.hold; the
- * trim presets' Render, whose hold is Render All) sends its long click held,
- * at the system's delay, the pointer still down, and the lift then sends
- * nothing; its hover name is its word and that line. Every other button
- * takes no long-click listener: its long press is a tap at the lift, or, on
- * a key, the system's tooltip (UiKeys' class comment, the same rule).
+ * field's editor); and in the page's foot row THE MODEL'S OTHER BUTTONS IN
+ * THE MODEL'S ORDER, flush right, each an OverlayAct, greyed as the model
+ * greys it: the presets' highlight walk pair as keys, THE PAGE'S MAIN ACT,
+ * Render on either page, the foot's one filled button, and every other
+ * button the docked toolbar's text button, each wearing its word (the words
+ * the live plan gives, overlay_buttons.h), held where the model gives a hold
+ * line — the foot row's one owner, PageFoot, states each rule (architect
+ * 2026-12-07). THE LEAVE ACT IS THE ARROW AND NO FOOT BUTTON, as the
+ * settings page's Leave is its arrow alone.
  *
  * <p>WHAT CLOSES A WINDOW (the hub's rule: the model is the whole truth):
  * <ul>
@@ -100,22 +84,6 @@ final class PresetsBpmSurface implements UiSurface {
      * back arrow, and no foot button (the class comment).
      */
     private static final String FORM_LEAVE = "Cancel";
-
-    /**
-     * Either page's main act, its Render (TrimPresetsButtonAct,
-     * BpmFormButtonAct): THE FOOT'S ONE FILLED BUTTON (the class comment),
-     * told from the other words by its name, as the glyph keys are by
-     * theirs (GLYPHS).
-     */
-    private static final String MAIN_ACT = "Render";
-
-    /** The glyph buttons' drawings, by the overlay button's name: each a
-     *  default icon button's filled face (MainPageSurface's THE DRAWINGS). */
-    private static final Map<String, Integer> GLYPHS = new HashMap<>();
-    static {
-        GLYPHS.put("HighlightDown", R.drawable.ic_keyboard_arrow_down_filled);
-        GLYPHS.put("HighlightUp", R.drawable.ic_keyboard_arrow_up_filled);
-    }
 
     private UiHub hub;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -182,10 +150,7 @@ final class PresetsBpmSurface implements UiSurface {
         private final String leaveName;
         private final PageShell shell;
         private final PresetsBpmRows rows;
-        private final LinearLayout buttonRow;
-        // The foot row's buttons, by name, in the order last laid out.
-        private final List<String> names = new ArrayList<>();
-        private final Map<String, MaterialButton> views = new HashMap<>();
+        private final PageFoot foot;
 
         Page(UiModels.Overlay model, String leaveName, int title, boolean isForm) {
             this.leaveName = leaveName;
@@ -196,7 +161,7 @@ final class PresetsBpmSurface implements UiSurface {
             rows = isForm ? PresetsBpmRows.form(this::row)
                           : PresetsBpmRows.presets(R.drawable.ic_straighten, this::row);
             list.setAdapter(rows);
-            buttonRow = shell.find(R.id.presets_bpm_foot_buttons);
+            foot = new PageFoot(shell, this::act);
             bind(model);
             shell.show();
         }
@@ -222,70 +187,11 @@ final class PresetsBpmSurface implements UiSurface {
             if (model.buttons.isEmpty()) return;
             final UiModels.Button leave = model.button(leaveName);
             if (leave != null) shell.bar().setNavigationContentDescription(leave.word);
-            final List<UiModels.Button> foot = new ArrayList<>(model.buttons.size());
+            final List<UiModels.Button> buttons = new ArrayList<>(model.buttons.size());
             for (UiModels.Button b : model.buttons) {
-                if (!b.name.equals(leaveName)) foot.add(b);
+                if (!b.name.equals(leaveName)) buttons.add(b);
             }
-            if (!sameNames(foot)) {
-                buttonRow.removeAllViews();
-                names.clear();
-                views.clear();
-                final LayoutInflater inflater = LayoutInflater.from(buttonRow.getContext());
-                for (UiModels.Button b : foot) {
-                    final Integer glyph = GLYPHS.get(b.name);
-                    final int layout = glyph != null ? R.layout.presets_bpm_key
-                            : b.name.equals(MAIN_ACT) ? R.layout.presets_bpm_main
-                            : R.layout.presets_bpm_word;
-                    final MaterialButton view =
-                            (MaterialButton) inflater.inflate(layout, buttonRow, false);
-                    if (glyph != null) view.setIconResource(glyph);
-                    final String name = b.name;
-                    view.setOnClickListener(v -> act(name, false));
-                    buttonRow.addView(view);
-                    HoverLayer.seat(view);
-                    names.add(name);
-                    views.put(name, view);
-                }
-            }
-            for (UiModels.Button b : foot) {
-                face(views.get(b.name), b, GLYPHS.containsKey(b.name));
-            }
-        }
-
-        /**
-         * A button's face from its model: enabled, the word (a word button
-         * wears it, a key names itself by it on hover and is labeled by it,
-         * UiKeys.name), the hold. A WORD BUTTON'S LABEL IS ITS WORD AS IT
-         * WEARS IT, its text, the same words a key's label takes from its
-         * hover name's first line, so it gets no content description; its
-         * tooltip stands only where its hold gives it a second line.
-         */
-        private void face(Button view, UiModels.Button b, boolean glyph) {
-            view.setEnabled(b.enabled);
-            if (glyph) {
-                UiKeys.name(view, b.word, b.hold);
-            } else {
-                view.setText(b.word);
-                view.setTooltipText(b.hold.isEmpty() ? null : b.word + "\n" + b.hold);
-            }
-            if (!b.hold.isEmpty()) {
-                final String name = b.name;
-                view.setOnLongClickListener(v -> {
-                    act(name, true);
-                    return true;
-                });
-            } else {
-                view.setOnLongClickListener(null);
-                view.setLongClickable(false);
-            }
-        }
-
-        private boolean sameNames(List<UiModels.Button> buttons) {
-            if (buttons.size() != names.size()) return false;
-            for (int i = 0; i < buttons.size(); ++i) {
-                if (!buttons.get(i).name.equals(names.get(i))) return false;
-            }
-            return true;
+            foot.bind(buttons);
         }
 
         void close() {

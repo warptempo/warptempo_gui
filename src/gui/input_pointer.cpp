@@ -2341,9 +2341,10 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
         }
         return false;
     }
-    // THE PICKER'S ONE BUTTON (architect 2026-08-29): its row is one button,
-    // because a click on a row is the open act — so this arm reads no
-    // bit. Its word is what leaving does (kModalCancelLabel's rule,
+    // THE PICKER'S LEAVE BUTTON (architect 2026-08-29): a click on a row is
+    // the open act — so this arm reads no bit; the projects page's keys
+    // beside it are their own arm below (architect 2026-12-08). Its word is
+    // what leaving does (kModalCancelLabel's rule,
     // app_state.h, architect 2026-10-28 night): Cancel under the project
     // picker and the value list, Close under the settings page (the trim
     // presets list's row is its own arm, below). Under a VALUE LIST it RETURNS TO THE SETTINGS PAGE, seated on
@@ -2409,6 +2410,32 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
                 close_bpm_form();
                 return true;
             case AppState::BpmFormButtonAct::None:
+                return false;
+        }
+        return false;
+    }
+    // THE PROJECTS PAGE'S KEYS (architect 2026-12-08; ProjectsButtonAct's
+    // head), the trim presets list's shape: the live plan's bit decides — a
+    // dead key is consumed — the highlight pair the band walk alone
+    // (picker_move_highlight), Delete its question on the lit row
+    // (projects_delete). No member admits a hold. The page's leave word
+    // carries no act and falls to the leave arm below.
+    if (app.picker.active &&
+        app.folder_overlay.owner ==
+            AppState::FolderOverlay::Owner::ProjectPicker &&
+        b.projects_act != AppState::ProjectsButtonAct::None) {
+        if (!b.enabled) return true;
+        switch (b.projects_act) {
+            case AppState::ProjectsButtonAct::HighlightDown:
+                picker_move_highlight(+1);
+                return true;
+            case AppState::ProjectsButtonAct::HighlightUp:
+                picker_move_highlight(-1);
+                return true;
+            case AppState::ProjectsButtonAct::Delete:
+                projects_delete();
+                return true;
+            case AppState::ProjectsButtonAct::None:
                 return false;
         }
         return false;
@@ -2788,11 +2815,13 @@ void GuiInputHandler::run_marker_click_act(int hit, const GuiPointerPlace& at,
 
 // THE ROW TAP'S FIRST HALF: the highlight seats on the tapped row, the
 // list's own seat per content (the RowTap door, input_ui_commands.cpp) —
-// UNDER EVERY OWNER BUT THE PROJECT PICKER. THE PICKER'S LIT ROW IS THE OPEN
-// PROJECT AND A TAP NEVER MOVES IT (architect 2026-12-02: "Fix anything
+// UNDER EVERY OWNER BUT THE PROJECT PICKER. THE PICKER'S LIT ROW OPENS ON THE
+// OPEN PROJECT AND A TAP NEVER MOVES IT (architect 2026-12-02: "Fix anything
 // that's an out and out bug"; a row is lit only where it reflects
 // something, folder_overlay.h's head): the picker's open seats it
-// (open_project_picker), and the tap's every outcome leaves the open project
+// (open_project_picker), THE PAGE'S WALK PAIR ALONE MOVES IT (the row the
+// page's Delete acts on, architect 2026-12-08; a walked-to row is lit by the
+// lists' rule), and the tap's every outcome leaves the open project
 // the open one until the session ends — the open project's own row closes
 // the picker, a refusal cards with the picker standing, a reopen asks the
 // unsaved-work question whose Cancel finds the picker as it stood, and a

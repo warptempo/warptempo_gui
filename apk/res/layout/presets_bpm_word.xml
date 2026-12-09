@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A WORD BUTTON OF THE TRIM PRESETS' PAGE'S FOOT ROW (PresetsBpmSurface):
+<!-- A WORD BUTTON OF THE TRIM PRESETS' AND THE PROJECTS PAGE'S FOOT ROW
+     (PageFoot):
      THE FOOT ROW'S WORD KEY (values/styles.xml's Widget.Warptempo.FootWord:
      the docked toolbar's text button, its touch padding off, 40 dp tall;
      its hover HoverLayer's), its word the model's. The page's main act wears

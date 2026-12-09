@@ -135,7 +135,11 @@
 //     the duplicate-label grammar's `Revert Selection refused: label '<l>'
 //     is already defined at another marker`); the Open project picker's
 //     three refusals and Revert's three, the same words for the same
-//     reasons.
+//     reasons; the projects page's Delete on the open project's row, its
+//     kCheckpointPublishing at the press and, at its answer, "No other
+//     project can be opened" where no other listed project passes the
+//     open's tests (architect 2026-12-08; GuiInputHandler::projects_delete,
+//     confirm_project_delete).
 //   * THE RENDER ROAD: "Target render failed" (a cancelled preview says
 //     nothing); the archival road's "Render failed: <reason>" (GuiFailure's
 //     display clause through lowercase_initial) and a sweep's "Rendered N of
@@ -263,7 +267,13 @@
 // (score_zip.h's head), "The score zip is damaged" for an entry whose bytes
 // miss the directory's CRC-32, and "The score could not be added" for the
 // IO class of either pass (the reader's or the system's words on stderr);
-// and THE GITHUB CARD below.
+// THE PROJECTS PAGE'S DELETE'S (architect 2026-12-08): a project's folder
+// whose removal failed, "Could not delete '<name>'" (the system's words on
+// stderr; GuiInputHandler::confirm_project_delete for a project not open,
+// and for the open one the loop between the sessions, carried into the
+// next session's open, run_project's `carried_failure`), critical because
+// part of the folder may be gone and the listing is all that says what is
+// left; and THE GITHUB CARD below.
 //
 // THE STRUCK CARD, A STATE NOTIFIED AS IT ARRIVES (architect 2026-11-30,
 // "29 agree": "a snackbar when a strike appears or its count changes; the
@@ -683,7 +693,9 @@ inline const char* authoring_lock_card(const AppState& a) {
 // key's tap (Ctrl+S, GuiSaveOps::save_from_key), the checkpoint's prelude
 // and the close question's Save answer; bare `h`'s entry refusal
 // (which also prints it on stderr); and the Open project picker's open act and
-// the Revert act (revert_project); and the commit acts' own fork
+// the Revert act (revert_project); the projects page's Delete on the open
+// project's row (projects_delete, architect 2026-12-08), whose answer ends
+// the session; and the commit acts' own fork
 // (run_publish_chord), the publish chord, reached from the main page's SAVE
 // hold (no `h` view stands while one publishes). All of them meet
 // AppState::history_checkpoint_in_flight.

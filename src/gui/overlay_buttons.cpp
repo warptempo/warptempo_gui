@@ -144,6 +144,32 @@ void bpm_form_buttons(std::vector<Button>& out, const AppState& app) {
     word(Act::Render, "Render");
 }
 
+// THE PROJECTS PAGE'S FOUR (ProjectsButtonAct's head; architect
+// 2026-12-08): the highlight pair wearing the player's pair's words, Delete,
+// then the page's leave word, Cancel, the picker's own bit-less button
+// (kModalCancelLabel's rule), last as the trim presets' Close is.
+void projects_buttons(std::vector<Button>& out, const AppState& app) {
+    using Act = AppState::ProjectsButtonAct;
+    for (const Act act : {Act::HighlightDown, Act::HighlightUp}) {
+        Button b;
+        b.projects_act = act;
+        b.enabled      = projects_button_enabled(app, act);
+        b.tooltip      = render_player_button_hint(
+            act == Act::HighlightDown ? AppState::PlayerButtonAct::HighlightDown
+                                      : AppState::PlayerButtonAct::HighlightUp,
+            RenderPlayerHintState{});
+        out.push_back(std::move(b));
+    }
+    Button del;
+    del.projects_act = Act::Delete;
+    del.tooltip      = "Delete";
+    del.enabled      = projects_button_enabled(app, Act::Delete);
+    out.push_back(std::move(del));
+    Button leave;
+    leave.tooltip = kModalCancelLabel;
+    out.push_back(std::move(leave));
+}
+
 } // namespace
 
 std::vector<Button> overlay_buttons(const AppState& app, const GuiAudio& audio,
@@ -161,6 +187,8 @@ std::vector<Button> overlay_buttons(const AppState& app, const GuiAudio& audio,
                 bpm_form_buttons(out, app);
                 break;
             case Owner::ProjectPicker:
+                projects_buttons(out, app);
+                break;
             case Owner::SettingsPage:
             case Owner::ValueList:
             case Owner::AddScore: {

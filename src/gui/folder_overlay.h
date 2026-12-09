@@ -43,8 +43,11 @@
 // opening their fields' editors, its Render at the foot, architect
 // 2026-12-01; PresetsBpmSurface.java) and THE PROJECT PICKER, a page by his
 // word (architect 2026-12-06: a management page, as the player's and the
-// presets'; its keys not yet built), its rows the player's folder rows
-// (PickerSettingsSurface.java), each a top app bar whose back arrow and the
+// presets'), its rows the player's folder rows, ITS KEYS AT ITS FOOT the
+// trim presets' highlight pair and Delete (architect 2026-12-08: "yes,
+// delete I guess should also be an act on the projects page";
+// AppState::ProjectsButtonAct; PickerSettingsSurface.java), each a top app
+// bar whose back arrow and the
 // system's Back leave it. The dialogs: A VALUE LIST, a stock single-choice
 // dialog whose row's tap is the pick (PickerSettingsSurface.java), and THE
 // ADD SCORE LIST, the same dialog over the projects' rows, titled "Add
@@ -75,14 +78,17 @@
 // folder just left by Up (GuiRenderPlayer::up), the preset whose pair is the
 // trim or the one just saved or named (open_trim_presets and its re-lists),
 // the settings row or BPM field just edited (the editor's return onto its
-// row), and the row the user tapped or walked to — save under the project
-// picker and the add score list, where the lit row is the open project and
-// a tap never moves it
-// (architect 2026-12-02; folder_overlay_highlight_row); every other open seats
+// row), and the row the user tapped or walked to — save that under the
+// project picker and the add score list, whose lit row is the open project
+// at the open, A TAP NEVER MOVES IT
+// (architect 2026-12-02; folder_overlay_highlight_row), the projects page's
+// walk pair alone moving it, the row its Delete acts on (architect
+// 2026-12-08); every other open seats
 // NONE (-1, highlight_row's own value of "none" on a non-empty listing as on
 // an empty one: set_highlight(-1)), and AFTER EVERY DELETE NO ROW IS LIT
 // (architect 2026-11-27: "None"; GuiRenderPlayer::delete_render,
-// delete_batch_folders, confirm_trim_preset_delete). FROM NONE the walk
+// delete_batch_folders, confirm_trim_preset_delete,
+// GuiInputHandler::confirm_project_delete). FROM NONE the walk
 // takes THE FIRST ROW in either direction (move_highlight_target), the
 // render player's Play resumes a bound item listed there or plays the
 // listing's first render (render_player_band_row), and the car's two steps

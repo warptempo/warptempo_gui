@@ -4,6 +4,7 @@
 
 #include <expected>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -16,7 +17,8 @@
 // audio) — and this file owns
 // the three questions the model asks of a filesystem and nothing else: what
 // a folder's SOURCE is, which
-// folders there are, and which one the program opens at startup. It creates
+// folders there are, and which one the program opens at startup — and its
+// one write, a project's removal (remove_project_folder). It creates
 // nothing and reads no sidecar's CONTENT; the strict readers are the loaders'
 // (file_loader.{h,cpp} and the frozen parser behind it).
 //
@@ -131,3 +133,20 @@ std::vector<std::string> enumerate_project_names(
 // at startup — the picker is Open Project, an overlay over a running project.
 std::expected<GuiProjectSource, std::string> startup_source(
     const DeviceConfig& config);
+
+// THE PROJECT'S REMOVAL, THE MODEL'S ONE WRITE (architect 2026-12-08: "delete
+// I guess should also be an act on the projects page"): the folder
+// `<projects_path>/<name>` removed WHOLE — the source, the sidecars,
+// `render/`, `tmp/`, `peaks/`, `trim/`, `score/` and whatever else stands in
+// it (a link at the name removed as a link, its target untouched) — for a
+// `name` the membership can carry (project_name_refusal, device_config.h),
+// any other refused before anything is touched. TWO CALLERS, one per case:
+// the projects page's delete of a project that is not open, on the GUI
+// thread (GuiInputHandler::confirm_project_delete), and of THE OPEN ONE,
+// between two sessions (gui_main's loop). THE TABLET'S OWN: nothing is
+// staged or committed, so GitHub keeps the piece (the act's owner says
+// what follows). Answers the failure's stderr clause (the full path and the
+// system's words; a removal that fails mid-way may leave part of the folder
+// standing), nullopt on success.
+std::optional<std::string> remove_project_folder(
+    const std::filesystem::path& projects_path, const std::string& name);

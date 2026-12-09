@@ -2648,6 +2648,17 @@ enum class DialogTrigger {
     // reopen's question: Replace starts the work, and Cancel returns to the
     // list as it stood. The two answers fork on the drop's kind.
     DROP_REPLACE_CONFIRM,
+    // THE PROJECTS PAGE'S DELETE (architect 2026-12-08: "yes, delete I guess
+    // should also be an act on the projects page"): "Delete '<name>'?",
+    // Cancel / Delete, the render player's delete's words, raised by the
+    // page's Delete on the lit row (GuiInputHandler::projects_delete), the row
+    // parked at AppState::FolderOverlay::project_pending. IT STANDS OVER THE
+    // PAGE as the player's stands over the player: Cancel returns to the page
+    // as it stood; Delete removes the project's folder whole, or, on THE
+    // OPEN PROJECT, ends the session and opens another, the folder removed
+    // between the two (GuiInputHandler::confirm_project_delete). Nothing takes
+    // the act back on the tablet, so only the Delete answer's own press acts.
+    PROJECT_DELETE_CONFIRM,
 };
 
 // Modal prompt state. When `active` is true, THE QUESTION STANDS AS THE
@@ -2679,8 +2690,9 @@ enum class DialogTrigger {
 //        subjects: the render player's highlighted entry and the `h` view's
 //        viewed walk member), the revert confirmation (Cancel / RELOAD), the
 //        pull's (Cancel / PULL), the score viewer's reset (Cancel / RESET) and
-//        the deletes and the trim preset's save (Cancel / DELETE or SAVE)
-//        and the drop's replace (Cancel / REPLACE).
+//        the deletes (the render player's, the trim presets' and the
+//        projects page's) and the trim preset's save (Cancel / DELETE or
+//        SAVE) and the drop's replace (Cancel / REPLACE).
 //   (ii) CANCEL IS EVERY QUESTION'S DISMISSAL, a button only where its table
 //        lists it: Back and a tap outside cancel the dialog (an alert
 //        dialog's defaults, ModalSurface) and send Cancel's '\x1b', which the
@@ -4181,7 +4193,11 @@ struct AppState {
     // until then; it dies with this AppState, which is exactly when it has
     // been read. ITS THIRD WRITER IS THE DROP (architect 2026-12-08;
     // GuiInputHandler::close_for_drop): the name the user gave a dropped
-    // file, with reopen_places_drop below.
+    // file, with reopen_places_drop below. ITS FOURTH IS THE PROJECTS PAGE'S
+    // DELETE OF THE OPEN PROJECT (architect 2026-12-08;
+    // GuiInputHandler::confirm_project_delete): the project chosen to open in
+    // its place, which has passed the same two tests, with
+    // reopen_deletes_project below.
     std::string reopen_project;
     // THE REOPEN IS A DROP'S PLACEMENT (architect 2026-12-08; file_drop.h's
     // head): the loop, after run() returns and this session is torn down,
@@ -4196,6 +4212,19 @@ struct AppState {
     // a later reopen of another road (the Projects page's, Revert's) finds
     // none. Read by the loop with reopen_project (run_project's tail).
     bool reopen_places_drop = false;
+    // THE REOPEN REMOVES THE PROJECT THAT WAS OPEN (architect 2026-12-08, the
+    // projects page's Delete on the open project's row): its NAME, whose
+    // folder the loop, after run() returns and this session is torn down,
+    // and BEFORE it resolves reopen_project, removes whole (gui_main,
+    // remove_project_folder) — so no writer of the session's (a save, a
+    // render's publish, the score viewer's file) can land in a folder being
+    // removed, every one of them having ended with the teardown. SEATED with
+    // reopen_project by the delete's answer alone (GuiInputHandler::
+    // confirm_project_delete), just before its request_close, which asks
+    // nothing and completes at once (the question was Delete), so it never
+    // outlives its own close. Empty on every other reopen. Read by the loop
+    // with reopen_project (run_project's tail).
+    std::string reopen_deletes_project;
 
     // Companion files discovered alongside the loaded audio.
     std::string warpmarkers_path;
@@ -4982,7 +5011,7 @@ struct AppState {
     // through the OverlayAct door, which matches a command's act code
     // against the plan as it stands when the command lands. THE ACT
     // VOCABULARIES (PlayerButtonAct, ScoreButtonAct, TrimPresetsButtonAct,
-    // BpmFormButtonAct) name the buttons.
+    // BpmFormButtonAct, ProjectsButtonAct) name the buttons.
     // THE PLAYER'S NINE BUTTONS (six keys in the left cluster, the
     // transport's three), a dispatch vocabulary of its own (the overlays
     // have four, one an overlay): what a player button DOES
@@ -5061,9 +5090,10 @@ struct AppState {
         None, SkipBack, PlayPause, SkipForward, RepeatOne, HighlightDown,
         HighlightUp, Up, LoadInPlace, Delete
     };
-    // (THE PICKER'S ROW IS ITS LEAVE WORD ALONE, 2026-08-29, a click on
-    // a row being the open: run_overlay_button's picker arm reads
-    // no bit and forks on the LIVE owner.)
+    // (THE SETTINGS PAGE'S AND THE VALUE LIST'S ROW IS THEIR LEAVE WORD
+    // ALONE, 2026-08-29, a click on a row being the open: run_overlay_button's
+    // picker arm reads no bit and forks on the LIVE owner. The projects page
+    // has keys of its own, ProjectsButtonAct below, beside its leave word.)
     // THE SCORE VIEWER'S BUTTONS (architect 2026-10-26), its dispatch
     // vocabulary beside the player's, on its two faces: RESET, START and END
     // at the row's left; then, flush right (the transport's side,
@@ -5138,15 +5168,33 @@ struct AppState {
     // flush right. No OK: a row's tap is the edit and RENDER the answer.
     // The faces are bpm_form_button_enabled's.
     enum class BpmFormButtonAct { None, Cancel, Render };
+    // THE PROJECTS PAGE'S BUTTONS (architect 2026-12-08: "yes, delete I guess
+    // should also be an act on the projects page"; the page "a management
+    // page, as the player's and the presets'", architect 2026-12-06), its
+    // dispatch vocabulary, THE TRIM PRESETS LIST'S SHAPE TAKEN WHOLE: THE
+    // HIGHLIGHT PAIR — the player's two keys, DOWN then UP, their drawings
+    // and words the player's and their act the highlight's walk alone
+    // (picker_move_highlight), nothing opened — then ONE WORD BUTTON,
+    // DELETE, which asks "Delete '<name>'?" on the lit row and removes that
+    // project (GuiInputHandler::projects_delete and its answer). NO MAIN ACT:
+    // the page's act is a row's tap, which opens that project, the one road
+    // to the open. The page's leave word, Cancel, stays the picker's own
+    // button (no act of its own, the bit-less arm of run_overlay_button),
+    // shown as the page's back arrow alone; the three stand at the page's
+    // foot, flush right (PickerSettingsSurface.java). The faces are
+    // projects_button_enabled's; no member admits a hold.
+    enum class ProjectsButtonAct { None, HighlightDown, HighlightUp, Delete };
     struct ModalDialogButton {
         PlayerButtonAct player_act = PlayerButtonAct::None;  // the player's
         ScoreButtonAct  score_act  = ScoreButtonAct::None;   // the score viewer's
         TrimPresetsButtonAct trim_act = TrimPresetsButtonAct::None;  // the trim list's
         BpmFormButtonAct     bpm_act  = BpmFormButtonAct::None;      // the BPM form's
+        ProjectsButtonAct    projects_act = ProjectsButtonAct::None; // the projects page's
         // THE FACE: may the act run now — the act's own truthful predicate
         // (render_player_button_enabled, score_viewer_button_enabled,
-        // trim_presets_button_enabled, bpm_form_button_enabled; true on the
-        // picker's leave word). The OverlayAct door asks it of the plan as
+        // trim_presets_button_enabled, bpm_form_button_enabled,
+        // projects_button_enabled; true on the picker's leave word). The
+        // OverlayAct door asks it of the plan as
         // it stands when the command lands (run_overlay_button).
         bool        enabled      = true;
         // THE LIT BIT (2026-11-20): the one checked key, the render
@@ -7216,7 +7264,9 @@ struct AppState {
     //                 the transport's item or names no row;
     //                 under a PICKER it is THE WHOLE STATE, with no field
     //                 beside it. The project picker
-    //                 seats it on the CURRENT project's row at the open, the
+    //                 seats it on the CURRENT project's row at the open (its
+    //                 walk pair moving it, a tap never; on none after its
+    //                 Delete, architect 2026-12-08), the
     //                 settings page on none (and, at a value list's or the
     //                 line editor's return, on that key's row), the value
     //                 list on the LIVE value's (the listed device key's), the
@@ -7299,6 +7349,11 @@ struct AppState {
         // answer (TRIM_PRESET_DELETE_CONFIRM, TRIM_PRESET_SAVE_CONFIRM);
         // -1 with no question standing.
         int                trim_pending  = -1;
+        // THE PROJECT THE PROJECTS PAGE'S DELETE QUESTION ASKS ABOUT — its
+        // row, parked at the raise (GuiInputHandler::projects_delete) and
+        // read by the answer (PROJECT_DELETE_CONFIRM); -1 with no question
+        // standing.
+        int                project_pending = -1;
         std::vector<FolderOverlayRow> rows;
         int                highlight_row = -1;
         // THE LISTING'S IDENTITY (architect 2026-11-29: the RowTap
@@ -8422,6 +8477,26 @@ bool trim_presets_button_enabled(const AppState& a,
 // (GuiInputHandler::trim_presets_render, through the face's guard).
 // Defined beside the list's acts (input_key_dispatch.cpp).
 bool trim_presets_render_all_actionable(const AppState& a);
+
+// THE PROJECTS PAGE'S BUTTON FACES (architect 2026-12-08; ProjectsButtonAct's
+// head), THE TRUTHFUL GREY's owner for the page: THE HIGHLIGHT PAIR live
+// exactly where its walk would move the lit row
+// (folder_overlay::move_highlight_actionable, the step's own owner — from
+// none either key takes the first row); DELETE live WITH A ROW LIT (after
+// every delete none is, folder_overlay.h's head) AND WHERE ITS ACT CAN STAND:
+// on THE OPEN PROJECT'S ROW only where ANOTHER ROW IS LISTED, the delete of
+// the open project being an open of another (the app always has a project
+// open, project_model.h) — WITH NO OTHER PROJECT LISTED, DELETE GREYS THERE,
+// the one case its act cannot stand. The listed rows are the projects that
+// resolve (build_project_rows); whether one of them would also pass the
+// strict dry run is the act's question at its answer, a refusal there one
+// card (GuiInputHandler::confirm_project_delete), the face reading no file.
+// A publishing checkpoint is no term: Delete on the open project's row cards
+// it (projects_delete), as the open act does. Defined beside the page's acts
+// (input_key_dispatch.cpp). ITS READER is the plan builder (overlay_buttons,
+// overlay_buttons.h); the act asks it again.
+bool projects_button_enabled(const AppState& a,
+                             AppState::ProjectsButtonAct act);
 
 // THE BPM FORM'S BUTTON FACES (architect 2026-10-29), THE TRUTHFUL
 // GREY's owner for the form: RENDER LIVE EXACTLY WHEN ITS PRESS COULD RENDER

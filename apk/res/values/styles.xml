@@ -238,7 +238,7 @@
            unselected state on-surface-variant. The list carries the order
            fault Widget.Warptempo.FootKey records (each unselected hovered,
            focused and pressed item before its selected twin), and it does
-           not bite here: a word is never checkable (PresetsBpmSurface makes
+           not bite here: a word is never checkable (PageFoot makes
            none so), so no selected item is ever asked for.
          THE RIPPLE IS RESTATED, for the raw-alpha fault the foot key's
          comment records, which does bite a word: the parent's
@@ -287,7 +287,7 @@
 
     <!-- THE FOOT ROW'S MAIN ACT: Material 3's FILLED BUTTON in a 40 dp cell,
          ONE A FOOT, the page's Render on the trim presets' page and on the
-         BPM form's (layout/presets_bpm_main.xml; PresetsBpmSurface tells it
+         BPM form's (layout/presets_bpm_main.xml; PageFoot tells it
          from the other words by the model's name; architect 2026-12-07, on
          three mocks: "1, 2, and 3 agree"). The spec, read: "Use
          visually-prominent filled buttons for the most important actions",

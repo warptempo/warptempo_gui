@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE MAIN ACT OF THE TRIM PRESETS' OR THE BPM FORM'S PAGE'S FOOT ROW, its
-     Render (PresetsBpmSurface): THE FOOT ROW'S FILLED BUTTON
+     Render (PageFoot): THE FOOT ROW'S FILLED BUTTON
      (values/styles.xml's Widget.Warptempo.FootMain: the library's filled
      button, its touch padding off, 40 dp tall; its hover HoverLayer's), its
      word the model's. -->

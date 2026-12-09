@@ -1860,6 +1860,15 @@ struct GuiInputHandler {
     void confirm_trim_preset_delete();
     void confirm_trim_preset_save();
     void cancel_trim_preset_confirm();
+    // THE PROJECTS PAGE'S DELETE'S TWO ANSWERS (architect 2026-12-08),
+    // called by GuiPrompt when PROJECT_DELETE_CONFIRM answers, the question
+    // already down: Delete acts on the parked row
+    // (AppState::FolderOverlay::project_pending; the act's whole contract
+    // is at projects_delete, the raise, in THE PICKER's block below);
+    // Cancel drops the parked row and changes nothing, the page standing as
+    // it stood.
+    void confirm_project_delete();
+    void cancel_project_delete();
     // THE PULL CONFIRMATION'S TWO ANSWERS (architect 2026-10-19), called by
     // GuiPrompt through its back-pointer when PULL_CONFIRM answers: Pull runs
     // the parked plan (AppState::pending_history_pull) through
@@ -2638,7 +2647,9 @@ private:
     // Close under the settings page (a button's word says what leaving does,
     // kModalCancelLabel, app_state.h, architect 2026-10-28) —
     // the trim presets list's row the player's shape instead, the BPM
-    // form's Cancel and RENDER in that cluster — and route_picker_key below is its whole
+    // form's Cancel and RENDER in that cluster, the project picker's walk
+    // pair and Delete beside its Cancel (architect 2026-12-08, the trim
+    // presets' shape) — and route_picker_key below is its whole
     // key vocabulary, its opener's chords. SIX CONTENTS — the project picker, the settings
     // page (2026-10-28), the value list (2026-10-25), the page's row for a
     // listed key, the trim presets list (2026-10-28), the BPM form
@@ -2715,6 +2726,64 @@ private:
     //       here would already have taken a sweep down for a reopen that did
     //       not happen. The teardown's worker join is the one kill, shared by
     //       both completions (main.cpp's run_project).
+    //     THE PAGE'S FOOT (architect 2026-12-08: "yes, delete I guess should
+    //       also be an act on the projects page"; ProjectsButtonAct's head):
+    //       the highlight pair, the band walk alone (picker_move_highlight,
+    //       the trim presets list's), and Delete.
+    //     projects_delete: DELETE (the button), on THE LIT ROW, its face
+    //       projects_button_enabled (asked again here): a row lit, and on
+    //       the open project's row another row listed. ON THE OPEN PROJECT'S
+    //       ROW A PUBLISHING CHECKPOINT REFUSES FIRST, open_project_commit's
+    //       own card for its own reason (that delete ends the session, whose
+    //       teardown would lose the commit worker's verdict); no checkpoint
+    //       can start while the question stands (the roster greyed whole), so
+    //       the answer asks it no more. Then THE QUESTION over the page,
+    //       "Delete '<name>'?", Cancel / Delete (PROJECT_DELETE_CONFIRM; the
+    //       render player's delete's words), the row parked
+    //       (AppState::FolderOverlay::project_pending), the page standing
+    //       under it.
+    //     confirm_project_delete: THE QUESTION'S DELETE, on the parked row.
+    //       A PROJECT THAT IS NOT OPEN: its folder removed whole, here, on
+    //       the GUI thread (remove_project_folder, project_model.h: the
+    //       source, the sidecars, the renders, the peaks, the trim presets,
+    //       the score) — no worker of this session writes into another
+    //       project's folder, the render player and the car naming the open
+    //       project's files alone (its `tmp/`) — then the page LISTED AGAIN
+    //       (build_project_rows) with NO ROW LIT (folder_overlay.h's head:
+    //       after every delete none is), the chrome keeping its scroll where
+    //       the rows allow. A removal that fails is ONE FAILURE NOTICE TO BE
+    //       ACKNOWLEDGED, "Could not delete '<name>'", the system's words on
+    //       stderr, and the page is listed again all the same (what is left
+    //       of the folder lists, or not, by the model's own test). WHERE THE
+    //       OPEN PROJECT'S SCORE WAS THAT PROJECT'S (its `score_path` naming
+    //       a folder inside the one removed, score_folder_of), the open
+    //       project's score is read again as the load reads it
+    //       (read_score_table): no score, the Score key grey, as its next
+    //       open would find it. THE OPEN PROJECT: the app always has a
+    //       project open (project_model.h), so its delete is A REMOVAL
+    //       BETWEEN TWO SESSIONS AND AN OPEN OF ANOTHER PROJECT, the drop's
+    //       road with no file to place: the project to open is chosen now,
+    //       THE FIRST ROW IN THE LISTING'S ORDER OTHER THAN THE ONE DELETED
+    //       (the natural order's valid projects, startup's own fallback
+    //       order, build_project_rows) WHOSE FOLDER RESOLVES AND PASSES THE
+    //       STRICT DRY RUN (source_load_dry_run), open_project_commit's two
+    //       tests, each refusal one stderr line; with none that passes, one
+    //       card, "No other project can be opened", nothing deleted, the
+    //       page standing. The chosen name is seated (AppState::
+    //       reopen_project) with the name to remove (reopen_deletes_project)
+    //       and the session ends by the one close road, REOPEN-targeted with
+    //       NOTHING ASKED AND NOTHING SAVED (`question_asked`: the question
+    //       was Delete, and unsaved marker text of a piece being deleted has
+    //       no reader — Revert's completion, as the drop's replace of the
+    //       open piece takes); a running render dies with the session at the
+    //       teardown, as on any reopen; the loop removes the folder after the
+    //       teardown and opens the chosen project (main.cpp).
+    //       THE DELETE IS THE TABLET'S OWN: the folder's tracked sidecars
+    //       leave the work tree and nothing is staged or committed (a
+    //       checkpoint stages the open piece's own sidecars alone,
+    //       history_diff.cpp), so GitHub keeps the piece and its history. A
+    //       later drop under the same name walks that history again, the
+    //       continuity riding the folder's basename.
     //
     //   THE SETTINGS PAGE (architect 2026-10-28, on the glass: the list
     //   "yes", the roster the editor's table, "plain press only. retire long
@@ -2979,8 +3048,9 @@ private:
     //       the row click's first half (folder_overlay_highlight_row's arm
     //       for the settings page, the value list, the trim presets list and
     //       the BPM form; the project picker's tap seats nothing) and the
-    //       trim presets list's highlight pair's walk.
-    //     close_picker: THE ONE CLOSE BODY — the one button
+    //       highlight pair's walk, the trim presets list's and the projects
+    //       page's.
+    //     close_picker: THE ONE CLOSE BODY — the leave button
     //       under the project picker (Cancel) and the settings page (Close;
     //       under a value list Cancel returns to the page,
     //       return_to_settings_page), Ctrl+O
@@ -3040,6 +3110,7 @@ private:
     void open_project_picker();
     void build_project_rows(AppState::FolderOverlay::Owner owner);
     void open_project_commit(int index);
+    void projects_delete();
     void open_settings_page(std::string_view seat_key);
     void build_settings_page_rows(std::string_view seat_key);
     void settings_page_commit(int index);

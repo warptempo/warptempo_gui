@@ -999,11 +999,15 @@ namespace {
 // fatal-load bit in run_project). `places_drop` says the reopen is A DROP'S
 // PLACEMENT (AppState::reopen_places_drop, read with the name): the loop
 // places the staged file under that name before it resolves it
-// (place_dropped_source).
+// (place_dropped_source). `deletes` names the project whose folder the loop
+// removes before it resolves the reopen (AppState::reopen_deletes_project:
+// the projects page's delete of the open project), empty on every other
+// reopen.
 struct GuiProjectOutcome {
     int         exit_status = 0;
     std::string reopen;
     bool        places_drop = false;
+    std::string deletes     = {};
 };
 
 // THE STICKY LAMPS' ONE WRITER (architect 2026-11-24: the sticky lamps are
@@ -1040,12 +1044,17 @@ void refresh_lit_lamps(AppState& app, GuiSettingsEditor& settings_editor,
     (void)settings_editor.persist_device_config();
 }
 
+// `carried_failure`: a failure of the loop's own between the previous
+// session and this one, one clause, raised as a failure notice to be
+// acknowledged at this session's open (the open project's delete whose
+// removal failed, gui_main's loop); empty with none.
 GuiProjectOutcome run_project(GuiPlatform&            gui,
                               DeviceConfig&           device_config,
                               int&                    held_display_width_px,
                               RenderCache&            render_cache,
                               const GuiProjectSource& project,
-                              bool&                   window_up) {
+                              bool&                   window_up,
+                              const std::string&      carried_failure) {
     AppState     app;
     GuiAudio     audio;
     GuiPlayback  playback;
@@ -1927,6 +1936,13 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
                         AppState::NotificationClass::Normal,
                         failure->display);
                 }
+            }
+            // THE LOOP'S OWN FAILURE BETWEEN THE SESSIONS (run_project's
+            // `carried_failure`): the session that asked for the act is gone,
+            // so this one says it, at its open, to be acknowledged.
+            if (!carried_failure.empty()) {
+                notifications.notify(AppState::NotificationClass::Critical,
+                                     carried_failure);
             }
             // THE PREFETCH'S STARTUP KICK (2026-08-07), here because this is
             // where the source settles: app.source_audio_path is final by now
@@ -2841,13 +2857,15 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // WHY run() RETURNED, read before anything below dies: an exit (the
     // platform's own bit — the close request, the activity's destroy, a
     // load that failed) ends the process; otherwise the seated name (the Open
-    // project picker's choice, Revert's current project, or a drop's name
-    // with its placement) is the
+    // project picker's choice, Revert's current project, a drop's name
+    // with its placement, or the project opened in place of the open one
+    // deleted, with the removal) is the
     // project to reopen (the loop contract, platform.h).
     GuiProjectOutcome outcome;
     if (!gui.exit_requested()) {
         outcome.reopen      = app.reopen_project;
         outcome.places_drop = app.reopen_places_drop;
+        outcome.deletes     = app.reopen_deletes_project;
     }
     // A REFUSED LOAD EXITS 1, a clean quit 0 — the loop's own reopen refusal
     // below returns 1 too, and startup's does, so one refusal class has one
@@ -3167,18 +3185,48 @@ int gui_main() {
     // (architect 2026-12-08) keeps the rule: its staged file was judged by
     // the load's own arms at its copy's end (offered_source_dry_run), before
     // the session was torn down, and its placement makes the folder exactly
-    // the new project the model resolves (one `.wav`, no sidecar).
+    // the new project the model resolves (one `.wav`, no sidecar). THE OPEN
+    // PROJECT'S DELETE (architect 2026-12-08) keeps it too: the project it
+    // opens in its place passed the model and the dry run at the act
+    // (GuiInputHandler::confirm_project_delete), and the removal touches no
+    // other folder.
     GuiProjectSource project = *first;
     bool window_up   = false;
     int  exit_status = 0;
+    std::string carried_failure;
     for (;;) {
         const GuiProjectOutcome outcome =
             run_project(gui, device_config,
                         held_display_width_px, render_cache, project,
-                        window_up);
+                        window_up, carried_failure);
+        carried_failure.clear();
         if (outcome.reopen.empty()) {
             exit_status = outcome.exit_status;
             break;
+        }
+        // THE OPEN PROJECT'S DELETE, HERE AND NOWHERE ELSE
+        // (AppState::reopen_deletes_project; GuiInputHandler::
+        // confirm_project_delete owns the act): the old session torn down —
+        // every writer into that folder ended with it, place_dropped_source's
+        // inventory — and the next, another project chosen and judged at the
+        // act, not yet resolved. A REMOVAL THAT FAILS DOES NOT STOP THE OPEN:
+        // the app always has a project open and the chosen one stands
+        // judged, so the failure is one stderr line with the system's words
+        // and, carried into the next session, the act's own failure notice
+        // to be acknowledged, "Could not delete '<name>'" (what is left of
+        // the folder lists on the projects page, or not, by the model's own
+        // test).
+        if (!outcome.deletes.empty()) {
+            if (auto failure = remove_project_folder(
+                    std::filesystem::path(device_config.projects_path),
+                    outcome.deletes)) {
+                std::fprintf(stderr, "warptempo_gui: %s\n", failure->c_str());
+                carried_failure = "Could not delete '" + outcome.deletes + "'";
+            } else {
+                std::fprintf(stderr,
+                             "warptempo_gui: deleted the project '%s'\n",
+                             outcome.deletes.c_str());
+            }
         }
         // A DROP'S PLACEMENT, HERE AND NOWHERE ELSE (place_dropped_source):
         // the old session torn down, the next not yet resolved.

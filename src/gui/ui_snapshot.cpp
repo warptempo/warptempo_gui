@@ -447,9 +447,10 @@ StandingOverlay standing_overlay(const AppState& app) {
 // (BpmFormButtonAct), 5 the one leave word of the project picker, the
 // settings page, the value list and the add score list (Cancel or Close,
 // kModalCancelLabel's
-// rule; the picker's one button, no enumerator of its own: value 0 of family
-// 5, matched by the OverlayAct door like any other and run by
-// run_overlay_button as the leave).
+// rule; the picker's one bit-less button, no enumerator of its own: value 0
+// of family 5, matched by the OverlayAct door like any other and run by
+// run_overlay_button as the leave), 6 the projects page's keys beside its
+// leave word (ProjectsButtonAct, architect 2026-12-08).
 // THE ACT CODE (ui_overlay_button_act) NAMES THE ACT AND THE WORD IT WAS
 // SHOWN WITH (architect 2026-11-29, INPUT ACTS ON THE PICTURE LAST SHOWN):
 // the enumerator's value in the first byte, the family in the second, and
@@ -536,6 +537,17 @@ OverlayButtonId overlay_button_id(const AppState& app,
             case B::None:   break;
         }
         return {code(4, static_cast<int>(b.bpm_act)), name};
+    }
+    if (b.projects_act != AppState::ProjectsButtonAct::None) {
+        using J = AppState::ProjectsButtonAct;
+        const char* name = "";
+        switch (b.projects_act) {
+            case J::HighlightDown: name = "HighlightDown"; break;
+            case J::HighlightUp:   name = "HighlightUp"; break;
+            case J::Delete:        name = "Delete"; break;
+            case J::None:          break;
+        }
+        return {code(6, static_cast<int>(b.projects_act)), name};
     }
     if (app.picker.active) return {code(5, 0), "Leave"};
     return {};

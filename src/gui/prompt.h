@@ -31,7 +31,10 @@
 // platform close's (Back): the run loop stops and the process ends. REOPEN is
 // Open Project's: the run loop stops and gui_main's loop builds the next
 // object set around the project the prompt chose (AppState::reopen_project,
-// already seated by the commit). The unsaved-work question, its answers,
+// already seated by the commit) — and the projects page's delete of the
+// open project's, which asks it with `question_asked` and seats the folder's
+// removal beside the name (AppState::reopen_deletes_project, architect
+// 2026-12-08). The unsaved-work question, its answers,
 // its Save-failed rung and its session's rule for an answer are IDENTICAL for
 // those two — only the act the answer completes differs, which is why the
 // target is an enum on the request and not a second prompt.
@@ -122,13 +125,16 @@ struct GuiPrompt {
     // asked the discard-only confirmation (open_revert_confirm) where the other
     // two targets ask the unsaved-work question.
     //
-    // `question_asked` SKIPS THE QUESTION, for the two roads that have asked
-    // their own already: the pull's reload (architect 2026-09-27), whose
+    // `question_asked` SKIPS THE QUESTION, for the three roads that have
+    // asked their own already: the pull's reload (architect 2026-09-27), whose
     // confirmation "Pull GitHub's newer checkpoint and reload this piece?"
     // (Cancel / Pull) is the discard question, completes its
-    // Revert with no second one; and the drop replacing the piece that is
+    // Revert with no second one; the drop replacing the piece that is
     // open (architect 2026-12-08), whose "Replace '<name>'?" was its question
-    // (GuiCloseTarget's DROP).
+    // (GuiCloseTarget's DROP); and the projects page's delete of the open
+    // project (architect 2026-12-08), whose "Delete '<name>'?" was its
+    // question, completing its REOPEN of another project with nothing saved
+    // (GuiInputHandler::confirm_project_delete).
     void request_close(GuiCloseTarget target, bool question_asked = false);
     void activate_response(char k);
 
@@ -138,8 +144,9 @@ struct GuiPrompt {
     // questions are the unsaved-work question with its save-failed rung, the
     // phase reset paste's confirmation, the load confirmation, the revert
     // confirmation and the pull's, the render player's delete, the score
-    // viewer's reset, the trim presets' save and delete and the drop's
-    // replace (DialogTrigger, app_state.h, the one list). The two commit
+    // viewer's reset, the trim presets' save and delete, the drop's
+    // replace and the projects page's delete (DialogTrigger, app_state.h,
+    // the one list). The two commit
     // acts, Save and Commit and
     // Force Save and Commit, ask nothing (GuiInputHandler::run_publish_chord,
     // the default title).

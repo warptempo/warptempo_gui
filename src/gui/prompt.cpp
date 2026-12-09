@@ -29,7 +29,8 @@ void GuiPrompt::proceed(DialogTrigger t) {
     case DialogTrigger::TRIM_PRESET_DELETE_CONFIRM:
     case DialogTrigger::TRIM_PRESET_SAVE_CONFIRM:
     case DialogTrigger::DROP_REPLACE_CONFIRM:
-        // All eight are dispatched directly by activate_response, outside
+    case DialogTrigger::PROJECT_DELETE_CONFIRM:
+        // All nine are dispatched directly by activate_response, outside
         // proceed.
         break;
     }
@@ -83,8 +84,9 @@ void GuiPrompt::open_revert_confirm() {
 // unsaved-work question with its save-failed rung,
 // the phase reset paste's confirmation, the load confirmation, the revert
 // confirmation, the pull's confirmation, the render player's delete, the
-// score viewer's reset and the trim presets' save and delete — DialogTrigger,
-// app_state.h, the one list.)
+// score viewer's reset, the trim presets' save and delete, the drop's
+// replace and the projects page's delete — DialogTrigger, app_state.h, the
+// one list.)
 
 // Single-key response dispatch. The trigger captured at prompt-open
 // time selects which response set is in play; the key picks the
@@ -229,6 +231,29 @@ void GuiPrompt::activate_response(char k) {
             app.prompt.active = false;
             viewport.invalidate_all();
             if (input != nullptr) input->cancel_drop_replace();
+            return;
+        }
+        return;
+    }
+
+    // THE PROJECTS PAGE'S DELETE (architect 2026-12-08;
+    // PROJECT_DELETE_CONFIRM): Delete (`d`, its dispatch char) runs the
+    // parked row's delete through the input handler
+    // (confirm_project_delete), Escape drops it (cancel_project_delete). The
+    // prompt closes first either way, so the act runs with the page standing
+    // on the ordinary modal state — and the open project's delete can ask
+    // the close road, which refuses under a standing question.
+    if (trigger == DialogTrigger::PROJECT_DELETE_CONFIRM) {
+        if (k == 'd') {
+            app.prompt.active = false;
+            viewport.invalidate_all();
+            if (input != nullptr) input->confirm_project_delete();
+            return;
+        }
+        if (k == '\x1b') {
+            app.prompt.active = false;
+            viewport.invalidate_all();
+            if (input != nullptr) input->cancel_project_delete();
             return;
         }
         return;

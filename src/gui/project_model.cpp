@@ -282,3 +282,21 @@ std::expected<GuiProjectSource, std::string> startup_source(
     }
     return std::unexpected("No project under " + projects_path.string());
 }
+
+std::optional<std::string> remove_project_folder(
+        const std::filesystem::path& projects_path, const std::string& name) {
+    // A NAME OF THE MEMBERSHIP ALONE, the empty one refused with the rest
+    // (project_name_refusal: no slash, never "." or ".."), so the removal
+    // never reaches past the one folder; every caller holds a listed name.
+    if (auto why = project_name_refusal(name)) {
+        return "refused to delete the project '" + name + "': " + *why;
+    }
+    const std::filesystem::path folder = projects_path / name;
+    std::error_code ec;
+    std::filesystem::remove_all(folder, ec);
+    if (ec) {
+        return "could not delete the project '" + folder.string() +
+               "': " + ec.message();
+    }
+    return std::nullopt;
+}

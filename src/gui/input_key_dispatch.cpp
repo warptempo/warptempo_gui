@@ -5933,10 +5933,10 @@ void GuiInputHandler::open_project_commit(int index) {
     // redesign_button_enabled's head): the question stands over the list
     // and owns the keys and the pointer ahead of the picker's router and
     // veil, and its Cancel finds the picker as it stood, its highlight
-    // untouched: the lit row is still the open project's, since the tap
-    // that reached here seated nothing (folder_overlay_highlight_row's
-    // project picker arm, architect 2026-12-02), as every refusal above
-    // leaves the picker standing on the open project's row. THE
+    // untouched: the lit row is still where the open or the page's walk
+    // pair left it, since the tap that reached here seated nothing
+    // (folder_overlay_highlight_row's project picker arm, architect
+    // 2026-12-02), as every refusal above leaves it. THE
     // PICKER ENDS WITH ITS SESSION
     // WHEN THE REOPEN IS CERTAIN: a clean tab's immediate completion or the
     // question's Save / Discard asks the platform to stop run(), and the
@@ -5960,6 +5960,148 @@ void GuiInputHandler::open_project_commit(int index) {
     // completions kill exactly once and nothing here needs a kill of its own.
     app.reopen_project = project->name;
     prompt.request_close(GuiCloseTarget::Reopen);
+}
+
+// -- THE PROJECTS PAGE'S DELETE (architect 2026-12-08; the contract is at the
+//    declaration, input_handler.h's THE PICKER) -----------------------------
+
+// THE PAGE'S FACES (the contract is at the declaration, app_state.h).
+bool projects_button_enabled(const AppState& a,
+                             AppState::ProjectsButtonAct act) {
+    using Act = AppState::ProjectsButtonAct;
+    const AppState::FolderOverlay& ov = a.folder_overlay;
+    switch (act) {
+        case Act::HighlightDown:
+            return folder_overlay::move_highlight_actionable(ov, +1);
+        case Act::HighlightUp:
+            return folder_overlay::move_highlight_actionable(ov, -1);
+        case Act::Delete: {
+            const int h = ov.highlight_row;
+            if (h < 0 || h >= static_cast<int>(ov.rows.size())) return false;
+            if (ov.rows[static_cast<size_t>(h)].name != a.project_name)
+                return true;
+            return ov.rows.size() > 1;
+        }
+        case Act::None:
+            return false;
+    }
+    return false;
+}
+
+void GuiInputHandler::projects_delete() {
+    if (!app.picker.active || app.prompt.active) return;
+    AppState::FolderOverlay& ov = app.folder_overlay;
+    if (ov.owner != AppState::FolderOverlay::Owner::ProjectPicker) return;
+    // THE BUTTON'S OWN PREDICATE, stated once more at the act: the OverlayAct
+    // door has already dropped a command on a button the live plan greys.
+    if (!projects_button_enabled(app, AppState::ProjectsButtonAct::Delete))
+        return;
+    const std::string& name =
+        ov.rows[static_cast<size_t>(ov.highlight_row)].name;
+    if (name == app.project_name && app.history_checkpoint_in_flight) {
+        std::fprintf(stderr, "warptempo_gui: Delete project refused: %s\n",
+                     kCheckpointPublishing);
+        notifications.notify(AppState::NotificationClass::Normal,
+                             kCheckpointPublishing);
+        return;
+    }
+    ov.project_pending = ov.highlight_row;
+    // THE QUESTION NAMES THE PROJECT, single-quoted and spelled raw, the
+    // render player's delete's words. Cancel / Delete, the affirmative last
+    // (PromptState's fact (i)).
+    app.prompt.present("Delete '" + name + "'?", kPromptCancelDelete,
+                       DialogTrigger::PROJECT_DELETE_CONFIRM);
+    viewport.invalidate_all();
+}
+
+void GuiInputHandler::confirm_project_delete() {
+    AppState::FolderOverlay& ov = app.folder_overlay;
+    const int index = ov.project_pending;
+    ov.project_pending = -1;
+    if (!app.picker.active ||
+        ov.owner != AppState::FolderOverlay::Owner::ProjectPicker)
+        return;
+    const int n = static_cast<int>(ov.rows.size());
+    if (index < 0 || index >= n) return;
+    const std::string name = ov.rows[static_cast<size_t>(index)].name;
+    const std::filesystem::path projects_path(app.device_config->projects_path);
+
+    if (name == app.project_name) {
+        // THE PROJECT TO OPEN IN ITS PLACE: the first listed row past the
+        // model's and the dry run's tests, open_project_commit's two.
+        std::optional<std::string> next;
+        for (const AppState::FolderOverlayRow& row : ov.rows) {
+            if (row.name == name) continue;
+            auto project = resolve_project(projects_path / row.name);
+            if (!project) {
+                std::fprintf(stderr,
+                             "warptempo_gui: Delete project passed over "
+                             "'%s': %s\n",
+                             row.name.c_str(), project.error().c_str());
+                continue;
+            }
+            if (auto failure = source_load_dry_run(project->source)) {
+                std::fprintf(stderr,
+                             "warptempo_gui: Delete project passed over "
+                             "'%s': %s\n",
+                             row.name.c_str(), failure->diagnostic.c_str());
+                continue;
+            }
+            next = project->name;
+            break;
+        }
+        if (!next) {
+            std::fprintf(stderr,
+                         "warptempo_gui: Delete project refused: no other "
+                         "project can be opened in place of '%s'\n",
+                         name.c_str());
+            notifications.notify(AppState::NotificationClass::Normal,
+                                 "No other project can be opened");
+            return;
+        }
+        // THE REOPEN WITH THE REMOVAL SEATED, nothing asked and nothing
+        // saved (the declaration's); the page ends with the session.
+        app.reopen_project         = *next;
+        app.reopen_deletes_project = name;
+        std::fprintf(stderr,
+                     "warptempo_gui: deleting the open project '%s', "
+                     "opening '%s'\n",
+                     name.c_str(), next->c_str());
+        prompt.request_close(GuiCloseTarget::Reopen, /*question_asked=*/true);
+        return;
+    }
+
+    // A PROJECT THAT IS NOT OPEN, removed here. WHERE THE OPEN PROJECT'S
+    // SCORE LAY INSIDE IT, asked before the removal (the lexical resolution
+    // the load's own, score_folder_of), its score is read again after.
+    const std::filesystem::path folder = (projects_path / name).lexically_normal();
+    const std::filesystem::path open_folder = score_viewer_project_folder(app);
+    bool score_inside = false;
+    if (!app.score_path.empty()) {
+        const std::filesystem::path score_folder =
+            score_folder_of(open_folder, app.score_path);
+        const std::filesystem::path rel = score_folder.lexically_relative(folder);
+        score_inside = !rel.empty() && *rel.begin() != "..";
+    }
+    if (auto failure = remove_project_folder(projects_path, name)) {
+        std::fprintf(stderr, "warptempo_gui: %s\n", failure->c_str());
+        notifications.notify(AppState::NotificationClass::Critical,
+                             "Could not delete '" + name + "'");
+    } else {
+        std::fprintf(stderr, "warptempo_gui: deleted the project '%s'\n",
+                     name.c_str());
+    }
+    if (score_inside) read_score_table(app, open_folder);
+    // AFTER EVERY DELETE NO ROW IS LIT (folder_overlay.h's head; architect
+    // 2026-11-27: "None"): the listing rebuilt, the open project's seat
+    // undone. The chrome keeps the page's scroll where the rows allow.
+    build_project_rows(AppState::FolderOverlay::Owner::ProjectPicker);
+    (void)folder_overlay::set_highlight(app, -1);
+    viewport.invalidate_all();
+}
+
+void GuiInputHandler::cancel_project_delete() {
+    app.folder_overlay.project_pending = -1;
 }
 
 // -- THE SETTINGS PAGE (architect 2026-10-28; the contract is at the
