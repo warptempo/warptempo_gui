@@ -3045,7 +3045,7 @@ int gui_main() {
     // own template — the seam's device_config_defaults(), the shipped
     // defaults file parsed — and then reads it back like any other launch.
     // A file that loads but stands otherwise than the writer would write it
-    // (a line the sync script's setup appended, a hand reorder) is written
+    // (a line the setup script appended, a hand reorder) is written
     // back once in the writer's form inside the load, advisory on failure
     // (load_device_config's THE CANONICAL REWRITE, 2026-11-24).
     //

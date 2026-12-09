@@ -2961,7 +2961,7 @@ void GuiInputHandler::run_publish_chord() {
         std::fprintf(stderr,
             "warptempo_gui: Save and Commit refused: this device and GitHub "
             "have both moved; copy its sidecars off and re-place its clone "
-            "with 'warptempo_sync setup'\n");
+            "with 'warptempo_setup'\n");
         notifications.notify(AppState::NotificationClass::Normal,
                              "This device and GitHub have both moved");
         return;

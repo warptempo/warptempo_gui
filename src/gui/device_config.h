@@ -155,8 +155,8 @@
 // startup. NO TOLERANCE FOR A RETIRED KEY (closed_questions.md): a config
 // still carrying a key this list does not hold meets the ordinary
 // unknown-key first-error refusal naming its line, with no migration and no
-// special arm; the sync script's setup removes such a line on the tablet
-// (its list of the retired keys is the one record of them).
+// special arm; the setup script (scripts/warptempo_setup) removes such a
+// line on the tablet (its list of the retired keys is the one record of them).
 // The sidecar schema keeps everything that is about the music
 // (settings_file.h).
 //
@@ -182,7 +182,7 @@
 // config does: the file is the program's own, a bad one a program bug. No
 // value in the source is a first-run value: the struct's members and the
 // seats' initializers (render.cpp) are CONSTRUCTION STATE, overwritten by
-// the startup read before any use. The sync script's setup adds the same
+// the startup read before any use. The setup script adds the same
 // file's lines where a tablet's config lacks a key (its ADDED_LINES,
 // derived from the file at run time), appending them at the file's end;
 // the next launch writes the file back in the writer's order (THE
@@ -217,7 +217,7 @@
 // MEMBERSHIP, duplicates and presence and never position, so a hand-reordered
 // file still loads — and the same launch writes it back in the writer's
 // order (THE CANONICAL REWRITE, load_device_config below, 2026-11-24), as it
-// does a file the sync script's setup appended a line to. That costs nothing
+// does a file the setup script appended a line to. That costs nothing
 // and buys the sidecar's symmetry: there, kSettingsOrder owns the write order
 // and the reader has always been order-insensitive. A position rule would be
 // a second guard for a state the writer cannot produce.
@@ -705,7 +705,7 @@ std::optional<GuiFailure> write_device_config(const DeviceConfig& cfg);
 // FOR THE CONFIG JUST READ (format_device_config_text), THE FILE IS WRITTEN
 // ONCE, by the config's own atomic writer (write_device_config) — so after
 // any launch the file on the tablet stands in the writer's order and
-// spelling, whoever added a line: the sync script's setup, which appends a
+// spelling, whoever added a line: the setup script, which appends a
 // missing key's line at the file's end, or a hand edit through `run-as`
 // (the reader takes the lines in any order, ORDER IS THE WRITER'S above).
 // tools/snapshot_device_defaults.sh compares the ordered key lists, and this

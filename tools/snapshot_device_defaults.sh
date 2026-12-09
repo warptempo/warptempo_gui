@@ -9,8 +9,8 @@
 #
 # WHEN IT RUNS: the planner's road at every arc's last commit, before the
 # commit, so a changed file rides that arc's commit (the APK packs the file as
-# the app's first-run values, and the sync script's setup adds its lines where
-# a tablet's config lacks a key). THE SERIAL IS THE FIRST ARGUMENT, required:
+# the app's first-run values, and scripts/warptempo_setup adds its lines
+# where a tablet's config lacks a key). THE SERIAL IS THE FIRST ARGUMENT, required:
 # no address is spelled in the repository.
 #
 # WHAT IT DOES: pulls the app's config off the tablet (run-as, the debuggable

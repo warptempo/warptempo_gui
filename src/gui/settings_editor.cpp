@@ -228,8 +228,8 @@ bool GuiSettingsEditor::commit_gui_setting(const std::string& key,
         // MALFORMED pages.txt refuses here with the reader's own reason, the
         // editor's immediate courtesy (the load would take it as no score
         // and one stderr line); an ABSENT folder commits, the key grey and a
-        // card saying where nothing was found (the folder may arrive by the
-        // sync script later). The empty value is no score.
+        // card saying where nothing was found (the folder may arrive later, by
+        // a score zip's drop or the setup script). The empty value is no score.
         if (v.text == app.score_path) { unchanged(); return true; }
         if (v.text.empty()) {
             app.score.reset();

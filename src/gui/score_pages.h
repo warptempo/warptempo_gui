@@ -24,8 +24,9 @@
 // THE THREE OUTCOMES, by the validation doctrine's classes:
 //   * NO FOLDER, OR NO READABLE pages.txt IN IT — no score, the SCORE key
 //     greys, ONE stderr line naming the path (class 5, advisory: the folder
-//     arrives by the sync script and may lawfully lag the piece that names
-//     it). `advisory` carries the line's words.
+//     arrives by a score zip's drop (score_zip.h) or the setup script and
+//     may lawfully lag the piece that names it). `advisory` carries the
+//     line's words.
 //   * A pages.txt PRESENT BUT OUT OF THE GRAMMAR — a header the grammar does
 //     not name or out of its order, a missing `# rate`, a page line out of
 //     grammar, page numbers not 1, 2, 3 …, a begin not under its end, a range

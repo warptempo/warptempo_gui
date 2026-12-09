@@ -23,7 +23,7 @@
 #     app then needs no inflate), no directory entry, no encryption, no data descriptor, no extra field, no comment,
 #     NO ZIP64 (Python's zipfile at ZIP_STORED, `write(file, arcname)` into a seekable file, allowZip64=False);
 #   - pages.txt is first judged by THE GRAMMAR OF pages.txt below (read_pages_txt) and every page it names must stand
-#     in the folder: a refusal is one line, exit 1, and nothing written, as the sync script's push refuses a score
+#     in the folder: a refusal is one line, exit 1, and nothing written, as the setup script's push refuses a score
 #     whose pages.txt names a page the folder lacks;
 #   - a folder whose zip would need zip64 (an entry or an offset past Python's ZIP64_LIMIT, 2 GiB less one byte, or
 #     65535 entries; zip64_refusal) is refused the same way: the app reads no zip64.

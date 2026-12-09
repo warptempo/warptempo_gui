@@ -39,7 +39,7 @@
 // this file's own, IEEE 802.3's reflected polynomial, as zip's; no library),
 // each file synced. A stale `score.incoming/` of an earlier death is removed
 // whole first. THE SWAP then renames into `<project>/score/` (created where
-// absent) IN THE SYNC SCRIPT'S ORDER (scripts/warptempo_sync's head, "tt
+// absent) IN THE SETUP SCRIPT'S ORDER (scripts/warptempo_setup's head, "STEP 6
 // CARRIES EACH PIECE'S SCORE FOLDER TOO"): the pages, then pages.txt LAST OF
 // WHAT THE APP READS, then audio.wav; then THE FOLDER BROUGHT TO THE ZIP'S
 // SHAPE — every `page<NNN>.png` and every `page<NNN>.jpg` the new pages.txt
@@ -50,7 +50,7 @@
 // whole, so a cancel, a refusal or a failure before the swap leaves the
 // project as it stood; a failure inside the swap (the storage refusing a
 // rename) is the IO class and leaves `score/` as far as the swap got, the
-// sync script's own property.
+// setup script's own property.
 
 #include <atomic>
 #include <cstddef>

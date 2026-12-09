@@ -47,7 +47,7 @@
 // SIGPIPE is ignored in gui_main. THE APP NEVER CLONES: the clone, its storage config
 // (core.filemode=false, core.symlinks=false, core.ignorecase=true on the
 // tablet's external storage), the identity and the key are placed by
-// scripts/warptempo_sync's `setup` (docs/INSTALL.md is the recipe).
+// scripts/warptempo_setup (docs/INSTALL.md is the recipe).
 
 #include <atomic>
 #include <cstddef>

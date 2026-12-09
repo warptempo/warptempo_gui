@@ -105,7 +105,7 @@ bool is_page_spelling(std::string_view name) {
                        [](char c) { return c >= '0' && c <= '9'; });
 }
 
-// The swap's shape rule's two page spellings (the sync script's own
+// The swap's shape rule's two page spellings (the setup script's own
 // patterns): `page` digits `.png`, and `page` digits `.jpg`.
 bool is_stale_page_candidate(std::string_view name) {
     if (name.size() < 9) return false;
@@ -214,7 +214,7 @@ GuiScoreAddResult unpack_entry(int fd, const GuiScoreZipEntry& entry,
     return end_with(GuiScoreAddOutcome::Added, {});
 }
 
-// THE SWAP (the head): the renames in the sync script's order, then the
+// THE SWAP (the head): the renames in the setup script's order, then the
 // folder brought to the zip's shape. Not interruptible.
 std::optional<std::string> swap_into_score(const GuiScoreZip& zip,
                                            const fs::path&    incoming,
