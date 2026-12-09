@@ -495,6 +495,8 @@ OverlayButtonId overlay_button_id(const AppState& app,
             case P::Up:            name = "Up"; break;
             case P::LoadInPlace:   name = "LoadInPlace"; break;
             case P::Delete:        name = "Delete"; break;
+            case P::Share:         name = "Share"; break;
+            case P::Archive:       name = "Archive"; break;
             case P::None:          break;
         }
         return {code(1, static_cast<int>(b.player_act)), name};
@@ -569,6 +571,17 @@ OverlayButtonId overlay_button_id(const AppState& app,
 //                    the overlay (the MODAL section says which)
 //   i32 highlight    the lit row, -1 for none (A ROW IS LIT ONLY WHERE IT
 //                    REFLECTS SOMETHING, folder_overlay.h's head)
+//   u8  place        WHICH LIST THE RENDER PLAYER'S LISTING IS (architect
+//                    2026-12-08, its two lists): 1 the root (`tmp/`'s batch
+//                    folders), 2 a batch folder's renders, 3 the archive's
+//                    renders (AppState::RenderPlayer::Folder, in its order,
+//                    plus one; UiModels.Overlay's PLACE_*, one list); 0 under
+//                    every other owner. The chrome's scroll rule reads it: a
+//                    new listing in another place rests at its top, one in
+//                    the same place (a delete's rebuild) keeps the scroll —
+//                    the row kinds cannot say it, the archive's rows and a
+//                    batch folder's being renders alike and an empty list
+//                    having none
 //   u32 row_count
 //   then per row, in the listing's order:
 //     u8  kind       0 a folder, 1 a wav, 2 a plain row, 3 a disabled row
@@ -600,7 +613,8 @@ OverlayButtonId overlay_button_id(const AppState& app,
 //                    nothing different now. A button with a hold line sends
 //                    its long click with the command's held bit
 //     u8  enabled    1 when its press acts
-//     u8  lit        1 when it is lit (the player's Repeat One)
+//     u8  lit        1 when it is lit (the player's two lamps, Repeat One
+//                    and Archive)
 // THE BUTTONS' SOURCE IS THE LIVE PLAN (overlay_buttons, overlay_buttons.h):
 // the buttons as the model says them now, the very plan the OverlayAct door
 // matches a command against, so both read one source; under a question or
@@ -615,6 +629,7 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
         put_u64(out, 0);
         put_u8(out, 0);
         put_i32(out, -1);
+        put_u8(out, 0);
         put_u32(out, 0);
         put_u32(out, 0);
         return;
@@ -623,6 +638,10 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
     put_u64(out, lists ? app.folder_overlay.listing : 0);
     put_bool(out, modal_page_stands(app));
     put_i32(out, lists ? app.folder_overlay.highlight_row : -1);
+    put_u8(out, ov.owner == kOverlayPlayer
+                    ? static_cast<uint8_t>(
+                          static_cast<int>(app.render_player.folder) + 1)
+                    : 0);
     if (lists) {
         const auto& rows = app.folder_overlay.rows;
         put_u32(out, static_cast<uint32_t>(rows.size()));

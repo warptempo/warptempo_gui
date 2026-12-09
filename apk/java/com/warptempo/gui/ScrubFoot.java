@@ -19,15 +19,21 @@ import java.util.Set;
  * 2026-12-06: "Note also how the player has the same scrub as the score, and
  * so this would bring them both into alignment"): the render player's page
  * (PlayerSurface) and the score's (ScoreSurface), each the shell's foot band
- * (PageShell) filled by layout/scrub_foot.xml. The page hands it its lamp and
- * its drawings; every other rule of the row is stated here once, the models
+ * (PageShell) filled by layout/scrub_foot.xml. The page hands it its lamps
+ * (the player's two, Repeat One and Archive; the score's none) and its
+ * drawings; every other rule of the row is stated here once, the models
  * deciding what each rule is applied to:
  * <ul>
  * <li>THE KEYS: the model's buttons in the model's order
  *   (layout/scrub_foot_key.xml), THE TRANSPORT TRAILING after the label and
  *   EVERYTHING ELSE LEADING before the slider (TRANSPORT; the player's row
- *   and the score's, architect 2026-11-10); each greyed and lit as the model
- *   says, wearing the page's drawing for it (a button with none is one
+ *   and the score's, architect 2026-11-10); THE LEAD KEYS TAKE THEIR ROOM
+ *   FROM THE SLIDER, which is weighted to whatever the row leaves
+ *   (layout/scrub_foot.xml), so a key more at the lead (the player's seven,
+ *   architect 2026-12-08: "Number 3. Agree") gives the scrub 40 dp less at
+ *   its left end and moves no key; each greyed and lit as the model
+ *   says (the page's lamps the checkable keys, wearing the row's lit
+ *   style), wearing the page's drawing for it (a button with none is one
  *   logcat line), named by its word with its hold's line under it and
  *   labeled by its word (UiKeys.name, the one owner of both), acting by
  *   OverlayAct. HELD ON THE SYSTEM'S LONG CLICK WHERE THE MODEL GIVES A HOLD
@@ -82,7 +88,7 @@ final class ScrubFoot {
     }
 
     private final String pageName;
-    private final String lamp;
+    private final Set<String> lamps;
     private final Drawings drawings;
     private final LinearLayout keysLead;
     private final LinearLayout keysTrail;
@@ -115,14 +121,14 @@ final class ScrubFoot {
 
     /**
      * The foot of `shell` (its foot row scrub_foot.xml), named `pageName` in
-     * its log lines, its one checkable key `lamp` (null for none), its keys'
-     * drawings `drawings`, showing `scrub` (the newest SCRUB model, null
-     * before the first) until the next.
+     * its log lines, its checkable keys `lamps` by the buttons' names (empty
+     * for none), its keys' drawings `drawings`, showing `scrub` (the newest
+     * SCRUB model, null before the first) until the next.
      */
-    ScrubFoot(PageShell shell, String pageName, String lamp, Drawings drawings,
+    ScrubFoot(PageShell shell, String pageName, Set<String> lamps, Drawings drawings,
               UiModels.Scrub scrub) {
         this.pageName = pageName;
-        this.lamp = lamp;
+        this.lamps = lamps;
         this.drawings = drawings;
         this.scrub = scrub;
         keysLead = shell.find(R.id.scrub_foot_lead);
@@ -236,7 +242,7 @@ final class ScrubFoot {
             final LinearLayout group = TRANSPORT.contains(name) ? keysTrail : keysLead;
             final MaterialButton key = (MaterialButton) inflater.inflate(
                     R.layout.scrub_foot_key, group, false);
-            key.setCheckable(name.equals(lamp));
+            key.setCheckable(lamps.contains(name));
             key.setOnClickListener(v -> act(session, name, false));
             group.addView(key);
             HoverLayer.seat(key);

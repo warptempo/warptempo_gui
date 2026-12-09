@@ -258,7 +258,8 @@ final class UiModels {
      * SECTION 3, OVERLAY (write_overlay): the overlay that stands, OWNER_NONE
      * with none. Its buttons' names by owner (the acts' own enumerators):
      * the render player SkipBack, PlayPause, SkipForward, RepeatOne,
-     * HighlightDown, HighlightUp, Up, LoadInPlace, Delete; the score viewer
+     * HighlightDown, HighlightUp, Up, LoadInPlace, Delete, Share, Archive
+     * (LoadInPlace in the batch lists, Share in the archive's); the score viewer
      * PrevPage, NextPage, SkipBack, PlayPause, SkipForward, Reset, SetStart,
      * SetEnd; the trim presets HighlightDown, HighlightUp, Save, SaveAs,
      * Rename, Delete, Render, Close; the BPM form Cancel, Render; the project
@@ -277,6 +278,12 @@ final class UiModels {
         static final int OWNER_SCORE          = 7;
         static final int OWNER_ADD_SCORE      = 8;
 
+        /** The render player's list (write_overlay's `place`, one list). */
+        static final int PLACE_NONE    = 0;
+        static final int PLACE_ROOT    = 1;
+        static final int PLACE_BATCH   = 2;
+        static final int PLACE_ARCHIVE = 3;
+
         final int owner;
         /** The overlay's session: UiCommands.overlayAct's. */
         final long session;
@@ -286,6 +293,11 @@ final class UiModels {
         final boolean covered;
         /** The lit row, -1 for none. */
         final int highlight;
+        /**
+         * Which list the render player's listing is, PLACE_NONE under every
+         * other owner: the root, a batch folder or the archive.
+         */
+        final int place;
         final List<Row> rows;
         final List<Button> buttons;
 
@@ -295,6 +307,7 @@ final class UiModels {
             listing   = b.getLong();
             covered   = flag(b);
             highlight = b.getInt();
+            place     = b.get() & 0xFF;
             final int rowCount = b.getInt();
             final List<Row> rowList = new ArrayList<>(rowCount);
             for (int i = 0; i < rowCount; ++i) rowList.add(new Row(b));

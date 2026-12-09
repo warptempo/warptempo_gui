@@ -29,10 +29,12 @@ import android.view.ViewConfiguration;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.FileProvider;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.google.android.material.color.DynamicColors;
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -52,7 +54,9 @@ import java.nio.charset.StandardCharsets;
  * the surfaces' contract, and none of the chrome lives in this class's body);
  * the MediaSession that hands the head unit's buttons down to the render
  * player and its state back up (the block at the end of this comment); the
- * system clipboard; and THE FILE OFFER'S READ (architect 2026-12-08: a WAV
+ * system clipboard; THE SHARE SHEET (architect 2026-12-08: the render
+ * player's Share hands an archived render to it, shareFile); and THE FILE
+ * OFFER'S READ (architect 2026-12-08: a WAV
  * or a score's zip opened with the app or shared to it, the manifest's two
  * filters; takeOffer,
  * from onCreate and onNewIntent, hands its descriptor down).
@@ -1444,6 +1448,77 @@ public class MainActivity extends AppCompatActivity {
             Log.w(TAG, "clipboard read refused", t);
             return NO_BYTES;
         }
+    }
+
+    // THE SHARE, THE THIRD ERRAND UP (architect 2026-12-08: the render
+    // player's Share in the archive's list; the native call is
+    // GuiPlatform::share_file, src/gui/platform_android.h, whose declaration
+    // owns the rule; the JNI contract's shareFile). Called ON THE NATIVE
+    // LOOP'S THREAD, as the clipboard's methods are, and it NEVER WAITS ON
+    // THE UI THREAD (the contract's upcall rule): the URI is made here and
+    // the sheet's start is POSTED.
+    //
+    // THE RECIPE IS THE PLATFORM'S OWN GUIDE, "Send simple data to other
+    // apps" (level 3 of the order of authority, the Android platform as
+    // Google writes it, Material being silent on sharing; KNOWN, NOT READ in
+    // this round): an ACTION_SEND intent carrying the file as EXTRA_STREAM,
+    // wrapped by Intent.createChooser with NO TITLE OF OUR OWN (null, the
+    // sheet's own words stand), started as an activity. The file crosses as
+    // a content:// URI from AndroidX's FileProvider.getUriForFile, the
+    // manifest's provider (apk/AndroidManifest.xml, its paths file
+    // res/xml/share_paths.xml naming the archive alone), never a file://
+    // URI, which the platform refuses to hand to another app. THE GRANT IS
+    // FLAG_GRANT_READ_URI_PERMISSION, AND THE URI IS ALSO THE INTENT'S
+    // ClipData: the flag grants what the intent's data and ClipData name, and
+    // EXTRA_STREAM is neither until the platform migrates it at the start, so
+    // the ClipData set here is what the grant reaches the sheet with — its
+    // own preview of the file (the sheet reads the ClipData for it) and,
+    // carried through the chooser (createChooser copies the target's grant
+    // flags and its ClipData onto the chooser intent), the target the user
+    // picks. THE TYPE IS audio/x-wav: what Android's MimeTypeMap gives `.wav`
+    // (and so what the provider answers for the URI), the first of the WAV
+    // types the manifest's own filters name for the same reason.
+    //
+    // ANSWERS false where the provider refuses the path (getUriForFile's
+    // IllegalArgumentException: a file outside its one root, the archive in
+    // this app's external files folder — a `projects_path` elsewhere puts the
+    // archive outside it), the system's words on logcat, and the native side
+    // raises its one failure notice; true once the start is posted. NO
+    // ACTIVITY TAKING THE INTENT IS THE SHEET'S OWN ANSWER: the chooser is
+    // the system's activity and stands whether or not any app takes an
+    // audio file, saying so itself; a throw at the posted start (the
+    // platform's, past the URI) is one logcat line.
+    //
+    // NO synchronized, the clipboard's reason: no field of this object is
+    // touched but the UI thread's handler, which is final.
+    private static final String SHARE_AUTHORITY = "com.warptempo.gui.fileprovider";
+    private static final String SHARE_TYPE = "audio/x-wav";
+
+    public boolean shareFile(byte[] pathUtf8) {
+        if (pathUtf8 == null) return false;
+        final File file = new File(new String(pathUtf8, StandardCharsets.UTF_8));
+        final Uri uri;
+        try {
+            uri = FileProvider.getUriForFile(this, SHARE_AUTHORITY, file);
+        } catch (IllegalArgumentException e) {
+            Log.w(TAG, "the render could not be shared: " + file, e);
+            return false;
+        }
+        final Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType(SHARE_TYPE);
+        send.putExtra(Intent.EXTRA_STREAM, uri);
+        send.setClipData(new ClipData(null, new String[] {SHARE_TYPE},
+                new ClipData.Item(uri)));
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        final Intent chooser = Intent.createChooser(send, null);
+        uiHandler.post(() -> {
+            try {
+                startActivity(chooser);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "the share sheet would not start", e);
+            }
+        });
+        return true;
     }
 
     // THE HEAD UNIT'S BUTTONS, one integer each. The transport methods below

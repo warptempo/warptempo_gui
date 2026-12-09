@@ -21,9 +21,10 @@
 #     system's own bar draws its battery's (StatusRow's class comment);
 #   `lit`, the outlined face, the filled one and the toggle selector between
 #     them, for a key that can stand LIT, a toggle icon button: the lamps,
-#     the radio pairs' members, the overlays' openers and the player's Repeat
-#     One, redesign_button_selected in app_state.h and
-#     AppState::RenderPlayer::repeat_one (the container and the glyph's color
+#     the radio pairs' members, the overlays' openers and the player's two
+#     lamps, Repeat One and Archive, redesign_button_selected in app_state.h,
+#     AppState::RenderPlayer::repeat_one and AppState::RenderPlayer::folder
+#     (the container and the glyph's color
 #     the button's style's, apk/res/values/styles.xml); WHERE THE GLYPH HAS
 #     NO FILLED FACE OF ITS OWN, its FILL 1 drawing its outlined one, the semibold face (weight 600) stands in the
 #     filled one's place (the same guidelines: "If a filled version of the
@@ -142,7 +143,9 @@ keyboard_arrow_down         filled    Highlight Next
 keyboard_arrow_up           filled    Highlight Previous
 drive_folder_upload         filled    Up a Folder
 check                       filled    Load in Place
+share                       filled    Share, the archive's list (Load in Place's seat)
 delete                      filled    Delete
+home_storage                lit       Archive (the lamp: the archive's list or the batch folders')
 fast_rewind                 filled    Skip Back
 play_arrow                  filled    Play
 pause                       filled    Play, face while playing: Pause

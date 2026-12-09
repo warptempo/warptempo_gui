@@ -272,6 +272,14 @@
 //   mediaState(...), clipboardSet(byte[] utf8), clipboardGet(): the car's
 //       state and the system clipboard's write and read
 //       (GuiPlatform::clipboard_set_text's rule).
+//   public boolean shareFile(byte[] pathUtf8)
+//       THE SHARE (architect 2026-12-08; GuiPlatform::share_file's rule): a
+//       PLATFORM ERRAND, the clipboard's class, no command and no section.
+//       The file's absolute path as UTF-8 bytes; the activity makes the
+//       provider's content URI on the loop thread, answers false where the
+//       provider refuses the path (the system's words on logcat), and
+//       otherwise POSTS the share sheet's start to the UI thread and answers
+//       true at once — it never waits on the UI thread (the rule above).
 //   (FLAG_KEEP_SCREEN_ON is Java's: MainActivity sets the window flag.)
 //
 // THE ORDERED QUEUE: every nativeMotion, nativeKey, nativeCommand and

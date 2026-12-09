@@ -2332,9 +2332,23 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
             // plain press asks for the highlighted batch folder and the
             // shifted one (the long press) for every batch folder; in a
             // folder's render list the plain press asks for the highlighted
-            // render and the shifted one for the folder.
+            // render and the shifted one for the folder; IN THE ARCHIVE'S
+            // LIST the shifted press is the plain one, the lit render alone
+            // (architect 2026-12-08, the asymmetry at RenderPlayerHintState::
+            // delete_shift_differs; the act reads `all` so there).
             case AppState::PlayerButtonAct::Delete:
                 render_player_delete(/*all=*/shifted);
+                return true;
+            // SHARE (architect 2026-12-08), the archive's list's key in Load
+            // in Place's seat: the lit render to the share sheet, a platform
+            // errand (GuiRenderPlayer::share).
+            case AppState::PlayerButtonAct::Share:
+                render_player.share();
+                return true;
+            // THE ARCHIVE LAMP (architect 2026-12-08): the switch between the
+            // player's two lists (GuiRenderPlayer::toggle_archive).
+            case AppState::PlayerButtonAct::Archive:
+                render_player.toggle_archive();
                 return true;
             case AppState::PlayerButtonAct::None:
                 return false;

@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <filesystem>
 #include <functional>
 #include <optional>
 #include <span>
@@ -193,6 +194,28 @@ public:
     // of them.
     void        clipboard_set_text(const std::string& text);
     std::string clipboard_get_text();
+
+    // A FILE HANDED TO ANDROID'S SHARE SHEET (architect 2026-12-08: the
+    // render player's Share, its one caller, GuiRenderPlayer::share) — A
+    // PLATFORM ERRAND of the clipboard's class: no chrome command and no
+    // section, one upcall on the clipboard's own JNI road (the glue thread's
+    // env, the id looked up once in init(), a local frame, an exception
+    // described, cleared and swallowed), MainActivity.shareFile, which hands
+    // the file to the sheet by the platform's own recipe and states it.
+    // THE PATH CROSSES AS UTF-8 BYTES, never a jstring (the clipboard's
+    // reason: JNI strings are modified UTF-8). ANSWERS WHETHER THE SHEET
+    // WAS ASKED FOR: false where the Java side refused the path — THE
+    // PROVIDER'S ONE ROOT IS THE ARCHIVE in the app's external files folder
+    // (apk/res/xml/share_paths.xml), so an archive elsewhere (a
+    // `projects_path` outside that folder) is refused, the system's words on
+    // logcat — and where the road is absent or threw; the caller's one
+    // failure notice answers it. THE FOLDER'S NAME IS SPELLED TWICE AND THE
+    // TWO MUST AGREE: kDeliverableFolderName (render_output_naming.h, the
+    // name's one owner in C++) and the paths file's `archive/`, which an XML
+    // resource cannot read from C++ and is resolved by AndroidX's
+    // FileProvider at its own start; a rename of the one is a rename of the
+    // other, or every share is refused.
+    bool        share_file(const std::filesystem::path& path);
 
     int width()  const;
     int height() const;
@@ -713,15 +736,17 @@ private:
     // method ids, looked up once. Null when the attach or the lookup failed,
     // and every push then drops with the line already logged. Spelled as
     // `struct` pointers so no JNI header reaches this file.
-    // FOUR IDS SHARE THE ONE LOOKUP BLOCK off the one class object, each
+    // FIVE IDS SHARE THE ONE LOOKUP BLOCK off the one class object, each
     // independent of the others: the car's mediaState, the clipboard's
     // write and read, clipboardSet and clipboardGet (the rule at
-    // clipboard_set_text), and the snapshot's publish.
+    // clipboard_set_text), the share's shareFile (share_file, architect
+    // 2026-12-08), and the snapshot's publish.
     struct _JNIEnv*   jni_env_            = nullptr;
     bool              jni_attached_       = false;
     struct _jmethodID* media_state_method_   = nullptr;
     struct _jmethodID* clipboard_set_method_  = nullptr;
     struct _jmethodID* clipboard_get_method_  = nullptr;
+    struct _jmethodID* share_file_method_     = nullptr;
     // MainActivity.publish(int, byte[]), the snapshot's (publish_ui), looked
     // up in the same block.
     struct _jmethodID* publish_method_        = nullptr;

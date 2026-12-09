@@ -39,13 +39,16 @@
 //                              list_batch_folders — the batch root's folders,
 //                              classified whole before a caller removes any,
 //                              so no iterator is live while the folder
-//                              changes; and
+//                              changes;
 //                              max_renders_batch_index — the batch root's
 //                              numbering, here beside the root it scans so
 //                              the render player's open() and the input
 //                              handler's allocators read one answer
 //                              (architect 2026-09-15: the open enters the
-//                              newest batch folder)
+//                              newest batch folder); and
+//                              GuiRendersDir::enumerate_archive_renders — the
+//                              archive's final renders, the render player's
+//                              second list (architect 2026-12-08)
 //     input_render_dispatch.cpp  the miscellaneous cell's own next-index scan
 //     project_model.cpp        enumerate_project_names — the projects list
 //     render_cache.cpp         RenderCache::sweep_orphans — the stale PID dirs

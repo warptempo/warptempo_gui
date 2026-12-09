@@ -1143,9 +1143,10 @@ bool GuiPlatform::init(int width, int height) {
     // then drops (a paste reads empty, a publish reaches no chrome) with this
     // line already written.
     //
-    // THE FOUR IDS ARE ONE LOOKUP BLOCK, off one class object: the car's
+    // THE FIVE IDS ARE ONE LOOKUP BLOCK, off one class object: the car's
     // mediaState, the clipboard's write and read, clipboardSet and
-    // clipboardGet (the rule at clipboard_set_text's declaration), and the
+    // clipboardGet (the rule at clipboard_set_text's declaration), the
+    // share's shareFile (share_file's declaration), and the
     // snapshot's publish (publish_ui). Each is independent — a missing
     // clipboardGet leaves the head unit's display working and vice versa —
     // so each has its own arm and its own line.
@@ -1190,6 +1191,18 @@ bool GuiPlatform::init(int width, int height) {
                 std::fprintf(stderr,
                              "warptempo_gui: MainActivity.clipboardGet not "
                              "found; a paste will find nothing\n");
+            }
+            // THE SHARE (share_file, architect 2026-12-08).
+            share_file_method_ =
+                env->GetMethodID(cls, "shareFile", "([B)Z");
+            if (!share_file_method_) {
+                if (env->ExceptionCheck()) {
+                    env->ExceptionDescribe();
+                    env->ExceptionClear();
+                }
+                std::fprintf(stderr,
+                             "warptempo_gui: MainActivity.shareFile not "
+                             "found; a share will fail\n");
             }
             // THE SNAPSHOT'S PUBLISH (publish_ui, architect 2026-11-29).
             publish_method_ = env->GetMethodID(cls, "publish", "(I[B)V");
@@ -1658,6 +1671,7 @@ void GuiPlatform::shutdown() {
     media_state_method_    = nullptr;
     clipboard_set_method_  = nullptr;
     clipboard_get_method_  = nullptr;
+    share_file_method_     = nullptr;
     publish_method_        = nullptr;
     if (timerfd_ >= 0) {
         unwatch_fd(timerfd_);
@@ -3293,6 +3307,47 @@ std::string GuiPlatform::clipboard_get_text() {
     }
     env->PopLocalFrame(nullptr);
     return text;
+}
+
+// ---------------------------------------------------------------------------
+// The share: a file handed to Android's share sheet (contract at the
+// declaration)
+// ---------------------------------------------------------------------------
+
+// THE SHARE (architect 2026-12-08), the clipboard's road up and its shape:
+// the path's bytes into a new byte[], the one call, its boolean the answer.
+// The sheet's whole recipe, the provider's refusal and the platform's level
+// are MainActivity.shareFile's. An absent road or a throw answers false, so
+// the caller's one notice says the share was not made.
+bool GuiPlatform::share_file(const std::filesystem::path& path) {
+    if (!app_ || !app_->activity || !jni_env_ || !share_file_method_)
+        return false;
+    JNIEnv* env = jni_env_;
+    if (env->PushLocalFrame(2) != 0) {
+        env->ExceptionClear();
+        return false;
+    }
+    const std::string text = path.string();
+    const jsize n = static_cast<jsize>(text.size());
+    bool asked = false;
+    jbyteArray bytes = env->NewByteArray(n);
+    if (bytes) {
+        if (n > 0)
+            env->SetByteArrayRegion(
+                bytes, 0, n, reinterpret_cast<const jbyte*>(text.data()));
+        asked = env->CallBooleanMethod(app_->activity->clazz,
+                                       share_file_method_, bytes) == JNI_TRUE;
+    }
+    if (env->ExceptionCheck()) {
+        env->ExceptionDescribe();
+        env->ExceptionClear();
+        std::fprintf(stderr,
+                     "warptempo_gui: MainActivity.shareFile threw; nothing "
+                     "was shared\n");
+        asked = false;
+    }
+    env->PopLocalFrame(nullptr);
+    return asked;
 }
 
 // ---------------------------------------------------------------------------

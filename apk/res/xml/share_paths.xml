@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE SHARE'S PROVIDER'S ONE ROOT (architect 2026-12-08: the render
+     player's Share hands an archived render to Android's share sheet;
+     apk/AndroidManifest.xml's provider, MainActivity.shareFile): THE ARCHIVE
+     ALONE, the folder `archive` in this app's external files folder
+     (Context.getExternalFilesDir(null)), where the archive stands beside the
+     projects folder while `projects_path` lies in that folder too (the
+     shipped default's, assets/device_config_defaults). No other file of the
+     app can be shared; a `projects_path` elsewhere puts the archive outside
+     this root and every share is refused (GuiPlatform::share_file's one
+     notice).
+
+     THE FOLDER'S NAME IS SPELLED TWICE AND THE TWO MUST AGREE: `archive/`
+     here and kDeliverableFolderName (src/parser/render_output_naming.h, the
+     name's one owner in C++). A resource file cannot read a C++ constant,
+     and AndroidX's FileProvider reads this file at its own start, so a
+     rename of the one is a rename of the other or every share is refused.
+     The `name` is the URI's path segment for the root, the archive's own
+     word. -->
+<paths>
+    <external-files-path name="archive" path="archive/" />
+</paths>

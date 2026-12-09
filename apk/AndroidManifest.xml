@@ -24,7 +24,9 @@
      is AppCompat's ordinary fallback (the system's own emoji); nothing reads
      ProcessLifecycleOwner; and nothing registers a not-exported receiver
      through ContextCompat below API 33. Each would be one line here if a
-     later need asked for it. -->
+     later need asked for it. One class of the closure IS declared here by
+     hand, AndroidX's FileProvider, the share's (architect 2026-12-08; its
+     entry below), which no library's manifest declares. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           package="com.warptempo.gui">
 
@@ -201,5 +203,33 @@
         <data android:mimeType="application/x-zip" />
       </intent-filter>
     </activity>
+
+    <!-- THE SHARE'S PROVIDER (architect 2026-12-08: the render player's Share
+         hands an archived render to Android's share sheet;
+         MainActivity.shareFile owns the recipe, GuiPlatform::share_file the
+         rule): AndroidX's own FileProvider (androidx.core 1.16.0, in the
+         pinned closure, deps/toolchain/material_closure.txt), declared HERE
+         because this build merges no manifest (the head above) and no
+         library declares one for us. It serves a content:// URI for a file
+         under its one root, and only to an app the share's intent grants
+         that one URI: NOT EXPORTED (FileProvider refuses to start exported)
+         and grantUriPermissions true (the grant is its only road out). The
+         authority is under the package's own name and is spelled twice,
+         here and MainActivity.SHARE_AUTHORITY, which must agree. ITS PATHS,
+         res/xml/share_paths.xml, NAME THE ARCHIVE ALONE: no other file of
+         the app can be shared. The class is the closure's, dexed whole by
+         apk/package_java.sh (d8, no R8: nothing strips it), and it needs
+         nothing of the activity or the native library to start: the system
+         may start this process for it alone, to serve a granted URI after
+         the activity has ended the process (MainActivity's onDestroy). -->
+    <provider
+        android:name="androidx.core.content.FileProvider"
+        android:authorities="com.warptempo.gui.fileprovider"
+        android:exported="false"
+        android:grantUriPermissions="true">
+      <meta-data
+          android:name="android.support.FILE_PROVIDER_PATHS"
+          android:resource="@xml/share_paths" />
+    </provider>
   </application>
 </manifest>

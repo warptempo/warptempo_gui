@@ -182,7 +182,7 @@ final class ScoreSurface implements UiSurface {
         picture = page.picture();
         picture.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
                 takeBox(r - l, b - t));
-        foot = new ScrubFoot(page, "score", null, ScoreSurface::drawing,
+        foot = new ScrubFoot(page, "score", Set.of(), ScoreSurface::drawing,
                 hub.latest(UiModels.Scrub.class));
         page.nameArrowByOpener(OPENER);
         page.show();

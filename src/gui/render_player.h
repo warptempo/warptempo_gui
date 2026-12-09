@@ -38,34 +38,51 @@
 // car) — the operations cluster for the MODE that plays the project's own
 // renders through the one playback engine. The folder overlay's listing
 // (folder_overlay.h; the OVERLAY section, ui_snapshot.cpp's write_overlay)
-// lists `tmp/` — its batch folders and their cells, THE PLAYER'S WHOLE
-// SUBJECT (the ruling below) — and the Material page that shows it
-// (PlayerSurface.java, a full-screen dialog over the app) lays the list and
-// under it the foot row of the plan's buttons (overlay_buttons.h): the
-// transport (SKIP BACK / PLAY-PAUSE / SKIP FORWARD, the score viewer's own
-// triple, the skips' contract at skip()'s declaration) FLUSH RIGHT
-// (architect 2026-11-10: the
+// lists ONE OF THE PLAYER'S TWO LISTS (the ruling below) and the Material
+// page that shows it (PlayerSurface.java, a full-screen dialog over the app)
+// lays the list and under it the foot row of the plan's buttons
+// (overlay_buttons.h): the transport (SKIP BACK / PLAY-PAUSE / SKIP FORWARD,
+// the score viewer's own triple, the skips' contract at skip()'s
+// declaration) FLUSH RIGHT (architect 2026-11-10: the
 // transport keys to the right, everything else to the left) — the Repeat
-// one lamp, the highlight pair, the UP button, Load in place and Delete at
-// the row's left (both in both lists, architect 2026-11-25; no Close:
-// architect 2026-11-11, the lit PLAYER key is the way out, the page's back
-// arrow and the system's Back tapping it), then the play-scrub and its time
-// label (the SCRUB section) — the buttons' order the plan's, their words,
-// greying and lit bits the acts' own predicates (2026-08-28).
+// one lamp, the highlight pair, the UP button, Load in place (Share in its
+// seat in the archive's list), Delete and the Archive lamp at the row's left
+// (Load in place and Delete in both batch lists, architect 2026-11-25; no
+// Close: architect 2026-11-11, the lit PLAYER key is the way out, the page's
+// back arrow and the system's Back tapping it), then the play-scrub and its
+// time label (the SCRUB section) — the buttons' order the plan's, their
+// words, greying and lit bits the acts' own predicates (2026-08-28).
 //
-// THE PLAYER LIVES INSIDE `tmp/` AND NEVER RISES ABOVE IT (architect
-// 2026-09-01). HIS RATIONALE: the deliverable in the archive is a
-// NAMING-FOR-SHARING CONVENIENCE OUTSIDE THE GUI'S WORKFLOW — the tablet's
-// engine differs from the laptop's by ULPs, so it is never driven from the
-// glass, and it carries no sidecars, so it cannot be loaded in place
-// (2026-08-28) — while `tmp/`'s cells are what the workflow auditions. So
-// `tmp/` IS THE ROOT: `AppState::RenderPlayer::Folder` is two places, and
-// NO LISTING CARRIES A `..` ROW: going up is a BUTTON of the foot row
-// (Up a Folder), its act up(), greying at the
-// root through the wall's one owner (render_player_up_actionable). The
-// deliverable's PUBLISH road is the archival render's (what stands in the
-// archive is renders_dir.h's head); the PLAYER does not look at the
-// archive. The state it
+// THE PLAYER HAS TWO LISTS, AND THE ARCHIVE LAMP SAYS WHICH STANDS (architect
+// 2026-12-08: "the icon alone gets you in and out of archive"):
+//   THIS PROJECT'S BATCH FOLDERS, `tmp/`'s — the list the player OPENS ON,
+//     the lamp dark. THE LIST LIVES INSIDE `tmp/` AND NEVER RISES ABOVE IT
+//     (architect 2026-09-01): `tmp/` IS ITS ROOT, its batch folders the
+//     root's rows and their cells a folder's, and NO LISTING CARRIES A `..`
+//     ROW: going up is a BUTTON of the foot row (Up a Folder), its act up(),
+//     greying at the root through the wall's one owner
+//     (render_player_up_actionable). `tmp/`'s cells are what the workflow
+//     auditions and loads in place.
+//   THE ARCHIVE, every piece's final render, flat (render_output_directory;
+//     what stands there and what removes a file from it is renders_dir.h's
+//     head), listed by name (GuiRendersDir::enumerate_archive_renders) —
+//     the list one press of the lamp shows, and the next press leaves. Up
+//     greys there (the archive is flat). A FINAL RENDER IS NO BATCH CELL:
+//     it carries no sidecars, so it can never be loaded in place
+//     (2026-08-28), and Share stands in Load in place's seat (his pick "A"),
+//     handing the lit render to Android's share sheet (share()); Delete
+//     takes the lit render alone and its hold does nothing there, a
+//     deliberate asymmetry (delete_archived_render;
+//     RenderPlayerHintState::delete_shift_differs).
+//   NO ARCHIVE ROW STANDS AMONG THE FOLDERS (his words: "I don't like the
+//   archive being mingled in with the other folders ... presented as a
+//   sibling to folders that it's not a sibling at all to"): the lamp alone
+//   switches, toggle_archive. THE LAMP IS DARK AT EVERY OPEN (his pick "A"),
+//   never remembered from one open to the next, and the page's title stays
+//   `Renders` in both lists ("renders can stand for both"). The two lists
+//   are `AppState::RenderPlayer::Folder`'s three places (the root, a batch
+//   folder, the archive), the lamp's lit bit that field read.
+// The state it
 // moves is AppState::render_player and AppState::folder_overlay (app_state.h,
 // where every field is described); this struct owns the acts.
 //
@@ -77,8 +94,9 @@
 // 2026-08-28). THE STATE IS STORED, in
 // `AppState::RenderPlayer::transport` (that field's block owns the reasons,
 // the writer set and the readers) — IDLE (nothing to resume: no item bound,
-// the invariant at that field, a fresh open's or an unload's — THE UP ACT IS
-// THE ONE USER ROAD INTO IT, 2026-09-04), LIVE,
+// the invariant at that field, a fresh open's or an unload's — THE UP ACT
+// AND THE ARCHIVE LAMP'S PRESS ARE THE USER'S NAVIGATIONS INTO IT, 2026-09-04
+// and 2026-12-08, beside a delete of the bound item's own file), LIVE,
 // PAUSED (an item the transport parked, AT WHATEVER FRAME — a pause at frame 0
 // is PAUSED, which no reading of the resume point could say — the natural
 // end's rest at the item's end included) — and the table is at
@@ -94,8 +112,10 @@
 // TRANSPORT SECOND (architect 2026-08-31 — the table is at
 // play_button_act). THE
 // TRANSPORT'S ITEM is separate from the highlight: it keeps playing while the
-// highlight walks and while a folder is entered — up() is the one navigation
-// that unloads it, and the reason is at that body — it wears the transport
+// highlight walks and while a folder is entered — up() and the Archive
+// lamp's press (toggle_archive), the two navigations that leave a list, are
+// the ones that unload it, and the reason is at up()'s body — it wears the
+// transport
 // glyph on its row, and THE AUTO-ADVANCE AND resume()'S END RULE (the PLAY
 // key at the item's end) walk ITS
 // FOLDER'S wav list as it was listed when the item was played — never another
@@ -207,8 +227,9 @@
 // seat below — with the held press dropped first
 // (GuiInputHandler::swap_batch_progress_for_player; architect 2026-10-14).
 // The LOAD IN PLACE button lives in the history group (its roster
-// entry, app_state.h). It refuses with "Nothing to play: no renders under tmp/" when
-// `tmp/` holds no cell and (2026-09-15) with
+// entry, app_state.h). It refuses with "Nothing to play: no renders" when
+// NEITHER LIST holds a render — `tmp/` no cell and the archive no final
+// render (architect 2026-12-08, has_playable_render) — and (2026-09-15) with
 // kRenderPlayerWhileRenderingCard while a render run stands (the close's
 // re-express would kill the run — app_state.h's load_in_place_render_blocked);
 // the Play Renders key greys on both (architect 2026-12-07; the first off the
@@ -221,7 +242,12 @@
 // ENTERS THE NEWEST BATCH FOLDER (architect 2026-09-15): the highest
 // leading-index folder under tmp/ (max_renders_batch_index, renders_dir.h —
 // never a filesystem timestamp), the root listing the fallback when there is
-// none or the newest holds no playable wav; either way NO ROW IS LIT
+// none or the newest holds no playable wav — THE BATCH LISTS' SEAT
+// (batch_lists_seat), which the Archive lamp's return reads too; THE LAMP
+// DARK AT EVERY OPEN, on every road in (architect 2026-12-08, his pick "A"),
+// so a project with no batch render and a render in the archive opens on the
+// root's empty list, one press of the lamp showing the archive; either way
+// NO ROW IS LIT
 // (folder_overlay.h's head, architect 2026-11-27), entering being
 // memory-less, and the listing rests at its top. The open takes the
 // modal-open stop, the mode bit, a fresh modal session, that one listing and
@@ -235,7 +261,8 @@
 // re-express needs it down, so the unload takes a required tail
 // (UnloadTail::Up / ::Close) and lowers the bit between them. up() calls the
 // same body past its root wall with the Up tail, which is why going up leaves
-// the player standing with nothing loaded, exactly as an open leaves it.
+// the player standing with nothing loaded, exactly as an open leaves it, and
+// the Archive lamp's press takes the same tail on Up's own rule.
 //
 // THE LOAD ROAD is not here: the Load in place button and its confirmation
 // live on GuiInputHandler, which owns the shared
@@ -304,15 +331,17 @@ struct GuiRenderPlayer {
     bool open();
     // THE CLOSER (the contract above). A no-op when the mode is down.
     //
-    // ITS CAUSES, FOUR CALL SITES (the foot row has no Close button:
+    // ITS CAUSES, FIVE CALL SITES (the foot row has no Close button:
     // architect 2026-11-11):
     // bare `l` in the mode's key router (route_render_player_key), which the
     // lit Play Renders key's tap spells — the page's back arrow and the
     // system's Back send that tap (the player's one chord, architect
     // 2026-10-30, its one way out on glass); the load road's success;
-    // a folder delete leaving no folder
-    // (delete_batch_folders, architect 2026-10-01, which a render's delete
-    // reaches for a folder's last render); and THE CLOSE ROAD — GuiPrompt::request_close, which
+    // A DELETE LEAVING NOTHING TO PLAY IN EITHER LIST (has_playable_render;
+    // architect 2026-10-01, widened to the two lists 2026-12-08), in its two
+    // bodies — a folder delete (delete_batch_folders, which a render's
+    // delete reaches for a folder's last render) and an archived render's
+    // (delete_archived_render); and THE CLOSE ROAD — GuiPrompt::request_close, which
     // takes the mode down at its head, so the platform's close
     // (main.cpp's set_on_close)
     // leaves the ordinary window standing before the unsaved-work
@@ -321,8 +350,64 @@ struct GuiRenderPlayer {
     // THE PLAY RENDERS KEY'S REMEMBERED ANSWER, REFRESHED: the opener's own
     // test (has_playable_render) written into
     // AppState::RenderPlayer::renders_to_play, whose declaration holds the
-    // rule and the one enumeration of its callers. One walk of `tmp/` a call.
+    // rule and the one enumeration of its callers. One walk of `tmp/` and,
+    // where that finds no render, one of the archive, a call.
     void refresh_renders_to_play();
+
+    // -- The two lists (architect 2026-12-08; the head of this file) ----------
+
+    // THE ARCHIVE LAMP'S PRESS — the one road between the player's two lists
+    // (run_overlay_button's Archive arm; no key, no hold, never greyed while
+    // the player stands). Dark to lit it enters THE ARCHIVE'S LIST; lit to
+    // dark it enters THE BATCH LISTS' SEAT, the open's own (batch_lists_seat:
+    // the newest batch folder with a playable render, else the root) — never
+    // a remembered place, entering being memory-less. EITHER WAY IT LEAVES
+    // THE LIST, SO IT UNLOADS THE ITEM, UP'S OWN RULE (the planner's
+    // derivation from up()'s note, architect 2026-09-04: leaving the item's
+    // folder is where stopping lives, "make it like when you first open the
+    // player: nothing is loaded"): unload_item's Up tail, exactly as up()
+    // takes it, then the other list entered as a fresh entry, NO ROW LIT,
+    // resting at its top. A FRESH MODAL SESSION WITH IT: the switch is an
+    // entry as the open is, so every command the chrome built against the
+    // list it replaced — a row's tap, a key's act, a scrub — names a session
+    // no longer standing and meets silence at its door (ui_command.h's head),
+    // never acting on the list the lamp has since put in front of it.
+    // Repeat One is untouched (the open is its one reset).
+    void toggle_archive();
+    // SHARE (architect 2026-12-08, Load in place's seat in the archive's
+    // list): the lit render handed to Android's share sheet through the
+    // platform errand (GuiPlatform::share_file). A silent no-op where
+    // render_player_share_actionable says no (the face greys there). It asks
+    // nothing and touches no transport: a render playing goes on playing
+    // under the sheet, which is another activity over ours (the activation's
+    // pause, GuiPlatform::set_activation_changed_hook, stops nothing). A
+    // SHARE THAT CANNOT BE MADE (GuiPlatform::share_file answering false:
+    // the provider refusing a path outside its one root) is ONE FAILURE
+    // NOTICE TO BE ACKNOWLEDGED, "The render could not be shared" (the
+    // planner's words), the dropped file's own class (notifications.h's
+    // CRITICAL inventory), the system's words on logcat and one stderr line
+    // naming the full path.
+    void share();
+    // AN ARCHIVED RENDER'S DELETE, ANSWERED (architect 2026-12-08: in the
+    // archive Delete removes the lit render alone, "Agreed") — the body the
+    // RENDER_PLAYER_DELETE_CONFIRM prompt's Delete runs over a parked final
+    // render, through GuiInputHandler::confirm_render_player_delete. `wav` is
+    // the lit row's own path in the archive's list. delete_render's shape:
+    // A BOUND ITEM THAT IS THIS RENDER IS UNLOADED FIRST (unload_item's Up
+    // tail); a bound item that is ANOTHER render stays bound, paused as the
+    // question's rise left it, and the removed render is struck from its
+    // item folder. THE RENDER'S FILE SET goes (archived_render_file_set,
+    // renders_dir.h: the wav, its staging sibling, its fingerprint, each
+    // composed): a file already missing is silent; a removal that fails cards
+    // CRITICAL naming the render by its file's name with the system's words,
+    // the full path on stderr (failure.h's two clauses), once for the render.
+    // The archive's listing is rebuilt from disk after, whatever failed, NO
+    // ROW LIT, the scroll kept. THE ARCHIVE'S LAST RENDER: where the batch
+    // lists still hold a render the player STAYS on the empty list, the lamp
+    // lit saying which; where neither list holds one it closes itself through
+    // close() (has_playable_render, the one predicate; the planner's
+    // derivation, architect 2026-12-08).
+    void delete_archived_render(const std::filesystem::path& wav);
 
     // -- The listing --------------------------------------------------------
 
@@ -344,7 +429,8 @@ struct GuiRenderPlayer {
     // plain band walk, so leaving
     // a folder is the Up button's act and the car's (the architect's reasons
     // are at car_previous()).
-    // A SILENT consumed no-op at the root, which is `tmp/` (the wall's one
+    // A SILENT consumed no-op at the root, which is `tmp/`, and in the
+    // archive's list, which is flat (the wall's one
     // owner is render_player_up_actionable, app_state.h, which the button's
     // face reads too). Past that wall it UNLOADS THE ITEM (unload_item) and
     // re-enters the root, so the player stands as a fresh open leaves it —
@@ -375,8 +461,11 @@ struct GuiRenderPlayer {
     // (architect 2026-11-27: "None" — after a delete, no selection;
     // rebuild_rows' seat names no folder). A success is silent: the rows
     // leaving the listing are its answer — and when the rebuilt root lists
-    // no folder at all, the player closes itself through close(), its own
-    // close act (architect 2026-10-01; the rule is at the body).
+    // no folder at all and the archive holds no render either, the player
+    // closes itself through close(), its own close act (architect
+    // 2026-10-01, widened to the two lists 2026-12-08; the rule is at the
+    // body); with a render in the archive it stands on the root's empty
+    // list, the lamp dark.
     void delete_batch_folders(const std::vector<std::filesystem::path>& folders);
     // ONE RENDER'S DELETE, ANSWERED (architect 2026-11-25: "need way to delete
     // single render in the player") — the body the
@@ -386,7 +475,8 @@ struct GuiRenderPlayer {
     // THE FOLDER'S LAST RENDER IS THE FOLDER'S DELETE: with one render listed
     // (render_player_batch_render_count) the body is delete_batch_folders on
     // the entry's folder, the emptied folder going with it and the player
-    // going up to the folder list (or closing with no folder left).
+    // going up to the folder list (or closing with nothing left to play in
+    // either list).
     // OTHERWISE: A BOUND ITEM THAT IS THIS RENDER IS UNLOADED FIRST
     // (unload_item's Up tail, up()'s road), so nothing reads the file that
     // goes; a bound item that is ANOTHER render stays bound, paused as the
@@ -511,7 +601,8 @@ struct GuiRenderPlayer {
     // the head of this file; the head unit's Stop is the pause-then-home
     // composition at on_media_command's own arm.)
     //
-    // REPEAT ONE (architect 2026-08-28) — the row's one lamp, flipped by
+    // REPEAT ONE (architect 2026-08-28) — one of the row's two lamps (the
+    // Archive lamp the other, toggle_archive), flipped by
     // its button: while it stands the natural end replays the
     // item from its start instead of advancing. Session-only state
     // (AppState::RenderPlayer::repeat_one, LIT at every open,
@@ -764,10 +855,12 @@ struct GuiRenderPlayer {
     //   EVERYTHING ELSE (Paused and Idle alike, an item bound or not) — THE
     //     SILENCE TRACK, which is what plays while the listener is at the top
     //     level walking folders: the artist is THE FOLDER THE BAND IS IN,
-    //     `tmp` at the root and the batch folder's own name inside one, and
+    //     `tmp` at the root, the batch folder's own name inside one and
+    //     `archive` in the archive's list (the folder's own name, architect
+    //     2026-12-08), and
     //     the title is THE NAME OF THE ROW PLAY WOULD ACT ON
     //     (render_player_band_row: the highlighted row, or with no row lit
-    //     inside a folder the bound item's row or the first render;
+    //     in a list of renders the bound item's row or the first render;
     //     architect 2026-11-27) — a wav's or a folder's,
     //     bare and with no trailing slash, the artist beneath it already
     //     saying where that name lives — or, where that names no row (the
@@ -790,9 +883,10 @@ struct GuiRenderPlayer {
     // SILENCE IS METADATA AND NEVER A FILE: a silent wav on disk would be
     // listed by the player and played by the auto-advance.
     //
-    // THE EDGE INVENTORY (NINE call sites across EIGHT functions; no car
+    // THE EDGE INVENTORY (ELEVEN call sites across TEN functions; no car
     // arm re-publishes, a constant PLAYING leaving no drifted display to
-    // correct):
+    // correct — the car's step at rest publishes as the band writer it is,
+    // car_step_to below):
     // play_wav's tail and play_live_from (the one launch of resume() —
     // toggle_pause's resume arm — and resume_at, the scrub's drop)
     // — the two writers of the LIVE state; THE STOP BODY'S PLAYER FORK
@@ -800,9 +894,10 @@ struct GuiRenderPlayer {
     // back-pointer) — the one place every player stop passes, which
     // covers the pause, the natural end's last-wav rest, the dead
     // device, the rebind ahead of the next item and the Up act's own stop;
-    // THE BAND'S FOUR WRITERS — move_highlight, set_highlight, rebuild_rows
-    // and one render's delete's seat of none after its rebuild (delete_render,
-    // architect 2026-11-27) — EACH GATED ON `transport != Live`, since the
+    // THE BAND'S SIX WRITERS — move_highlight, set_highlight, rebuild_rows,
+    // the car's step (car_step_to) and the two render deletes' seat of none
+    // after their rebuild (delete_render, architect 2026-11-27;
+    // delete_archived_render, 2026-12-08) — EACH GATED ON `transport != Live`, since the
     // highlight is the title only where the item is not: the two wrappers
     // carry the highlight pair's walk and the row tap's seat, and
     // rebuild_rows carries EVERY entry, which is why open() and up() have no
@@ -841,15 +936,17 @@ private:
     // down the project's arm and leave the engine unfenced.
     enum class UnloadTail { Up, Close };
     // THE ONE OWNER OF THE UNLOAD ORDERING, shared by close() and up() — and
-    // by the two deletes, delete_batch_folders and delete_render, which take
-    // up()'s tail ahead of their own listing rebuild (architect 2026-11-25): the
+    // by the Archive lamp's press (toggle_archive, architect 2026-12-08) and
+    // the three deletes, delete_batch_folders, delete_render and
+    // delete_archived_render, which take up()'s tail ahead of their own
+    // listing entry (architect 2026-11-25): the
     // stop body's fence, then the mode bit
     // where the tail wants it, then THE VIEW'S buffer rebound, then the item's
     // fields cleared to their open() values and its buffer freed. The order
     // is load-bearing — the engine may hold the item's pointer until the
     // rebind — and the callers add only what is theirs (close() the overlay's
-    // teardown, up() and the deletes the listing entry whose rebuild
-    // publishes). It publishes nothing itself: the fork inside the stop body
+    // teardown, up(), the lamp and the deletes the listing entry whose
+    // rebuild publishes). It publishes nothing itself: the fork inside the stop body
     // pushes a state still carrying the item, which every caller supersedes.
     void unload_item(UnloadTail tail);
     // Rebuild the listing for the live folder: the rows, a fresh listing id
@@ -859,19 +956,35 @@ private:
     // the caller named one and it is here, else NONE (a row is lit only
     // where it reflects something, folder_overlay.h's head, architect
     // 2026-11-27); the chrome scrolls a new listing (PlayerSurface.java).
-    // ONE CALLER RESEATS AFTER IT: one render's delete (delete_render), which
-    // lights no row over a bound item's (architect 2026-11-27: no row lit
-    // after a delete).
+    // THE ARCHIVE'S LIST (Folder::Archive) is the archive's renders by name
+    // (GuiRendersDir::enumerate_archive_renders), each a Wav row named by its
+    // file's name and CARRYING NO RENDER ENTRY (a final render is no batch
+    // cell: highlighted_entry answers null on it, so nothing of the load
+    // road reaches it).
+    // TWO CALLERS RESEAT AFTER IT: one render's delete (delete_render) and an
+    // archived render's (delete_archived_render), each lighting no row over
+    // a bound item's (architect 2026-11-27: no row lit after a delete).
     // `seat_folder` IS REQUIRED AND IS EMPTY EVERYWHERE BUT UP: entering a
     // folder is memory-less by ruling, so a caller must state that it names
     // none rather than inherit a default (the rule and the architect's words
     // are at the seat block, render_player.cpp).
     void rebuild_rows(const std::filesystem::path& seat_folder);
-    // Enter a folder: the Root, which IS `tmp/`, or the batch at `dir`;
-    // `seat_folder` is passed straight to the seat rule above.
+    // Enter a folder: the Root, which IS `tmp/`, the batch at `dir`, or the
+    // Archive (`dir` empty); `seat_folder` is passed straight to the seat
+    // rule above.
     void enter(AppState::RenderPlayer::Folder folder,
                const std::filesystem::path& dir,
                const std::filesystem::path& seat_folder);
+    // THE BATCH LISTS' SEAT — where the player opens and where the Archive
+    // lamp's return lands, ONE ANSWER FOR BOTH (architect 2026-09-15, the
+    // open's own seat; 2026-12-08, the lamp's return): the newest batch
+    // folder (max_renders_batch_index) when it holds a playable render, else
+    // the root. Never a remembered place: entering is memory-less.
+    struct BatchSeat {
+        AppState::RenderPlayer::Folder folder = AppState::RenderPlayer::Folder::Root;
+        std::filesystem::path          dir;
+    };
+    BatchSeat batch_lists_seat();
     // Decode `path` under the vocabulary above; on success bind it as the
     // item and play it from its start. `folder_wavs` / `index` name the
     // item's folder list and its place in it. `tapped` is true on the row
@@ -921,9 +1034,21 @@ private:
     void on_natural_end();
     // The wav rows of the live listing, in listing order.
     std::vector<AppState::FolderOverlayRow> listing_wavs() const;
-    // Whether any playable wav exists — the opener's refusal, asked through
-    // refresh_renders_to_play alone, so the key and the open read one body.
+    // WHETHER EITHER LIST HOLDS ANYTHING TO PLAY — a batch render under this
+    // project's `tmp/` or a final render in the archive (architect
+    // 2026-12-08; THE ONE PREDICATE FOR THREE THINGS, the planner's
+    // derivation: the player stands while there is anything to play in
+    // either list). Its readers: refresh_renders_to_play (the key's face
+    // and the opener's refusal, one body) and the two deletes that close
+    // the player when it answers false (delete_batch_folders,
+    // delete_archived_render).
     bool has_playable_render() const;
+    // THE BOUND ITEM'S FOLDER LESS `wav` (the two render deletes' shared
+    // tail for a bound item that is ANOTHER render): the removed render
+    // struck from `item_folder`, `item_index` following, so neither
+    // resume()'s end rule nor the auto-advance walks into a file that is
+    // gone. Nothing where no item is bound or `wav` is not listed there.
+    void strike_from_item_folder(const std::filesystem::path& wav);
     // THE CAR'S ORIGIN — THE ROW ITS TWO STEPS START FROM at rest
     // (car_previous / car_next; architect 2026-11-27: "I think the implicit
     // rule, if not the explicit rule, should be that the car still has the
@@ -962,7 +1087,8 @@ private:
     // unloads the item, and with it the point, before it ever reseats) and
     // every other entry's (memory-less, and reached only with no item bound —
     // a bound item's own folder is the band's, by construction, so `Root`
-    // never carries one) but ONE RENDER'S DELETE's (delete_render), whose
+    // never carries one, and the Archive lamp unloads before it enters) but
+    // THE TWO RENDER DELETES' (delete_render, delete_archived_render), whose
     // rebuild may find ANOTHER render bound and whose seat after it lights no
     // row (architect 2026-11-27): the band stood on the deleted render at
     // the press, off the item's row, so no band leaves the item's row there
@@ -980,7 +1106,7 @@ private:
     // decode road's refusals (the probe's, the allocation ceiling's, the
     // read's, the rate-and-channel equality twice, "This wav holds no
     // samples"), "No audio device to play the wav" and the opener's
-    // "Nothing to play: no renders under tmp/" — every one a
+    // "Nothing to play: no renders" — every one a
     // sentence answering an act, none a state. A thin call, so the player's
     // refusals stay one grep.
     void status(const std::string& line);

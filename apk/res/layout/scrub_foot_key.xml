@@ -5,7 +5,7 @@
      40 dp icon button, the touch padding off, a lit key in the toolbar's
      selected container; its hover HoverLayer's). Checked only
      from the model (toggleCheckedStateOnClick false); the foot makes the
-     page's lamp checkable, where the page has one. -->
+     page's lamps checkable, where the page has any. -->
 <com.google.android.material.button.MaterialButton
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"

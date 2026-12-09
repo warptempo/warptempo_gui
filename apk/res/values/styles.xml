@@ -94,8 +94,9 @@
          ground, "that's where the scrub goes, for example, in the bottom, and
          it needs a bar there"; PageShell's THE FOOT ROW), so its key is the
          toolbar's, its lit key in the toolbar's selected container: the
-         render player's Repeat One, the one key of a foot that can stand lit
-         (PlayerSurface's lamp; ScrubFoot makes it checkable).
+         render player's two lamps, Repeat One and Archive (architect
+         2026-12-08), the keys of a foot that can stand lit
+         (PlayerSurface's LAMPS; ScrubFoot makes them checkable).
 
          THE PARENT is the library's own toolbar icon button,
          Widget.Material3.DockedToolbar.IconButton (Material Components

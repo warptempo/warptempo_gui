@@ -1,9 +1,11 @@
 #include "renders_dir.h"
 
 #include "directory_walk.h"         // the one non-throwing listing walk
+#include "project_model.h"          // project_name_before (the archive's order)
 #include "render_cache.h"           // fingerprint_sidecar_path
 #include "render_output_naming.h"   // compose_render_output_path,
-                                    // render_staging_path
+                                    // render_staging_path,
+                                    // render_output_directory
 #include "sidecar_set.h"            // sidecar_path + its named indices
 
 #include <algorithm>
@@ -16,10 +18,11 @@
 #include <vector>
 
 // The batch folder's path composition and its enumeration: the flat list of
-// valid render entries under <source parent>/tmp/, plus the per-entry
-// .settings path helper. The render player's listings and its load road call
-// the latter two. Beside them, the batch folder's removal, a cell's file set
-// and a cell's number (each contract at its declaration).
+// valid render entries under <source parent>/tmp/, the archive's listing,
+// plus the per-entry .settings path helper. The render player's listings and
+// its load road call the latter three. Beside them, the batch folder's
+// removal, a cell's file set, an archived render's file set and a cell's
+// number (each contract at its declaration).
 
 // The project folder: the source's parent, or "." for a bare filename.
 static std::filesystem::path project_folder_of(
@@ -99,6 +102,17 @@ std::vector<std::filesystem::path> batch_cell_file_set(
         sidecar_path(folder, basename, kSidecarWarp),
         sidecar_path(folder, basename, kSidecarPhaseReset),
         sidecar_path(folder, basename, kSidecarSettings),
+    };
+}
+
+// AN ARCHIVED RENDER'S FILE SET (the contract and its reader are at the
+// declaration).
+std::vector<std::filesystem::path> archived_render_file_set(
+        const std::filesystem::path& wav) {
+    return {
+        wav,
+        std::filesystem::path(render_staging_path(wav.string())),
+        std::filesystem::path(fingerprint_sidecar_path(wav.string())),
     };
 }
 
@@ -229,6 +243,32 @@ GuiRendersDir::enumerate_render_entries() {
             out.push_back(std::move(e));
         }
     }
+    return out;
+}
+
+// THE ARCHIVE'S LISTING (the contract is at the declaration).
+std::vector<std::filesystem::path> GuiRendersDir::enumerate_archive_renders() {
+    std::vector<std::filesystem::path> out;
+    if (app.source_audio_path.empty()) return out;
+    const std::filesystem::path archive =
+        render_output_directory(app.source_audio_path);
+    // NON-THROWING (directory_walk.h): a missing archive ends the walk at its
+    // construction with `ec` set and the list empty, the answer for "no final
+    // render yet"; a walk that fails mid-way answers what it saw.
+    std::error_code ec;
+    for_each_directory_entry(archive, ec, [&out](
+            const std::filesystem::directory_entry& de) {
+        std::error_code entry_ec;
+        if (!de.is_regular_file(entry_ec) || entry_ec) return;
+        if (de.path().extension() != ".wav") return;
+        out.push_back(de.path());
+    });
+    std::sort(out.begin(), out.end(),
+              [](const std::filesystem::path& a,
+                 const std::filesystem::path& b) {
+                  return project_name_before(a.filename().string(),
+                                             b.filename().string());
+              });
     return out;
 }
 

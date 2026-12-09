@@ -8752,7 +8752,10 @@ void GuiInputHandler::render_player_load_in_place() {
         // a refusal's wording, like a gate's membership, must describe the
         // state the user can actually be in): with no row lit, no render is
         // selected — Delete's tap's own words (render_player_delete); on a
-        // row, the player lists tmp/ alone and carries no `..` row, so a
+        // row, the batch lists carry no `..` row and the archive's list,
+        // whose renders carry no entry, has no Load in Place in its plan
+        // (Share stands in its seat, architect 2026-12-08; a Load command
+        // there matches no button at the OverlayAct door), so a
         // FOLDER ROW is the rest of what can reach this arm. ONE CLAUSE
         // (2026-09-01, the sentence-shape rule).
         notifications.notify(
@@ -8790,6 +8793,46 @@ void GuiInputHandler::render_player_load_in_place() {
 void GuiInputHandler::render_player_delete(bool all) {
     if (!app.render_player.active) return;
     if (app.prompt.active) return;
+    // THE ARCHIVE'S LIST (architect 2026-12-08): THE LIT RENDER ALONE, AND
+    // THE HOLD IS THE PLAIN PRESS THERE, A DELIBERATE ASYMMETRY with the
+    // batch lists' hold (the rule and its reason at RenderPlayerHintState::
+    // delete_shift_differs, app_state.h: one press would otherwise take
+    // every final render of every piece). The face shows no hold line there
+    // and so sends no held act; `all` is read as the plain press whatever
+    // road brings it, so no command reaches "every row" from the archive.
+    if (app.render_player.folder == AppState::RenderPlayer::Folder::Archive) {
+        // NOTHING LIT CARDS, THE BATCH LISTS' WORDS (the face greys there,
+        // so these answer a command over a face that has since gone dead):
+        // an empty list has no render to delete, a list with none lit no
+        // render selected.
+        if (!render_player_delete_actionable(app)) {
+            notifications.notify(AppState::NotificationClass::Normal,
+                                 app.folder_overlay.rows.empty()
+                                     ? "There is no render to delete"
+                                     : "No render is selected");
+            return;
+        }
+        const std::filesystem::path wav =
+            app.folder_overlay
+                .rows[static_cast<size_t>(app.folder_overlay.highlight_row)]
+                .path;
+        // The load question's opening step, as below.
+        if (app.render_player.transport ==
+            AppState::RenderPlayer::Transport::Live)
+            render_player.toggle_pause();
+        app.render_player.pending_delete.clear();
+        app.render_player.pending_delete_render.reset();
+        app.render_player.pending_delete_archived = wav;
+        // THE QUESTION NAMES THE FILE ALONE, single-quoted and spelled raw:
+        // a final render spells itself by its file's name in the archive —
+        // the row's own name — since render_entry_id is a batch cell's
+        // folder-qualified spelling and the archive is flat.
+        app.prompt.present("Delete '" + wav.filename().string() + "'?",
+                           kPromptCancelDelete,
+                           DialogTrigger::RENDER_PLAYER_DELETE_CONFIRM);
+        viewport.invalidate_all();
+        return;
+    }
     const bool in_folder =
         app.render_player.folder == AppState::RenderPlayer::Folder::Batch;
     // NOTHING TO DELETE CARDS (the face greys on the same question,
@@ -8841,8 +8884,9 @@ void GuiInputHandler::render_player_delete(bool all) {
     // open binds nothing), so the arm passes there.
     if (app.render_player.transport == AppState::RenderPlayer::Transport::Live)
         render_player.toggle_pause();
-    app.render_player.pending_delete        = folders;
-    app.render_player.pending_delete_render = render;
+    app.render_player.pending_delete          = folders;
+    app.render_player.pending_delete_render   = render;
+    app.render_player.pending_delete_archived.clear();
     // THE QUESTION (a prompt is a question, notifications.h): the subject is
     // NAMED, SINGLE-QUOTED and spelled raw — a render by its entry id in its
     // one spelling (render_entry_id, as the load question names it), a folder
@@ -8874,7 +8918,8 @@ void GuiInputHandler::render_player_delete(bool all) {
 }
 
 // THE QUESTION'S DELETE: the parked subject decides the act — a render to
-// its own delete, folders to the folder delete.
+// its own delete, a final render to the archive's, folders to the folder
+// delete.
 void GuiInputHandler::confirm_render_player_delete() {
     // Moved out before the act: the act's own listing rebuild and any close
     // must find the slots empty.
@@ -8884,17 +8929,22 @@ void GuiInputHandler::confirm_render_player_delete() {
     const std::optional<AppState::RenderEntry> render =
         std::move(app.render_player.pending_delete_render);
     app.render_player.pending_delete_render.reset();
+    const std::filesystem::path archived =
+        std::move(app.render_player.pending_delete_archived);
+    app.render_player.pending_delete_archived.clear();
     if (!app.render_player.active) return;
-    if (render) render_player.delete_render(*render);
-    else        render_player.delete_batch_folders(folders);
+    if (render)                 render_player.delete_render(*render);
+    else if (!archived.empty()) render_player.delete_archived_render(archived);
+    else                        render_player.delete_batch_folders(folders);
 }
 
-// THE QUESTION'S CANCEL: both parked subjects dropped, whichever was parked;
+// THE QUESTION'S CANCEL: every parked subject dropped, whichever was parked;
 // a transport the rise paused stays paused, as under the load question's
 // Cancel.
 void GuiInputHandler::cancel_render_player_delete() {
     app.render_player.pending_delete.clear();
     app.render_player.pending_delete_render.reset();
+    app.render_player.pending_delete_archived.clear();
 }
 
 // THE LOAD CONFIRMATION'S LOAD — ONE PROMPT BODY, TWO SUBJECTS (architect

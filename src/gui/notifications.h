@@ -116,15 +116,18 @@
 //     the `h` view runs no march and its holds raise nothing);
 //     the render player's (GuiRenderPlayer::
 //     status and its load act's `refuse`, render_player.cpp /
-//     input_key_dispatch.cpp: "Nothing to play: no renders under tmp/" —
-//     which stays though its key greys where it would answer (architect
-//     2026-12-07): the grey reads a remembered bit
+//     input_key_dispatch.cpp: "Nothing to play: no renders" — neither of
+//     the player's two lists, `tmp/` and the archive, holding one (architect
+//     2026-12-08) — which stays though its key greys where it would answer
+//     (architect 2026-12-07): the grey reads a remembered bit
 //     (AppState::RenderPlayer::renders_to_play), and a render removed from
 //     outside the app while it runs is seen by the opener's own walk alone —
 //     "Render player is unavailable while rendering", "A folder carries no
 //     recipe to load in place", "Cannot load in place while a render is
 //     running", the decode's rate / channel, empty and no-device sentences
-//     and the frozen reader's own words, "There is no folder to delete",
+//     and the frozen reader's own words, "There is no folder to delete" /
+//     "There is no render to delete" (the latter in a folder's render list
+//     and the archive's),
 //     the row keys' taps with no row lit, "No render is selected" / "No
 //     folder is selected" (Delete, and Load in place's stale face), and
 //     every `Load in place refused: …`); the trim presets list's Render tap
@@ -254,7 +257,14 @@
 // to finish by hand); the render player's "Could not delete '<folder>':
 // <system words>" (render_player.cpp, one card per folder, since files may
 // be half gone and the listing is all that says which) and its render's
-// "Could not delete '<render>': <system words>" (one card for the render);
+// "Could not delete '<render>': <system words>" (one card for the render; a
+// final render in the archive's list named by its file's name, architect
+// 2026-12-08, GuiRenderPlayer::delete_archived_render);
+// THE RENDER PLAYER'S SHARE THAT COULD NOT BE MADE (architect 2026-12-08;
+// GuiRenderPlayer::share): "The render could not be shared", the cause on
+// logcat where MainActivity.shareFile prints it, the full path on stderr,
+// critical as the dropped file that would not open is, its cause lying in
+// the platform's half and nothing of it standing here to show;
 // THE DROP'S TWO (architect 2026-12-08; GuiInputHandler::finish_drop_copy):
 // a copy that failed, "The file could not be copied" (the system's words on
 // stderr), and a copied file the load's own arms refuse, in the dry run's

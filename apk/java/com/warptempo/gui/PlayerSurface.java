@@ -12,6 +12,7 @@ import com.google.android.material.listitem.ListItemCardView;
 import com.google.android.material.listitem.ListItemViewHolder;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 /**
  * THE RENDER PLAYER AS A MATERIAL PAGE (architect 2026-11-29, the port to real
@@ -45,7 +46,11 @@ import java.util.List;
  *   THE TRAILING KEYS AND EVERYTHING ELSE THE LEAD KEYS, the scrub and its
  *   time between; held on the system's long click where the model gives a
  *   hold line (the skips' 10 s, Delete's whole folder or every folder); the
- *   row's one lamp Repeat One. THE SCRUB is a time scrub over the item's
+ *   row's TWO LAMPS Repeat One and Archive (architect 2026-12-08: the
+ *   Archive lamp switches the list between this project's batch folders
+ *   and the archive, the title "Renders" in both), the lead keys seven with
+ *   Share in Load in Place's seat in the archive's list, as the model names
+ *   them. THE SCRUB is a time scrub over the item's
  *   frames, the time beside it the model's own words (Scrub.label,
  *   `mm:ss / mm:ss`).
  * </ul>
@@ -55,12 +60,14 @@ import java.util.List;
  * NEVER SCROLLS (architect 2026-11-21); a
  * highlight moved by anything else (the walk pair, Play, the transport, the
  * auto-advance, the car) is brought into view by the least move; A NEW
- * LISTING of the other kind (a folder entered, Up to the folders) rests at
- * its top, or centered on its lit row (the folder just left, the playing
- * item), while a new listing of the same kind (a delete, which rebuilds the
- * list it stood in) keeps the scroll where it stood. The root lists folders
- * alone and a folder renders alone, so the first row's kind tells the two
- * apart.
+ * LISTING IN ANOTHER PLACE (a folder entered, Up to the folders, the
+ * Archive lamp's switch either way) rests at its top, or centered on its lit
+ * row (the folder just left, the playing item), while a new listing IN THE
+ * SAME PLACE (a delete, which rebuilds the list it stood in) keeps the
+ * scroll where it stood. THE MODEL SAYS WHICH PLACE (Overlay.place: the
+ * root, a batch folder, the archive), the rows' kinds being unable to tell
+ * the archive's renders from a folder's or to say anything of an empty
+ * list.
  *
  * <p>A QUESTION OVER THE PLAYER (a delete's) is the questions' surface: it
  * stands over this page, and while it does the native side drops this page's
@@ -71,9 +78,10 @@ final class PlayerSurface implements UiSurface {
     /** The roster key that opens the player and, lit, leaves it. */
     private static final String OPENER = "IconListen";
 
-    /** The one lamp of the row: a checkable key, its lit face its toggle's
-     *  checked drawing (MainPageSurface's THE DRAWINGS). */
-    private static final String LAMP = "RepeatOne";
+    /** The row's two lamps, by the buttons' names: checkable keys wearing
+     *  the row's lit style, their lit faces their toggles' checked drawings
+     *  (MainPageSurface's THE DRAWINGS), their lit bits the model's. */
+    private static final Set<String> LAMPS = Set.of("RepeatOne", "Archive");
 
     /** The list's payload for a row whose lit state alone moved. */
     private static final Object LIGHT = new Object();
@@ -87,10 +95,10 @@ final class PlayerSurface implements UiSurface {
     private ScrubFoot foot;
     private final Rows rows = new Rows(this::tapRow);
 
-    // The listing shown and its first row's kind (-1 empty), for the scroll's
+    // The listing shown and its place (Overlay.place), for the scroll's
     // rules; the row last tapped, which its highlight must not scroll to.
     private long shownListing;
-    private int shownKind = -1;
+    private int shownPlace = UiModels.Overlay.PLACE_NONE;
     private long tappedListing;
     private int tappedRow = -1;
 
@@ -134,7 +142,7 @@ final class PlayerSurface implements UiSurface {
         list.setLayoutManager(layout);
         list.setAdapter(rows);
 
-        foot = new ScrubFoot(page, "player", LAMP, PlayerSurface::drawing,
+        foot = new ScrubFoot(page, "player", LAMPS, PlayerSurface::drawing,
                 hub.latest(UiModels.Scrub.class));
         page.nameArrowByOpener(OPENER);
         page.show();
@@ -156,7 +164,7 @@ final class PlayerSurface implements UiSurface {
         foot = null;
         rows.show(Collections.emptyList(), -1, 0);
         shownListing = 0;
-        shownKind = -1;
+        shownPlace = UiModels.Overlay.PLACE_NONE;
         tappedListing = 0;
         tappedRow = -1;
     }
@@ -166,14 +174,13 @@ final class PlayerSurface implements UiSurface {
     // ---------------------------------------------------------------------
 
     private void showRows(UiModels.Overlay model) {
-        final int kind = model.rows.isEmpty() ? -1 : model.rows.get(0).kind;
         if (model.listing != shownListing) {
-            final boolean sameKind = shownListing != 0 && kind == shownKind;
+            final boolean samePlace = shownListing != 0 && model.place == shownPlace;
             rows.show(model.rows, model.highlight, model.listing);
             shownListing = model.listing;
-            shownKind = kind;
+            shownPlace = model.place;
             tappedRow = -1;
-            if (!sameKind) {
+            if (!samePlace) {
                 if (model.highlight >= 0) {
                     rows.center(list, model.highlight);
                 } else {
@@ -310,9 +317,11 @@ final class PlayerSurface implements UiSurface {
     // (tools/icons/material_symbols.txt, "Render player"; the highlight pair
     // wears the main page's Down and Up), by the button's name, and
     // Play's by its word, the face its press runs (render_player_play_face:
-    // Play, Pause, or Open Folder on a folder row). Repeat One, the row's
-    // lamp, wears its toggle selector; every other key its filled face alone
-    // (MainPageSurface's THE DRAWINGS states the rule).
+    // Play, Pause, or Open Folder on a folder row). The row's two lamps,
+    // Repeat One and Archive (home_storage, architect 2026-12-08: "Let's use
+    // home storage"), wear their toggle selectors; every other key its
+    // filled face alone, Share Material's share (MainPageSurface's THE
+    // DRAWINGS states the rule).
     private static int drawing(UiModels.Button b) {
         switch (b.name) {
             case "RepeatOne":     return R.drawable.ic_repeat_one_toggle;
@@ -320,7 +329,9 @@ final class PlayerSurface implements UiSurface {
             case "HighlightUp":   return R.drawable.ic_keyboard_arrow_up_filled;
             case "Up":            return R.drawable.ic_drive_folder_upload_filled;
             case "LoadInPlace":   return R.drawable.ic_check_filled;
+            case "Share":         return R.drawable.ic_share_filled;
             case "Delete":        return R.drawable.ic_delete_filled;
+            case "Archive":       return R.drawable.ic_home_storage_toggle;
             case "SkipBack":      return R.drawable.ic_fast_rewind_filled;
             case "SkipForward":   return R.drawable.ic_fast_forward_filled;
             case "PlayPause":

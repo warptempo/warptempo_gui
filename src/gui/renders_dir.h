@@ -31,9 +31,13 @@
 // it — kDeliverableFolderName / render_output_directory,
 // render_output_naming.h: ONE FLAT FOLDER, `archive`, beside the projects
 // folder, EVERY PROJECT'S, holding each piece's final render under its title,
-// `<title>.wav` with its `.fingerprint` beside it. NOTHING PRUNES IT. What
+// `<title>.wav` with its `.fingerprint` beside it. THE RENDER PLAYER LISTS IT
+// as its second list, behind its Archive lamp (GuiRendersDir::
+// enumerate_archive_renders below; render_player.h's head), and SHARES a
+// render of it to other apps (GuiPlatform::share_file). NOTHING PRUNES IT. What
 // removes a file from it is two acts and no third: THE RENDER PLAYER'S DELETE
-// (render_player.h), and A FAILED RENDER'S OWN REMOVAL of the pair it was to
+// in that list, one render a press (GuiRenderPlayer::delete_archived_render),
+// and A FAILED RENDER'S OWN REMOVAL of the pair it was to
 // publish (GuiInputHandler::dispatch_single_archival_render's completion,
 // input_render_dispatch.cpp). So A RETITLED PIECE'S EARLIER RENDER STANDS
 // beside the new one until he deletes it, and TWO PIECES WITH ONE TITLE WRITE
@@ -175,6 +179,18 @@ BatchFolderRemoval remove_batch_folder(const std::filesystem::path& batch_root,
 std::vector<std::filesystem::path> batch_cell_file_set(
     const std::filesystem::path& folder, const std::string& basename);
 
+// AN ARCHIVED RENDER'S FILE SET, the one enumeration of what a final render
+// is on disk in the archive (architect 2026-12-08): the wav, its staging
+// sibling and its fingerprint attestation — a final render carries no marker
+// files. Every path is COMPOSED from its own owner (render_staging_path,
+// fingerprint_sidecar_path) from the wav's own path, never found by walking
+// the archive, so a removal takes what that render is and nothing that
+// happens to sit beside it (another piece's render shares the folder). ONE
+// READER: the render player's Delete in the archive's list
+// (GuiRenderPlayer::delete_archived_render).
+std::vector<std::filesystem::path> archived_render_file_set(
+    const std::filesystem::path& wav);
+
 // EVERY DIRECTORY DIRECTLY UNDER `batch_root`, classified WHOLE before the
 // caller removes anything, so no iterator is live while the folder changes.
 // Non-throwing (directory_walk.h): `ec` holds the
@@ -196,19 +212,31 @@ std::vector<std::filesystem::path> list_batch_folders(
 // listed by is the number the allocator counts.
 std::optional<int> render_cell_number(std::string_view stem);
 
-// Batch-folder enumeration. The directory scan of
-// `<source parent>/tmp/<batch>/<basename>.wav` and the per-entry .settings
-// path helper. The scan is the RENDER PLAYER's (its `tmp/` listings and its
-// "are there any cells" question, render_player.cpp); the .settings helper is
-// the load act's (load_render_entry_in_place, input_key_dispatch.cpp).
-// Reads
-// only AppState (the source path); holds no audio, playback, or view state.
+// The render player's two listings' scans and the per-entry .settings path
+// helper. THE BATCH SCAN, `<source parent>/tmp/<batch>/<basename>.wav`, and
+// THE ARCHIVE'S, `<archive>/<title>.wav`, are the RENDER PLAYER's (its two
+// lists and its "is there anything to play" question, render_player.cpp);
+// the .settings helper is the load act's (load_render_entry_in_place,
+// input_key_dispatch.cpp). Reads only AppState (the source path); holds no
+// audio, playback, or view state.
 struct GuiRendersDir {
     AppState& app;
 
     explicit GuiRendersDir(AppState& app_) : app(app_) {}
 
     std::vector<AppState::RenderEntry> enumerate_render_entries();
+    // THE ARCHIVE'S LISTING (architect 2026-12-08, the render player's
+    // second list): every `.wav` REGULAR FILE standing DIRECTLY in the
+    // archive (render_output_directory, render_output_naming.h — every
+    // project's final renders, flat), the full paths, IN THE PRODUCT'S ONE
+    // NAME ORDER over the file names (project_name_before, project_model.h:
+    // the order the Projects page lists its names by). A staging name
+    // (`<title>.wav.tmp`), a `.fingerprint` and a directory are no
+    // render and are not listed. A missing archive, or no source, is the
+    // empty list; the walk is non-throwing (directory_walk.h) and answers
+    // what it saw. No file is opened: a render of another rate or channel
+    // count is listed and meets the decode's own refusal when played.
+    std::vector<std::filesystem::path> enumerate_archive_renders();
     std::filesystem::path settings_path(
         const AppState::RenderEntry& e);
 };

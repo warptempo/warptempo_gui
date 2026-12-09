@@ -23,8 +23,10 @@
 // contents, then the score viewer: no two stand together), in the order its
 // surface lays it:
 //   THE RENDER PLAYER: Repeat One, Highlight Next, Highlight Previous, Up a
-//     Folder, Load in Place, Delete, then the transport's Skip Back, Play /
-//     Pause and Skip Forward (PlayerButtonAct's head, app_state.h);
+//     Folder, Load in Place — Share in its seat in the archive's list
+//     (architect 2026-12-08) — Delete and the Archive lamp, then the
+//     transport's Skip Back, Play / Pause and Skip Forward (PlayerButtonAct's
+//     head, app_state.h);
 //   THE SCORE VIEWER: Reset, Start and End, then the soundtrack's Back,
 //     Play / Pause and Forward, or the page road's Previous and Next
 //     (ScoreButtonAct's head);
@@ -42,7 +44,8 @@
 // it stands now, the player's and the score viewer's off their hint
 // composers), its hold line (`tooltip2`: what the long press does, empty
 // where it does nothing different), its live face (`enabled`, the act's own
-// truthful predicate; `lit`, the player's Repeat One) and no box. Empty
+// truthful predicate; `lit`, the player's two lamps, Repeat One and Archive)
+// and no box. Empty
 // where no overlay stands.
 
 #include "app_state.h"

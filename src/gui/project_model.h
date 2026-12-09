@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // THE PROJECT MODEL (architect 2026-08-27): A PROJECT IS A FOLDER DIRECTLY
@@ -116,6 +117,16 @@ std::expected<GuiProjectSource, std::string> resolve_project(
 // and the caller's "no project under <projects_path>" is the whole diagnostic.
 std::vector<std::string> enumerate_project_names(
     const std::filesystem::path& projects_path);
+
+// THE PRODUCT'S ONE NAME ORDER: true where `a` sorts before `b` in the
+// natural order (THE RULE at project_model.cpp's head: a digit run by its
+// number, the letters case-blind, ties in plain byte order). TWO READERS,
+// the two lists the product orders by name: the projects'
+// (enumerate_project_names above, so the Projects page's rows) and the
+// render player's archive (GuiRendersDir::enumerate_archive_renders,
+// renders_dir.h; architect 2026-12-08, the archive's list by name), so a
+// piece's final render stands where its project stands.
+bool project_name_before(std::string_view a, std::string_view b);
 
 // WHAT THE PROGRAM OPENS AT STARTUP, one road (the tablet has no command
 // line):

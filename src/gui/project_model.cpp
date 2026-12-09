@@ -25,8 +25,12 @@ namespace {
 // compares as bytes (its first digit against that byte); a proper prefix
 // sorts first. So 9 < 10 < 64 < 100 < 550, "K64" < "K550", "a" < "B". No
 // locale, no collation library. NAMES EQUAL UNDER THAT RULE ("064" and "64")
-// FALL TO PLAIN BYTE ORDER (project_name_before), so the order is total and
-// the same at every walk.
+// FALL TO PLAIN BYTE ORDER (natural_name_before), so the order is total and
+// the same at every walk. THE PRODUCT'S ONE NAME ORDER, read through
+// project_name_before (project_model.h) by its two lists: the projects'
+// (enumerate_project_names below, the Projects page's rows) and the render
+// player's archive (GuiRendersDir::enumerate_archive_renders, renders_dir.h;
+// architect 2026-12-08, the archive's list by name).
 // A STRICT WEAK ORDER, as std::sort needs: each name maps to a sequence of
 // tokens — a digit run's number, or one folded byte — compared
 // lexicographically, a prefix first; the tokens are totally preordered (the
@@ -74,24 +78,25 @@ constexpr int natural_name_compare(std::string_view a, std::string_view b) {
     if (j < b.size()) return -1;
     return 0;
 }
-// THE MEMBERSHIP LIST'S COMPARATOR: the natural order, its ties in plain
-// byte order (THE RULE above).
-constexpr bool project_name_before(std::string_view a, std::string_view b) {
+// THE COMPARATOR: the natural order, its ties in plain byte order (THE RULE
+// above); project_name_before below is its one road out of this file.
+constexpr bool natural_name_before(std::string_view a, std::string_view b) {
     const int c = natural_name_compare(a, b);
     return c < 0 || (c == 0 && a < b);
 }
 // THE RULE's cases, stated at compile time.
-static_assert(project_name_before("9", "10"));
-static_assert(project_name_before("64_x", "550_x"));
-static_assert(!project_name_before("550_x", "64_x"));
-static_assert(project_name_before("K64", "K550"));
-static_assert(project_name_before("a", "B"));
-static_assert(project_name_before("A", "b"));
+static_assert(natural_name_before("9", "10"));
+static_assert(natural_name_before("64_x", "550_x"));
+static_assert(!natural_name_before("550_x", "64_x"));
+static_assert(natural_name_before("K64", "K550"));
+static_assert(natural_name_before("a", "B"));
+static_assert(natural_name_before("A", "b"));
 static_assert(natural_name_compare("064", "64") == 0);
-static_assert(project_name_before("064", "64"));
-static_assert(!project_name_before("64", "064"));
-static_assert(project_name_before("K64", "K64_x"));
-static_assert(!project_name_before("550 - 1", "550 - 1"));
+static_assert(natural_name_before("064", "64"));
+static_assert(!natural_name_before("64", "064"));
+static_assert(natural_name_before("K64", "K64_x"));
+static_assert(!natural_name_before("550 - 1", "550 - 1"));
+static_assert(natural_name_before("9.wav", "10.wav"));
 
 // A sidecar extension is one of the product's three (kSidecarExtensions,
 // sidecar_set.h — the one list), read by the walk below.
@@ -103,6 +108,12 @@ bool is_sidecar_extension(const std::string& ext) {
 }
 
 }  // namespace
+
+// THE PRODUCT'S ONE NAME ORDER (the contract at the declaration; THE RULE at
+// this file's head).
+bool project_name_before(std::string_view a, std::string_view b) {
+    return natural_name_before(a, b);
+}
 
 std::expected<GuiProjectSource, std::string> resolve_project(
         const std::filesystem::path& folder) {
@@ -255,7 +266,7 @@ std::vector<std::string> enumerate_project_names(
         std::string name = de.path().filename().string();
         if (is_last_project_name(name)) names.push_back(std::move(name));
     });
-    // THE NATURAL ORDER (project_name_before, THE RULE at its head).
+    // THE NATURAL ORDER (project_name_before, THE RULE at this file's head).
     std::sort(names.begin(), names.end(), [](const std::string& x,
                                              const std::string& y) {
         return project_name_before(x, y);

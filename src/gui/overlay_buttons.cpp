@@ -11,10 +11,12 @@ namespace {
 
 using Button = AppState::ModalDialogButton;
 
-// THE RENDER PLAYER'S NINE (PlayerButtonAct's head, app_state.h): each a
+// THE RENDER PLAYER'S TEN (PlayerButtonAct's head, app_state.h): each a
 // key with its act, its word and hold line off the hint composers
 // (render_player_button_hint / _shift_hint) and its face off
-// render_player_button_enabled.
+// render_player_button_enabled; the fifth lead key LOAD IN PLACE in the
+// batch lists and SHARE in the archive's list, the one list each stands in
+// (architect 2026-12-08), and the two lamps lit off their own state.
 // THE HINTS' STATE BITS (RenderPlayerHintState, app_state.h), each a
 // predicate the act or the face reads:
 //   THE PLAY FACE is render_player_play_face (the act's own two forks read
@@ -30,10 +32,12 @@ using Button = AppState::ModalDialogButton;
 //     highlighted folder, held every folder), the line standing in both
 //     wherever the hold acts, one row or many, lit row or none: one item is
 //     all, the rule and its reason at RenderPlayerHintState::
-//     delete_shift_differs (app_state.h).
+//     delete_shift_differs (app_state.h); in the archive's list the lit
+//     render and no line (the asymmetry recorded there, 2026-12-08).
 void player_buttons(std::vector<Button>& out, const AppState& app,
                     const GuiAudio& audio, const GuiPlayback& playback) {
     using Act = AppState::PlayerButtonAct;
+    using Folder = AppState::RenderPlayer::Folder;
     const AppState::RenderPlayer& rp = app.render_player;
     RenderPlayerHintState hint;
     hint.play_face = render_player_play_face(app);
@@ -46,8 +50,8 @@ void player_buttons(std::vector<Button>& out, const AppState& app,
     };
     hint.skip_back_hold_differs    = hold_differs(/*forward=*/false);
     hint.skip_forward_hold_differs = hold_differs(/*forward=*/true);
-    const bool in_folder = rp.folder == AppState::RenderPlayer::Folder::Batch;
-    hint.delete_names_render  = in_folder;
+    const bool in_archive = rp.folder == Folder::Archive;
+    hint.delete_names_render  = rp.folder != Folder::Root;
     hint.delete_shift_differs = render_player_delete_all_actionable(app);
     const auto key = [&](Act act, bool lit = false) {
         Button b;
@@ -62,8 +66,9 @@ void player_buttons(std::vector<Button>& out, const AppState& app,
     key(Act::HighlightDown);
     key(Act::HighlightUp);
     key(Act::Up);
-    key(Act::LoadInPlace);
+    key(in_archive ? Act::Share : Act::LoadInPlace);
     key(Act::Delete);
+    key(Act::Archive, in_archive);
     key(Act::SkipBack);
     key(Act::PlayPause);
     key(Act::SkipForward);

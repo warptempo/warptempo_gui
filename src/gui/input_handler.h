@@ -1841,10 +1841,12 @@ struct GuiInputHandler {
     // THE RENDER PLAYER DELETE'S TWO ANSWERS (architect 2026-09-29; one
     // render's delete 2026-11-25), called by GuiPrompt when
     // RENDER_PLAYER_DELETE_CONFIRM answers. Delete hands the parked subject
-    // to its act — a parked render to GuiRenderPlayer::delete_render, parked
-    // folders to GuiRenderPlayer::delete_batch_folders (each unloads a bound
-    // item whose file goes, removes what it names and rebuilds the listing);
-    // Cancel drops both subjects. The raise is render_player_delete.
+    // to its act — a parked render to GuiRenderPlayer::delete_render, a
+    // parked final render to GuiRenderPlayer::delete_archived_render
+    // (architect 2026-12-08), parked folders to
+    // GuiRenderPlayer::delete_batch_folders (each unloads a bound item whose
+    // file goes, removes what it names and rebuilds the listing); Cancel
+    // drops every subject. The raise is render_player_delete.
     void confirm_render_player_delete();
     void cancel_render_player_delete();
     // THE TRIM PRESETS LIST'S TWO CONFIRMATIONS' ANSWERS (architect
@@ -4098,7 +4100,13 @@ private:
     // '<folder name>'?" / "Delete all N folders?". In A FOLDER'S RENDER LIST
     // it parks the highlighted render at pending_delete_render — "Delete
     // '<entry id>'?" (render_entry_id) — or, held, the listed folder at
-    // pending_delete — "Delete '<folder name>'?". Either way it pauses a live
+    // pending_delete — "Delete '<folder name>'?". In THE ARCHIVE'S LIST
+    // (architect 2026-12-08) it parks the lit final render alone at
+    // pending_delete_archived — "Delete '<title>.wav'?", the file's own name
+    // — and reads a held press as the plain one (THE HOLD DOES NOTHING
+    // THERE, the asymmetry at RenderPlayerHintState::delete_shift_differs),
+    // its tap with no row lit carding "No render is selected" and an empty
+    // list "There is no render to delete". Either way it pauses a live
     // transport first, the load's own opening step, and raises the
     // RENDER_PLAYER_DELETE_CONFIRM prompt, Cancel / Delete. With nothing to
     // delete — a button published live whose act went dead before its
