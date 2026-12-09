@@ -477,7 +477,7 @@ void reseat_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
 // (GuiInputHandler::apply_recipe_in_place's declaration) — where the
 // restore's selection, the rows it touched in the column shown, is none: it
 // re-acquires by coincidence as an entry does, in the arm that moves no
-// camera, and never for a settings-only entry (the restore's 'S' arm). No
+// camera. No
 // match leaves the selection exactly as the caller left it — every caller
 // clears first, or calls only on an empty selection, so that means empty.
 void auto_select_marker_at_playhead(AppState& app, const GuiAudio& audio,
@@ -624,7 +624,8 @@ bool history_mode_key_blocked(GuiKey key, GuiInputState mods,
 // holds, a render reads it, trim is band and a copy fills the clipboard
 // alone — and so is `;`, the settings page (2026-10-28) and the editor
 // its rows open: the lock governs the keys, not the editor (architect
-// 2026-09-04), its engine-key commits refusing inside it.
+// 2026-09-04), and no key the editor writes is one a lock protects (the
+// piece's four typed keys left, 2026-12-09).
 // One entry is
 // STATE-DEPENDENT: the horizontal arrows are admitted as navigation
 // only while playhead_in_marker_lane is false, since in the marker lane the
@@ -4129,7 +4130,7 @@ private:
     // '<entry id>'?" (render_entry_id) — or, held, the listed folder at
     // pending_delete — "Delete '<folder name>'?". In THE ARCHIVE'S LIST
     // (architect 2026-12-08) it parks the lit final render alone at
-    // pending_delete_archived — "Delete '<title>.wav'?", the file's own name
+    // pending_delete_archived — "Delete '<folder>.wav'?", the file's own name
     // — and reads a held press as the plain one (THE HOLD DOES NOTHING
     // THERE, the asymmetry at RenderPlayerHintState::delete_shift_differs),
     // its tap with no row lit carding "No render is selected" and an empty

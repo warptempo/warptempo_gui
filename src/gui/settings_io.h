@@ -77,17 +77,16 @@ bool create_if_missing(const std::filesystem::path& p,
 
 // First-open default `.settings` template. Built by walking the same
 // canonical key list write_settings_file walks, so the template is
-// byte-identical to a save with a default-constructed EngineSettings
-// (title overridden to `<stem>-rendered`, `stem` THE SOURCE WAV'S OWN STEM:
-// the audio keeps its file name, project_model.h's head, and a new project's
-// default title follows it), an all-zero ViewState, and the FULL
+// byte-identical to a save with a default-constructed EngineSettings (no
+// field of it is stamped: the piece's typed `title` and its default left
+// 2026-12-09, the final render being named by the project's folder,
+// render_output_stem), an all-zero ViewState, and the FULL
 // trim window on both tabs. `total_frames` is the just-loaded source's frame
 // count: the full window is [0, total-1], which is not a compile-time constant,
 // so the four trim keys are the template's ONE dynamic stamp — every other
 // non-engine key carries a fixed descriptor default (the trim window has no
 // unset spelling, 2026-07-30).
-std::string format_default_settings_template(const std::string& stem,
-                                             int64_t total_frames);
+std::string format_default_settings_template(int64_t total_frames);
 
 // The complete non-engine (GUI-kind) value set the settings writer
 // serializes, gathered into one snapshot. Constructed at each call site and
@@ -139,7 +138,8 @@ std::string format_settings_text(
 // and its Tab on an empty entry all read through this very call
 // (GuiSettingsEditor::setting_value). Returns std::nullopt for every other
 // key (the editor falls back to format_engine_setting_value for the piece's
-// engine keys and to recall_score_viewer_value for `score_path`). THE
+// engine keys, the page's disabled `scale` and `bpm`, and to
+// recall_score_viewer_value for `score_path`). THE
 // `.settings` FILE'S GUI-KIND KEYS — the view keys and the per-tab view
 // state — RECALL NOTHING HERE (architect 2026-11-19: "One, agree."):
 // no settings page row opens them and the line editor's key is its row's,

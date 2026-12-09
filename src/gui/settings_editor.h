@@ -1,7 +1,6 @@
 #pragma once
 
 #include "app_state.h"
-#include "audio.h"
 #include "device_config.h"
 #include "notifications.h"
 #include "playback_lifecycle.h"
@@ -12,9 +11,6 @@
 #include <string_view>
 #include <vector>
 
-struct Selection;
-struct Undo;
-struct GuiTargetRender;
 struct GuiInputHandler;
 
 // THE SETTINGS EDITOR — THE LINE EDITOR OF THE SETTINGS PAGE'S ROWS. IT
@@ -46,15 +42,19 @@ struct GuiInputHandler;
 // agree." — the BPM form's field's shape). The key is the
 // open's (page_key) and nothing typed changes it; the commit COMPOSES the
 // assignment from that key and the entry's value — its surrounding
-// whitespace trimmed, a `=` or a space inside it kept (a url's `?v=`, a
-// notes line) — and commits it through the key's own road below. So the
+// whitespace trimmed, a `=` or a space inside it kept (a path's space) —
+// and commits it through the key's own road below. So the
 // keys with no editable row — a tab's read-only bit, the view keys, the
 // per-tab viewport, zoom, playhead and trim, the score's range and
 // positions, `scale` and `bpm` — have no road through this editor: each is
 // written by its own lever (the padlock key, the view keys and the tab pair, the
 // gestures, Reset Trim, the score viewer's START / END and its pages, the
 // BPM form and the loads), the per-tab keys his "I won't set it manually"
-// (2026-10-28). The cancel closes it uncommitted, and EITHER WAY THE PAGE COMES BACK,
+// (2026-10-28). NO KEY OF THE PIECE'S SETTINGS FILE IS TYPED HERE (architect
+// 2026-12-09: "remove all the settings fields that I'm supposed to type in
+// by hand ... I meant the per piece ones should go"): the piece's four typed
+// keys, `title`, `notes`, `url` and `cover`, left the schema whole, the final
+// render named by its project's folder (render_output_stem). The cancel closes it uncommitted, and EITHER WAY THE PAGE COMES BACK,
 // seated on the row the editor was opened from (architect 2026-10-28 night:
 // "otherwise it's assumed I am editing one key only" — the editor a sub-page
 // of the page, as the value lists are;
@@ -70,8 +70,8 @@ struct GuiInputHandler;
 // apply_device_setting.
 //
 // The editor is the line front-end to THE EDITABLE KEYS THE SETTINGS PAGE
-// LISTS whose domain is no short list: the piece's `title`, `notes`, `url`
-// and `cover` and the score's folder `score_path`, and every editable key
+// LISTS whose domain is no short list: the score's folder `score_path`, and
+// every editable key
 // of the per-device config without a value list — projects_repo and
 // projects_path; the keys with a value list, waveform_grow, palette and
 // frame_beat, commit through this editor's own body from their lists.
@@ -103,20 +103,14 @@ struct GuiInputHandler;
 // 2. `score_path` (commit_gui_setting): the score viewer's file's key,
 //    under that file's grammar owner, its folder READ at the commit and
 //    WRITTEN THROUGH to the file (score_viewer_file.h). It has no undo entry
-//    or dirty bit; a same-value commit no-op-deactivates like the engine
-//    no-op gate.
-// 3. The piece's four editable engine keys, `title`, `notes`, `url` and
-//    `cover`, go through validate_engine_setting; on success the field of
-//    app.engine_settings is updated and a settings-undo entry pushed. This
-//    arm is also where the read-only lock lives (architect 2026-09-04: the
-//    lock governs the keys, not the surface): an engine key IS the
-//    piece, so a locked active tab refuses it with the lock's own card,
-//    while items 1 and 2 above commit on a locked tab. The opener refuses no
-//    lock; the account is at GuiSettingsEditor::open. (Its road onto a
-//    locked tab is the settings page's rows, the page opened by bare `;` and
-//    the Settings button, both on the read-only allowlist the iteration gate
-//    inherits, so the commit arm's lock refusal is where a locked key
-//    refuses.)
+//    or dirty bit; a same-value commit is the unchanged no-op, closing the
+//    editor and writing nothing.
+// NO LOCK REFUSES A COMMIT HERE (architect 2026-09-04: the lock governs the
+// keys, not the surface): read-only protects the piece's authored content,
+// and neither item's keys are it — the device keys belong to no piece and
+// `score_path` is the score viewer's file's — so both commit on a locked
+// tab. The opener refuses no lock either; the account is at
+// GuiSettingsEditor::open.
 //
 // NO CHOICE EDITOR: no row opens this editor with a combo box. A key whose
 // domain is a short closed list has a VALUE LIST instead (architect
@@ -128,12 +122,10 @@ struct GuiInputHandler;
 // IS NO CHOICE EDITOR EITHER (2026-10-28): its other rows commit nothing,
 // each opening this line editor.
 //
-// THE EDITABLE KEYS — ONE TABLE, THE TEN (2026-12-04): the
-// five
-// PIECE keys a hand edits (the
-// piece's metadata, the engine keys of engine_settings.h, and the score
-// folder, the score viewer's file's, typed only for another movement's
-// folder, architect 2026-10-26), then the DEVICE
+// THE EDITABLE KEYS — ONE TABLE, THE SIX (2026-12-09): the
+// one PIECE key a hand edits (the score folder, the score viewer's file's,
+// typed only for another movement's folder, architect 2026-10-26; the
+// piece's four typed engine keys left 2026-12-09), then the DEVICE
 // CONFIG's five editable keys in that file's
 // writer order (kDeviceConfigKeys, device_config.cpp — `last_project` has
 // no editor, nor have the sticky lamps, below). THE TABLE IS THE SETTINGS PAGE'S
@@ -172,18 +164,16 @@ struct SettingsEditorKey {
     bool read_at_launch;
 };
 inline constexpr SettingsEditorKey kSettingsEditorKeys[] = {
-    {"title", false},         {"notes", false},
-    {"url", false},           {"cover", false},
     {"score_path", false},
     {"projects_repo", false}, {"projects_path", false},
     {"waveform_grow", false}, {"palette", true},
     {"frame_beat", true},
 };
-// THE PIECE KEYS' COUNT — the table's first five; the rest are the device
+// THE PIECE KEYS' COUNT — the table's first one; the rest are the device
 // config's. The page's two runs of rows split the table here, and the asserts pin
 // the boundary to its two names so a key added on the wrong side fails the
 // build.
-inline constexpr std::size_t kSettingsEditorPieceKeyCount = 5;
+inline constexpr std::size_t kSettingsEditorPieceKeyCount = 1;
 static_assert(std::string_view(kSettingsEditorKeys[kSettingsEditorPieceKeyCount - 1].key) ==
                   "score_path" &&
               std::string_view(kSettingsEditorKeys[kSettingsEditorPieceKeyCount].key) ==
@@ -211,17 +201,18 @@ inline constexpr bool settings_key_read_at_launch(std::string_view key) {
 }
 
 // THE SETTINGS PAGE'S PIECE ROWS, IN THE SETTINGS FILE'S ORDER (kSettingsOrder,
-// settings_io.cpp; architect 2026-10-29): the five piece keys above and,
-// after `title`, the two the BPM key writes, `scale` and `bpm`, SHOWN
-// DISABLED — "bpm and scale should be viewable but disabled. they are useful
-// for notes". A key here that is not one of kSettingsEditorKeys is a
+// settings_io.cpp; architect 2026-10-29): the two the BPM key writes,
+// `scale` and `bpm`, SHOWN DISABLED — "bpm and scale should be viewable but
+// disabled. they are useful for notes" — and then the one piece key above,
+// the score's folder, which the settings file does not carry and so stands
+// last. A key here that is not one of kSettingsEditorKeys is a
 // DISABLED row (AppState::FolderOverlayRow::Kind::Disabled): its line as
 // GuiSettingsEditor::setting_line spells it, shown disabled, never
 // seated and taking no press (folder_overlay::row_is_inert). The assert pins
 // the table's editable keys to the editor table's piece keys, in order, so
 // the page's piece rows and the editor's roster cannot drift apart.
 inline constexpr const char* kSettingsPagePieceKeys[] = {
-    "title", "scale", "bpm", "notes", "url", "cover", "score_path",
+    "scale", "bpm", "score_path",
 };
 consteval bool settings_page_piece_keys_pinned() {
     std::size_t editable = 0;
@@ -275,9 +266,7 @@ struct SettingsKeyName {
     const char* name;
 };
 inline constexpr SettingsKeyName kSettingsKeyNames[] = {
-    {"title", "Title"},           {"scale", "Scale"},
-    {"bpm", "BPM"},               {"notes", "Notes"},
-    {"url", "URL"},               {"cover", "Cover"},
+    {"scale", "Scale"},           {"bpm", "BPM"},
     {"score_path", "Score Path"},
     {"projects_repo", "Projects Repository"},
     {"projects_path", "Projects Path"},
@@ -343,21 +332,11 @@ static_assert(settings_value_names_cover());
 
 struct GuiSettingsEditor {
     AppState&             app;
-    GuiAudio&             audio;
     Viewport&             viewport;
-    // The engine-key commit rebuilds the warp map, so it clears any resting
-    // region AND the selection with it (architect 2026-07-29 — the
-    // teardown is at that commit's tail). This member exists for that clear.
-    Selection&            selection;
-    Undo&                 undo;
-    GuiTargetRender&   target_render;
     GuiPlaybackLifecycle& playback_lifecycle;
     // The card surface for the refusals this unit answers with a sentence:
     // every refused commit says its reason on a card (which the editor door
-    // seats on the field's own error line, GuiInputHandler::on_ui_command),
-    // and the read-only lock
-    // says its own at the engine-key commit arm (the lock governs the keys,
-    // not the opener; the settings page's opener is admitted by the lock).
+    // seats on the field's own error line, GuiInputHandler::on_ui_command).
     GuiNotifications&     notifications;
     // Back-pointer to the input handler, wired in main.cpp after both are
     // constructed (the input handler holds this editor by reference, so the
@@ -368,19 +347,11 @@ struct GuiSettingsEditor {
     GuiInputHandler*      input = nullptr;
 
     GuiSettingsEditor(AppState&             app_,
-                      GuiAudio&             audio_,
                       Viewport&             viewport_,
-                      Selection&            selection_,
-                      Undo&                 undo_,
-                      GuiTargetRender&   target_render_,
                       GuiPlaybackLifecycle& playback_lifecycle_,
                       GuiNotifications&     notifications_)
         : app(app_),
-          audio(audio_),
           viewport(viewport_),
-          selection(selection_),
-          undo(undo_),
-          target_render(target_render_),
           playback_lifecycle(playback_lifecycle_),
           notifications(notifications_) {}
 
@@ -404,8 +375,8 @@ struct GuiSettingsEditor {
     // THE SETTINGS PAGE'S ROW TEXT for `key`: `key=` and the key's current
     // value as the recall gives it (setting_value below). Read by the
     // settings page's builder for each of kSettingsEditorKeys and for the
-    // page's disabled `scale` and `bpm` (kSettingsPagePieceKeys, engine keys
-    // the recall formats), every one of which recalls by construction (the
+    // page's disabled `scale` and `bpm` (kSettingsPagePieceKeys, the engine
+    // keys the recall formats), every one of which recalls by construction (the
     // head's roads); a key that recalls nothing is a program bug and asserts.
     std::string setting_line(const std::string& key) const;
     // THE KEY'S CURRENT VALUE as the recall gives it, the writer's spelling
@@ -465,15 +436,15 @@ private:
     // true when `key` is a device key, the commit then fully handled — the
     // field refused, standing as it was, on a refusal, the editor closed on
     // an applied or unchanged value; false otherwise, so commit() goes on to
-    // commit_gui_setting and the engine arm.
+    // commit_gui_setting.
     bool commit_device_setting(const std::string& key,
                                const std::string& value);
-    // THE ONE KEY OF ITS OWN (the head's item 2): `score_path`. Returns true
-    // for it, the commit then fully handled inside (applied + deactivated, or
-    // refused with a card); false for any other key, so commit() goes on to
-    // the engine arm. The apply routes through the key's own chokepoint — no
+    // THE ONE KEY OF ITS OWN (the head's item 2): `score_path`, every
+    // editable row's key the device body does not take (asserted). The
+    // commit is fully handled inside (applied + deactivated, or refused with
+    // a card), the apply routed through the key's own chokepoint — no
     // parallel state writer.
-    bool commit_gui_setting(const std::string& key, const std::string& value);
+    void commit_gui_setting(const std::string& key, const std::string& value);
     // The open's key (page_key above); written by open() alone.
     std::string page_key_;
 };

@@ -1262,8 +1262,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     GuiPrompt prompt(app, gui, viewport,
                      phase_reset_propagate,
                      save_ops, playback_lifecycle, render_player);
-    GuiSettingsEditor settings_editor(app, audio, viewport, selection, undo,
-                                      target_render, playback_lifecycle,
+    GuiSettingsEditor settings_editor(app, viewport, playback_lifecycle,
                                       notifications);
     gui.set_worker_completion_fd(async_renderer.completion_fd(),
         [&async_renderer]() { async_renderer.on_completion_event(); });

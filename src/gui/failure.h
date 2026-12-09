@@ -83,8 +83,7 @@ inline GuiFailure path_failure(std::string_view             before,
 }
 
 // "<before>'<a>'<between>'<b>'<after>" — the two-path sentence (a rename's
-// staging and final names, the dry run's settings file and the output it
-// would make collide with the source).
+// staging and final names, the clone git named and the folder it holds).
 inline GuiFailure two_path_failure(std::string_view             before,
                                    const std::filesystem::path& full_a,
                                    std::string_view             shown_a,

@@ -1,13 +1,9 @@
 #include "settings_editor.h"
 
 #include "input_handler.h"
-#include "render_output_naming.h"
 #include "device_config.h"
 #include "settings_io.h"
-#include "warp_frame_map_view.h"  // the target-view re-land's two translations
-#include "target_render.h"
 #include "text_editor.h"
-#include "undo.h"
 #include "score_pages.h"     // the score_path commit's read
 #include "score_viewer.h"      // score_folder_changed
 #include "score_viewer_file.h" // the score's five keys: grammar, recall, write-through
@@ -44,7 +40,8 @@ std::string trim_ws(const std::string& s) {
 }
 
 // THE RECALL — `key`'s current value as the writer writes it (the engine
-// key's through format_engine_setting_value, the device keys' through
+// keys' — the page's disabled `scale` and `bpm` — through
+// format_engine_setting_value, the device keys' through
 // recall_gui_setting_value, `score_path` through recall_score_viewer_value),
 // or nothing for a key none of them writes. Its one reader is
 // GuiSettingsEditor::setting_value, which asserts the answer: the page's
@@ -65,14 +62,14 @@ std::optional<std::string> recall_setting_value(const AppState& app,
 // governs the keys, not the surface (architect 2026-09-04).
 //
 // The editor authors the per-device keys, which belong to no piece
-// (device_config.h: no undo, no dirty, no Ctrl+S), as well as the piece's
-// engine keys, which the lock protects by the ruling's own vocabulary
-// (read_only_key_blocked, input_key_dispatch.cpp: read-only protects the
-// authored musical content, the two marker stores and the engine settings,
-// and nothing else). So the decision sits at each key's own commit arm: the
-// engine-key arm in commit() refuses under the lock with the lock's own card
-// and the standing field every other refusal there leaves, while
-// commit_device_setting's keys and the `score_path` arm commit regardless.
+// (device_config.h: no undo, no dirty, no Ctrl+S), and the score's folder,
+// the score viewer's file's — none of them what the lock protects by the
+// ruling's own vocabulary (read_only_key_blocked, input_key_dispatch.cpp:
+// read-only protects the authored musical content, the two marker stores
+// and the engine settings, and nothing else). So no commit arm here asks a
+// lock: commit_device_setting's keys and the `score_path` arm commit on a
+// locked tab, and since the piece's four typed engine keys left (architect
+// 2026-12-09) no key this editor writes is one a lock refuses.
 //
 // THE OPENER IS LIVE UNDER EITHER LOCK, ONE LEVEL UP TOO (2026-10-21, the
 // planner's ruling by the 2026-09-04 rule): bare `;` — the SETTINGS PAGE's
@@ -85,11 +82,7 @@ std::optional<std::string> recall_setting_value(const AppState& app,
 // "One, agree."): nothing typed names another key, so no key
 // without an editable row — a tab's read-only bit, the view keys, the
 // per-tab band, the score's range and positions, `scale` and `bpm` — has a
-// road through this editor; each has its own lever (the head). THE ONE LOCK
-// ARM BELOW IS THE KEYS' OWN RULE: the engine-key arm's, which asks
-// authoring_locked for both locks at once — the read-only bit and grid
-// iterations (architect 2026-09-10) — the editable keys owing no other gate,
-// none of them a chord either lock's keyboard gate refuses.
+// road through this editor; each has its own lever (the head).
 void GuiSettingsEditor::open(const std::string& key) {
     // ALREADY OPEN IS SILENT: the editor is on screen, which is the whole
     // answer. (Its one caller is the settings page's row, which no press
@@ -172,19 +165,20 @@ void GuiSettingsEditor::exit_no_commit() {
     text_editor::deactivate(app.settings_editor);
 }
 
-// THE ONE KEY OUTSIDE BOTH THE DEVICE BODY AND THE ENGINE ARM (the head's
-// item 2): `score_path`, through its own grammar owner and its own
+// THE ONE KEY OUTSIDE THE DEVICE BODY (the head's item 2): `score_path`,
+// through its own grammar owner and its own
 // chokepoint — no parallel state writer, no grammar spelled twice. A
 // refusal is the refused field AND A CARD with the owner's reason
 // (2026-08-30: one composed sentence, the stderr line and the card its two
 // readers). It touches no undo history or dirty state (the score folder is
-// the score viewer's file's); a same-value commit no-op-deactivates like
-// the engine no-op gate. Playback is already
+// the score viewer's file's); a same-value commit is the unchanged no-op,
+// the editor closed and nothing written. Playback is already
 // stopped (the editor is modal), so the appliers need no playback
-// special-casing. Returns false for any other key, so the caller goes on to
-// the engine arm.
-bool GuiSettingsEditor::commit_gui_setting(const std::string& key,
+// special-casing.
+void GuiSettingsEditor::commit_gui_setting(const std::string& key,
                                            const std::string& value) {
+    assert(key == "score_path" &&
+           "every editable row's key the device body leaves is score_path");
     // ONE COMPOSER, TWO READERS (architect 2026-08-30): the refusal sentence
     // is built once and read by the stderr line and by the card, the refused
     // field standing as it was; the card stands on the field's own error line
@@ -214,59 +208,55 @@ bool GuiSettingsEditor::commit_gui_setting(const std::string& key,
     // its grammar owner is that file's (validate_score_viewer_value,
     // score_viewer_file.h), and a committed change WRITES THAT FILE THROUGH
     // at once (the device keys' road, never the save's).
-    if (key == "score_path") {
-        const auto sv = validate_score_viewer_value(key, value);
-        assert(sv && "score_path is the score viewer file's key");
-        if (!*sv) {
-            reject(sv->error());
-            return true;
-        }
-        const GuiScoreViewerValue& v = **sv;
-        // THE FOLDER: the commit READS IT, the load's own road
-        // (score_pages.h's three outcomes), so a typed path is the score on
-        // screen at the commit — the SCORE key live or grey by the next publish. A
-        // MALFORMED pages.txt refuses here with the reader's own reason, the
-        // editor's immediate courtesy (the load would take it as no score
-        // and one stderr line); an ABSENT folder commits, the key grey and a
-        // card saying where nothing was found (the folder may arrive later, by
-        // a score zip's drop or the setup script). The empty value is no score.
-        if (v.text == app.score_path) { unchanged(); return true; }
-        if (v.text.empty()) {
-            app.score.reset();
-            app.score_path.clear();
-            score_folder_changed(app);
-            write_score_viewer_file(app);
-            applied(); return true;
-        }
-        const std::filesystem::path folder = score_folder_of(
-            score_viewer_project_folder(app), v.text);
-        auto score = read_score_folder(folder);
-        if (!score) {
-            reject("invalid score in '" +
-                   shown_project_path(folder / "pages.txt") + "': " +
-                   score.error());
-            return true;
-        }
-        app.score_path = v.text;
-        write_score_viewer_file(app);
-        if (score->pages) {
-            app.score = std::move(score->pages);
-        } else {
-            app.score.reset();
-            std::fprintf(stderr, "warptempo_gui: %s; no score\n",
-                         score->advisory.c_str());
-            notifications.notify(AppState::NotificationClass::Normal,
-                                 "No score at '" +
-                                     shown_project_path(folder) + "'");
-        }
-        // The soundtrack follows the folder
-        // (score_folder_changed: the old load joined, the new one
-        // started on its worker).
-        score_folder_changed(app);
-        applied(); return true;
+    const auto sv = validate_score_viewer_value(key, value);
+    assert(sv && "score_path is the score viewer file's key");
+    if (!*sv) {
+        reject(sv->error());
+        return;
     }
-
-    return false;
+    const GuiScoreViewerValue& v = **sv;
+    // THE FOLDER: the commit READS IT, the load's own road
+    // (score_pages.h's three outcomes), so a typed path is the score on
+    // screen at the commit — the SCORE key live or grey by the next publish. A
+    // MALFORMED pages.txt refuses here with the reader's own reason, the
+    // editor's immediate courtesy (the load would take it as no score
+    // and one stderr line); an ABSENT folder commits, the key grey and a
+    // card saying where nothing was found (the folder may arrive later, by
+    // a score zip's drop or the setup script). The empty value is no score.
+    if (v.text == app.score_path) { unchanged(); return; }
+    if (v.text.empty()) {
+        app.score.reset();
+        app.score_path.clear();
+        score_folder_changed(app);
+        write_score_viewer_file(app);
+        applied(); return;
+    }
+    const std::filesystem::path folder = score_folder_of(
+        score_viewer_project_folder(app), v.text);
+    auto score = read_score_folder(folder);
+    if (!score) {
+        reject("invalid score in '" +
+               shown_project_path(folder / "pages.txt") + "': " +
+               score.error());
+        return;
+    }
+    app.score_path = v.text;
+    write_score_viewer_file(app);
+    if (score->pages) {
+        app.score = std::move(score->pages);
+    } else {
+        app.score.reset();
+        std::fprintf(stderr, "warptempo_gui: %s; no score\n",
+                     score->advisory.c_str());
+        notifications.notify(AppState::NotificationClass::Normal,
+                             "No score at '" +
+                                 shown_project_path(folder) + "'");
+    }
+    // The soundtrack follows the folder
+    // (score_folder_changed: the old load joined, the new one
+    // started on its worker).
+    score_folder_changed(app);
+    applied();
 }
 
 void GuiSettingsEditor::commit() {
@@ -277,7 +267,7 @@ void GuiSettingsEditor::commit() {
     // row's), the value the entry's whole text with its surrounding
     // whitespace trimmed (trim_ws, the interactive latitude; the FILE
     // boundary trims nothing). Nothing is split, so a value holding `=` or
-    // spaces — a url with a `?v=` query, a notes line — commits intact, and
+    // spaces — a path with a space in it — commits intact, and
     // nothing typed can name another key.
     const std::string& key   = page_key_;
     const std::string  value = trim_ws(app.settings_editor.pending);
@@ -287,183 +277,9 @@ void GuiSettingsEditor::commit() {
     //    rest).
     if (commit_device_setting(key, value)) return;
 
-    // 2. `score_path` (the head's item 2): fully handled
-    //    inside, applied and closed or refused with a card; false for the
-    //    piece's engine keys, which go on to the engine arm.
-    if (commit_gui_setting(key, value)) return;
-
-    // 3. The engine-key write (the head's item 3): the piece's four editable
-    // keys, every other editable row's key having been taken above, so the
-    // key is a canonical engine key by construction. The value is validated
-    // through the same helper the file-load deserializer uses;
-    // capture-before-mutate so the snapshot on the undo stack reflects the
-    // pre-edit settings.
-    assert(is_canonical_engine_key(key) &&
-           "an editable row's key that no arm above takes is an engine key");
-
-    // The lock, and this is the whole of it for this surface (architect
-    // 2026-09-04, moving the decision off GuiSettingsEditor::open — the
-    // account is there). An engine key IS the piece: read-only protects the
-    // authored musical content, the two marker stores and the engine settings
-    // (read_only_key_blocked, input_key_dispatch.cpp), so the four editable
-    // engine keys (`title`, `notes`, `url`, `cover`) refuse here while the
-    // device keys and `score_path` above commit on a locked tab.
-    // It sits ahead of the value validator because the lock outranks the
-    // grammar: a locked tab refuses the key whatever the value would have
-    // been. The refused field plus card, the shape every refusal on this
-    // surface wears.
-    //
-    // IT IS BOTH LOCKS (2026-09-10; authoring_locked, app_state.h): an
-    // engine key is a map input and its commit pushes a settings undo entry,
-    // so grid iterations refuses it exactly as the read-only bit does, and the
-    // SAME division holds — the keys above still commit under a lit lamp,
-    // because the lock governs the KEYS and not the surface.
-    // The sentence forks at the one composer (authoring_lock_card,
-    // notifications.h) because this site knows its act and needs no chord in
-    // it. (The editor opens under either lock — bare `;` and the SETUP
-    // key open the settings page, which both locks admit, and a row opens
-    // the editor (2026-10-28) — so this arm is where a locked tab's engine
-    // key refuses, the open's account.)
-    if (authoring_locked(app)) {
-        const char* card = authoring_lock_card(app);
-        std::fprintf(stderr, "warptempo_gui: %s\n", card);
-        notifications.notify(AppState::NotificationClass::Normal, card);
-        return;
-    }
-
-    EngineSettings candidate = app.engine_settings;
-    std::string reason;
-    if (!validate_engine_setting(key, value, candidate, reason)) {
-        const std::string refusal =
-            "Settings edit rejected: key '" + key + "' has invalid value '" +
-            value + "': " + reason;
-        std::fprintf(stderr, "warptempo_gui: %s\n", refusal.c_str());
-        notifications.notify(AppState::NotificationClass::Normal, refusal);
-        return;
-    }
-
-    // Source-clobber guard. An edit that makes the title-named render output
-    // resolve to the source file itself would overwrite the source on the next
-    // render, and the shared predicate composes and checks that path. What is
-    // reachable, the deliverable landing in the archive beside the projects
-    // folder, is stated at the predicate itself
-    // (render_output_source_collision, render_output_naming.h): no spelling a
-    // project the GUI opens can have, but an `archive` or an
-    // `<archive>/<title>.wav` that is linked onto the source. Refused here so
-    // the colliding value never reaches app.engine_settings.
-    if (render_output_source_collision(candidate, app.source_audio_path)) {
-        // The path names its BASENAME on the card, SINGLE-QUOTED as every
-        // name is (notifications.h's card rules), and the stderr line names the
-        // same.
-        // ONE CLAUSE AND NO INSTRUCTION AFTER IT (2026-09-01): the reason IS
-        // the message, the grid-iterations cap card's own rule.
-        const std::string refusal =
-            "Settings edit rejected: this would make the render output "
-            "overwrite the source file '" +
-            std::filesystem::path(app.source_audio_path).filename().string() +
-            "'";
-        std::fprintf(stderr, "warptempo_gui: %s\n", refusal.c_str());
-        notifications.notify(AppState::NotificationClass::Normal, refusal);
-        return;
-    }
-
-    // No-op gate. An undo entry represents a state change, not a gesture, so
-    // committing the value already in effect deactivates the editor and
-    // touches no history, dirty state, view, or render. The key has passed
-    // is_canonical_engine_key, so both serializations are engaged; comparing
-    // canonical serialized bytes makes every accepted spelling of the current
-    // value a no-op (for example a scale written with extra trailing zeros).
-    std::optional<std::string> cur_serialized =
-        format_engine_setting_value(app.engine_settings, key);
-    std::optional<std::string> new_serialized =
-        format_engine_setting_value(candidate, key);
-    if (cur_serialized == new_serialized) {
-        std::fprintf(stderr,
-            "warptempo_gui: Setting unchanged: %s=%s\n",
-            key.c_str(), cur_serialized->c_str());
-        text_editor::deactivate(app.settings_editor);
-        return;
-    }
-
-    // THE PLAYHEAD'S OWN MUSICAL INSTANT, in SOURCE frames and read while the
-    // OLD map still stands — the subject of this commit's target-view re-land
-    // below, and the delete's own two lines in the warp family's shape (the
-    // contract at the head of warpmarkers_ops.cpp). The engine scale is a
-    // warp-map input, so a commit that moves it re-warps the target domain
-    // under a resting cursor; like the delete, this act leaves NO FOCUS to
-    // follow (the selection clears below), so the cursor's own instant is what
-    // has to survive the rewrite. active_domain_to_source_frame is the
-    // product's one inverse for a bare frame — the identity in source view,
-    // the memoized target map's inverse in target view — so this costs two
-    // compares off home and is read unconditionally.
-    const int64_t playhead_source_frame =
-        active_domain_to_source_frame(app, audio, app.playhead_cursor_sample);
-
-    SettingsSnapshot pre = capture_current_settings(app);
-    app.engine_settings = std::move(candidate);
-    undo.push_settings_undo(std::move(pre));
-
-    std::fprintf(stderr,
-        "warptempo_gui: Setting applied: %s=%s\n",
-        key.c_str(), value.c_str());
-
-    text_editor::deactivate(app.settings_editor);
-    // (The region is the trim, whose source-domain bounds the re-warp below
-    // leaves untouched — the scrim goes on showing it in the new
-    // domain, with nothing stale to put away.)
-    // THE SELECTION GOES (architect 2026-07-29): an engine
-    // commit rebuilds the map under every marker INDEX and IMAGE at once, so no
-    // marker keeps the identity a focus named — the same
-    // "ready to move on" act the trim setters make when a sweep deselects.
-    // This is the SYMMETRIC half of a pair: the settings-only ('S') undo/redo
-    // restore clears the selection at its own restore (undo.cpp), and GUI-kind
-    // keys are
-    // history-less, so no other settings entry kind exists to cover. Together they
-    // leave no selection standing across a settings change, so no collapse
-    // protocol is needed. It touches no trim: a
-    // selection mutator writes no trim state at all.
-    selection.clear_selection();
-    // Full-area damage for the teardown, and it is the site's own: clear_selection
-    // damages what its flag rebuild changed alone (the flags, the line's
-    // stem, the lead-in band), and an already-empty selection
-    // raises nothing there, while this commit rebuilds the map under the whole
-    // plate either way (the kick below). A settings commit is a rare, discrete
-    // command, so it takes the standing "rare command, full damage" answer.
-    viewport.invalidate_waveform_area();
-    // The engine scale is a warp-map input (build_warp_frame_map's slope
-    // product), so an engine commit that moved it re-warps the target-view
-    // plate. This is one of the target-view re-warp sites (the full inventory
-    // lives at Viewport::kick_waveform_sync; warp placement edits author in source
-    // view only under the home-view binding), so re-warp synchronously in target
-    // view so displayed == live at this command boundary. A non-scale engine key (provenance) leaves the plate
-    // unchanged, so the sync is a redundant bounded rebuild there — acceptable,
-    // matching the unconditional trigger beside it.
-    // AND THE PLAYHEAD RE-LANDS ON ITS OWN INSTANT (architect 2026-09-02):
-    // with the selection cleared above there is no focus whose image could be
-    // the subject, so the subject is the PLAYHEAD'S OWN MUSICAL INSTANT,
-    // captured in source frames before the rewrite — the DELETE's answer
-    // (warpmarkers_ops.cpp), which clears the selection too — because a whole-
-    // map rewrite is exactly the delete's class: keeping the cursor's NUMBER
-    // across it would move the cursor in the music, which is what the family's
-    // re-land exists to prevent, and would leave an edit-then-undo landing the
-    // cursor where neither the edit nor the undo put it. THROUGH THE RESEAT, never a
-    // movement owner: an image moving out from under a resting cursor is a
-    // TRANSLATION, not a movement in the music (the rule at
-    // Viewport::move_playhead_to, viewport.cpp). Source view needs nothing —
-    // the identity domain, where the inverse above and this forward map are
-    // both identity and the write is the value the cursor already holds.
-    if (app.active_audio_view == 'T') {
-        viewport.kick_waveform_sync();
-        viewport.reseat_playhead_to(
-            source_frame_to_active_domain(app, audio, playhead_source_frame));
-    }
-    // The trigger is unconditional by ruling — rationale recorded at
-    // GuiTargetRender::trigger. Under the full-recipe key every engine-settings
-    // commit moves the fingerprint, provenance (title/bpm/notes/url/cover)
-    // included, so the target-view re-preview renders fresh rather than reusing
-    // the prior buffer. Playback is not at stake at this site: the editor is
-    // modal and its open already stopped playback.
-    target_render.trigger();
+    // 2. `score_path` (the head's item 2), every other editable row's key:
+    //    fully handled inside, applied and closed or refused with a card.
+    commit_gui_setting(key, value);
 }
 
 // THE DEVICE KEYS' COMMIT (the head's item 1). projects_repo and

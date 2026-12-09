@@ -443,9 +443,10 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     //   - ; (no mods)            → the settings page (2026-10-21, the page
     //                              2026-10-28): the lock governs the keys, not
     //                              the surface — a row opens its value's
-    //                              sub-page (or a value list), whose
-    //                              engine-key commits refuse on a locked tab,
-    //                              the device keys and score_path commit
+    //                              sub-page (or a value list), and its keys,
+    //                              the device keys and score_path, commit
+    //                              on a locked tab (no piece key is typed
+    //                              there since 2026-12-09)
     //   - P (no mods)            → the phase-reset copy (architect
     //                              2026-11-17): the selected run's
     //                              resets into the session clipboard, no
@@ -457,8 +458,10 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // and undo/redo (Ctrl+Z / Ctrl+Shift+Z) all drop here. (`;`, THE SETTINGS
     // PAGE, IS ADMITTED (2026-10-21) — the lock governs the keys, not
     // the surface, the 2026-09-04 rule: a row opens the settings editor (or
-    // a value list, whose rows write device keys alone), and the editor's
-    // engine-key commits refuse on a locked tab.) This gate is the ONLY
+    // a value list, whose rows write device keys alone), and no key the
+    // editor writes is the piece's authored content — the device keys and
+    // the score's folder, since the piece's four typed keys left,
+    // 2026-12-09.) This gate is the ONLY
     // read-only guard on the keyboard path, and trim's pointer gestures carry
     // none (trim is band, view state: architect 2026-08-07). The deeper
     // checks each cover a
@@ -1593,8 +1596,9 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // AND UNDER GRID ITERATIONS (read_only_key_blocked's is_settings_page,
     // which the iteration gate inherits): the lock governs the keys, not the
     // surface (the 2026-09-04 rule), and the page is the only road to the
-    // device keys, so the editor's commit arms' own lock refusals are the
-    // defense (settings_editor.cpp). The `h` view's allowlist refuses it.
+    // device keys, none of whose keys a lock protects (no piece key is typed
+    // there since 2026-12-09; settings_editor.cpp's open). The `h` view's
+    // allowlist refuses it.
     // Shift+; binds nothing (chord_is_bound), silent.
     if (key == GuiKeys::Semicolon && !shift && !ctrl && !alt) {
         open_settings_page({});

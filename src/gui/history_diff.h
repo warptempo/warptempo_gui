@@ -348,7 +348,7 @@ struct GuiHistoryCommitDelta {
 
     // THE SCALE IS THE ONLY SETTINGS KEY THIS MODEL COMPARES (architect's
     // ruling, kept 2026-10-28) — a recorded asymmetry, not an oversight: every
-    // other settings delta (title, bpm, notes, url, cover, every per-tab
+    // other settings delta (bpm, every per-tab
     // view-state key) is deliberately absent, so the model holds authoring
     // history rather than session bookkeeping. The tokens are the `scale=`
     // value text VERBATIM from each side, empty where that side carried no
@@ -971,8 +971,7 @@ private:
 // rather than a gap: an event that changes nothing any sidecar would carry
 // leaves nothing for a delta to say about the pair that brackets it — the same
 // blank the commit walk shows for a checkpoint whose content matches its
-// neighbour (a settings entry that rewrites a GUI-kind key is one such
-// event).
+// neighbour.
 class GuiHistoryLocalWalk {
 public:
     // BIND TO THE LIVE SESSION at the mode's entry: BOTH stacks' sizes are

@@ -127,7 +127,9 @@ struct GuiFileLoader {
 //     Mirrored.
 //   * the two STRICT marker readers and the STRICT whole-file settings
 //     schema, on an existing set. Mirrored.
-//   * `render_output_source_collision`, the source-clobber predicate. Mirrored.
+//   * `render_output_source_collision`, the source-clobber predicate, asked
+//     of the source's path alone (the deliverable named by its folder,
+//     architect approval 2026-12-09), on an existing set. Mirrored.
 //   * `first_past_eof_wall_defect`, the six walls, against the probe's frame
 //     count and rate (with no settings on disk the load's own full-window stamp
 //     is what the walls see, which is inside them by construction). Mirrored.

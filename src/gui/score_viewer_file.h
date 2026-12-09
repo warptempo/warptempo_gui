@@ -60,7 +60,7 @@
 // never the save's — from GuiScoreViewer's page change, START, END and
 // RESET, and under the soundtrack its seek, pause, natural end, close and
 // page turn under playback (score_viewer.cpp), from the settings
-// editor's five typed keys (settings_editor.cpp), and from A DROPPED SCORE'S
+// editor's `score_path` commit (settings_editor.cpp), and from A DROPPED SCORE'S
 // SEAT (architect 2026-12-08; GuiInputHandler::seat_added_score): the
 // chosen project's `score_path` becomes `./score`, the open piece's live
 // value written through, another project's standing file rewritten with it,

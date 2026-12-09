@@ -58,8 +58,9 @@ struct SettingDescriptor {
     const char* key;
     SettingKind kind;
     // Engine-key value source: which field of EngineSettings holds the
-    // value. Valid only when kind == EnginePassthrough; ignored otherwise.
-    EngineField field;
+    // value, on an EnginePassthrough row; NONE (std::nullopt) on every other
+    // row, whose value is not an engine field's.
+    std::optional<EngineField> field;
     // Template default for non-engine kinds. nullptr means "no fixed
     // default": the four TRIM kinds stamp the FULL WINDOW for the just-loaded
     // source ([0, total-1] — the trim window is always set (2026-07-30),
@@ -71,34 +72,33 @@ struct SettingDescriptor {
 };
 
 constexpr SettingDescriptor kSettingsOrder[] = {
-    { "title",                       SettingKind::EnginePassthrough,    EngineField::Title,                   nullptr },
+    // (The piece's four typed keys, `title`, `notes`, `url` and `cover`, left
+    // 2026-12-09, architect approval 2026-12-09; the record is at
+    // kCanonicalSettingsKeys, settings_file.cpp.)
     { "scale",                       SettingKind::EnginePassthrough,    EngineField::Scale,                   nullptr },
     { "bpm",                         SettingKind::EnginePassthrough,    EngineField::Bpm,                     nullptr },
-    { "notes",                       SettingKind::EnginePassthrough,    EngineField::Notes,                   nullptr },
-    { "url",                         SettingKind::EnginePassthrough,    EngineField::Url,                     nullptr },
-    { "cover",                       SettingKind::EnginePassthrough,    EngineField::Cover,                   nullptr },
     // The GUI view-state keys begin: non-tab keys, then all tab A keys,
     // then all tab B keys.
-    { "active_audio_view",           SettingKind::ActiveAudioViewChar,  EngineField::Title,                   "S"        },
-    { "active_markers_view",         SettingKind::ActiveMarkersViewChar,EngineField::Title,                   "W"        },
-    { "active_tab_view",             SettingKind::ActiveTabViewChar,    EngineField::Title,                   "A"        },
+    { "active_audio_view",           SettingKind::ActiveAudioViewChar,  std::nullopt,                         "S"        },
+    { "active_markers_view",         SettingKind::ActiveMarkersViewChar,std::nullopt,                         "W"        },
+    { "active_tab_view",             SettingKind::ActiveTabViewChar,    std::nullopt,                         "A"        },
     // (The camera postures are session state in AppState and serialized
     // nowhere; the device-wide keys live in the device config,
     // device_config.h. The record of the keys this table does not carry, and
     // the consequence for a sidecar still carrying one, is at
     // kCanonicalSettingsKeys, settings_file.cpp.)
-    { "tab_a_trim_begin",            SettingKind::TrimBegin_A,          EngineField::Title,                   nullptr },
-    { "tab_a_trim_end",              SettingKind::TrimEnd_A,            EngineField::Title,                   nullptr },
-    { "tab_a_read_only",             SettingKind::ReadOnly_A,           EngineField::Title,                   "false" },
-    { "tab_a_viewport_start",        SettingKind::ViewportStart_A,      EngineField::Title,                   "0" },
-    { "tab_a_zoom",                  SettingKind::ZoomLevel_A,          EngineField::Title,                   "2" },
-    { "tab_a_playhead_cursor",       SettingKind::Playhead_A,           EngineField::Title,                   "0" },
-    { "tab_b_trim_begin",            SettingKind::TrimBegin_B,          EngineField::Title,                   nullptr },
-    { "tab_b_trim_end",              SettingKind::TrimEnd_B,            EngineField::Title,                   nullptr },
-    { "tab_b_read_only",             SettingKind::ReadOnly_B,           EngineField::Title,                   "false" },
-    { "tab_b_viewport_start",        SettingKind::ViewportStart_B,      EngineField::Title,                   "0" },
-    { "tab_b_zoom",                  SettingKind::ZoomLevel_B,          EngineField::Title,                   "2" },
-    { "tab_b_playhead_cursor",       SettingKind::Playhead_B,           EngineField::Title,                   "0" },
+    { "tab_a_trim_begin",            SettingKind::TrimBegin_A,          std::nullopt,                         nullptr },
+    { "tab_a_trim_end",              SettingKind::TrimEnd_A,            std::nullopt,                         nullptr },
+    { "tab_a_read_only",             SettingKind::ReadOnly_A,           std::nullopt,                         "false" },
+    { "tab_a_viewport_start",        SettingKind::ViewportStart_A,      std::nullopt,                         "0" },
+    { "tab_a_zoom",                  SettingKind::ZoomLevel_A,          std::nullopt,                         "2" },
+    { "tab_a_playhead_cursor",       SettingKind::Playhead_A,           std::nullopt,                         "0" },
+    { "tab_b_trim_begin",            SettingKind::TrimBegin_B,          std::nullopt,                         nullptr },
+    { "tab_b_trim_end",              SettingKind::TrimEnd_B,            std::nullopt,                         nullptr },
+    { "tab_b_read_only",             SettingKind::ReadOnly_B,           std::nullopt,                         "false" },
+    { "tab_b_viewport_start",        SettingKind::ViewportStart_B,      std::nullopt,                         "0" },
+    { "tab_b_zoom",                  SettingKind::ZoomLevel_B,          std::nullopt,                         "2" },
+    { "tab_b_playhead_cursor",       SettingKind::Playhead_B,           std::nullopt,                         "0" },
 };
 
 // The on-disk value text for one non-engine descriptor kind, given the
@@ -275,10 +275,8 @@ bool create_if_missing(const std::filesystem::path& p,
     return true;
 }
 
-std::string format_default_settings_template(const std::string& stem,
-                                             int64_t total_frames) {
-    EngineSettings defaults{};
-    defaults.title = default_render_title(stem);
+std::string format_default_settings_template(int64_t total_frames) {
+    const EngineSettings defaults{};
     // First-open trim stamp: BOTH tabs get the FULL window [0, total-1] for the
     // just-loaded source — the trim window is always set (2026-07-30).
     // The pair comes from the one seeding owner (full_trim_window, app_state.h)
@@ -293,7 +291,7 @@ std::string format_default_settings_template(const std::string& stem,
         if (desc.kind == SettingKind::EnginePassthrough) {
             s += desc.key;
             s += '=';
-            s += format_engine_field_value(defaults, desc.field);
+            s += format_engine_field_value(defaults, *desc.field);
             s += '\n';
         } else if (desc.default_value != nullptr) {
             s += desc.key;
@@ -331,7 +329,7 @@ std::string format_settings_text(
         if (desc.kind == SettingKind::EnginePassthrough) {
             data += desc.key;
             data += '=';
-            data += format_engine_field_value(engine, desc.field);
+            data += format_engine_field_value(engine, *desc.field);
             data += '\n';
             continue;
         }
@@ -382,8 +380,9 @@ std::optional<std::string> recall_gui_setting_value(const AppState& app,
     if (key == "frame_beat" && app.device_config != nullptr)
         return std::string(format_frame_beat(app.device_config->frame_beat));
 
-    // Every other key — the piece's engine keys, `score_path`, a key none
-    // of these files writes — recalls nothing here: the caller falls back to
+    // Every other key — the piece's engine keys (`scale` and `bpm`, the
+    // page's two disabled rows), `score_path`, a key none of these files
+    // writes — recalls nothing here: the caller falls back to
     // format_engine_setting_value and the score viewer's own recall.
     return std::nullopt;
 }

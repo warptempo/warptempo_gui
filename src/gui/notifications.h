@@ -166,9 +166,8 @@
 //     "BPM edit rejected: …" — its line's three (the row's name, the beats
 //     grammar, the low / high grammar: commit_bpm_field) and RENDER's two
 //     bracket walls (bpm_sweep_bracket_admits), flag_editor.cpp; the settings editor's
-//     four "Settings edit rejected: …" composers (settings_editor.cpp:
-//     commit_gui_setting's, apply_device_setting's, and the engine arm's
-//     invalid value and source-clobber guard); the text editor's two
+//     two "Settings edit rejected: …" composers (settings_editor.cpp:
+//     commit_gui_setting's and apply_device_setting's); the text editor's two
 //     capacity refusals (kPasteTooLongCard at the EDIT key's hold,
 //     GuiFlagEditor::paste_payload_onto_selection, and kFieldFullCard at the
 //     Material field's door, GuiInputHandler::on_ui_command — the settings
@@ -622,13 +621,12 @@ class GuiAudio;
 // the same reason.
 //
 // THE LOCK'S SENTENCE — the read-only tab, said by the sites that KNOW THEIR
-// ACT and so need no chord in it: the settings editor's ENGINE-KEY commit arm
-// (an engine key is the piece, and the lock governs the keys, not the
-// surface (2026-09-04), so the commit owes the answer itself — the account
-// is at GuiSettingsEditor::open), the render player's Load in place, and
+// ACT and so need no chord in it: the render player's Load in place, and
 // the `h` view's bare `v`, whose admission composes the subject with this
-// same lock. THE FIRST TWO READ IT THROUGH authoring_lock_card BELOW — the
-// lock's second reason is grid iterations, and those two acts refuse under
+// same lock. (The settings editor's engine-key commit arm, a third, left
+// with the piece's four typed keys, architect 2026-12-09.) THE FIRST READS
+// IT THROUGH authoring_lock_card BELOW — the
+// lock's second reason is grid iterations, and that act refuses under
 // both — while the
 // `h` view's fork keeps the literal, the view being unreachable under the
 // second reason. THE LOCK GATE IS
@@ -688,10 +686,10 @@ inline std::string read_only_act_card(std::string_view act) {
 // lamp lit on a writable tab, a switch under it onto a locked one), and
 // there the active tab's lock is the reason the user can fix where he
 // stands, so its sentence is the one said.
-// Its readers are TWO of the three
+// Its reader is ONE of the two
 // sites that KNOW THEIR ACT and so need no chord in the sentence — the
-// settings editor's engine-key commit arm and the render player's Load in
-// place; the third, the `h` view's bare `v`, keeps the bare literal because
+// render player's Load in
+// place; the other, the `h` view's bare `v`, keeps the bare literal because
 // the view cannot stand under a lit lamp at all (its entry refuses with the
 // iteration sentence), so a fork there would have one live arm. The keyboard
 // gate composes its own, the read-only half of it carrying the spelled

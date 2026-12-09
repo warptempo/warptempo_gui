@@ -55,7 +55,7 @@ void GuiRenderPlayer::refuse_decode(const std::filesystem::path& path,
 // at render_player.h's head): THIS PROJECT'S BATCH FOLDERS, which live
 // inside `tmp/` and never rise above it (architect 2026-09-01: `tmp/` is
 // their root, its batch folders and their cells the batch enumeration's),
-// and THE ARCHIVE, every piece's final render flat, `<archive>/<title>.wav`
+// and THE ARCHIVE, every piece's final render flat, `<archive>/<folder>.wav`
 // (what stands there is renders_dir.h's head), listed by name. A FINAL
 // RENDER IS NO BATCH CELL: it carries no sidecars, so it cannot be loaded in
 // place (the load road's own refusal, 2026-08-28), and its rows carry no

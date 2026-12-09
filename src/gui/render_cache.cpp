@@ -146,9 +146,9 @@ bool parse_prefixed_i64(const std::string& line, const char* prefix,
 // Canonical RENDER-IDENTITY fingerprint: the FULL recipe — "would a fresh
 // render of this recipe produce these bytes". Serializes, in order: the
 // content version; the source path plus its load-time source identity; the
-// sample rate; EVERY EngineSettings field — the five naming/provenance
-// fields (title, bpm, notes, url, cover) included
-// by ruling (architect 2026-07-17: they change about once per movement, so a
+// sample rate; EVERY EngineSettings field — the provenance field (bpm)
+// included
+// by ruling (architect 2026-07-17: it changes about once per movement, so a
 // provenance edit forcing a fresh render is accepted; the payoff is that no
 // inert-field classification exists anywhere, and a re-render refreshes the
 // artifact's attested .settings provenance); the trim bounds; and the marker
@@ -249,7 +249,7 @@ bool parse_prefixed_i64(const std::string& line, const char* prefix,
 // claim in perf_campaign_2026_07.md §15 is per toolchain and per host (that
 // section's own gap: an artifact migrated from another machine poses as a
 // current recipe; re-render rather than migrate).
-constexpr uint32_t kFingerprintVersion = 21;
+constexpr uint32_t kFingerprintVersion = 22;
 constexpr char     kSidecarMagic[]     = "WARPTEMPO_RENDER_FINGERPRINT";
 // The sidecar_layout line versions the on-disk TEXT CONTAINER of the sidecar
 // file itself — its line count and their grammar — never the recipe: the
@@ -400,33 +400,30 @@ std::vector<uint8_t> render_fingerprint(
     // and the static_assert below fails the build the moment EngineSettings
     // gains a field (the canonical-key addition recipe touches both), so a new
     // field's encoding and order must be chosen at this switch.
-    // THE PROVENANCE FIELDS ARE KEY MEMBERS, AND THAT COST IS ACCEPTED
-    // (recorded 2026-09-02). Of the six,
-    // only `scale` reaches the engine; title, bpm, notes, url and cover are
-    // informational (engine_settings.h says so at each field), so editing one
-    // of them invalidates every cached artifact and the next render spends the
+    // THE PROVENANCE FIELD IS A KEY MEMBER, AND THAT COST IS ACCEPTED
+    // (recorded 2026-09-02). Of the two,
+    // only `scale` reaches the engine; bpm is
+    // informational (engine_settings.h says so at its field), so a change of
+    // it invalidates every cached artifact and the next render spends the
     // full synthesis to produce byte-identical audio. It is the price of the
     // full-recipe key ruled above and it is deliberately not bought off with a
     // per-field live/inert classification: such a split would have to be
     // re-proved at every schema change, and this exhaustive switch exists
-    // precisely so no field is ever quietly assumed inert.
+    // precisely so no field is ever quietly assumed inert. (The piece's four
+    // typed keys — title, notes, url, cover — left the schema and this key
+    // with it, 2026-12-09; the version below moved with the shape.)
     static_assert(sizeof(EngineSettings) ==
-                      5 * sizeof(std::string) + sizeof(double),
+                      sizeof(std::string) + sizeof(double),
                   "EngineSettings changed: decide the new field's render-byte "
                   "role in render_fingerprint's per-field switch, then update "
                   "this size expression");
     constexpr EngineField kEngineFieldKeyOrder[] = {
-        EngineField::Title, EngineField::Scale, EngineField::Bpm,
-        EngineField::Notes, EngineField::Url,   EngineField::Cover,
+        EngineField::Scale, EngineField::Bpm,
     };
     for (const EngineField field : kEngineFieldKeyOrder) {
         switch (field) {  // no default: a new enumerator must be decided here
-            case EngineField::Title: put_str(fp, s.title); break;
             case EngineField::Scale: put_f64(fp, s.scale); break;
             case EngineField::Bpm:   put_str(fp, s.bpm);   break;
-            case EngineField::Notes: put_str(fp, s.notes); break;
-            case EngineField::Url:   put_str(fp, s.url);   break;
-            case EngineField::Cover: put_str(fp, s.cover); break;
         }
     }
 
@@ -622,7 +619,7 @@ bool read_fingerprint_sidecar(const std::string& wav_path,
                               FingerprintSidecarRecord& out) {
     // One stat serves both the sidecar's size/mtime validation and the
     // TOCTOU capture handed back in the record's identity: with a concurrent
-    // publication of the same title, the wav can be atomically
+    // publication of the same name, the wav can be atomically
     // replaced between this validation and the caller's later read/copy
     // while the not-yet-replaced sidecar still validates — atomic
     // publication of each file does not make the wav/sidecar PAIR atomic.

@@ -234,11 +234,10 @@ struct SettingsTextSeen {
 };
 SettingsTextSeen g_settings_seen;
 
-// EngineSettings is the frozen parser's and carries no comparison: its six
-// keys, member for member.
+// EngineSettings is the frozen parser's and carries no comparison: its two
+// keys, member for member (the piece's four typed keys left, 2026-12-09).
 bool same_engine_settings(const EngineSettings& x, const EngineSettings& y) {
-    return x.title == y.title && x.scale == y.scale && x.bpm == y.bpm &&
-           x.notes == y.notes && x.url == y.url && x.cover == y.cover;
+    return x.scale == y.scale && x.bpm == y.bpm;
 }
 
 // SAVE'S DOT'S MEMO (save_badge_shown): the answer kept with the two

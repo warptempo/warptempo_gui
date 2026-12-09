@@ -47,8 +47,8 @@
 //   - GRAPHEME CLUSTERS ARE OUT OF SCOPE, deliberately and in the same class as
 //     the no-bidi and no-font-fallback exclusions: a combining mark is its own
 //     codepoint, so it carets and deletes separately from the base character it
-//     sits on. Accepted — the free-text fields are provenance notes, not a text
-//     processor.
+//     sits on. Accepted — the free-text fields are labels, names and paths,
+//     not a text processor.
 //
 // The field's own drawing is the system's (EditorSurface.java). The committed
 // text the canvas draws (a flag's label) goes through the canvas's face: an
@@ -212,8 +212,8 @@ constexpr int kMaxPendingCharsBpmField[3] = {
     18,   // 10.000000000000002
 };
 // Settings prompt. A POLICY CEILING — free text has no widest spelling to be
-// tight against. Sized for the free-text provenance fields (url, notes),
-// which are generous for a typical URL or note. The scalar keys are still
+// tight against. Sized generously for the free-text keys the editor types,
+// a repository, a path. The scalar keys are still
 // bounded by their commit-time validators, not by this cap. THE CAP BOUNDS
 // THE VALUE ALONE, the entry holding no key (architect 2026-11-19: "One,
 // agree."): 1024 bytes of value, never 1024 less a key and `=`.
@@ -236,7 +236,11 @@ constexpr int kMaxPendingCharsTrimPresetName = 128;
 // the project's name composes under the storage's own bound on a name:
 // the folder `<name>` and `<name>.wav`, the source's name where the offered
 // file brought none the folder can take (dropped_source_file_name,
-// file_drop.h), both far inside the 255 bytes a file name may
+// file_drop.h), and the final render the folder names in the archive
+// (render_output_stem, src/parser/render_output_naming.h; architect
+// approval 2026-12-09), `<name>.wav` through its staging `.tmp` and its
+// fingerprint `<name>.fingerprint` through its own, the longest the name
+// plus 16 — all far inside the 255 bytes a file name may
 // take. The folder's own creation asks the storage the rest at the commit
 // (GuiInputHandler::commit_drop_name).
 constexpr int kMaxPendingCharsProjectName = 128;

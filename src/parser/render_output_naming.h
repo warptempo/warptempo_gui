@@ -1,15 +1,14 @@
 #pragma once
 
-#include "engine_settings.h"
-
 #include <filesystem>
 #include <optional>
 #include <string>
 
 // Composition of a render's on-disk output path from a directory and a name
 // stem. Wav is the only render output, so a render composes exactly one path,
-// the title-named `.wav` deliverable. Parser-side, beside the settings it
-// reads, so every road that renders or reads a deliverable composes identical
+// the `.wav` deliverable NAMED BY ITS PROJECT'S FOLDER (architect approval
+// 2026-12-09). Parser-side, beside the settings schema, so every road that
+// renders or reads a deliverable composes identical
 // paths from one implementation.
 
 // THE DELIVERABLE'S FOLDER NAME: `archive`, ONE FLAT FOLDER BESIDE THE
@@ -18,7 +17,7 @@
 // subfolders. It would just be a place where all of the final renders are
 // placed"; the name, "yes, archive"; architect approval 2026-12-08). The
 // project root holds the source and its sidecars and no output at all; the
-// title-named wav and its `.fingerprint` stand in the archive, and the
+// folder-named wav and its `.fingerprint` stand in the archive, and the
 // project's disposable batch cells stay in its own `tmp/`, whose name
 // renders_dir.h keeps — the batch cells are renders_dir.h's, and this owner
 // names only the deliverable's folder. What stands in the archive and what
@@ -44,10 +43,22 @@ inline constexpr const char* kDeliverableFolderName = "archive";
 std::filesystem::path render_output_directory(
     const std::string& source_audio_path);
 
-// The naming stem for the deliverable: the wav is title-named, so this is the
-// title itself. The fingerprint sidecar and the .peaks cache are not composed
-// here — they follow the output path directly.
-std::string render_output_stem(const EngineSettings& es);
+// THE NAMING STEM FOR THE DELIVERABLE: THE NAME OF THE FOLDER THAT HOLDS THE
+// SOURCE, its project's folder (architect approval 2026-12-09: "the tablet
+// should just use the folder name as the render output name. The project,
+// 550-1.wav, that would be the output render name"; the archive's name for it
+// "Confirmed"): `<root>/projects/550 - 1/x.wav` gives `550 - 1`, so the
+// deliverable is `<root>/archive/550 - 1.wav`. The folder is the piece's
+// identity already (project_model.h's head). COMPOSED PURELY FROM THE PATH AS
+// GIVEN — no filesystem query — as render_output_directory beside it is: the
+// last component of the source's parent as spelled. A path with no named
+// parent — a bare file name (`x.wav`), or one directly under the root
+// (`/x.wav`) — gives the EMPTY stem and so the deliverable `<archive>/.wav`;
+// no project the GUI opens has that shape (its source lies in
+// `<projects_path>/<name>/`), so nothing guards it. The fingerprint sidecar
+// and the .peaks cache are not composed here — they follow the output path
+// directly.
+std::string render_output_stem(const std::string& source_audio_path);
 
 // The wav render's output path, composed as `dir / (stem + ".wav")`.
 std::filesystem::path compose_render_output_path(
@@ -78,56 +89,59 @@ std::string render_staging_path(const std::string& final_path);
 // the true colliding path. Two arms answer: std::filesystem::equivalent, an
 // inode match that only succeeds when both paths exist, and beside it the
 // lexically_normal spelling comparison. An empty source path yields nullopt.
+// It reads the source's path alone, the deliverable being named by the
+// source's folder (architect approval 2026-12-09), so no setting can move it.
 //
 // WHAT THE PREDICATE GUARDS, with the deliverable composed in the archive
-// beside the projects folder (architect approval 2026-12-08). THE SPELLING
-// ARM matches only where the archive's two `..` cannot climb: a title admits
-// no '/' (validate_engine_setting, engine_settings_io.cpp), so the composed
-// path is `<archive>/<title>.wav`, and wherever the source has two folders
-// above it the archive stands beside the projects folder and the composed
-// path is one component SHORTER than the source's spelling — never equal (and
-// a relative source with fewer folders above it composes a path that opens on
-// more `..` than its own). The one spelling that matches is a source
-// standing directly in a folder named `archive` at the filesystem root,
-// `/archive/<title>.wav`, where `/archive/../..` stops at `/` and the archive
-// is that folder itself: no project the GUI opens has that shape (its source
-// lies in `<projects_path>/<name>/`, and the projects path itself lies inside
-// the app's own folder, so the archive is `<app files>/archive`), and a source
-// of that shape is refused there rather than overwritten. THE INODE ARM fires only when both paths already exist, and
-// what keeps it reachable is a link made outside the app: an `archive` that is
-// a symlink to the project folder (its `<title>.wav` is then the source when
-// the title is the source's stem), or an `<archive>/<title>.wav` (or its
-// staging sibling) that is a hard link or symlink to the source. That is a
-// real way to lose the source, so the predicate and its three boundary
-// refusals stay.
+// beside the projects folder (architect approval 2026-12-08) under its
+// project's folder name (architect approval 2026-12-09). THE SPELLING ARM
+// matches only where the archive's two `..` cannot climb: the composed path is
+// `<archive>/<folder>.wav`, and wherever the source has two folders above it
+// the archive stands beside the projects folder and the composed path is one
+// component SHORTER than the source's spelling — never equal (and a relative
+// source with fewer folders above it composes a path that opens on more `..`
+// than its own). The one normal spelling that matches is a source named
+// `archive.wav` standing directly in a folder named `archive` at the
+// filesystem root, `/archive/archive.wav`, where `/archive/../..` stops at `/`
+// and the archive is that folder itself; its staging sibling,
+// `/archive/archive.wav.tmp`, is no name the project model reads as a source.
+// No project the GUI opens has that shape (its source lies in
+// `<projects_path>/<name>/`, and the projects path itself lies inside the
+// app's own folder, so the archive is `<app files>/archive`), and a source of
+// that shape is refused there rather than overwritten. THE INODE ARM fires
+// only when both paths already exist, and what keeps it reachable is a link
+// made outside the app: an `archive` that is a symlink to the project folder
+// (its `<folder>.wav` is then the source when the source is named after its
+// folder — the drop's own fallback name, `<project>.wav`,
+// dropped_source_file_name), or an `<archive>/<folder>.wav` (or its staging
+// sibling) that is a hard link or symlink to the source. That is a real way
+// to lose the source, so the predicate and its two boundary refusals stay.
 //
 // WHAT THE REFUSAL DOES NOT COVER, RECORDED (architect 2026-09-02; retold for
-// the archive, architect approval 2026-12-08): the dispatcher deletes the
+// the archive, architect approval 2026-12-08, and for the folder-named
+// deliverable, architect approval 2026-12-09): the dispatcher deletes the
 // deliverable pair on a FAILED archival render, and this refusal is one of the
 // six producers that fail BEFORE the up-to-date rung — so under the inode
-// arm's first shape (`archive` a symlink to the project folder, title == the
-// source's stem) the refusal fires and the removal then resolves through that
-// same symlink and unlinks the source. It is reachable only by symlink work
-// done outside the app after the load, and it is ACCEPTED ADVERSARIAL
-// BREAKAGE on his rubric — adversarial use hardfails and we move on. The
-// promise this predicate makes holds for every road the app offers: a
-// colliding title is refused rather than overwritten, at all three surfaces.
+// arm's first shape (`archive` a symlink to the project folder, the source
+// named `<folder>.wav`) the refusal fires and the removal then resolves
+// through that same symlink and unlinks the source. It is reachable only by
+// symlink work done outside the app after the load, and it is ACCEPTED
+// ADVERSARIAL BREAKAGE on his rubric — adversarial use hardfails and we move
+// on. The promise this predicate makes holds for every road the app offers: a
+// colliding deliverable is refused rather than overwritten, at both surfaces.
 //
-// Three boundary callers refuse a collision at their own surface: the settings
-// editor at commit (the colliding state is GUI-uncommittable), and the GUI
-// loader at load and its dry run (a hand-edited sidecar composing the output
-// onto the source is adversarial — refused first-error at the load boundary,
-// the one gate, so a file set is loadable on both roads or neither). The `'`
+// Two boundary callers refuse a collision at their own surface: the GUI
+// loader at load and its dry run (a source whose deliverable would land on
+// itself is refused first-error at the load boundary, the one gate, so a
+// file set is loadable on both roads or neither). The `'`
 // load-in-place roads skip THIS CHECK and nothing else (retold 2026-09-02;
 // architect approval 2026-09-02, comment-only — the older wording said they
 // "trust" the entry, which reads wider than the truth): they run the strict
 // sidecar readers and the domain walls exactly as a load does, and only the
-// collision is left unasked, because an entry's sidecars were written once
-// from an already-checked live store (comment retold to the current
-// gesture and naming, architect approval 2026-08-04). Separately, the render
+// collision is left unasked, because the predicate reads the source's path
+// alone, which a load in place does not change. Separately, the render
 // worker is the breach backstop — its own inode-level check, not this
 // predicate: it composes batch-folder paths too and covers write-time races
 // only the worker can see, keeping its own exists-gated check.
 std::optional<std::filesystem::path> render_output_source_collision(
-    const EngineSettings& es,
     const std::string& source_audio_path);

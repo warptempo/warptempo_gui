@@ -37,8 +37,9 @@
 // THE ARCHIVE (architect 2026-12-08) is the PARSER'S —
 // kDeliverableFolderName / render_output_directory,
 // render_output_naming.h: ONE FLAT FOLDER, `archive`, beside the projects
-// folder, EVERY PROJECT'S, holding each piece's final render under its title,
-// `<title>.wav` with its `.fingerprint` beside it. THE RENDER PLAYER LISTS IT
+// folder, EVERY PROJECT'S, holding each piece's final render under its
+// project's folder name, `<folder>.wav` with its `.fingerprint` beside it
+// (render_output_stem; architect approval 2026-12-09). THE RENDER PLAYER LISTS IT
 // as its second list, behind its Archive lamp (GuiRendersDir::
 // enumerate_archive_renders below; render_player.h's head), and SHARES a
 // render of it to other apps (GuiPlatform::share_file). NOTHING PRUNES IT. What
@@ -46,8 +47,10 @@
 // in that list, one render a press (GuiRenderPlayer::delete_archived_render),
 // and A FAILED RENDER'S OWN REMOVAL of the pair it was to
 // publish (GuiInputHandler::dispatch_single_archival_render's completion,
-// input_render_dispatch.cpp). So A RETITLED PIECE'S EARLIER RENDER STANDS
-// beside the new one until he deletes it, and TWO PIECES WITH ONE TITLE WRITE
+// input_render_dispatch.cpp). So A RENAMED PROJECT'S EARLIER RENDER STANDS
+// beside the new one until he deletes it (a render named by a piece's title
+// before 2026-12-09 among them), and TWO PIECES OF ONE FOLDER NAME (two
+// projects paths over one archive) WRITE
 // ONE FILE, the later render replacing the earlier, with no guard (his words:
 // "these projects are hundreds of years old. I'm not going to give them new
 // names ... leave the delete key available, and if I make a typo, I can go in
@@ -248,7 +251,7 @@ std::optional<int> render_cell_number(std::string_view stem);
 
 // The render player's two listings' scans and the per-entry .settings path
 // helper. THE BATCH SCAN, `<source parent>/tmp/<batch>/<basename>.wav`, and
-// THE ARCHIVE'S, `<archive>/<title>.wav`, are the RENDER PLAYER's (its two
+// THE ARCHIVE'S, `<archive>/<folder>.wav`, are the RENDER PLAYER's (its two
 // lists and its "is there anything to play" question, render_player.cpp);
 // the .settings helper is the load act's (load_render_entry_in_place,
 // input_key_dispatch.cpp). Reads only AppState (the source path); holds no
@@ -265,7 +268,7 @@ struct GuiRendersDir {
     // project's final renders, flat), the full paths, IN THE PRODUCT'S ONE
     // NAME ORDER over the file names (project_name_before, project_model.h:
     // the order the Projects page lists its names by). A staging name
-    // (`<title>.wav.tmp`), a `.fingerprint` and a directory are no
+    // (`<folder>.wav.tmp`), a `.fingerprint` and a directory are no
     // render and are not listed. A missing archive, or no source, is the
     // empty list; the walk is non-throwing (directory_walk.h) and answers
     // what it saw. No file is opened: a render of another rate or channel

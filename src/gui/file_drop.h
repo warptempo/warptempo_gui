@@ -80,7 +80,6 @@
 //      project's viewer.txt brought to it (GuiInputHandler::seat_added_score);
 //      the end one timed notice, "Score added to '<name>'".
 
-#include <algorithm>
 #include <atomic>
 #include <cerrno>
 #include <cstddef>
@@ -101,7 +100,6 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "render_cache.h"  // kFingerprintSidecarExtension (the name's bound)
 #include "score_zip.h"     // the score's second pass (add_score_from_zip)
 
 // THE KINDS A FILE CROSSES AS, SHARED WITH THE JAVA SIDE BY NUMBER: these are
@@ -143,41 +141,25 @@ struct GuiFileOffer {
 // THE LONGEST SOURCE FILE NAME A DROP PLACES (dropped_source_file_name
 // below), from the names the source's STEM composes: each must fit the 255
 // bytes a file name may take, so the stem may take 255 less the most any of
-// them adds. The pieces and their owners, the frozen ones' lengths spelled
-// here (src/parser/ is read, never edited):
+// them adds. The one piece and its owner:
 //   * `.peaks`, the peaks cache beside the source (cache_path_for,
 //     audio.cpp), and `.tmp` after it, its staging (write_cache_to_disk):
-//     the stem plus 10;
-//   * `-rendered`, a new project's default title (default_render_title,
-//     src/parser/engine_settings_io.cpp, frozen), under which the render
-//     publishes `<title>.wav` (compose_render_output_path,
-//     src/parser/render_output_naming.cpp, frozen) through its staging
-//     `<title>.wav.tmp` (render_staging_path, the same file): the stem plus
-//     17; and the render's fingerprint, the wav's extension replaced by
-//     kFingerprintSidecarExtension (fingerprint_sidecar_path,
-//     render_cache.h), through its staging `.tmp`
-//     (write_fingerprint_sidecar, render_cache.cpp): THE STEM PLUS 25, the
-//     longest.
-// The bound is the default title's, the one title a drop makes; a title
-// typed later is the user's own.
+//     THE STEM PLUS 10.
+// THE FINAL RENDER IS NO NAME OF THE STEM'S: it is named by the project's
+// folder (render_output_stem, src/parser/render_output_naming.h; architect
+// approval 2026-12-09), so its names — `<project>.wav`, its staging, its
+// fingerprint and the fingerprint's staging, the longest the project's name
+// plus 16 — are bounded by the project name's own cap
+// (text_editor.h's kMaxPendingCharsProjectName), not here.
 inline constexpr std::size_t kFileNameMaxBytes          = 255;
 inline constexpr std::size_t kWavSuffixBytes            = 4;   // ".wav"
 inline constexpr std::size_t kStagingSuffixBytes        = 4;   // ".tmp"
 inline constexpr std::size_t kPeaksExtensionBytes       = 6;   // ".peaks"
-inline constexpr std::size_t kDefaultTitleSuffixBytes   = 9;   // "-rendered"
-inline constexpr std::size_t kFingerprintExtensionBytes = 12;  // ".fingerprint"
-static_assert(kFingerprintExtensionBytes ==
-                  sizeof(kFingerprintSidecarExtension) - 1,
-              "the fingerprint sidecar's extension changed its length");
-inline constexpr std::size_t kStemLongestAddedBytes = std::max({
-    kPeaksExtensionBytes + kStagingSuffixBytes,
-    kDefaultTitleSuffixBytes + kWavSuffixBytes + kStagingSuffixBytes,
-    kDefaultTitleSuffixBytes + kFingerprintExtensionBytes +
-        kStagingSuffixBytes,
-});
+inline constexpr std::size_t kStemLongestAddedBytes =
+    kPeaksExtensionBytes + kStagingSuffixBytes;
 inline constexpr std::size_t kDroppedSourceNameMaxBytes =
     kFileNameMaxBytes - kStemLongestAddedBytes + kWavSuffixBytes;
-static_assert(kDroppedSourceNameMaxBytes == 234);
+static_assert(kDroppedSourceNameMaxBytes == 249);
 
 // DOES THE STORAGE TAKE `leaf` AS A FILE'S NAME IN THE PROJECTS FOLDER? ASKED
 // OF THE STORAGE ITSELF, by the placement's own act (place_dropped_source

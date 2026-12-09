@@ -183,8 +183,10 @@ struct SettingsFileTab {
 };
 
 struct SettingsFile {
-    // The typed engine block. Every engine key is required in the file, so all
-    // six fields are reader-assigned (the provenance values may be blank).
+    // The typed engine block. Every engine key is required in the file, so
+    // both fields are reader-assigned (the bpm descriptor may be blank; the
+    // piece's four typed keys left 2026-12-09, architect approval 2026-12-09,
+    // the record at kCanonicalSettingsKeys, settings_file.cpp).
     EngineSettings engine;
 
     SettingsFileTab tab_a;

@@ -32,7 +32,7 @@ std::vector<uint8_t> compute_live_render_fingerprint(const AppState& app,
 
 // Target-view live target render orchestrator. Owns the cancel-restart
 // dispatch helper called from every output-affecting mutation site (marker
-// edits, phase reset edits, trim hotkeys, settings commits, undo/redo, tab
+// edits, phase reset edits, trim hotkeys, undo/redo, tab
 // switches, S→T view toggle). The helper:
 //
 //   - No-ops in source view. Source view's playback continues to read

@@ -129,8 +129,8 @@ import java.util.function.Consumer;
  * it): the words are the row's alone, the model's value stays empty and the
  * value's editor opens on the empty text (its prefill is the native side's
  * recall, GuiSettingsEditor::open). The rows that can be empty are the free
- * texts notes, url, cover, score_path (no score) and projects_repo, and the
- * disabled bpm (no BPM render); title, scale, projects_path and the value
+ * texts score_path (no score) and projects_repo, and the
+ * disabled bpm (no BPM render); scale, projects_path and the value
  * lists' waveform_grow, palette and frame_beat never are. A disabled row (the BPM key's two) is a
  * disabled item and takes no tap. A row's tap is RowTap: the native side
  * opens that key's value list, which stands over the page, or its line

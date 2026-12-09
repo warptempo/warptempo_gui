@@ -329,7 +329,7 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
     open_batch_progress(1);
     // WHICH FOLDER THIS REQUEST PUBLISHES INTO, read before the move: an empty
     // batch_folder selects the deliverable naming convention inside do_render
-    // (`<archive>/<title>.wav`), a set one a batch cell under `tmp/`. It is
+    // (`<archive>/<project folder>.wav`), a set one a batch cell under `tmp/`. It is
     // the whole of the failed render's removal's membership below and of the
     // player's list at the end —
     // the Render key's hold, the final render,
@@ -338,19 +338,19 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
     // arrive here with their folder late-bound, are not: a batch cell
     // publishes its cell and nothing else, and its audio is never the live
     // target view's (an archival render never touches target_buffer,
-    // maybe_reestablish_target_buffer) nor the title's deliverable (the three
+    // maybe_reestablish_target_buffer) nor the project's deliverable (the three
     // presses at handle_render_dispatch_keys' head).
     const bool publishes_deliverable = req.batch_folder.empty();
     // THE PAIR THIS REQUEST WOULD PUBLISH, composed from the REQUEST's own
-    // settings and read before the move for the same reason the flag above is:
-    // the failure arm below removes what this render was to write, and a title
-    // edited in the settings editor while the render ran must not redirect that
-    // removal onto a pair this render never touched.
+    // source path (its folder names the deliverable, render_output_stem;
+    // architect approval 2026-12-09) and read before the move for the same
+    // reason the flag above is: the failure arm below removes what this
+    // render was to write, and the request is what it wrote under.
     const std::filesystem::path deliverable_wav =
         publishes_deliverable
             ? compose_render_output_path(
                   render_output_directory(req.source_audio_path),
-                  render_output_stem(req.engine_settings))
+                  render_output_stem(req.source_audio_path))
             : std::filesystem::path();
     // THE RENDER THE PLAYER NAMES AT THE END (GuiRenderedSeat,
     // render_player.h): the wav this request publishes, the deliverable's
@@ -384,11 +384,9 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
             // from it is renders_dir.h's head), and the split is the whole
             // ruling:
             //   SUCCESS   leaves the archive as do_render published it: the
-            //             request's `<title>.wav` and its `.fingerprint`,
-            //             replacing a pair of that title, and nothing else
-            //             touched. A title edited in the settings editor while
-            //             the render ran changes nothing here — the pair
-            //             carries the REQUEST's title and stands under it.
+            //             request's `<project folder>.wav` and its
+            //             `.fingerprint`, replacing a pair of that name, and
+            //             nothing else touched.
             //   FAILED    DELETES THE PAIR THIS RENDER WAS TO PUBLISH — "the
             //             missing audio is the clue". The standing file is
             //             stale for every failure PAST THE UP-TO-DATE RUNG:
@@ -410,12 +408,12 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
             //             (architect 2026-09-02; his rubric: adversarial
             //             use hardfails and we move on): with `archive` made a
             //             symlink to the project folder OUT OF APP and
-            //             the title equal to the source's own stem, the
-            //             collision refusal fires and this removal then
+            //             the source named after its folder, `<folder>.wav`,
+            //             the collision refusal fires and this removal then
             //             resolves through that directory symlink and unlinks
             //             the SOURCE. It reaches no in-app road — the loader
-            //             and the settings editor both refuse a colliding
-            //             title while both paths exist — so no `equivalent`
+            //             and its dry run both refuse a colliding source
+            //             while both paths exist — so no `equivalent`
             //             guard and no rung bit were taken for it.
             //   CANCELLED leaves it alone — a cancel is the user's own
             //             deliberate act, he knows the deliverable is the old
@@ -439,8 +437,9 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
                 // extension. The staging sibling rides with them — do_render
                 // unlinks its own on nearly every failure path, and one left
                 // by an earlier crash is this render's own file by name. The
-                // pair lies in the archive, every project's: under a title
-                // two pieces share, a failed render of one removes the pair
+                // pair lies in the archive, every project's: under a folder
+                // name two pieces share (two projects paths over one
+                // archive), a failed render of one removes the pair
                 // the other published — accepted, it follows from "no guard"
                 // (architect 2026-12-08; renders_dir.h's head).
                 remove_failed_render_files({
@@ -472,7 +471,7 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
                 // printed the diagnostic with the full paths on its `Render
                 // error:` line; this thread raises the clause whose paths are
                 // named the project's way, so the card never ends
-                // mid-path on his titles), appended under the appended-reason
+                // mid-path on his pieces' names), appended under the appended-reason
                 // rule — lowercased initial through the one composer, the
                 // system's words left as they arrive. A Failed return with no
                 // composed reason (no site produces one) says the bare

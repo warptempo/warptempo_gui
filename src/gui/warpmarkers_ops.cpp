@@ -56,10 +56,9 @@
 //      focus re-land on ITS post-change image; the delete keeps none and
 //      re-lands the playhead's own musical instant instead (its site says how).
 //      THE DELETE'S FORM IS THE WHOLE-MAP REWRITE'S, and it is not this
-//      cluster's alone: the SETTINGS ENGINE COMMIT (settings_editor.cpp) and
-//      the `h` view's WARP REVERT (input_key_dispatch.cpp) take the same two
-//      lines (2026-09-02) — capture the instant before the rewrite, re-land
-//      after it — each site arguing its own subject. The reseat's caller
+//      cluster's alone: the `h` view's WARP REVERT (input_key_dispatch.cpp)
+//      takes the same two lines (2026-09-02) — capture the instant before the
+//      rewrite, re-land after it — arguing its own subject. The reseat's caller
 //      inventory is one owner, Viewport::reseat_playhead_to's definition
 //      (viewport.cpp).
 //   3. target_render.trigger(), unchanged and view-independent.

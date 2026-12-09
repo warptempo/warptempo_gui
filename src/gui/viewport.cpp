@@ -458,17 +458,18 @@ int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
 //     the WARP STATUS/VALUE FAMILY admitted in W+target with them — Ctrl+D,
 //     Ctrl+N and Delete (warpmarkers_ops.cpp) and the flag editor's payload
 //     commit (flag_editor.cpp), whose shared contract is stated at the head of
-//     warpmarkers_ops.cpp; and THE TWO OTHER
-//     WHOLE-MAP REWRITES, which keep the playhead's INSTANT as the family
-//     does — the SETTINGS ENGINE COMMIT (settings_editor.cpp; the
-//     engine scale is a warp-map input) and the `h` view's WARP REVERT
+//     warpmarkers_ops.cpp; and THE ONE OTHER
+//     WHOLE-MAP REWRITE, which keeps the playhead's INSTANT as the family
+//     does — the `h` view's WARP REVERT
 //     (input_key_dispatch.cpp; its phase arm is carved out, phase resets being
-//     no map input). In six of the nine the focus does not change and the
+//     no map input). (The settings editor's engine commit left with the
+//     piece's four typed keys, 2026-12-09.) In six of the eight the focus
+//     does not change and the
 //     playhead does not leave it — the marker's IMAGE moved out from under the
 //     cursor and the cursor follows it into the new domain. That is the `t`
 //     flip's translation in another spelling, and a translation is not a
-//     movement. THE OTHER THREE ARE THE WHOLE-STORE ACTS AND THEIR SUBJECT
-//     DIFFERS: the delete, the engine commit and the revert clear the
+//     movement. THE OTHER TWO ARE THE WHOLE-STORE ACTS AND THEIR SUBJECT
+//     DIFFERS: the delete and the revert clear the
 //     selection outright and so leave no focus at all, and what they follow
 //     into the new domain is the playhead's own musical instant, inverted to a
 //     source frame before the write.

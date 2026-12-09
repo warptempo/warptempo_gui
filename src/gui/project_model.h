@@ -65,19 +65,20 @@
 // markers.
 //
 // EVERYTHING ELSE IN THE ROOT IS UNREAD: the peaks cache beside the wav
-// (below), and any other file. The settings `title=` is never consulted — a
-// title names the RENDER, and the folder is what names the piece. These
+// (below), and any other file. The folder is what names the piece, and its
+// final render too (render_output_stem, render_output_naming.h; architect
+// approval 2026-12-09: "the tablet should just use the folder name as the
+// render output name"). These
 // refusals are the adversarial class at the PROJECT boundary, one above the
 // sidecar load and no duplicate of it: the program makes none of these
 // states, so each is a hand's, refused first error only; the
 // unwalkable-folder and failed-status arms are IO.
 //
-// WHAT DERIVES FROM WHAT: the project's name, the three sidecars' paths and
-// the committed paths of its history from THE FOLDER; and from THE WAV'S OWN
-// STEM two things alone — the peaks cache, ONE FILE `<stem>.peaks` beside the
-// wav (cache_path_for, audio.cpp), and a new project's default title,
-// `<stem>-rendered` (default_render_title, the parser's, through
-// format_default_settings_template, settings_io.h).
+// WHAT DERIVES FROM WHAT: the project's name, the three sidecars' paths,
+// the committed paths of its history and its final render's name,
+// `<archive>/<folder>.wav` (render_output_stem), from THE FOLDER; and from
+// THE WAV'S OWN STEM one thing alone — the peaks cache, ONE FILE
+// `<stem>.peaks` beside the wav (cache_path_for, audio.cpp).
 //
 // A SECOND WAV IN THE ROOT IS A HAND'S. The product's outputs have two homes
 // and neither is the project root: the final render in THE ARCHIVE beside the

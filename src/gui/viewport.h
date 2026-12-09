@@ -206,8 +206,8 @@ struct Viewport {
     //    (warp_tempo_write_tail, warpmarkers_ops.cpp) — the bare Up/Down tempo
     //    step (adjust_tempo_cents, singleton AND group) and the VALUE
     //    DRAG's commit (value_drag.cpp, once at the release, the drag having
-    //    written the store per motion under the displayed-basis freeze) — the
-    //    settings engine-scale commit (GuiSettingsEditor::commit), undo/redo
+    //    written the store per motion under the displayed-basis freeze) —
+    //    undo/redo
     //    (Undo::restore_history_entry), and THE LOAD-IN-PLACE
     //    FAMILY, which reaches this through its ONE shared body
     //    (apply_recipe_in_place, input_key_dispatch.cpp — called by
@@ -298,7 +298,7 @@ struct Viewport {
     void kick_waveform_sync() {
         // Render FINAL clamped geometry: reclamp through the one zoom/viewport
         // chokepoint BEFORE the synchronous rebuild is owed. A target-view map edit
-        // (tempo step, engine-scale commit) can change the
+        // (tempo step, a restore of the scale) can change the
         // target total, hence the per-file effective zoom ceiling and the
         // viewport walls; the edit tails call this at the OLD zoom/viewport, so
         // without the reclamp the sync render paints stale geometry and the next
@@ -565,8 +565,8 @@ struct Viewport {
     [[nodiscard]] bool land_subject(int64_t lo, int64_t hi, LandingKind kind);
 
     // Repair the LIVE display-state fields after a map edit that changed the
-    // active-domain total (a target-view tempo cent step, the settings
-    // engine-scale commit, undo/redo, the load-in-place — every
+    // active-domain total (a target-view tempo cent step, undo/redo, the
+    // load-in-place — every
     // total-changing warp-map edit; the full grep-derived caller inventory lives
     // at kick_waveform_sync above).
     // Clamps the resting cursor playhead back into [0, live_total - 1] through

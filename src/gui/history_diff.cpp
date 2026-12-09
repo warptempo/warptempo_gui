@@ -263,7 +263,7 @@ std::vector<int> run_ordinals(const std::vector<std::string>& lines,
 // THE ENGINE BLOCK OF ONE SIDE'S SETTINGS TEXT: each engine-block line's
 // value text, VERBATIM, keyed by its key; a key the side carries no line for is
 // absent from the map. The roster is the parser's own (is_canonical_engine_key,
-// engine_settings.h — title, scale, bpm, notes, url, cover), never a copy
+// engine_settings.h — scale, bpm), never a copy
 // here; its one reader is the scale pair (scale_token_of). The line splits at
 // its FIRST '=',
 // the loader's own lexing (scan_key_value_file, settings_file.cpp), so a key

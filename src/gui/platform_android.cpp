@@ -333,8 +333,8 @@ GuiPlatform* g_media_sink = nullptr;
 // MODIFIED UTF-8 — no four-byte sequences, and CheckJNI (live in this
 // debuggable build) aborts the process on one — so the conversion is done
 // here and NewString takes UTF-16 code units, supplementary planes as
-// surrogate pairs. A title is a file name off the disk, and the project's
-// `title=` is free UTF-8; nothing here refuses, since a bad name on the head
+// surrogate pairs. A title is a file name off the disk or a project's folder
+// name, free UTF-8; nothing here refuses, since a bad name on the head
 // unit's display is a name and a dead app is not.
 //
 // THE CONTRACT, EXACTLY: every input byte is consumed, and a byte that does

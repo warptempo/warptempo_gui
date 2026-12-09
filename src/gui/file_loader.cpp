@@ -239,12 +239,14 @@ static std::optional<GuiFailure> dry_run_body(
             return sidecar_failure("Invalid settings in ", set_path,
                                    sf.error());
         }
-        if (auto collision = render_output_source_collision(sf->engine, path)) {
-            return two_path_failure(
-                "Settings in ", set_path, shown_project_path(set_path),
-                " would make the render output ", *collision,
+        // The source's own path composes the deliverable, its folder's name
+        // (render_output_source_collision; architect approval 2026-12-09), so
+        // the refusal names the output alone: no setting made it.
+        if (auto collision = render_output_source_collision(path)) {
+            return path_failure(
+                "The render output ", *collision,
                 shown_project_path(*collision),
-                " overwrite the source audio file");
+                " would overwrite the source audio file");
         }
         tab_a_trim = sf->tab_a.trim;
         tab_b_trim = sf->tab_b.trim;
@@ -400,13 +402,13 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // project's (`.warpmarkers`, `.phaseresetmarkers`, `.settings`:
     // project_sidecar_path, project_model.h, whose head owns the rule,
     // architect 2026-12-09), and the three templates written for a NEW
-    // project alone. THE WAV'S OWN STEM names two things and no sidecar: the
-    // peaks cache beside it (cache_path_for, audio.cpp) and, below, a new
-    // project's default title.
+    // project alone. THE WAV'S OWN STEM names one thing and no sidecar: the
+    // peaks cache beside it (cache_path_for, audio.cpp); the final render is
+    // named by the project's folder (render_output_stem, architect approval
+    // 2026-12-09).
     std::filesystem::path apath(path);
     std::filesystem::path parent = apath.parent_path();
     if (parent.empty()) parent = std::filesystem::path(".");
-    const std::string stem = apath.stem().string();
     const std::filesystem::path wm_path =
         project_sidecar_path(parent, kSidecarWarp);
     const std::filesystem::path tm_path =
@@ -420,9 +422,8 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // THE PROJECT NAME (architect 2026-08-01): the name of the project's
     // folder under the projects path — `<projects_path>/K551/take3.wav` is
     // "K551". The folder is what the architect calls the project, and it reads
-    // and versions better than either the audio filename or the output
-    // `title=` settings key (a different thing entirely: that one names the
-    // render). The chrome's top row shows it as its title after Open (the
+    // and versions better than the audio filename; it names the final render
+    // too (render_output_stem, architect approval 2026-12-09). The chrome's top row shows it as its title after Open (the
     // BAR section, ui_snapshot.cpp's write_bar; architect 2026-12-08), and
     // the window has no title surface; the dirty indicator is the Save key's dot (the KEYS section's badge,
     // save_badge_shown).
@@ -463,11 +464,10 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
             create_if_missing(tm_path, "");
             // The first-open template stamps the FULL trim window for this
             // source on both tabs, so it needs the loaded total (the grammar
-            // has no unset spelling); its title is the default of the wav's
-            // own stem (format_default_settings_template).
+            // has no unset spelling; format_default_settings_template).
             create_if_missing(set_path,
                               format_default_settings_template(
-                                  stem, audio.total_frames()));
+                                  audio.total_frames()));
         }
     }
 
@@ -519,11 +519,10 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     app.dirty                     = false;
     app.warp_dirty                = false;
     app.phase_reset_dirty         = false;
-    app.settings_dirty            = false;
     // The load is the ONE dirty transition that does not go through
-    // Undo::recompute_dirty (it assigns the four flags outright); that tail is
+    // Undo::recompute_dirty (it assigns the three flags outright); that tail is
     // the other transition site, and those two are the whole inventory, since
-    // the four flags above have no other writer in the tree.
+    // the three flags above have no other writer in the tree.
     // The flag's picture, Save's grey (plain_save_actionable; Save's dot,
     // save_badge_shown, compares against the baseline the open takes after
     // this load), needs no damage call here: this body
@@ -620,21 +619,22 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
             return false;
         }
         const SettingsFile& sf = *sf_r;
-        // Source-clobber guard, adversarial and load-fatal: a hand-edited
-        // sidecar whose title composes a render output path onto
-        // the source audio itself would overwrite the source at render time.
-        // The GUI editor refuses this at commit, so the state is
-        // GUI-uncommittable; refuse the hand-edited file here at load, the
-        // earliest boundary, in the same abort-and-exit shape as the other
-        // adversarial settings refusals. The shared predicate is the settings
-        // editor's own, and its rationale is stated at that commit refusal.
+        // Source-clobber guard, load-fatal: a source whose folder-named
+        // deliverable resolves onto the source audio itself would be
+        // overwritten at render time. The deliverable is composed from the
+        // source's path alone (render_output_stem, its folder's name;
+        // architect approval 2026-12-09), so no setting reaches it; what
+        // keeps the refusal reachable is a link made outside the app, stated
+        // at the predicate (render_output_source_collision,
+        // render_output_naming.h). Refused here at load, the earliest
+        // boundary, in the same abort-and-exit shape as the other load
+        // refusals, and by the dry run alike (source_load_dry_run).
         if (auto collision =
-                render_output_source_collision(sf.engine,
-                                               app.source_audio_path)) {
+                render_output_source_collision(app.source_audio_path)) {
             std::fprintf(stderr,
-                "warptempo_gui: Source load aborted: settings in '%s' would "
-                "make the render output '%s' overwrite the source audio file\n",
-                app.settings_path.c_str(), collision->string().c_str());
+                "warptempo_gui: Source load aborted: the render output '%s' "
+                "would overwrite the source audio file\n",
+                collision->string().c_str());
             gui.request_exit();
             return false;
         }

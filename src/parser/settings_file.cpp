@@ -125,8 +125,24 @@ using warptempo_parse::prefix_line_error;
 // the GUI-owned `<project>/score/viewer.txt` (src/gui/score_viewer_file.h),
 // which the `.settings` reader never sees. A `.settings` carrying
 // one is the ordinary unknown-key refusal below.
+//
+// THE PIECE'S FOUR TYPED KEYS LEFT THE SCHEMA 2026-12-09 (architect approval
+// 2026-12-09): `title`, `notes`, `url` and `cover`, the free text the settings
+// page asked him to type — "what I'd like to do is remove all the settings
+// fields that I'm supposed to type in by hand. Because I'm on the tablet, I
+// don't really feel like doing that. I'll just download it onto the laptop and
+// type whatever I want when I post to YouTube or whenever. So the tablet
+// should just use the folder name as the render output name." The final
+// render is named by its project's folder now (render_output_stem,
+// render_output_naming.h). The consequence is the standing one, accepted in
+// his words ("Number 1, agree. History should be empty as I haven't
+// committed anything since we renamed."): a `.settings`, a batch render's
+// recipe or a checkpoint still carrying one of the four is load-fatal by the
+// unknown-key refusal below — no migration, no reader leniency, the recipe
+// refusing Load in Place and the checkpoint dropping out of the history
+// view's walk, exactly as for every key retired before them.
 constexpr const char* kCanonicalSettingsKeys[] = {
-    "title", "scale", "bpm", "notes", "url", "cover",
+    "scale", "bpm",
     "active_audio_view", "active_markers_view", "active_tab_view",
     "tab_a_trim_begin", "tab_a_trim_end", "tab_a_read_only",
     "tab_a_viewport_start", "tab_a_zoom", "tab_a_playhead_cursor",

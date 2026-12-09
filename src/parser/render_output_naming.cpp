@@ -14,9 +14,14 @@ std::filesystem::path render_output_directory(
     return (dir / ".." / ".." / kDeliverableFolderName).lexically_normal();
 }
 
-std::string render_output_stem(const EngineSettings& es) {
-    // The wav deliverable is title-named.
-    return es.title;
+std::string render_output_stem(const std::string& source_audio_path) {
+    // The wav deliverable is named by its project's folder, the source's
+    // parent's own name as spelled (the rule and the parentless path at the
+    // declaration; architect approval 2026-12-09).
+    return std::filesystem::path(source_audio_path)
+        .parent_path()
+        .filename()
+        .string();
 }
 
 std::filesystem::path compose_render_output_path(
@@ -29,8 +34,9 @@ std::string render_staging_path(const std::string& final_path) {
     return final_path + ".tmp";
 }
 
+// The source's path alone composes the deliverable (architect approval
+// 2026-12-09: the stem is its folder's name, no setting).
 std::optional<std::filesystem::path> render_output_source_collision(
-    const EngineSettings& es,
     const std::string& source_audio_path) {
     if (source_audio_path.empty()) return std::nullopt;
     const std::filesystem::path src(source_audio_path);
@@ -41,7 +47,7 @@ std::optional<std::filesystem::path> render_output_source_collision(
     };
     const std::filesystem::path out = compose_render_output_path(
         render_output_directory(source_audio_path),
-        render_output_stem(es));
+        render_output_stem(source_audio_path));
     if (collides(out)) return out;
     // The staging name is opened truncating before the render completes, so a
     // staging collision destroys the source too; return the staging path

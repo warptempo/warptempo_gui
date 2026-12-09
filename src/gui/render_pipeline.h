@@ -139,7 +139,7 @@ struct RenderRequest {
     // artifact.
     // The folder must already exist; do_render does not create it. When
     // `batch_folder` is empty, do_render composes THE DELIVERABLE — the
-    // title-named wav in the archive beside the projects folder, the
+    // folder-named wav in the archive beside the projects folder, the
     // final render's path — and creates that folder if it is missing. A
     // deliverable publish still emits the `.fingerprint` sidecar; batch-only
     // sidecars are not written on that path.

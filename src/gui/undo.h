@@ -149,11 +149,10 @@ struct Undo {
         std::vector<GuiWarpMarker> warp_pre,
         std::vector<GuiPhaseResetMarker> phase_reset_pre,
         char op_mode);
-    // Settings-only undo entry. op_mode='S' marks it as settings-class so
-    // do_undo / do_redo skip the mode-switch and post-restore-rules
-    // dispatch. Markers are captured wholesale at push time (carry-
-    // everywhere shape) so the restore is symmetric with marker entries.
-    void push_settings_undo(SettingsSnapshot pre_state);
+    // (The settings-only entry, op_mode 'S', LEFT with its one producer, the
+    // settings editor's engine-key commit, when the piece's four typed keys
+    // left the schema, architect 2026-12-09: an entry's op_mode is 'W' or
+    // 'P', and the engine block rides every entry, carry-everywhere.)
     // AN ENTRY'S VIEW TAGS ARE THE VIEW THE ACT LANDED IN (architect
     // 2026-09-21) — the A/B tab (`tab`) and the S/T audio view
     // (`audio_view`), the two the restore writes back beside the column
@@ -336,7 +335,7 @@ struct Undo {
     // OWN kind, which is what keeps a nudge burst and a tempo-step burst separate.
     // FOUR writers: record_gesture stamps it at each eligible commit; every route
     // that changes the undo-stack top OR THE SAVED REFERENCE CLEARS it — the
-    // four push helpers plus the do_undo/do_redo restore core (the stack top),
+    // three push helpers plus the do_undo/do_redo restore core (the stack top),
     // so a stale stamp cannot outlive the entry it named, and note_saved (the
     // reference, 2026-09-02), so a merge cannot rewrite the state the
     // file was just written from — the file load resets the history whole and
@@ -411,6 +410,5 @@ struct Undo {
     void apply_post_restore_selection(
         const UndoEntry& entry, const std::vector<GuiWarpMarker>& before_w,
         const std::vector<GuiPhaseResetMarker>& before_t);
-    void restore_visual_tail(char op_mode, const RestoreHead& from,
-                             bool decides);
+    void restore_visual_tail(const RestoreHead& from, bool decides);
 };

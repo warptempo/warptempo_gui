@@ -1002,10 +1002,8 @@ bool no_project_admits_chord(GuiKey key, GuiInputState mods) {
 // restores no navigation state, a live selection the playhead left ending
 // there, its only land the auto-select's; the tab switch restores its tab's
 // stored cursor VERBATIM,
-// its only land the auto-select's); the MAP CHANGERS (the settings
-// engine-commit, the settings-only 'S' undo/redo arm) CLEAR THE SELECTION at
-// their own tails, and the map-change re-land lives entirely off this entry
-// point — its membership is the caller list at Viewport::reseat_playhead_to
+// its only land the auto-select's); and the map-change re-land lives
+// entirely off this entry point — its membership is the caller list at Viewport::reseat_playhead_to
 // (viewport.cpp): a re-land onto a marker whose IMAGE moved is a
 // translation, not a movement, so it must not end an A/B audition (the
 // undo/redo restore through its no-scroll twin,

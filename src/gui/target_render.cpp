@@ -397,15 +397,16 @@ void GuiTargetRender::dispatch_render_now() {
         return;
     }
 
-    // This rung auditions the current-title archival deliverable only — the
+    // This rung auditions the project's archival deliverable only — the
     // one in the archive beside the projects folder (render_output_directory,
-    // render_output_naming.h), composed exactly as do_render composes it.
+    // render_output_naming.h), named by the project's folder
+    // (render_output_stem), composed exactly as do_render composes it.
     // The archive
-    // is every project's, so the file under this title may be another
+    // is every project's, so the file under this name may be another
     // piece's; the fingerprint keys the source's path and identity
     // (render_fingerprint, render_cache.h), so that file is a miss here and
     // never this piece's audio. There is no
-    // directory scan and no retitle reuse (every engine field is
+    // directory scan and no reuse of another name (every engine field is
     // in the key, so a provenance edit changes the fingerprint and simply
     // re-renders). Fresh renders, cache hits, and archival artifact loads all
     // expose identical deliverable-lattice samples because fresh limited
@@ -415,7 +416,7 @@ void GuiTargetRender::dispatch_render_now() {
     const std::string artifact_candidate =
         compose_render_output_path(
             render_output_directory(app.source_audio_path),
-            render_output_stem(app.engine_settings))
+            render_output_stem(app.source_audio_path))
             .string();
     if (fingerprint_sidecar_matches(artifact_candidate, last_fingerprint_,
                                     &candidate_identity) &&

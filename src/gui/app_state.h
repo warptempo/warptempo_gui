@@ -328,12 +328,11 @@ struct SettingsSnapshot {
 // (architect 2026-10-12), so a 'P' entry authored there restores
 // there, column and audio view each through its own writer.
 //
-// Carry-everywhere shape: every entry — marker, phase reset, or settings
-// — populates `settings` from app at push time, so do_undo/do_redo can
-// restore wholesale without caring which subset actually changed.
-// op_mode 'S' marks settings-only entries: those skip the mode-switch
-// and post-restore-rules dispatch since they don't carry an authoring
-// selection-anchor.
+// Carry-everywhere shape: every entry — warp or phase reset — populates
+// `settings` from app at push time, so do_undo/do_redo can restore
+// wholesale without caring which subset actually changed. op_mode is 'W' or
+// 'P' (the settings-only 'S' left with its one producer, the settings
+// editor's engine-key commit, architect 2026-12-09).
 struct UndoEntry {
     std::vector<GuiWarpMarker>      snapshot;
     std::vector<GuiPhaseResetMarker> phase_reset_snapshot;
@@ -348,9 +347,7 @@ struct UndoEntry {
     // the tag stays the
     // one road for the column question, so a parting would need no reader
     // edit.
-    // Meaningful on a MARKER entry only; a settings-only entry carries 'S',
-    // the kind's marker, and every reader gates it off before asking.
-    // PRODUCERS: the four push helpers (undo.cpp),
+    // PRODUCERS: the three push helpers (undo.cpp),
     // each writing its own op_mode — the load in place's push_undo_both the
     // live column, which is what it passes as op_mode; the one restamp,
     // Undo::stamp_top_entry_with_landing_view, writing the live column after
@@ -2821,8 +2818,8 @@ struct PromptState {
 // land on its bounds, the passage under work; and the `h` view, which auditions
 // nothing and dispatches no render, freezes it. A trimmed final render (the
 // Render key's hold) lands the
-// excerpt under the full title in the archive (architect 2026-09-02,
-// accepted):
+// excerpt under the project's full deliverable name in the archive
+// (architect 2026-09-02, accepted):
 // truthful at the press, the scrim showing the window the render takes in
 // target view (paint_trim_scrim).
 //
@@ -6559,16 +6556,20 @@ struct AppState {
     UndoHistory history;
 
     // True if any authoring-class file has changes since the last save.
-    // app.dirty = warp_dirty || phase_reset_dirty || settings_dirty,
+    // app.dirty = warp_dirty || phase_reset_dirty,
     // recomputed after every persistent push/undo/redo by walking
     // saved_distance against each persistence-affecting entry's op_mode.
     // Drives the unsaved-work question; Save's face reads it beside the
     // settings file's baseline (plain_save_actionable); Save's dot is no
     // reader of it (save_badge_shown compares the stores' text).
     //
-    // Authoring-class settings — the six engine-block keys (title, scale,
-    // bpm, notes, url, cover; editor commits carry undo history) — participate
-    // in dirty via settings_dirty. View-state keys — the GUI-kind keys
+    // The engine-block keys (scale, bpm) have no flag of their own: nothing
+    // edits them but the load in place, whose entry is a marker entry (its
+    // op_mode the column shown, push_undo_both) and so lights that column's
+    // flag, and the undo/redo restore of such an entry. (THE SETTINGS FLAG
+    // LEFT with its one producer, the settings editor's engine-key commit and
+    // its settings-only undo entry, when the piece's four typed keys left the
+    // schema, architect 2026-12-09.) View-state keys — the GUI-kind keys
     // (viewport/zoom/playhead per tab, active_audio_view,
     // active_markers_view, active_tab_view, trim,
     // read_only, projects_repo) — do NOT participate: they keep SAVE live
@@ -6586,7 +6587,6 @@ struct AppState {
     // deliberately treated as transient view state.
     bool        warp_dirty           = false;
     bool        phase_reset_dirty    = false;
-    bool        settings_dirty       = false;
     bool        dirty                = false;
     // THE SETTINGS FILE AS THE LAST SAVE OR OPEN LEFT IT: its exact bytes
     // (live_settings_text, save_ops.h), taken at the project's open — as the
@@ -6638,10 +6638,11 @@ struct AppState {
     ViewState tab_b;
     char active_tab_view = 'A';
 
-    // Typed engine settings. The live authoring store: settings editor
-    // commits, .settings file load, the BPM-sweep scale commit, and the
-    // `'` load-in-place (load_render_entry_in_place, a full engine-settings
-    // application) all mutate fields of this struct directly. Carried by
+    // Typed engine settings. The live authoring store: the .settings file
+    // load, the undo/redo restore and the `'` load-in-place
+    // (load_render_entry_in_place, a full engine-settings application) write
+    // it whole; no editor types a field of it (the piece's four typed keys
+    // left, architect 2026-12-09). Carried by
     // RenderRequest at dispatch; serialized to .settings on Ctrl+S.
     // Default-constructed before any source load.
     EngineSettings engine_settings;
@@ -7446,7 +7447,7 @@ struct AppState {
     // THE PRODUCERS: the render player Folder and Wav rows; the project
     // picker and the add score list Folder rows alone, the same listing
     // (build_project_rows); the SETTINGS PAGE Plain and Disabled
-    // rows (its nine editable key lines and the two
+    // rows (its six editable key lines and the two
     // the BPM key writes, build_settings_page_rows);
     // the value list Plain rows (build_value_list_rows), each carrying
     // in `value` the key's spelling the tap commits, its `name` the same
@@ -12931,8 +12932,8 @@ static_assert(kMaxIterSweepCells == 1000,
 // IT IS kTabReadOnlyCard'S SIBLING and shares its readers — the lock gate
 // (where the read-only half names the act instead: that gate drops unbound
 // chords with bound ones and has to say which it ate, while this one answers a
-// mode the user turned on deliberately), the settings editor's ENGINE-KEY
-// commit arm and the render player's Load in place, the last two through the
+// mode the user turned on deliberately) and the render player's Load in
+// place, the last through the
 // one composer authoring_lock_card (notifications.h). It is homed HERE
 // because its composer (notifications.h) includes this header and not the
 // reverse.
@@ -14528,10 +14529,10 @@ inline bool redesign_button_enabled(const AppState& a,
         // GRID ITERATIONS LEAVE IT LIT (2026-10-21, by the architect's
         // 2026-09-04 rule, THE LOCK GOVERNS THE KEYS, NOT THE EDITOR): `;` is
         // on read_only_key_blocked's allowlist, which the iteration gate
-        // inherits, because the page authors the device keys as well as the
-        // engine settings and is a locked tab's one road to them — the
-        // engine-key commit and the iteration lock's three typed keys refuse
-        // inside it (settings_editor.cpp). THE KEY OPENS THE SETTINGS PAGE
+        // inherits, because the page authors the device keys and is a locked
+        // tab's one road to them, and no key it writes is one the lock
+        // protects (the piece's four typed engine keys left, 2026-12-09;
+        // settings_editor.cpp's open). THE KEY OPENS THE SETTINGS PAGE
         // (2026-10-28, open_settings_page), whose own refusals (a prompt, a
         // standing
         // picker, a load) are states this face is already grey or veiled in;

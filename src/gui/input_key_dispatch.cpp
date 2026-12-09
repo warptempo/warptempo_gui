@@ -99,9 +99,10 @@ bool GuiInputHandler::playhead_in_marker_lane() const {
 // (2026-09-01).
 // `;`, THE SETTINGS PAGE, IS ADMITTED (2026-10-21, by the architect's
 // 2026-09-04 rule — THE LOCK GOVERNS THE KEYS, NOT THE
-// EDITOR): the settings editor authors the device keys as well as the piece's
-// engine keys, and its engine-key commit refuses under the lock inside
-// it (settings_editor.cpp), so dropping the opener here would leave a locked
+// EDITOR): the settings editor authors the device keys and the score's
+// folder, none of them a key the lock protects (the piece's four typed
+// engine keys left, 2026-12-09; settings_editor.cpp's open), so dropping
+// the opener here would leave a locked
 // tab no road to the device keys at all. THE FACE FOLLOWS: the Settings
 // button is in neither redesign_button_enabled's read-only arm nor
 // iteration_lock_greys.
@@ -387,12 +388,12 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
     const bool is_phase_reset_copy = is_phase_reset_copy_key(key, mods);
     // BARE `;`, THE SETTINGS PAGE (2026-10-28; the header's ruling): the page
     // authors
-    // nothing, its rows open the settings editor, whose own commit arms carry
-    // the lock per key, and its value lists write a device key, never the
+    // nothing, its rows open the settings editor, whose keys — the device
+    // keys and the score's folder — are none the lock protects, and its
+    // value lists write a device key, never the
     // piece. Bare-exact, the dispatch arm's own
     // spelling. THE ITERATION LOCK INHERITS THE ADMISSION
-    // (iteration_lock_key_blocked falls through to this list), the editor's
-    // engine-key arm answering per key.
+    // (iteration_lock_key_blocked falls through to this list).
     const bool is_settings_page =
         (key == GuiKeys::Semicolon && !ctrl && !shift && !alt);
     // THE RELEASE LAMP (architect 2026-11-26), its internal chord: device
@@ -4744,8 +4745,9 @@ void GuiInputHandler::card_trim_fallback_if_any(int64_t begin_frame,
 //                                             or a new one
 //   tap    Ctrl+Alt+R        lit              THE GRID SWEEP
 //                                             (run_iteration_sweep_render)
-//   hold   Ctrl+Alt+Shift+R  either           THE FINAL RENDER, `<title>.wav`
-//                                             into the archive
+//   hold   Ctrl+Alt+Shift+R  either           THE FINAL RENDER,
+//                                             `<project folder>.wav` into
+//                                             the archive
 //
 // EVERY ONE STANDS UNDER THE PROGRESS PAGE FROM THE PRESS TO ITS END AND ENDS
 // IN THE PLAYER (architect 2026-12-08; the rule at AppState::BatchProgress's
@@ -4853,13 +4855,13 @@ bool GuiInputHandler::handle_render_dispatch_keys(GuiKey key,
     }
 
     // THE HOLD, Ctrl+Alt+Shift+R: THE FINAL RENDER into the archive beside
-    // the projects folder (render_output_directory, render_output_naming.h)
-    // using `title` from settings. Empty batch_folder/batch_basename selects
+    // the projects folder (render_output_directory, render_output_naming.h),
+    // named by the project's folder (render_output_stem; architect approval
+    // 2026-12-09). Empty batch_folder/batch_basename selects
     // the deliverable naming convention inside do_render, which creates that
     // folder if it is missing. A successful deliverable publish emits
     // the .fingerprint sidecar, but not batch-only sidecars
     // (.warpmarkers / .phaseresetmarkers / .settings).
-    // Title-not-set is a hard error surfaced from do_render.
     //
     // IN EVERY STATE (architect 2026-12-08, the table above): no mode bit
     // re-aims the hold, Grid Iterations lit included — the mode's brackets

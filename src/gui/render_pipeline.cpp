@@ -91,7 +91,8 @@ RenderOutcome do_render(const RenderRequest& req,
     // WAY — shown_project_path, the folder and the file (`archive/x.wav`,
     // `archive/x.wav.tmp`, `3_bpm/01.settings`, the source under its project
     // folder) — with the system's words after it, one clause, because the
-    // card clips at three lines and his titles alone run ~90 characters.
+    // card clips at three lines and his pieces' names alone run ~90
+    // characters.
     // Each clause is the reason alone — no category word, no trailing period
     // — because each surface adds its own ("Render error: " here, "Render
     // failed: " on the card, where the appended-reason rule lowercases the
@@ -180,10 +181,11 @@ RenderOutcome do_render(const RenderRequest& req,
     // --- Compose the wav output path. ---
     // Batch renders name into the batch folder with the batch basename;
     // the DELIVERABLE names into the archive beside the projects folder with
-    // render_output_stem (the title). Wav is the only product, so a render
+    // render_output_stem (the project's folder name, architect approval
+    // 2026-12-09). Wav is the only product, so a render
     // composes exactly one path.
     //   THE DELIVERABLE'S FOLDER IS THE ARCHIVE (architect 2026-12-08): every
-    // project's final render, one flat folder, the title-named wav and its
+    // project's final render, one flat folder, the folder-named wav and its
     // .fingerprint, while the batch cells stay in the project's `tmp/`
     // (project_batch_root; what stands where is renders_dir.h's head). The
     // archive is composed by the parser's render_output_directory, the one
@@ -193,7 +195,7 @@ RenderOutcome do_render(const RenderRequest& req,
     auto compose_deliverable_path = [&]() {
         return compose_render_output_path(
             render_output_directory(req.source_audio_path),
-            render_output_stem(req.engine_settings));
+            render_output_stem(req.source_audio_path));
     };
     const std::filesystem::path output_path =
         batch_render
@@ -201,7 +203,7 @@ RenderOutcome do_render(const RenderRequest& req,
             : compose_deliverable_path();
     const std::string final_output_path = output_path.string();
     // Hard refusal: never overwrite the source audio itself. Overwriting a
-    // previous render with the same title is intended behavior; the source
+    // previous render of the same project is intended behavior; the source
     // is the one path that must survive every dispatch. equivalent() is an
     // inode-level match and only succeeds when both paths exist — if the
     // output path doesn't exist yet it cannot be the source. The output
@@ -223,15 +225,16 @@ RenderOutcome do_render(const RenderRequest& req,
             std::filesystem::equivalent(candidate,
                                         req.source_audio_path, ec)) {
             // The card gets the FACT in one clause (the card rules: no
-            // second sentence, no instruction after the reason — the
-            // settings editor's twin dropped its own on 2026-09-01); the
-            // stderr line keeps the refusal and the instruction it always
-            // carried, appended to the diagnostic clause alone.
+            // second sentence, no instruction after the reason); the
+            // stderr line keeps the refusal, appended to the diagnostic
+            // clause alone. It names no remedy: the deliverable's name is
+            // its project's folder (render_output_stem, architect approval
+            // 2026-12-09), so no setting moves it, and what reaches here is
+            // a link made outside the app.
             GuiFailure f = path_failure("output ", candidate,
                                         shown_project_path(candidate),
                                         " resolves to the source audio file");
-            f.diagnostic += "; refusing to overwrite the source. Change the "
-                            "title setting.";
+            f.diagnostic += "; refusing to overwrite the source.";
             return fail(std::move(f));
         }
     }
@@ -260,10 +263,11 @@ RenderOutcome do_render(const RenderRequest& req,
     // folder name as a subdir — retrieval walks <pid>/<batch-folder-name>/
     // <stem>.* — created here (creation failure just makes the write fail into
     // the existing non-fatal skip). The DELIVERABLE (empty batch_folder)
-    // stays flat <pid>/<stem>.* — one deliverable per TITLE, and the only way
-    // two of them can meet in a pid dir is the reopen loop (one process
-    // opens many projects in turn, 2026-09-02), which would need two projects
-    // whose `title` settings match. These are inert future-proofing files,
+    // stays flat <pid>/<stem>.* — one deliverable per PROJECT FOLDER NAME, and
+    // the only way two of them can meet in a pid dir is the reopen loop (one
+    // process opens many projects in turn, 2026-09-02), which would need two
+    // projects of one folder name (the same name under another projects
+    // path, the path changed between). These are inert future-proofing files,
     // swept at the next launch, so the later pair simply overwrites the
     // earlier one and nothing rests on it. ---
     if (!req.output_buffer) {
@@ -734,18 +738,20 @@ RenderOutcome do_render(const RenderRequest& req,
     if (cancel_requested()) return cancelled_outcome();
     if (!req.output_buffer) {
         // Rung: project artifact candidate. The ONE candidate is the
-        // current-title deliverable in the archive (the final render's output);
+        // project's deliverable in the archive (the final render's output);
         // when its .fingerprint attests this exact recipe it is published by
         // byte copy — the highest-integrity reuse there is. The archive is
-        // every project's, so the file under this title may be another
-        // piece's: the fingerprint keys the source's path and identity
+        // every project's, so the file under this name may be another
+        // piece's (a folder of the same name under another projects path):
+        // the fingerprint keys the source's path and identity
         // (render_fingerprint, render_cache.h), so that file is a miss, as it
         // is at the up-to-date rung above, and the render goes on to
         // replace it. This rung serves a
         // batch/misc cell adopting an existing identical deliverable.
         // final_output_path is skipped (the != guard): the up-to-date rung
         // above owns it, and for a final render the deliverable IS
-        // final_output_path. There is no directory scan and no retitle reuse:
+        // final_output_path. There is no directory scan and no reuse of
+        // another name:
         // every engine field is in the key, so a provenance edit changes the
         // fingerprint and simply re-renders (architect 2026-07-17 — provenance
         // changes about once per movement); tmp/ cells are never reuse
