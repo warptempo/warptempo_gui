@@ -16,8 +16,10 @@
 // exit_requested() reads true afterwards and the
 // loop leaves) and a RUN STOP (request_run_stop — a reopen: the Open project
 // picker's, Revert's on the project already open, a dropped file's, placed
-// between the two sessions (main.cpp's place_dropped_source), or the open
-// project's delete, which opens another project or none;
+// between the two sessions (main.cpp's place_dropped_source), the open
+// project's delete, which opens another project or none, or the open
+// project's rename (the projects page's, architect 2026-12-09), which
+// reopens the same piece under its new name;
 // the window and the input core stand, and the next iteration's run() picks
 // them up as they are). should_exit_ is process-scoped and never reset,
 // run_stop_requested_ is cleared at the head of every run().
@@ -68,8 +70,9 @@
 // fade-through); under the system's "Remove animations" the finished
 // picture replaces it in one present. ONE RULE FOR EVERY ROAD IN:
 // the cold launch, the picker's choice and Revert (a dirty reopen's prompt
-// answered, on either), the pull's reload, a drop's placement and the open
-// project's delete. A SESSION WITH NO PROJECT RUNS UNDER THE SAME HOLD
+// answered, on either), the pull's reload, a drop's placement, the open
+// project's delete and its rename (architect 2026-12-09; the same piece
+// under its new name). A SESSION WITH NO PROJECT RUNS UNDER THE SAME HOLD
 // (architect 2026-12-09): its one frame is the same empty page, and that
 // page is its finished picture, so its release follows at once and nothing
 // fades in (the release's bullet, THE SECOND ROAD). THREE BITS — the hold,
@@ -79,7 +82,8 @@
 //     two points an open becomes certain: CONSTRUCTION (the cold launch's
 //     first open) and request_run_stop (every run stop is a reopen — the
 //     picker's choice answered, Revert, the pull's reload through Revert's
-//     road). A
+//     road, a drop's placement, the open project's delete and its rename).
+//     A
 //     cancelled picker or a prompt's Cancel requests no stop and arms
 //     nothing; the render entry's and the `h` view's loads in place stop no
 //     run and arm nothing.

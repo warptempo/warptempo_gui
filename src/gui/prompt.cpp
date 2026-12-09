@@ -395,7 +395,8 @@ void GuiPrompt::cancel_paste_confirmation() {
 
 // Route a close gesture through the prompt when history is dirty;
 // otherwise proceed immediately. Centralizes the decision so the platform's
-// close (Back), the Open project picker's open act and Revert
+// close (Back), the Open project picker's open act, its Delete and Rename of
+// the open project, Revert and a drop's close
 // share identical behaviour; what differs between them is the target, seated
 // here for proceed — and, for Revert alone, the question a dirty session is
 // asked — and (2026-10-25) whether a standing picker comes down first
@@ -416,9 +417,12 @@ void GuiPrompt::request_close(GuiCloseTarget target, bool question_asked) {
     // (architect 2026-10-25, one rule for the overlays: an overlay stays
     // standing under its own question, Cancel returning to it, the
     // affirmative ending it): with a picker standing, those two targets are
-    // reached only from the picker itself — its pick (open_project_commit)
-    // and its Ctrl+Alt+O (route_picker_key), the OPEN key's long press among
-    // its spellings —
+    // reached only from the picker itself — its pick (open_project_commit),
+    // its Rename of the open project (the page back under the question,
+    // handle_settings_editor_key's return; architect 2026-12-09), its
+    // Delete of the open project (which asks nothing, `question_asked`, so
+    // no question of it stands over the page) and its Ctrl+Alt+O
+    // (route_picker_key), the OPEN key's long press among its spellings —
     // so the question is the picker's own, standing over the list, and the
     // picker ends with its session when the reopen completes (AppState dies
     // with run_project's frame, main.cpp). An exit is no question of the

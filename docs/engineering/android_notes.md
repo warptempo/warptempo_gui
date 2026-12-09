@@ -2756,7 +2756,8 @@ panel's portrait raw coordinates, a landscape (x, y) being raw (1439 − y, x); 
 FINGERS DOWN IN ONE SYNC FRAME at landscape y 700, 40 steps of 12 ms from x 352 and 1952 to 1052 and 1252, a
 250 ms rest, both tracking ids −1: about 4.5x a pinch, the playhead untouched. THE TRAPS: an `input tap` on the
 waveform or the ruler moves his playhead (never nudge the canvas to wake it); `input text` sends key events, so
-the window leaves touch mode and the canvas wears Android's default focus highlight until the app restarts; a
+the window leaves touch mode (the canvas wore Android's default focus highlight until the app restarted, until
+`CanvasView` turned that highlight off, 2026-12-09); a
 long injected swipe from the top edge leaves the notification shade peeking; a wait loop on `pgrep -f` of the
 driving script matches its own shell.
 

@@ -1132,7 +1132,8 @@ void land_canvas_slide(Viewport& viewport);
 //
 // WHICH ROADS FADE, AND HOW MUCH OF IT: EVERY OPEN, THE ONE ROAD IN
 // (platform.h's THE OPEN'S PRESENTATION HOLD: the cold launch, the picker's
-// choice, Revert and the pull's reload through Revert's road), THE INCOMING
+// choice, Revert and the pull's reload through Revert's road, a drop's
+// placement, the open project's delete and its rename), THE INCOMING
 // HALF ALONE. THE OUTGOING PICTURE IS THE EMPTY PAGE ALREADY — the hold's
 // one frame (main.cpp's THE HOLD'S ONE FRAME), at once as ever — so AN
 // OPEN'S FADE ENTERS AT THE THRESHOLD: its share starts at rest at the

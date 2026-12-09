@@ -7799,7 +7799,8 @@ struct AppState {
         // render of ANOTHER piece cannot land in the archive while this piece
         // is open: only the open piece renders) —
         //   * THE PROJECT'S OPEN. Every road in (the launch, the picker's
-        //     open, Revert, the pull's reload) builds a fresh object set
+        //     open, Revert, the pull's reload, a drop's placement, the open
+        //     project's delete and its rename) builds a fresh object set
         //     around one load, gui_main's startup tick's
         //     GuiFileLoader::load_file, and the refresh follows its success.
         //     Before it, and on a set with no piece, the `false` below

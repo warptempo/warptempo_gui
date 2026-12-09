@@ -26,8 +26,9 @@
 // The save is reached through save_ops (GuiSaveOps::save). viewport, phase_reset_propagate,
 // and gui are reached directly.
 
-// WHAT A CLOSE COMPLETES — the one close road, three targets (architect
-// 2026-08-27, with the reopen loop; REVERT 2026-09-13). EXIT is the
+// WHAT A CLOSE COMPLETES — the one close road, four targets (architect
+// 2026-08-27, with the reopen loop; REVERT 2026-09-13; DROP 2026-12-08).
+// EXIT is the
 // platform close's (Back): the run loop stops and the process ends. REOPEN is
 // Open Project's: the run loop stops and gui_main's loop builds the next
 // object set around the project the prompt chose (AppState::reopen_project,
@@ -42,8 +43,8 @@
 // cancel_reopen_close), so no rename outlives its own close; the page stands
 // as it stood. The unsaved-work question, its answers,
 // its Save-failed rung and its session's rule for an answer are IDENTICAL for
-// those two — only the act the answer completes differs, which is why the
-// target is an enum on the request and not a second prompt.
+// EXIT and REOPEN — only the act the answer completes differs, which is why
+// the target is an enum on the request and not a second prompt.
 // REVERT is Revert's (Ctrl+Alt+O): it COMPLETES AS A REOPEN, naming the
 // project already open, and differs in the QUESTION alone — a revert never
 // saves, so a dirty session is asked "Discard unsaved changes and reload?"
@@ -123,14 +124,15 @@ struct GuiPrompt {
     // UNDER THE REOPEN AND THE REVERT (architect 2026-10-25, an overlay
     // stands under its own question): with a picker up, those two targets
     // come only from the picker itself (its pick, its Delete and Rename of
-    // the open project, and its Revert), so
+    // the open project — the Delete asking nothing, `question_asked` — and
+    // its Revert), so
     // their question stands over its list, Cancel returns to it, and the
     // completion ends it with the session.
     //
     // THE REVERT TARGET ASKS A DIFFERENT QUESTION AND NOTHING ELSE: every step
     // above runs for it unchanged, and a dirty session is
     // asked the discard-only confirmation (open_revert_confirm) where the other
-    // two targets ask the unsaved-work question.
+    // three targets ask the unsaved-work question.
     //
     // `question_asked` SKIPS THE QUESTION, for the three roads that have
     // asked their own already: the pull's reload (architect 2026-09-27), whose
