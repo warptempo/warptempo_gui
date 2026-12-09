@@ -3046,8 +3046,9 @@ private:
     //     picker_set_highlight / picker_move_highlight: the widget's two
     //       highlight mechanics (folder_overlay.h) with the picker's damage —
     //       the row click's first half (folder_overlay_highlight_row's arm
-    //       for the settings page, the value list, the trim presets list and
-    //       the BPM form; the project picker's tap seats nothing) and the
+    //       for the settings page, the value list, the trim presets list, the
+    //       BPM form and the add score list; the project picker's tap seats
+    //       nothing) and the
     //       highlight pair's walk, the trim presets list's and the projects
     //       page's.
     //     close_picker: THE ONE CLOSE BODY — the leave button
@@ -4347,7 +4348,7 @@ public:
     //     arm), the question already down: Replace starts the copy (a
     //     score's add score list going down under its page); Cancel opens a
     //     WAV's name's editor again holding the name as typed, and leaves a
-    //     score's list standing as it stood.
+    //     score's list standing, the row tapped still lit.
     void tick_file_drop();
     void cancel_drop_close();
     void answer_drop_replace();
@@ -4407,7 +4408,8 @@ private:
     //     picker content (AppState::FolderOverlay::Owner::AddScore) under a
     //     fresh picker session with the shared modal stop, its rows THE
     //     PROJECTS PAGE'S OWN (build_project_rows: the same listing, the
-    //     same order) and THE OPEN PROJECT'S ROW LIT; the chrome shows it as
+    //     same order) and THE OPEN PROJECT'S ROW LIT at the open, a tap then
+    //     lighting the row tapped (folder_overlay.h's head); the chrome shows it as
     //     the value list's stock single-choice dialog titled "Add Score"
     //     (PickerSettingsSurface.java; folder_overlay.h's head: a list you
     //     only pick from is a dialog).

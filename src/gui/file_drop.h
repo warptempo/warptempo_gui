@@ -42,13 +42,15 @@
 //   1. THE OFFER and 2. THE TAKE-UP, the WAV's own (an overlay page left
 //      first).
 //   3. "WHICH PROJECT": THE ADD SCORE LIST, the stock single-choice dialog
-//      of the projects page's own rows, the open project's row lit
-//      (AppState::FolderOverlay::Owner::AddScore; GuiInputHandler::
+//      of the projects page's own rows, the open project's row lit at the
+//      open and a tap lighting the row tapped (folder_overlay.h's head;
+//      AppState::FolderOverlay::Owner::AddScore; GuiInputHandler::
 //      open_add_score_list). Cancel and Back leave nothing.
 //   4. A PROJECT THAT HOLDS A SCORE (`<project>/score/pages.txt` stands)
-//      asks "Replace the score of '<name>'?" over the list (DialogTrigger::
-//      DROP_REPLACE_CONFIRM, the WAV's question's trigger), its Cancel
-//      returning to the list as it stood.
+//      asks "Replace the score of '<name>'?" over the list, the tapped row
+//      checked (DialogTrigger::DROP_REPLACE_CONFIRM, the WAV's question's
+//      trigger), its Cancel returning to the list with that row still
+//      checked.
 //   5. THE WORK on the worker below, under the progress page, one bar over
 //      both passes: the copy into the staging file, then the staged zip read
 //      strictly, unpacked and swapped into the project's score/

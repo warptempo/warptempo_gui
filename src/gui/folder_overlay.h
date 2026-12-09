@@ -71,19 +71,24 @@
 // and it ended up on the first. Like a file manager, for example, if I
 // delete a file, it won't automatically select the first file on the list.
 // It'll just have no selection." — "Agree"). THE RULE'S ONE STATEMENT; the
-// sites cite it. A lit row reflects the open project (the picker and the add
-// score list), a
+// sites cite it. A lit row reflects the open project (the picker, and the add
+// score list at its open), a
 // setting's current value (a value list), the playing render
 // (GuiRenderPlayer::play_wav) or the transport's item at an entry, the
 // folder just left by Up (GuiRenderPlayer::up), the preset whose pair is the
 // trim or the one just saved or named (open_trim_presets and its re-lists),
 // the settings row or BPM field just edited (the editor's return onto its
 // row), and the row the user tapped or walked to — save that under the
-// project picker and the add score list, whose lit row is the open project
-// at the open, A TAP NEVER MOVES IT
+// project picker, whose lit row is the open project at the open, A TAP
+// NEVER MOVES IT
 // (architect 2026-12-02; folder_overlay_highlight_row), the projects page's
 // walk pair alone moving it, the row its Delete acts on (architect
-// 2026-12-08); every other open seats
+// 2026-12-08). THAT EXCEPTION IS THE PROJECTS PAGE'S ALONE: THE ADD SCORE
+// LIST, its rows the same listing and the open project lit at its open, IS
+// A DIALOG YOU PICK FROM AND A TAP LIGHTS ITS ROW, as the value list's does
+// (the planner's ruling 2026-12-08, after the tablet: the pick's Replace
+// question stands over the list with the tapped row checked, and its Cancel
+// returns to the list with that row still checked); every other open seats
 // NONE (-1, highlight_row's own value of "none" on a non-empty listing as on
 // an empty one: set_highlight(-1)), and AFTER EVERY DELETE NO ROW IS LIT
 // (architect 2026-11-27: "None"; GuiRenderPlayer::delete_render,

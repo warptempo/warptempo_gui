@@ -2646,7 +2646,8 @@ enum class DialogTrigger {
     // (`<project>/score/pages.txt` stands; GuiInputHandler::add_score_pick),
     // THE LIST STANDING UNDER IT as the project picker stands under its
     // reopen's question: Replace starts the work, and Cancel returns to the
-    // list as it stood. The two answers fork on the drop's kind.
+    // list, the row tapped still lit (folder_overlay.h's head). The two
+    // answers fork on the drop's kind.
     DROP_REPLACE_CONFIRM,
     // THE PROJECTS PAGE'S DELETE (architect 2026-12-08: "yes, delete I guess
     // should also be an act on the projects page"): "Delete '<name>'?",
@@ -7235,8 +7236,9 @@ struct AppState {
     //                 (add_score_pick); the tap's
     //                 highlight is every owner's alike (a picker's band IS
     //                 its whole state — there is no field to feed) but the
-    //                 two lists of projects', whose lit row is the open
-    //                 project (folder_overlay_highlight_row), an inert
+    //                 project picker's, whose lit row is the open project
+    //                 (folder_overlay_highlight_row; the add score list's
+    //                 tap lights its row, folder_overlay.h's head), an inert
     //                 row taking neither half (folder_overlay::row_is_inert);
     //   `rows`        the listing, rebuilt WHOLE at every folder entry and
     //                 never kept fresh (a render completing meanwhile shows on
@@ -7274,8 +7276,8 @@ struct AppState {
     //                 active tab's trim (at the name editor's return, on the
     //                 named row), the BPM form on none (at the field
     //                 editor's return, on that field's row), the add score
-    //                 list on the CURRENT project's row as the project
-    //                 picker — each on none
+    //                 list on the CURRENT project's row at its open (a tap
+    //                 moving it to the row tapped) — each on none
     //                 where what it reflects is not listed.
     //                 IT NEVER STANDS ON AN INERT ROW (folder_overlay.h's
     //                 set_highlight and its walk).
@@ -7329,7 +7331,9 @@ struct AppState {
         // Everything else about the panel — the highlight and its walk — is
         // the list's and knows nothing about which content fills it.
         // AddScore (architect 2026-12-08) is the dropped score's "which
-        // project" (file_drop.h's head): the projects' rows, no opener key.
+        // project" (file_drop.h's head): the projects' rows, no opener key,
+        // a tap lighting its row as a value list's does (folder_overlay.h's
+        // head).
         enum class Owner { None, Player, ProjectPicker, SettingsPage,
                            ValueList, TrimPresets, BpmForm, AddScore };
         Owner              owner         = Owner::None;

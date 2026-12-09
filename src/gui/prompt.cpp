@@ -217,7 +217,7 @@ void GuiPrompt::activate_response(char k) {
     // Replace (`r`, its dispatch char) starts the copy of the dropped file
     // through the input handler (answer_drop_replace); Escape returns to the
     // name's editor holding the text as typed, or to a score's add score list
-    // as it stood (cancel_drop_replace). The
+    // with the row tapped still lit (cancel_drop_replace). The
     // prompt closes first either way: the copy's progress page and the
     // editor each open with no question standing.
     if (trigger == DialogTrigger::DROP_REPLACE_CONFIRM) {

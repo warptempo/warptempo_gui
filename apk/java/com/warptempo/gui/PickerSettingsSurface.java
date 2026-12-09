@@ -92,13 +92,14 @@ import java.util.function.Consumer;
  * headline "Add Score" (values/picker_settings_strings.xml; a list you only
  * pick from is a dialog, folder_overlay.h's head), its rows the projects
  * page's own as the model gives them, the checked row the model's lit row
- * (the open project), its one button the Leave button (Cancel). A row's tap
- * is RowTap: the native side picks that project, asking first where it holds
- * a score, the question standing over this dialog. THE CHECKED ROW IS THE
- * MODEL'S: the brain seats nothing at the tap (the projects page's rule,
- * GuiInputHandler::folder_overlay_highlight_row), so the radio the stock
- * list moves at the tap goes back to the open project's row with the next
- * model, the question's or, after its Cancel, the list's as it stood.
+ * (the open project at the open), its one button the Leave button (Cancel).
+ * A row's tap is RowTap: the native side lights that row and picks its
+ * project, asking first where it holds a score, the question standing over
+ * this dialog. THE CHECKED ROW IS THE MODEL'S, as the value list's is: the
+ * radio the stock list moves at the tap is the model's lit row too
+ * (folder_overlay.h's head: a tap lights its row here; the projects page's
+ * "a tap never moves it" is that page's alone), so the question stands over
+ * the tapped row checked, and its Cancel leaves that row checked.
  *
  * <p>THE SETTINGS PAGE (OWNER_SETTINGS_PAGE) is A PAGE (PageShell's class
  * comment states what every page shares: its window, its top bar, Back),

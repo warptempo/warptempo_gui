@@ -7198,6 +7198,9 @@ void GuiInputHandler::add_score_pick(int index) {
     const std::string name =
         app.folder_overlay.rows[static_cast<size_t>(index)].name;
     drop_.name = name;
+    // THE TAPPED ROW IS LIT ALREADY, the tap's first half
+    // (folder_overlay_highlight_row, ahead of this open at the RowTap door),
+    // so the question below stands over the list with that row checked.
     // A PROJECT THAT HOLDS A SCORE, by the storage's own answer: the
     // question over the list (a stat that fails reads as none, and the
     // work's own writes then meet the storage).
@@ -7367,8 +7370,8 @@ void GuiInputHandler::cancel_drop_replace() {
             return;
         case GuiFileOfferKind::ScoreZip:
             // THE LIST AS IT STOOD, still standing under the question that
-            // has gone: its rows and its lit row untouched (the tap seated
-            // nothing, folder_overlay_highlight_row).
+            // has gone: its rows untouched and its lit row the row tapped
+            // (folder_overlay_highlight_row lit it at the tap).
             drop_.name.clear();
             drop_.stage = FileDrop::Stage::Choosing;
             return;

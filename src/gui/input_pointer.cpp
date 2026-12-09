@@ -2826,11 +2826,11 @@ void GuiInputHandler::run_marker_click_act(int hit, const GuiPointerPlace& at,
 // the picker, a refusal cards with the picker standing, a reopen asks the
 // unsaved-work question whose Cancel finds the picker as it stood, and a
 // certain reopen ends the session with the picker in it (open_project_commit,
-// which takes the row's index and reads no seat). THE ADD SCORE LIST KEEPS
-// THE SAME RULE, its rows the picker's and its lit row the open project's
-// (architect 2026-12-08: the dropped score's "which project"): the pick's
-// question stands over the list, and its Cancel finds the list as it stood
-// (add_score_pick).
+// which takes the row's index and reads no seat). THE ADD SCORE LIST IS NOT
+// THE PICKER HERE (the lists' rule and its one exception, folder_overlay.h's
+// head): a tap lights its row before the pick acts (add_score_pick), so the
+// pick's question stands over the list with the tapped row checked and its
+// Cancel finds the list so.
 void GuiInputHandler::folder_overlay_highlight_row(int index) {
     switch (app.folder_overlay.owner) {
         case AppState::FolderOverlay::Owner::None:
@@ -2839,12 +2839,12 @@ void GuiInputHandler::folder_overlay_highlight_row(int index) {
             render_player.set_highlight(index);
             return;
         case AppState::FolderOverlay::Owner::ProjectPicker:
-        case AppState::FolderOverlay::Owner::AddScore:
             return;
         case AppState::FolderOverlay::Owner::SettingsPage:
         case AppState::FolderOverlay::Owner::ValueList:
         case AppState::FolderOverlay::Owner::TrimPresets:
         case AppState::FolderOverlay::Owner::BpmForm:
+        case AppState::FolderOverlay::Owner::AddScore:
             picker_set_highlight(index);
             return;
     }
