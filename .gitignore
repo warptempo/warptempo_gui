@@ -23,7 +23,3 @@ docs/references/*.pdf
 # kept out of the public repo so no GPL/LGPL binary-distribution obligations
 # attach (fftw is GPL, cairo LGPL/MPL) — architect ruling 2026-08-23
 deps/prebuilt/
-
-# projects: their own repository (github.com/warptempo/warptempo_projects),
-# checked out beside this one at ~/.warptempo/warptempo_projects
-projects/

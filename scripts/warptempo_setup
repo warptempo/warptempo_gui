@@ -3,13 +3,12 @@
 # IFS is a newline alone (the \b only keeps $(...) from eating it), so word
 # splitting never breaks a piece name on its spaces.
 IFS=$(echo -en "\n\b")
-shopt -s nocaseglob
 
 # warptempo_setup — ONE COMMAND that makes a tablet ready (warptempo): GitHub's
-# projects clone placed on it, its deploy key, its settings file corrected,
-# every piece's audio and score folder, the app started. It shows its plan and
-# asks Proceed? [y/N] before it changes anything. (An older note calls it
-# `warptempo_sync setup`.)
+# projects clone placed on it, its deploy key, its settings file corrected, the
+# folders adb made opened to the app, the app started. It carries no piece's
+# files. It shows its plan and asks Proceed? [y/N] before it changes anything.
+# (An older note calls it `warptempo_sync setup`.)
 #
 #   warptempo_setup [-n] [-v]
 #
@@ -26,68 +25,33 @@ shopt -s nocaseglob
 #   An APK that adds or retires a config key: install it WITHOUT starting it,
 #   then run warptempo_setup, whose last step starts the app.
 #
+#   AFTER SETUP ON A NEW TABLET the app stands with no project (a blank main
+#   page): the clone holds each piece's sidecars but no audio. Each piece
+#   comes back by a drop of its audio under the project's name (its
+#   checkpoints are then seen in the history view, whose Load brings the
+#   sidecars back), its score by a drop of its zip.
+#
 #   Recipe for the whole of it: docs/INSTALL.md in the warptempo_gui repository.
 #
 # ===========================================================================
 #
-# THE SIDECARS NEVER TRAVEL HERE (architect 2026-09-27). Both devices hold a clone
-# of github.com/warptempo/warptempo_projects and the app itself commits, pushes
-# and pulls them (Save and Commit; in the history view Force Save and Commit);
-# GitHub is the hub. This script
-# carries only what git does not: the audio and the scores in, nothing out
-# (a
-# render is never fetched from the tablet, architect 2026-10-26 night: the
-# renders are the tablet's own).
-# ONE DEVICE PER
-# MOVEMENT: a movement is authored on one device, so nothing here ever settles a
-# disagreement.
+# THE LAPTOP OWNS THE APP'S REPOSITORY AND THE TABLET THE PROJECTS' (architect
+# 2026-12-09): the tablet holds the one clone of
+# github.com/warptempo/warptempo_projects, and the app itself commits, pushes
+# and pulls the sidecars (Save and Commit; in the history view Force Save and
+# Commit); GitHub is the hub. The laptop holds no project: it keeps the
+# pieces' source audio and their scores as plain files, outside any project.
+# So THIS SCRIPT CARRIES NO PIECE'S FILES, neither in nor out: the sidecars are
+# git's, the audio and the scores the drop's, and a render is never fetched
+# from the tablet (the renders are the tablet's own). The tablet is the one
+# device that authors, so nothing here ever settles a disagreement.
 #
-# WHAT CARRIES A NEW PIECE DAY TO DAY IS NOT THIS SCRIPT (architect 2026-12-08):
-# its audio, and its score as a zip (tools/score_extract.py --zip), are pushed
-# to the tablet with plain `adb push` and opened with, or sent to, the app,
-# which makes the project or places the score itself (src/gui/file_drop.h's
-# head, THE DROP; docs/INSTALL.md).
-#
-# EVERY PIECE under the laptop's projects/ is carried, but one that never
-# travels: a piece git ignores, or whose name holds the word `test` or a `~`
-# (`unsyncable`), which the banner names as passed by.
-#
-# THE SOURCE IS FOUND AS THE APP FINDS IT (resolve_project), every rule of it: the
-# folder's ONE .wav, under whatever name it has; the folder's sidecars are the
-# three fixed names (.warpmarkers, .phaseresetmarkers, .settings) and name no
-# source. Any other shape — a file carrying a sidecar's name under a stem
-# (`<anything>.settings`, a file out of place), no wav, or several — is a
-# folder the app refuses: setup copies
-# nothing for it, says why on its line, and names it again at the end of the run.
-#
-# STEP 6 CARRIES EACH PIECE'S SCORE FOLDER TOO (2026-10-26): after a piece's wav, if
-# the laptop holds `<piece>/score/pages.txt` (tools/score_extract.py's output, the
-# app's score viewer reads it), the pages that pages.txt names, `score/pageNNN.jpg`
-# by the tool's own spelling, then `score/pages.txt` itself, then
-# `score/audio.wav` (the video's soundtrack, the tool's output since 2026-10-26
-# night) where the folder holds one, are each pushed with `adb push --sync` (a
-# file the tablet already holds unchanged is skipped, so the soundtrack's 265 to
-# 460 MB cross once) into the tablet's `projects/<piece>/score/` — those three
-# shapes and nothing else in the folder, never the video, the scan cache, a
-# stray file or `score/viewer.txt` (the score viewer's own file, which each
-# device writes for itself and which never travels; src/gui/score_viewer_file.h).
-# THE PAGE TABLE GOES AFTER THE PAGES IT NAMES, so no reader meets a table
-# naming a page not yet there; the soundtrack follows the table (the app reads
-# it too: its score viewer plays it, src/gui/score_audio.h).
-# A piece with no score/pages.txt says nothing about it (another movement may
-# name the first one's folder through the score_path its own viewer.txt holds);
-# a pages.txt naming a page the folder lacks is
-# SKIPPED LOUDLY, the run's last lines naming it, and nothing of that score is
-# copied. Once the laptop's folder holds every .jpg its pages.txt names and they
-# are pushed, THE TABLET'S FOLDER IS BROUGHT TO THE LAPTOP'S SHAPE (2026-10-27):
-# every `score/page<NNN>.png` standing there (the spelling the tool no longer
-# writes; the pages are grayscale JPEG since 2026-10-26), every
-# `score/page<NNN>.jpg` the laptop's pages.txt does not name (numbered past its
-# count, or padded otherwise), and `score/audio.wav` when the laptop's folder
-# holds none (a PDF's pages, or a silent video's: the viewer would otherwise
-# play another video's soundtrack against them) are deleted, each by its own
-# name through far_rm_file, with a step line per kind naming the count. Nothing
-# else on the tablet is deleted here: viewer.txt and any stray file stay.
+# WHAT CARRIES A PIECE IS NOT THIS SCRIPT (architect 2026-12-08), on a new
+# tablet as day to day: its audio, and its score as a zip
+# (tools/score_extract.py --zip), are pushed to the tablet with plain
+# `adb push` and opened with, or sent to, the app, which makes the project or
+# places the score itself (src/gui/file_drop.h's head, THE DROP;
+# docs/INSTALL.md). It is the one road for audio and scores.
 #
 # NO THEMES AND NO NOISE TRAVEL (architect 2026-11-29 / 2026-12-02 / 2026-12-04:
 # the app's colors are the theme's roles, the palette its device config's
@@ -111,32 +75,38 @@ shopt -s nocaseglob
 #   in a laptop scratch folder (over https: the repository is public, so the clone
 #   needs no key) and gives its .git/config what the tablet needs: origin =
 #   ssh://git@ssh.github.com:443/warptempo/warptempo_projects.git (GitHub's SSH
-#   over port 443, both clones' remote), core.filemode=false, core.symlinks=false,
+#   over port 443, the tablet's clone's remote), core.filemode=false, core.symlinks=false,
 #   core.ignorecase=true (the tablet's storage is FUSE, case-insensitive, no
 #   symlinks, no meaningful mode bits), user.name and user.email (the identity the
 #   app commits under). It lists the tablet's files. Then it prints every step
 #   below as the run would take it: every file it would delete,
-#   every file it would copy over, the settings file it would write, the audio.
+#   every file it would copy over, the settings file it would write.
 #   -n prints the plan and stops there. A real run then asks `Proceed? [y/N]` on
 #   the terminal: only y or Y goes on; anything else (Enter alone, another word,
 #   end of input) prints "nothing was changed" and exits. On a y the steps run in
 #   order, each saying what it does as it does it. The file lists are the plan's;
-#   the deploy key, the settings file and the audio are read again once the app
-#   is stopped, so a last_project the app wrote meanwhile is kept:
+#   the deploy key and the settings file are read again once the app is
+#   stopped, so a last_project the app wrote meanwhile is kept:
 #   1. the app is stopped, and setup stops unless the stop succeeds and the
 #      app's process is then gone. If Android has not yet made the app's
 #      folder, or the app has not yet written its settings file, the app is
-#      started once to do both (with no piece on the tablet it then closes) and
-#      stopped again, checked the same way.
+#      started once to do both (with no project on the tablet it stands on
+#      its blank main page; it never closes by itself), setup waits until the
+#      folder and the file are there, and then stops it, checked the same way.
 #   2. what the old sync left and nothing reads any more is DELETED: each piece's
 #      `history/` folder (the retired exported history), every
 #      `.magnificationlevelmarkers` (a retired sidecar), and the `current` file.
 #   3. the tablet's .git, if any, is deleted and the clone's .git copied in its
 #      place (whole, so no stale ref of an older .git can survive), and EVERY
 #      tracked file is copied from GitHub's main, over whatever the tablet holds
-#      (the plan lists apart the ones the tablet lacks and the ones it holds). The
-#      audio, peaks, renders and tmp/ are the clone's ignored files and are not
-#      touched.
+#      (the plan lists apart the ones the tablet lacks and the ones it holds;
+#      one it holds is put as the app, since the app's own are its uid's at
+#      mode 640, closed to shell): a project's tracked files are its three
+#      dot-named sidecars, `.warpmarkers`, `.phaseresetmarkers` and
+#      `.settings`, listed, compared and copied like any other file. The
+#      clone's ignored files are not touched: each project's wav and the
+#      peaks file beside it (`<wav stem>.peaks`), its tmp/, score/ and
+#      trim/, and the archive beside projects/.
 #   4. the tablet's deploy key, $WARPTEMPO_TABLET_DEPLOY_KEY (and its .pub), goes
 #      into the app's private folder beside its settings file
 #      (files/warptempo_gui/deploy_key, .pub), reachable only through run-as.
@@ -201,28 +171,23 @@ shopt -s nocaseglob
 #      takes the system's own two bar heights and the canvas the room
 #      between the rows (RETIRED_KEYS below; src/gui/device_config.h);
 #      every other line is kept.
-#   6. every piece's audio and score folder (the paragraphs above): each
-#      source wav the tablet lacks, or holds at another size or date, is
-#      pushed, and after it the piece's score folder.
-#   7. the directories adb made are opened to the app (below), and the app started.
+#   6. the directories adb made are opened to the app (below), and the app started.
 #   Run twice it does the same again: the clone is fresh each time and the tracked
 #   files are copied again. What it never touches: a file GitHub's main neither
-#   tracks nor ignores (a piece begun on the tablet, or by hand) is listed and
-#   left alone.
+#   tracks nor ignores (a piece dropped on the tablet and not yet committed, or
+#   a file made by hand) is listed and left alone.
 #
 # THE FOLDERS adb MAKES ARE OPENED TO THE APP. A directory `adb push` creates
 # belongs to `shell` with mode 770, and the app's uid is neither its owner nor in
 # its group, so the app could not even list it. chmod takes on this storage, so one
-# pass sets every shell-owned directory under projects/ and .git to 777. The app's
-# own directories (tmp/, and the archive beside projects/) are skipped and
-# not entered: shell may not.
+# pass sets every shell-owned directory under projects/ and .git to 777. A
+# directory the app made (a project's folder from a drop, its tmp/, score/ and
+# trim/) is pruned and not entered: shell may not. The archive, beside
+# projects/, is not under either root of the pass.
 #
-# THE ENVIRONMENT, three WARPTEMPO_* variables and never a literal in here:
-# WARPTEMPO_TABLET_ADDR (the wireless address, below),
-# WARPTEMPO_TABLET_DEPLOY_KEY (the tablet's deploy key, setup's step 4) and
-# WARPTEMPO_PROJECTS_PATH (the laptop's projects clone's projects/ folder),
-# the last since 2026-11-06, when the laptop's device config folder, its
-# earlier source, was retired (the laptop runs no GUI).
+# THE ENVIRONMENT, two WARPTEMPO_* variables and never a literal in here:
+# WARPTEMPO_TABLET_ADDR (the wireless address, below) and
+# WARPTEMPO_TABLET_DEPLOY_KEY (the tablet's deploy key, setup's step 4).
 #
 # THE TABLET IS ADDRESSED OVER adb, USB first and the wireless address in
 # WARPTEMPO_TABLET_ADDR (host:port, from the environment) as the fallback;
@@ -394,13 +359,13 @@ usage() {
     cat <<'HELP'
 warptempo_setup — make a new (or this) tablet ready
 
-  warptempo_setup [-n] [-v]    clone, deploy key, settings, every piece's audio and score, the app started
+  warptempo_setup [-n] [-v]    clone, deploy key, settings, the app started
                                (it shows the plan and asks Proceed? [y/N]; nothing is backed up)
 
   -n = dry run: the plan in words, nothing asked or changed       -v = show the commands too
 
-  The sidecars never travel here: the app commits, pushes and pulls them.
-  A new piece's audio or score zip: adb push it, then open it with the app.
+  No piece's files travel here: the app commits, pushes and pulls the sidecars.
+  A piece's audio or score zip: adb push it, then open it with the app.
   Recipe: docs/INSTALL.md in the warptempo_gui repository
 HELP
 }
@@ -444,10 +409,7 @@ ing() {
         *)       printf '%s' "$1" ;;
     esac
 }
-step() {
-    if (( dry )); then printf '  would %s\n' "$1"; else printf '  %s\n' "$(ing "$1")"; fi
-}
-head_step() {                           # the same, unindented, for run-wide acts
+head_step() {                           # one step's sentence, unindented
     if (( dry )); then printf 'would %s\n' "$1"; else printf '%s\n' "$(ing "$1")"; fi
 }
 
@@ -474,7 +436,6 @@ quiet() {
 }
 
 plural() { if [[ "$1" -eq 1 ]]; then printf '%s %s' "$1" "$2"; else printf '%s %ss' "$1" "$2"; fi; }
-join() { local first=1 x; for x in "$@"; do (( first )) || printf ', '; printf '%s' "$x"; first=0; done; }
 
 # ------------------------------------------------------------------ the tablet
 
@@ -537,14 +498,6 @@ adb shell -T "pm path $PKG" </dev/null 2>/dev/null | grep -q '^package:' || \
 app_sh 'true' >/dev/null 2>&1 || \
     die "run-as $PKG failed: the installed APK must be the debuggable build from build_apk.sh"
 
-# THE LAPTOP'S PROJECTS FOLDER IS $WARPTEMPO_PROJECTS_PATH (THE ENVIRONMENT,
-# above; docs/INSTALL.md, The laptop); the projects clone is the folder above it.
-PROJECTS="${WARPTEMPO_PROJECTS_PATH:-}"
-PROJECTS="${PROJECTS%/}"
-[[ -n "$PROJECTS" ]] || die "WARPTEMPO_PROJECTS_PATH is not set: export it naming the projects clone's projects/ folder (docs/INSTALL.md, The laptop)"
-REPO="${PROJECTS%/*}"
-[[ -d "$PROJECTS" ]] || die "no projects folder at $PROJECTS"
-
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/warptempo_setup.XXXXXXXX")" || die "cannot make a scratch folder"
 cleanup() {
     # Only ever the folder mktemp just made: the name is checked before it goes.
@@ -554,71 +507,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# ------------------------------------------------------------------ scope
-
-# The one never-travels predicate (the prose at the head): prints the reason and
-# succeeds when the folder must not travel.
-unsyncable() {                          # $1 = piece folder name
-    # "test" as a WORD, any case: a piece called "Contest" is not a test folder.
-    if [[ "${1,,}" =~ (^|[^[:alnum:]])test([^[:alnum:]]|$) ]]; then printf 'its name contains the word "test"'; return 0; fi
-    if [[ "$1" == *'~'* ]]; then printf 'its name contains "~"'; return 0; fi
-    if git -C "$REPO" check-ignore -q "projects/$1"; then printf 'git ignores it'; return 0; fi
-    return 1
-}
-
-skipped=()
-targets=()
-shopt -s nullglob
-dirs=( "$PROJECTS"/*/ )
-shopt -u nullglob
-for d in "${dirs[@]}"; do
-    name="$(basename "$d")"
-    if unsyncable "$name" >/dev/null; then skipped+=( "$name" ); continue; fi
-    targets+=( "$name" )
-done
-
 # ------------------------------------------------------------------ the bodies
 
-# The piece's source .wav, EXACTLY as the app resolves it (resolve_project,
-# project_model.cpp): one listing of the folder's regular files (a symlink to one
-# counts, as the app's is_regular_file follows it; dotfiles included), each judged
-# by its WHOLE NAME, compared EXACTLY (lowercase; `.WAV` is no source): the three
-# fixed names `.warpmarkers`, `.phaseresetmarkers` and `.settings` are the
-# folder's own sidecars and are passed over; a LONGER name that ends in one of
-# the three carries a sidecar's name under a stem and is a file out of place; a
-# name that ends in `.wav` with something before it is a wav; anything else is
-# unread. Then the app's three refusals, in its order and its words (lowercase
-# here, each appended to a line): a file out of place, the first in plain byte
-# order ("move '<file>' out of the project folder"); no wav; several wavs. Prints
-# the source's path and succeeds, or prints the app's own refusal and fails.
-source_wav() {                          # $1 = piece
-    local dir="$PROJECTS/$1" f base
-    local -a wavs=() out_of_place=()
-    shopt -s nullglob dotglob
-    local -a entries=( "$dir"/* )
-    shopt -u nullglob dotglob
-    for f in "${entries[@]}"; do
-        [[ -f "$f" ]] || continue
-        base="${f##*/}"
-        case "$base" in
-            .warpmarkers|.phaseresetmarkers|.settings) ;;
-            ?*.warpmarkers|?*.phaseresetmarkers|?*.settings) out_of_place+=( "$base" ) ;;
-            ?*.wav) wavs+=( "$base" ) ;;
-        esac
-    done
-    if [[ "${#out_of_place[@]}" -gt 0 ]]; then
-        printf "move '%s' out of the project folder" \
-            "$(printf '%s\n' "${out_of_place[@]}" | LC_ALL=C sort | head -n 1)"
-        return 1
-    fi
-    if [[ "${#wavs[@]}" -eq 0 ]]; then printf "no wav in '%s'" "$1"; return 1; fi
-    if [[ "${#wavs[@]}" -gt 1 ]]; then printf "several wavs in '%s'" "$1"; return 1; fi
-    printf '%s' "$dir/${wavs[0]}"
-}
-
-# One laptop file IN, as the app, into the app's private folder: written beside the
-# target and renamed over it, then checked by sha256.
-put_as_app() {                          # $1 = laptop file, $2 = far path (relative to run-as's home), $3 = mode
+# One laptop file IN, as the app, into a folder the app writes (its private
+# folder, or its clone's): written beside the target and renamed over it,
+# then checked by sha256.
+put_as_app() {                          # $1 = laptop file, $2 = far path (relative to run-as's home, or absolute), $3 = mode
     show adb shell -T "run-as $PKG sh -c 'cat > $2.part && mv $2.part $2 && chmod $3 $2'" "<" "$1"
     (( dry )) && return 0
     app_sh_in 'cat > "$1.part" && mv -f "$1.part" "$1" && chmod "$2" "$1"' "$2" "$3" < "$1" || return 1
@@ -707,144 +601,9 @@ open_far_dirs() {                       # $@ = far roots
     run adb shell -T "$cmd" </dev/null || die "could not open the pushed folders to the app"
 }
 
-# THE AUDIO: every target's source wav the tablet lacks, or holds at another size
-# or date, and after each piece's wav its score folder (push_score, below). A piece
-# whose folder the app would refuse (source_wav) is SKIPPED LOUDLY, not stopped
-# on: its line says why, and `unresolved` carries it to the run's last lines.
-unresolved=()
-# THE SCORE FOLDER of one piece (the head's step 6 paragraph): the pages its
-# pages.txt names, then pages.txt, then audio.wav where the folder holds one —
-# never viewer.txt or the scan cache — then the tablet's folder brought to the
-# laptop's shape (its page<NNN>.png, its page<NNN>.jpg the laptop's pages.txt
-# does not name, its audio.wav where the laptop has none, deleted). Does nothing on a piece with no
-# score/pages.txt.
-push_score() {                          # $1 = piece
-    local p="$1" dir line n count width name f audio=""
-    local re='^([0-9]+)[|]'
-    dir="$PROJECTS/$1/score"
-    [[ -f "$dir/pages.txt" ]] || return 0
-    local -a numbers=() files=()
-    while IFS= read -r line; do
-        [[ "$line" =~ $re ]] && numbers+=( "${BASH_REMATCH[1]}" )
-    done < "$dir/pages.txt"
-    count="${#numbers[@]}"
-    # The tool's page_name: the number padded to max(3, the count's digits).
-    width="${#count}"
-    (( width < 3 )) && width=3
-    for n in "${numbers[@]}"; do
-        name="$(printf 'page%0*d.jpg' "$width" "$((10#$n))")"
-        if [[ ! -f "$dir/$name" ]]; then
-            step "leave the score, NOT COPIED: its pages.txt names $name, which score/ does not hold"
-            unresolved+=( "$p: score/$name is missing" )
-            return 0
-        fi
-        files+=( "$name" )
-    done
-    files+=( "pages.txt" )
-    if [[ -f "$dir/audio.wav" ]]; then
-        files+=( "audio.wav" )
-        audio=", then its audio.wav ($(du -h -- "$dir/audio.wav" | cut -f1); a few minutes the first time)"
-    fi
-    step "copy the score to the tablet ($(plural "$count" page) and pages.txt$audio; the files it already holds unchanged are skipped)"
-    for f in "${files[@]}"; do
-        quiet adb push --sync "$dir/$f" "$FAR/projects/$p/score/$f" || die "push failed: $dir/$f"
-    done
-    # THE LAPTOP'S SHAPE (the head's step 6 paragraph): the tablet's page<NNN>.png,
-    # every page<NNN>.jpg the laptop's pages.txt does not name, and its
-    # audio.wav where the laptop's folder holds none, listed by one checked
-    # reading (find's NUL-separated names, then an end record, as the setup
-    # inventory), each deleted by its own name.
-    local far_dir="$FAR/projects/$p/score" listing="$scratch/score_listing" rec end=0
-    local -a pngs=() jpgs=() wavs=()
-    local -A named=()
-    for f in "${files[@]}"; do named["$f"]=1; done
-    app_sh 'if [ -d "$1" ]; then cd "$1" && find . -maxdepth 1 -type f \( -name "page*.png" -o -name "page*.jpg" -o -name audio.wav \) -print0 || exit 1; fi; printf "warptempo_setup-end\0"' "$far_dir" > "$listing" || \
-        die "could not list the tablet's $p/score: nothing more was copied or deleted"
-    rec=""
-    while IFS= read -r -d '' rec; do
-        (( end )) && die "the tablet's listing of $p/score runs on past its end: nothing more was copied or deleted"
-        if [[ "$rec" == "warptempo_setup-end" ]]; then end=1; continue; fi
-        [[ "$rec" == ./* ]] || die "the tablet's listing of $p/score holds a malformed name ('$rec'): nothing more was copied or deleted"
-        rec="${rec#./}"
-        if [[ "$rec" =~ ^page[0-9]+\.png$ ]]; then
-            pngs+=( "$rec" )
-        elif [[ "$rec" =~ ^page[0-9]+\.jpg$ && -z "${named[$rec]:-}" ]]; then
-            jpgs+=( "$rec" )
-        elif [[ "$rec" == "audio.wav" && -z "$audio" ]]; then
-            wavs+=( "$rec" )
-        fi
-        rec=""
-    done < "$listing"
-    [[ "$end" -eq 1 && -z "$rec" ]] || die "the tablet's listing of $p/score is incomplete: nothing more was copied or deleted"
-    if [[ "${#pngs[@]}" -gt 0 ]]; then
-        step "DELETE $(plural "${#pngs[@]}" page) the tool no longer writes from the tablet's score/ (page<NNN>.png; the pages are .jpg now)"
-        for f in "${pngs[@]}"; do
-            far_rm_file "$far_dir/$f"
-        done
-    fi
-    if [[ "${#jpgs[@]}" -gt 0 ]]; then
-        step "DELETE $(plural "${#jpgs[@]}" page) the laptop's pages.txt does not name from the tablet's score/"
-        for f in "${jpgs[@]}"; do
-            far_rm_file "$far_dir/$f"
-        done
-    fi
-    if [[ "${#wavs[@]}" -gt 0 ]]; then
-        step "DELETE the tablet's score/audio.wav (the laptop's score folder holds none: a PDF's pages, or a silent video's)"
-        far_rm_file "$far_dir/audio.wav"
-    fi
-}
-push_audio() {
-    local p src base farp near far size
-    for p in "${targets[@]}"; do
-        printf '%s\n' "$p"
-        if src="$(source_wav "$p")"; then :; else
-            step "leave it, NOT COPIED: $src (the app refuses this folder as it stands)"
-            unresolved+=( "$p: $src" )
-            continue
-        fi
-        base="$(basename "$src")"
-        farp="$FAR/projects/$p/$base"
-        near="$(stat -c '%s %Y' -- "$src")"
-        # THE TABLET'S COPY, READ CHECKED: its "size date", or `absent`; a
-        # tablet that does not answer in one of those shapes stops the run
-        # rather than read as "absent" and overwrite.
-        far="$(app_sh 'if [ -e "$1" ]; then stat -c "%s %Y" "$1"; else echo absent; fi' "$farp")" || \
-            die "could not read the tablet's $p/$base: nothing more was copied"
-        far="${far//$'\r'/}"
-        [[ "$far" == absent || "$far" =~ ^[0-9]+\ [0-9]+$ ]] || \
-            die "the tablet answered '$far' about $p/$base: nothing more was copied"
-        [[ "$far" == absent ]] && far=""
-        size="$(du -h -- "$src" | cut -f1)"
-        if [[ "$near" == "$far" ]]; then
-            step "leave the source wav: the tablet has it ($size)"
-        else
-            if [[ -z "$far" ]]; then
-                step "copy the source wav to the tablet ($size; a minute or so the first time)"
-            else
-                step "copy the source wav to the tablet ($size): the tablet's differs in size or date"
-            fi
-            quiet adb push --sync "$src" "$farp" || die "push failed: $src"
-        fi
-        push_score "$p"
-    done
-}
-
-# The pieces push_audio skipped, said again at the end of the run, where they
-# cannot scroll past unseen.
-report_unresolved() {
-    [[ "${#unresolved[@]}" -gt 0 ]] || return 0
-    printf 'NOT COPIED — the app refuses these folders as they stand; fix them on the laptop and run it again:\n' >&2
-    local u
-    for u in "${unresolved[@]}"; do printf '    %s\n' "$u" >&2; done
-    printf '\n' >&2
-}
-
 # ------------------------------------------------------------------ the banner
 
 printf 'warptempo_setup%s — the tablet made ready (%s %s)\n' "$( (( dry )) && printf ' -n' )" "$link" "$dev"
-printf 'pieces: every one — %s\n' "$(join "${targets[@]}")"
-[[ "${#skipped[@]}" -gt 0 ]] && \
-    printf '        passed by, never travel (a test or a backup): %s\n' "$(join "${skipped[@]}")"
 (( dry )) && printf '(dry run: nothing on the tablet or in your folders is changed)\n'
 (( ! dry )) && \
     printf '(the plan first: nothing on the tablet changes until you answer y)\n'
@@ -965,23 +724,25 @@ fi
 printf '\n'
 
 # ---- THE RUN, as one body taken twice: first with `dry` set, which PRINTS THE
-# PLAN (every run() and step makes nothing and says "would"), then, on a y, with
+# PLAN (every run() makes nothing and every head_step says "would"), then, on a y, with
 # `dry` clear, which DOES it and narrates as it goes. Each pass reads what it
-# needs of the tablet for itself, so the real pass reads the settings file, the
-# deploy key and the audio again after the app is stopped: a last_project the
-# app wrote since the plan is kept.
+# needs of the tablet for itself, so the real pass reads the settings file and
+# the deploy key again after the app is stopped: a last_project the app wrote
+# since the plan is kept.
 
 apply_setup() {
     local d f k src key_same root cfg i
-    unresolved=()
 
-    # 1. THE APP STOPPED, AND ITS FOLDERS THERE.
+    # 1. THE APP STOPPED, AND ITS FOLDERS THERE. Started once where it must
+    # be, the app with no project stands on its blank main page and never
+    # exits by itself: setup waits for its folder and its settings file, then
+    # stops it (stop_app).
     head_step "stop the app on the tablet"
     stop_app
     root=0; far_is -d "$FAR" && root=1
     cfg=0;  far_is -f "$APPCFG/config" && cfg=1
     if [[ "$root" -eq 0 || "$cfg" -eq 0 ]]; then
-        head_step "start the app once, so Android makes its folder and the app writes its settings file (with no piece yet it closes), then stop it"
+        head_step "start the app once, so Android makes its folder and the app writes its settings file (with no project yet it stands on its blank page), then stop it"
         run adb shell -T "am start -n $(q "$PKG/.MainActivity")" </dev/null >/dev/null || die "could not start the app"
         if (( ! dry )); then
             for i in $(seq 1 30); do
@@ -1012,7 +773,12 @@ apply_setup() {
 
     # 3. THE .git, WHOLE, AND THE TRACKED FILES. The push lands only where a
     # checked reading says no .git stands: far_is here, or far_rm_tree's own check
-    # after the deletion — so it replaces, never overlays.
+    # after the deletion — so it replaces, never overlays. A tracked file the
+    # tablet lacks is pushed by adb, which makes the folders it needs (opened in
+    # step 6); one it holds is put AS THE APP (put_as_app), because the app's
+    # own pull and save leave a sidecar its uid's at mode 640, which shell
+    # cannot read and cannot be counted on to replace (adb's push unlinks the
+    # old file first, which a folder the app made refuses shell).
     if (( root )) && far_is -e "$FAR/.git"; then
         head_step "DELETE the tablet's .git: it is replaced whole, and a commit on it that GitHub lacks goes with it"
         far_rm_tree "$FAR/.git"
@@ -1030,7 +796,7 @@ apply_setup() {
         head_step "copy $(plural "${#to_over[@]}" "tracked file") from GitHub's main over the tablet's own, whatever they hold:"
         for f in "${to_over[@]}"; do
             printf '    %s\n' "$f"
-            quiet adb push "$clone/$f" "$FAR/$f" || die "could not copy $f to the tablet"
+            put_as_app "$clone/$f" "$FAR/$f" 640 || die "could not copy $f to the tablet"
         done
     fi
     if (( ! dry )); then
@@ -1119,22 +885,16 @@ apply_setup() {
     fi
     printf '\n'
 
-    # 6. THE AUDIO AND THE SCORES, every piece's.
-    head_step "copy the audio and the scores, every piece's:"
-    push_audio
-    printf '\n'
-
-    # 7. THE FOLDERS OPENED, THE APP STARTED.
+    # 6. THE FOLDERS OPENED, THE APP STARTED.
     open_far_dirs "$FAR/.git" "$FAR/projects"
     if [[ "${#others[@]}" -gt 0 ]]; then
-        printf 'left alone, untracked in the tablet'"'"'s clone (a piece begun there, or by hand):\n'
+        printf 'left alone, untracked in the tablet'"'"'s clone (a piece dropped there and not yet committed, or by hand):\n'
         for f in "${others[@]}"; do printf '    %s\n' "$f"; done
     fi
     head_step "start the app on the tablet"
     run adb shell -T "am start -n $(q "$PKG/.MainActivity")" </dev/null >/dev/null || die "could not start the app"
 
     printf '\n'
-    report_unresolved
 }
 
 dry=1
@@ -1159,5 +919,5 @@ printf '\n'
 dry=0
 apply_setup
 printf 'done: the tablet holds GitHub'"'"'s main (%s).\n' "$placed"
-printf 'check: the app opens a piece; open History: Save there is no longer grey and no GitHub failure shows.\n'
+printf 'check: the app opens a piece whose audio the tablet holds (else it stands with no project); open History there: Save is no longer grey and no GitHub failure shows.\n'
 exit 0
