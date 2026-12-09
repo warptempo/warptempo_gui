@@ -26,11 +26,12 @@ void GuiPrompt::proceed(DialogTrigger t) {
     case DialogTrigger::PULL_CONFIRM:
     case DialogTrigger::RENDER_PLAYER_DELETE_CONFIRM:
     case DialogTrigger::SCORE_RESET_CONFIRM:
+    case DialogTrigger::SCORE_DELETE_CONFIRM:
     case DialogTrigger::TRIM_PRESET_DELETE_CONFIRM:
     case DialogTrigger::TRIM_PRESET_SAVE_CONFIRM:
     case DialogTrigger::DROP_REPLACE_CONFIRM:
     case DialogTrigger::PROJECT_DELETE_CONFIRM:
-        // All nine are dispatched directly by activate_response, outside
+        // All ten are dispatched directly by activate_response, outside
         // proceed.
         break;
     }
@@ -84,8 +85,8 @@ void GuiPrompt::open_revert_confirm() {
 // unsaved-work question with its save-failed rung,
 // the phase reset paste's confirmation, the load confirmation, the revert
 // confirmation, the pull's confirmation, the render player's delete, the
-// score viewer's reset, the trim presets' save and delete, the drop's
-// replace and the projects page's delete — DialogTrigger, app_state.h, the
+// score viewer's reset and delete, the trim presets' save and delete, the
+// drop's replace and the projects page's delete — DialogTrigger, app_state.h, the
 // one list.)
 
 // Single-key response dispatch. The trigger captured at prompt-open
@@ -268,6 +269,26 @@ void GuiPrompt::activate_response(char k) {
             app.prompt.active = false;
             viewport.invalidate_all();
             if (input != nullptr) input->confirm_score_reset();
+            return;
+        }
+        if (k == '\x1b') {
+            app.prompt.active = false;
+            viewport.invalidate_all();
+            return;
+        }
+        return;
+    }
+
+    // THE SCORE VIEWER'S DELETE (architect 2026-12-09; SCORE_DELETE_CONFIRM):
+    // Delete (`d`, its dispatch char) runs the act through the viewer
+    // (GuiScoreViewer::confirm_delete, which closes it and removes the
+    // project's score), Cancel leaves everything as it stood, the viewer
+    // standing. The prompt closes first either way.
+    if (trigger == DialogTrigger::SCORE_DELETE_CONFIRM) {
+        if (k == 'd') {
+            app.prompt.active = false;
+            viewport.invalidate_all();
+            if (input != nullptr) input->confirm_score_delete();
             return;
         }
         if (k == '\x1b') {

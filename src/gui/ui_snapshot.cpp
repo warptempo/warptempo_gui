@@ -512,6 +512,7 @@ OverlayButtonId overlay_button_id(const AppState& app,
             case S::Reset:       name = "Reset"; break;
             case S::SetStart:    name = "SetStart"; break;
             case S::SetEnd:      name = "SetEnd"; break;
+            case S::Delete:      name = "Delete"; break;
             case S::None:        break;
         }
         return {code(2, static_cast<int>(b.score_act)), name};

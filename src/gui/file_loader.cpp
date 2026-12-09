@@ -90,6 +90,16 @@ void read_score_table(AppState& app,
     score_folder_changed(app);
 }
 
+void seat_score_from_disk(AppState& app,
+                          const std::filesystem::path& project_folder) {
+    const GuiScoreViewerFile vf = read_score_viewer_file(project_folder);
+    app.score_first_page     = vf.first_page;
+    app.score_last_page      = vf.last_page;
+    app.tab_a.score_position = vf.tab_a_position;
+    app.tab_b.score_position = vf.tab_b_position;
+    read_score_table(app, project_folder);
+}
+
 static std::optional<GuiFailure> dry_run_body(
     const std::filesystem::path& source,
     const std::filesystem::path* sidecar_dir);
@@ -682,15 +692,9 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // project's own `score/` folder (score_folder_of; architect 2026-12-09,
     // no key names another), score_pages.h's three outcomes: no pages.txt is
     // no score, silently; a malformed or unreadable pages.txt or a page's
-    // file missing is no score and ONE stderr line, the SCORE key grey.
-    {
-        const GuiScoreViewerFile vf = read_score_viewer_file(parent);
-        app.score_first_page     = vf.first_page;
-        app.score_last_page      = vf.last_page;
-        app.tab_a.score_position = vf.tab_a_position;
-        app.tab_b.score_position = vf.tab_b_position;
-    }
-    read_score_table(app, parent);
+    // file missing is no score and ONE stderr line, the SCORE key grey
+    // (seat_score_from_disk, the two reads in that order).
+    seat_score_from_disk(app, parent);
 
     // If the parsed .settings landed us in target view, the deformed
     // total the viewport clamp below needs is derived on demand from the

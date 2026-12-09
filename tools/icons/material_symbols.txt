@@ -156,6 +156,7 @@ arrow_back                  filled    The page's top bar: the viewer's lit opene
 settings_backup_restore     filled    Reset Range (nearest)
 bookmark_add                filled    Set as Start
 bookmark_remove             filled    Set as End
+delete                      filled    Delete Score
 fast_rewind                 filled    Skip Back
 fast_forward                filled    Skip Forward
 play_arrow                  filled    Play

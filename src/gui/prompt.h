@@ -144,7 +144,7 @@ struct GuiPrompt {
     // questions are the unsaved-work question with its save-failed rung, the
     // phase reset paste's confirmation, the load confirmation, the revert
     // confirmation and the pull's, the render player's delete, the score
-    // viewer's reset, the trim presets' save and delete, the drop's
+    // viewer's reset and delete, the trim presets' save and delete, the drop's
     // replace and the projects page's delete (DialogTrigger, app_state.h,
     // the one list). The two commit
     // acts, Save and Commit and

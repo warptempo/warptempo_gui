@@ -26,7 +26,7 @@
 //
 // WHAT IT IS AND WHERE IT STANDS: an OVERLAY of the interface class — its
 // opener key (the SCORE key, bare `m`) sits lit and closes it, and it stands
-// under its own question (RESET's) — SHOWN AS A FULL-SCREEN PAGE LIKE EVERY
+// under its own questions (RESET's, DELETE's) — SHOWN AS A FULL-SCREEN PAGE LIKE EVERY
 // OTHER (architect 2026-12-06: "I don't need GPU painting for the score. I
 // mean, it's basically a slideshow"; ScoreSurface.java, on the pages' one
 // shell, PageShell.java): its top bar, THE PAGE'S PICTURE in a stock image
@@ -56,9 +56,10 @@
 // if there's audio. Everything — the playback, the scrub — should be frame
 // and/or time based. No pages. Pages are only kept in the background"):
 //   * THE MEDIA PLAYER'S, with the soundtrack (THE TRANSPORT FLUSH RIGHT
-//     AND THE OTHER THREE KEYS AT THE LEFT on both faces, the render
+//     AND THE OTHER FOUR KEYS AT THE LEFT on both faces, the render
 //     player's row's sides, architect 2026-11-10; in the row's order RESET,
-//     START and END, the scrub, the time label or the page cell, the
+//     START, END and DELETE (the head's THE DELETE), the scrub, the time
+//     label or the page cell, the
 //     transport — NO CLOSE (architect 2026-11-11): the lit
 //     SCORE key is the way out, its hover name Close there, the page's back
 //     arrow and the system's Back sending its tap, ScoreSurface.java): BACK,
@@ -85,7 +86,7 @@
 //     2026-11-25; UNDER A HELD SCRUB THE ELAPSED TIME IS THE TIME THE DROP WOULD
 //     LAND AT, architect 2026-11-10, the knob's carried position,
 //     GuiInputHandler::ui_scrub_carried, the cursor itself untouched until
-//     the drop), and RESET, START and END at the row's left. The keys are the acts' one road (architect 2026-10-30: no
+//     the drop), and RESET, START, END and DELETE at the row's left. The keys are the acts' one road (architect 2026-10-30: no
 //     keyboard stands under the viewer).
 //   * THE PAGE ROAD'S, with no soundtrack (no readable audio.wav beside
 //     pages.txt — always so on the PDF road, tools/score_extract.py's PDF
@@ -98,7 +99,7 @@
 //     under it shown as the knob crosses into it, and the drop writes the
 //     position), THE PAGE CELL where the player's time label stands ("7 / 15", the
 //     shown page's ordinal within the range and the range's count) and the
-//     same three keys at the row's left.
+//     same four keys at the row's left.
 //
 // THE TRANSPORT (the media player's face) is the render player's model,
 // simplified — IDLE (the engine not on the soundtrack), PAUSED, LIVE
@@ -162,6 +163,31 @@
 // viewing, paging, playing and the position's write are not, and stay live
 // under both. The shown page is always inside the range, so START and END can
 // never cross the pair.
+//
+// THE DELETE (architect 2026-12-09: "I would then upload a fresh zip to each
+// project ... so I would lean to add a delete button to the score so I can
+// manage it. Just a trash can with a, are you sure? Confirmation. I think
+// that should do it."; its seat, the left group's last on both faces, and
+// its question's words the planner's design, architect's go 2026-12-09):
+// DELETE removes THE PROJECT'S SCORE, its own `score/` folder whole — the
+// pages, pages.txt, audio.wav and viewer.txt, the range and the positions
+// going with the score they were — behind its question,
+// "Delete the score of '<name>'?" (Cancel / Delete; SCORE_DELETE_CONFIRM),
+// which stands over the viewer as RESET's does and pauses a live soundtrack
+// as RESET's does. The act closes the viewer by its one closer, lets the
+// soundtrack go and then removes the folder, on the GUI thread as the
+// Projects page's Delete removes a project (one unlink for the soundtrack,
+// however large), the piece then a piece with no score, the SCORE key grey
+// (GuiScoreViewer::confirm_delete owns the order). No undo, no dirty mark,
+// nothing committed and GitHub not told: the projects repository ignores
+// `projects/*/score/`. A later score zip dropped on the project seats a
+// fresh score as on any project without one. LIVE UNDER EITHER LOCK (the
+// recorded asymmetry with the range keys, at score_viewer_button_enabled's
+// arm). THE HISTORY VIEW NEVER MEETS IT: the viewer cannot open there (bare
+// `m` is outside the view's allowlist, history_mode_key_blocked's account in
+// input_key_dispatch.cpp), so this Delete has no seat in the view, where the
+// Projects page — which the view admits, Open's chord — deletes as it does
+// outside.
 //
 // THE REMEMBERED POSITION — ViewState::score_position, the active tab's — is
 // the playhead's class, written through to the score viewer's file at once: on
@@ -368,7 +394,8 @@ inline bool score_viewer_skip_actionable(const AppState& a,
 // (GuiPlayback::device_absent, the render player's own term: a press reopens
 // one that went away); START at the range's first page, END at
 // its last, RESET when the range already is every page, all three under the
-// lock. The act asks the same.
+// lock; DELETE never, under no lock (its arm says why). The act asks the
+// same.
 inline bool score_viewer_button_enabled(const AppState& a,
                                         const GuiPlayback& playback,
                                         AppState::ScoreButtonAct act) {
@@ -394,6 +421,15 @@ inline bool score_viewer_button_enabled(const AppState& a,
             return !score_viewer_range_locked(a) && p != r.first;
         case Act::SetEnd:
             return !score_viewer_range_locked(a) && p != r.last;
+        // DELETE IS LIVE WHENEVER THE PAGE STANDS WITH A SCORE (the head's
+        // THE DELETE), and NOT UNDER THE RANGE KEYS' LOCK — A RECORDED
+        // ASYMMETRY WITH RESET, START AND END: the range is the piece's
+        // authoring (the trim's class), while the score itself is no part of
+        // the piece — never committed, never in a sidecar
+        // (score_viewer_file.h's head) — so a read-only tab and grid
+        // iterations refuse it no more than they refuse the Projects page's
+        // Delete.
+        case Act::Delete: return true;
         case Act::None:  break;
     }
     return false;
@@ -422,6 +458,7 @@ inline const char* score_viewer_button_hint(AppState::ScoreButtonAct act,
         case Act::Reset:    return "Reset Range";
         case Act::SetStart: return "Set as Start";
         case Act::SetEnd:   return "Set as End";
+        case Act::Delete:   return "Delete Score";
         case Act::None:     break;
     }
     return "";
@@ -453,6 +490,7 @@ inline const char* score_viewer_button_shift_hint(
         case Act::Reset:
         case Act::SetStart:
         case Act::SetEnd:
+        case Act::Delete:
         case Act::None:
             break;
     }
@@ -476,12 +514,15 @@ inline bool score_viewer_page_stands(const AppState& a) {
 // Precondition: the page stands (score_viewer_page_stands).
 std::vector<int> score_viewer_near_pages(const AppState& app);
 
-// THE SCORE FOLDER CHANGED (the project load and a dropped score's seat on
-// the open project, architect 2026-12-08: the writers of AppState::score,
-// both through read_score_table, file_loader.h, its caller list): the
-// soundtrack's load restarted
+// THE SCORE FOLDER CHANGED (the writers of AppState::score: the project
+// load and a dropped score's seat on the open project, architect
+// 2026-12-08, through read_score_table, file_loader.h, its caller list; and
+// the score's Delete, architect 2026-12-09, which empties the table and
+// asks this BEFORE it removes the folder, GuiScoreViewer::confirm_delete):
+// the soundtrack's load restarted
 // for the new folder (GuiScoreAudio::start) or stopped with no score. Never
-// while the viewer stands: no caller runs under it.
+// while the viewer stands: no caller runs under it (the Delete closes it
+// first).
 void score_folder_changed(AppState& app);
 
 struct GuiScoreViewer {
@@ -606,6 +647,23 @@ struct GuiScoreViewer {
     // question's Reset.
     void raise_reset();
     void confirm_reset();
+
+    // -- The score itself (the head's THE DELETE) -------------------------
+    // DELETE: raises its question (DialogTrigger::SCORE_DELETE_CONFIRM,
+    // Cancel / Delete, "Delete the score of '<name>'?", the project's folder
+    // name), pausing a live soundtrack first as RESET's raise does, where its
+    // key is live; confirm_delete is the question's Delete, the act whole:
+    // the viewer closed by its one closer (close: the stop body's fence,
+    // the engine rebound to the project's own buffer, the mode bit down),
+    // the table emptied and the soundtrack let go (score_folder_changed)
+    // BEFORE the project's `score/` is removed whole (remove_score_folder,
+    // score_pages.h), and then the piece's score state read again from
+    // what is on disk (seat_score_from_disk, file_loader.h) — no score and
+    // the range and positions 0 after a removal, whatever a failed one left
+    // otherwise, its one failure notice to be acknowledged, "Could not
+    // delete the score of '<name>'", the system's words on stderr.
+    void raise_delete();
+    void confirm_delete();
 
     // THE RUN LOOP'S TICK (main.cpp's on_tick, every tick while the viewer
     // stands, as the render player's tick runs while the player stands): the

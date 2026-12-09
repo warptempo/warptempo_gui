@@ -189,15 +189,28 @@ std::optional<GuiFailure> offered_source_dry_run(
 // missing is no score and ONE stderr line, the SCORE key grey — into
 // AppState::score, and then the soundtrack restarted for it
 // (score_folder_changed). Never refuses.
-// ITS CALLERS: the load, right after the score viewer's own file has set
-// the four keys (GuiFileLoader::load_file); and A DROPPED SCORE'S SEAT on
-// the open project (architect 2026-12-08: "whatever the load read of the
-// old score is read again"; GuiInputHandler::seat_added_score). Neither
-// runs with the viewer standing (score_folder_changed's precondition: the
-// drop's take-up closed it, and neither the add score list nor the
-// progress page lets it open).
+// ITS CALLERS: seat_score_from_disk below, right after the score viewer's
+// own file has set the four keys; and A DROPPED SCORE'S SEAT on the open
+// project (architect 2026-12-08: "whatever the load read of the old score is
+// read again"; GuiInputHandler::seat_added_score). None runs with the viewer
+// standing (score_folder_changed's precondition: the load opens none, the
+// drop's take-up closed it and neither the add score list nor the progress
+// page lets it open, and the score's Delete closes it first).
 void read_score_table(AppState& app,
                       const std::filesystem::path& project_folder);
+
+// THE PIECE'S WHOLE SCORE STATE READ FROM DISK: the score viewer's own file
+// (score_viewer_file.h's three outcomes — absent and malformed both the
+// defaults, malformed with its one line) into the four keys, each tab's
+// remembered position applied verbatim like the playhead (the viewer clamps
+// at use, score_viewer.h), then the table (read_score_table). ITS TWO
+// CALLERS: the load (GuiFileLoader::load_file), and THE SCORE'S DELETE after
+// its removal (GuiScoreViewer::confirm_delete; architect 2026-12-09), so
+// what the piece shows is what the disk holds — no score and the range and
+// positions 0 where the folder went, whatever a failed removal left
+// otherwise, never a guess.
+void seat_score_from_disk(AppState& app,
+                          const std::filesystem::path& project_folder);
 
 // Apply a parsed settings file's engine block and the scalar session prefs
 // (active_audio_view, active_markers_view, active_tab_view) into `app`. VALUES ONLY — no side effects: the

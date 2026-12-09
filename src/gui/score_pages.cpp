@@ -48,6 +48,18 @@ std::filesystem::path score_folder_of(
     return project_folder / "score";
 }
 
+std::optional<std::string> remove_score_folder(
+        const std::filesystem::path& project_folder) {
+    const std::filesystem::path folder = score_folder_of(project_folder);
+    std::error_code ec;
+    std::filesystem::remove_all(folder, ec);
+    if (ec) {
+        return "could not delete the score '" + folder.string() + "': " +
+               ec.message();
+    }
+    return std::nullopt;
+}
+
 std::expected<GuiScoreRead, std::string> read_score_folder(
         const std::filesystem::path& folder) {
     GuiScoreRead out;

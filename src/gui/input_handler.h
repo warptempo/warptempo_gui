@@ -1820,10 +1820,12 @@ struct GuiInputHandler {
     // (the Scrub door).
     void route_score_viewer_key(GuiKey key, GuiInputState mods);
     // THE PROMPT'S ROADS INTO THE VIEWER (prompt.cpp, which holds this
-    // handler and not the viewer): the exit road's teardown and RESET's
-    // Reset.
+    // handler and not the viewer): the exit road's teardown, RESET's Reset
+    // and DELETE's Delete (architect 2026-12-09, GuiScoreViewer::
+    // confirm_delete).
     void close_score_viewer();
     void confirm_score_reset();
+    void confirm_score_delete();
     // THE WINDOW'S CLOSE ROAD — the platform's close request (Android's
     // Back) through main.cpp's set_on_close. It ends any live pointer gesture
     // and runs the close owner

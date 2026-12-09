@@ -59,14 +59,17 @@ public:
     // probe on this thread (the admitted shape above; a refusal its one stderr
     // line and Absent), then the worker. PRECONDITION: the engine is not bound
     // to the old samples — only the standing score viewer binds them, and
-    // neither of the two callers (the project load, a dropped score's seat on
-    // the open project, both through score_folder_changed) runs while it
-    // stands.
+    // none of its callers (the project load, a dropped score's seat on the
+    // open project and the score's Delete's re-read, all through
+    // score_folder_changed) runs while it stands.
     void start(const std::filesystem::path& folder, int64_t pages_rate);
     // THE STOP: the worker asked to stop and joined, the samples freed,
     // Absent. Idempotent; the project's teardown calls it beside the history
     // prefetch's (main.cpp, after playback.shutdown, so the engine holds no
-    // pointer into the samples), and the destructor again.
+    // pointer into the samples), score_folder_changed with no score (the
+    // score's Delete among them, after the viewer's close has rebound the
+    // engine to the project's own buffer, so again no pointer into these
+    // samples stands), and the destructor again.
     void shutdown();
 
     State state() const;

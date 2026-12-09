@@ -261,7 +261,7 @@ final class UiModels {
      * HighlightDown, HighlightUp, Up, LoadInPlace, Delete, Share, Archive
      * (LoadInPlace in the batch lists, Share in the archive's); the score viewer
      * PrevPage, NextPage, SkipBack, PlayPause, SkipForward, Reset, SetStart,
-     * SetEnd; the trim presets HighlightDown, HighlightUp, Save, SaveAs,
+     * SetEnd, Delete; the trim presets HighlightDown, HighlightUp, Save, SaveAs,
      * Rename, Delete, Render, Close; the BPM form Cancel, Render; the project
      * picker, the settings page, a value list and the add score list the one
      * button Leave (its word Cancel or Close). The owner codes are

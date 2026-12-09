@@ -1,10 +1,14 @@
 #include "score_viewer.h"
 
+#include "file_loader.h"       // seat_score_from_disk (the Delete's re-read)
 #include "notifications.h"
+#include "score_pages.h"       // remove_score_folder (the Delete's removal)
 #include "score_viewer_file.h"  // the write-through
 #include "text_editor.h"   // next_session_id (the one modal counter)
 
 #include <algorithm>
+#include <cstdio>
+#include <string>
 #include <vector>
 
 using Transport = AppState::ScoreViewer::Transport;
@@ -371,6 +375,57 @@ void GuiScoreViewer::confirm_reset() {
     app.score_last_page  = 0;
     range_changed();
     write_score_viewer_file(app);
+}
+
+void GuiScoreViewer::raise_delete() {
+    if (app.prompt.active) return;
+    if (!score_viewer_button_enabled(app, playback,
+                                     AppState::ScoreButtonAct::Delete))
+        return;
+    // THE QUESTION PAUSES A LIVE SOUNDTRACK, RESET's raise's own step (the
+    // head's THE DELETE), so Cancel leaves the viewer as RESET's Cancel does.
+    if (app.score_viewer.transport == Transport::Live) toggle_play();
+    // THE QUESTION NAMES THE PROJECT, single-quoted and spelled raw, as the
+    // Projects page's Delete names it. Cancel / Delete, the affirmative last
+    // (PromptState's fact (i)).
+    app.prompt.present("Delete the score of '" + app.project_name + "'?",
+                       kPromptCancelDelete,
+                       DialogTrigger::SCORE_DELETE_CONFIRM);
+    viewport.invalidate_all();
+}
+
+void GuiScoreViewer::confirm_delete() {
+    if (!app.score_viewer.active || !app.score) return;
+    const std::filesystem::path project = score_viewer_project_folder(app);
+    // THE VIEWER CLOSED BY ITS ONE CLOSER: the stop body's fence, the
+    // transport down, the engine rebound to the project's own buffer, the
+    // mode bit down — the page leaving backward as every page does, its
+    // model saying no viewer.
+    close();
+    // THE SOUNDTRACK LET GO BEFORE THE FOLDER GOES, so no reader holds
+    // audio.wav: the table emptied, then its follower stops the soundtrack's
+    // load and frees its samples (score_folder_changed).
+    app.score.reset();
+    score_folder_changed(app);
+    // THE FOLDER REMOVED WHOLE, here on the GUI thread as the Projects
+    // page's Delete removes a project (one unlink for a soundtrack of
+    // hundreds of MB). A FAILURE IS ONE NOTICE TO BE ACKNOWLEDGED, the
+    // Projects page's delete's form, the system's words on stderr.
+    if (auto failure = remove_score_folder(project)) {
+        std::fprintf(stderr, "warptempo_gui: %s\n", failure->c_str());
+        notifications.notify(AppState::NotificationClass::Critical,
+                             "Could not delete the score of '" +
+                                 app.project_name + "'");
+    } else {
+        std::fprintf(stderr, "warptempo_gui: deleted the score of '%s'\n",
+                     app.project_name.c_str());
+    }
+    // THE LIVE STATE FOLLOWS THE DISK, never a guess: the range, the
+    // positions and the table read again as the load reads them — after a
+    // removal no score (the SCORE key grey at once) and 0 / 0 and 0; after
+    // a failed one whatever still stands.
+    seat_score_from_disk(app, project);
+    viewport.invalidate_all();
 }
 
 void GuiScoreViewer::on_natural_end() {

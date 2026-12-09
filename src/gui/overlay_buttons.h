@@ -27,7 +27,7 @@
 //     (architect 2026-12-08) — Delete and the Archive lamp, then the
 //     transport's Skip Back, Play / Pause and Skip Forward (PlayerButtonAct's
 //     head, app_state.h);
-//   THE SCORE VIEWER: Reset, Start and End, then the soundtrack's Back,
+//   THE SCORE VIEWER: Reset, Start, End and Delete, then the soundtrack's Back,
 //     Play / Pause and Forward, or the page road's Previous and Next
 //     (ScoreButtonAct's head);
 //   THE TRIM PRESETS LIST: the highlight pair, then Save, Save As, Rename,

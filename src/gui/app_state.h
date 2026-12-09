@@ -2607,6 +2607,16 @@ enum class DialogTrigger {
     // behind it, which is the whole reason it asks, so only Reset's own press
     // confirms.
     SCORE_RESET_CONFIRM,
+    // THE SCORE VIEWER'S DELETE (architect 2026-12-09: "Just a trash can
+    // with a, are you sure? Confirmation"; the words the planner's design,
+    // architect's go 2026-12-09): "Delete the score of '<name>'?", the
+    // project's folder name, Cancel / Delete, raised over the standing viewer
+    // by its DELETE key (GuiScoreViewer::raise_delete), STANDING OVER THE
+    // VIEWER as RESET's does and pausing a live soundtrack as RESET's raise
+    // does. Delete closes the viewer and removes the project's `score/`
+    // whole (GuiScoreViewer::confirm_delete); Cancel leaves everything as it
+    // stood. Nothing takes the act back, so only Delete's own press acts.
+    SCORE_DELETE_CONFIRM,
     // THE TRIM PRESETS LIST'S TWO CONFIRMATIONS (architect 2026-10-28,
     // the render player's delete's shape): "Delete '<name>'?" with Cancel /
     // Delete, raised by the list's Delete key on the highlighted preset, and
@@ -2687,8 +2697,8 @@ enum class DialogTrigger {
 //        subjects: the render player's highlighted entry and the `h` view's
 //        viewed walk member), the revert confirmation (Cancel / RELOAD), the
 //        pull's (Cancel / PULL), the score viewer's reset (Cancel / RESET) and
-//        the deletes (the render player's, the trim presets' and the
-//        projects page's) and the trim preset's save (Cancel / DELETE or
+//        the deletes (the render player's, the trim presets', the
+//        projects page's and the score viewer's) and the trim preset's save (Cancel / DELETE or
 //        SAVE) and the drop's replace (Cancel / REPLACE).
 //   (ii) CANCEL IS EVERY QUESTION'S DISMISSAL, a button only where its table
 //        lists it: Back and a tap outside cancel the dialog (an alert
@@ -5144,8 +5154,13 @@ struct AppState {
     // picker arm reads no bit and forks on the LIVE owner. The projects page
     // has keys of its own, ProjectsButtonAct below, beside its leave word.)
     // THE SCORE VIEWER'S BUTTONS (architect 2026-10-26), its dispatch
-    // vocabulary beside the player's, on its two faces: RESET, START and END
-    // at the row's left; then, flush right (the transport's side,
+    // vocabulary beside the player's, on its two faces: RESET, START, END and
+    // DELETE at the row's left (DELETE, `Delete`, the left group's last on
+    // both faces — architect 2026-12-09: "I would lean to add a delete button
+    // to the score so I can manage it. Just a trash can with a, are you
+    // sure? Confirmation"; its seat the planner's design, architect's go
+    // 2026-12-09; GuiScoreViewer::raise_delete; no hold); then, flush right
+    // (the transport's side,
     // architect 2026-11-10),
     // the page road's PREV / NEXT pair, or the media player's
     // BACK, PLAY / PAUSE and FWD (2026-10-26 night; THE SKIPS, architect
@@ -5161,7 +5176,7 @@ struct AppState {
     // (ScoreSurface.java), the arrow named by that hover name.
     enum class ScoreButtonAct {
         None, PrevPage, NextPage, SkipBack, PlayPause, SkipForward, Reset,
-        SetStart, SetEnd
+        SetStart, SetEnd, Delete
     };
     // THE TRIM PRESETS LIST'S BUTTONS (architect 2026-10-28 night, THE
     // PLAYER'S SHAPE, his word: "we would be breaking symmetry if we did it
@@ -8513,7 +8528,8 @@ static_assert(
     !score_button_shift_admits(AppState::ScoreButtonAct::PlayPause) &&
     !score_button_shift_admits(AppState::ScoreButtonAct::Reset) &&
     !score_button_shift_admits(AppState::ScoreButtonAct::SetStart) &&
-    !score_button_shift_admits(AppState::ScoreButtonAct::SetEnd),
+    !score_button_shift_admits(AppState::ScoreButtonAct::SetEnd) &&
+    !score_button_shift_admits(AppState::ScoreButtonAct::Delete),
     "the score viewer's shift-admitting set is the two skips, and the "
     "hint's second line exists on exactly them");
 
@@ -13919,8 +13935,8 @@ inline bool redesign_button_enabled(const AppState& a,
     // AN OVERLAY STAYS STANDING UNDER ITS OWN QUESTION (architect
     // 2026-10-25, the player's precedent made one rule): the player's load
     // in place and folder delete, the picker's reopen and revert, the trim
-    // presets list's save and delete, the score viewer's reset — the
-    // question stands over the overlay (the chrome's dialog, architect
+    // presets list's save and delete, the score viewer's reset and delete —
+    // the question stands over the overlay (the chrome's dialog, architect
     // 2026-11-29), owns the input ahead of the overlay's router, and the
     // overlay stays open under it, untouched; ITS OPENER KEY STAYS LIT AND
     // GREYS WITH THE REST OF THE ROSTER, lit and inert (the first arm

@@ -2502,6 +2502,7 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
             case AppState::ScoreButtonAct::Reset:    score_viewer->raise_reset(); return true;
             case AppState::ScoreButtonAct::SetStart: score_viewer->set_start();   return true;
             case AppState::ScoreButtonAct::SetEnd:   score_viewer->set_end();     return true;
+            case AppState::ScoreButtonAct::Delete:   score_viewer->raise_delete(); return true;
             case AppState::ScoreButtonAct::None:     return false;
         }
         return false;

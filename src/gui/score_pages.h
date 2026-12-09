@@ -94,6 +94,19 @@ std::expected<GuiScorePages, std::string> parse_score_pages(
 std::filesystem::path score_folder_of(
     const std::filesystem::path& project_folder);
 
+// THE SCORE'S REMOVAL (architect 2026-12-09, the score's Delete): the
+// project's score folder (score_folder_of) removed WHOLE — the pages,
+// pages.txt, audio.wav, viewer.txt and whatever else stands in it (a link at
+// the name removed as a link, its target untouched) — by the one primitive
+// the project's own removal takes (remove_project_folder, project_model.h:
+// std::filesystem::remove_all, no walker of ours), an absent folder no
+// fault. ONE CALLER, GuiScoreViewer::confirm_delete, on the GUI thread as
+// the Projects page's Delete removes a project. Answers the failure's
+// stderr clause (the full path and the system's words; a removal that fails
+// mid-way may leave part of the folder standing), nullopt on success.
+std::optional<std::string> remove_score_folder(
+    const std::filesystem::path& project_folder);
+
 // THE READ (the head's three outcomes): the error arm is the malformed
 // folder's sentence, naming the fault and, where a line is at fault, its
 // number (the read's advisory line); an

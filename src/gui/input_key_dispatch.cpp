@@ -8487,6 +8487,10 @@ void GuiInputHandler::confirm_score_reset() {
     if (score_viewer != nullptr) score_viewer->confirm_reset();
 }
 
+void GuiInputHandler::confirm_score_delete() {
+    if (score_viewer != nullptr) score_viewer->confirm_delete();
+}
+
 // -- THE VALUE PAIR: Ctrl+Shift+J copies, Ctrl+J jumps ---------------------
 //
 // (architect 2026-08-29; the copy is Ctrl+Shift+J, Jump to Defining Marker's
