@@ -96,7 +96,7 @@
     </style>
 
     <!-- A PAGE WITH A FOOT ROW (the render player's, the score's, the trim
-         presets', the BPM form's): its navigation bar's item the bands'
+         presets', the BPM form's, the projects page's): its navigation bar's item the bands'
          role, bandColor, the ground of the foot row and of the blank band
          under it (PageShell's THE BLANK BAND), so a strip the decor draws
          over the band is the band's own ground (the head;

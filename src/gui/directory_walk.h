@@ -50,6 +50,8 @@
 //                              archive's final renders, the render player's
 //                              second list (architect 2026-12-08)
 //     input_render_dispatch.cpp  the miscellaneous cell's own next-index scan
+//                              and GuiInputHandler::allocate_trim_preset_cell's
+//                              (two walks, one each)
 //     project_model.cpp        enumerate_project_names — the projects list
 //     render_cache.cpp         RenderCache::sweep_orphans — the stale PID dirs
 //
@@ -57,7 +59,22 @@
 //     project_model.cpp        resolve_project — refuses MID-WALK with the
 //                              offending entry's own sentence ("Cannot read
 //                              '<name>' in '<folder>'"), which a void callback
-//                              cannot return.
+//                              cannot return;
+//                              startup_source — a PROBE: the iterator is
+//                              constructed only to learn that the projects
+//                              folder will open, and reads no entry, so there
+//                              is no walk for the owner to run.
+//
+//   ITS OWN, NO REASON STATED AT THE SITE (each spells the error_code
+//   construction and increment itself and never throws; a reason would be
+//   an invention here)
+//     git_repo.cpp             GuiGitRepo::clear_stale_locks — the pack
+//                              folder's names, the libgit2 indexer's
+//                              leftover `pack_git2_*` files; stops at the
+//                              first error and answers what it saw
+//     score_zip.cpp            swap_into_score — the score folder's stale
+//                              pages and audio; reads the error after the
+//                              walk and returns "could not list '<folder>'"
 //
 // No backend walks a directory.
 //

@@ -1571,6 +1571,25 @@ public class MainActivity extends AppCompatActivity {
     // (and so what the provider answers for the URI), the first of the WAV
     // types the manifest's own filters name for the same reason.
     //
+    // WHERE THE TARGET LEAVES THE USER IS THE TARGET'S AND THE SYSTEM'S, NOT
+    // OURS (read on the tablet 2026-12-09, the architect's question the same
+    // day: a render shared to Drive showed Drive's upload page and then came
+    // back to the app, "two quick transitions"). The sheet starts the picked
+    // target IN A TASK OF ITS OWN, launched from this package: the started
+    // intent, read in `dumpsys activity`, carries FLAG_ACTIVITY_NEW_TASK,
+    // FLAG_ACTIVITY_MULTIPLE_TASK and FLAG_ACTIVITY_NEW_DOCUMENT (flags
+    // 0x1b880001), which the system's chooser adds to a SEND's target; this
+    // activity pauses under it and its task stays the next one down. A target
+    // that finishes when its act is done leaves that task empty, and the
+    // system shows the task below, this app: Drive's
+    // (com.google.android.apps.docs/.common.shareitem.UploadMenuActivity,
+    // excluded from the recents by its own manifest) finishes at its Upload
+    // and at its cancel, so the user sees its page come and go. NO FLAG OF
+    // OURS IS ON THE INTENT BUT THE GRANT, and none would keep another app's
+    // page standing; a target that keeps its own page stays in front for as
+    // long as it does. The return is what every sharing app gets under that
+    // target (the level-3 recipe at its defaults).
+    //
     // ANSWERS false where the provider refuses the path (getUriForFile's
     // IllegalArgumentException: a file outside its one root, the archive in
     // this app's external files folder — a `projects_path` elsewhere puts the

@@ -2664,9 +2664,11 @@ private:
     // form's Cancel and RENDER in that cluster, the project picker's walk
     // pair and Delete beside its Cancel (architect 2026-12-08, the trim
     // presets' shape) — and route_picker_key below is its whole
-    // key vocabulary, its opener's chords. SIX CONTENTS — the project picker, the settings
-    // page (2026-10-28), the value list (2026-10-25), the page's row for a
-    // listed key, the trim presets list (2026-10-28), the BPM form
+    // key vocabulary, its opener's chords. SIX CONTENTS (the folder
+    // overlay's seven, folder_overlay.h's head, less the render player,
+    // whose router is its own) — the project picker, the settings
+    // page (2026-10-28), the value list (2026-10-25; the page's row for a
+    // listed key opens it), the trim presets list (2026-10-28), the BPM form
     // (2026-10-29) and the add score list (architect 2026-12-08: a dropped
     // score's "which project", Cancel its one button, no opener and so no
     // chord in route_picker_key; its acts are THE DROP's block, below):

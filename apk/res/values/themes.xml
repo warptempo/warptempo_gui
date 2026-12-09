@@ -241,9 +241,10 @@
                WINDOW), so no status bar strip of its own; its navigation
                bar's item the bands' role on a page with a foot row (the
                render player's, the score's, the trim presets', the BPM
-               form's; the overlay's child, ThemeOverlay.Warptempo.Page.Foot)
-               and surface, these items' own, on a page with none (the
-               projects page, the settings page): the ground of the page's
+               form's, the projects page's; the overlay's child,
+               ThemeOverlay.Warptempo.Page.Foot) and surface, these items'
+               own, on a page with none (the settings page; PageShell's
+               footLayout 0): the ground of the page's
                blank band either way, so a strip its decor draws there reads
                as the band (values/page_shell.xml's head says when).
              - The alert dialogs and the one-field editors float and draw no

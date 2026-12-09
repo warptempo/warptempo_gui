@@ -86,7 +86,7 @@ import java.util.List;
  *   registry's comment below); hub.inFront(dialog, foot) for a page
  *   (PageShell.show), whose timed cards stand above that foot: its foot
  *   row where it has one (the render player, the score, the trim presets,
- *   the BPM form), else its blank band (the projects page, the settings
+ *   the BPM form, the projects page), else its blank band (the settings
  *   page).
  * </ul>
  * Nothing may resize, hide or reorder the layout's fixed parts (main.xml's
