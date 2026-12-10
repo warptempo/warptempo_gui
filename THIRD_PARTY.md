@@ -113,5 +113,3 @@ its dynamic colors, the platform's own roles, and below that its baseline's).
 The theme's colors are the device's palette at run time through the Material library's dynamic color, the
 library's own baseline scheme, which the APK carries, the fallback where dynamic color is not available
 (`apk/res/values/themes.xml`'s head).
-`tools/scheme/SchemeColors.java`, which generates a scheme from one seed with the library's own color classes
-(`com.google.android.material.color.utilities`), is kept unrun; no file of the tree is its output.

@@ -78,8 +78,9 @@
 namespace {
 
 // The lane geometry is a fixed-pixel lane stack derived from the authored
-// row heights at the scale (the well's four lanes, render.h's THE WELL'S
-// LANES), kRowGapPx and kFlagBottomLiftPx (see the geometry helpers below);
+// row heights at the scale (ONE LANE, the ruler's strip over the flags'
+// strip: kRulerU and kMarkerLaneU, render.h's THE SURFACE IS THE CANVAS
+// COLUMN), kRowGapPx and kFlagBottomLiftPx (see the geometry helpers below);
 // nothing is surface-proportional or font-proportional.
 
 // No pointer grab tolerance is file-local here: the playhead's stem has no
@@ -239,16 +240,18 @@ GuiRect waveform_area(const AppState& a) {
     int w = a.width, h = a.height;
     clamp_dims(w, h);
     const int top_h = top_strip_h(a);
-    // THE CANVAS ACROSS IS THE SURFACE'S WHOLE WIDTH — EDGE TO EDGE
-    // (architect 2026-11-19: "NO SIDE MARGINS: the lanes, their lines and
-    // the canvas run the panel's whole width"): the area is x 0 .. the
+    // THE WELL'S COLUMNS (the one owner) — THE CANVAS ACROSS IS THE
+    // SURFACE'S WHOLE WIDTH, EDGE TO EDGE (architect 2026-11-19: "NO SIDE
+    // MARGINS: the lanes, their lines and the canvas run the panel's whole
+    // width"; no margin and no frame's side): the area is x 0 .. the
     // surface's last column, EVERY COLUMN OF
     // IT, no floor (every basis that carries a span recovers the painter's q
     // exactly at any width over 16 px: recovered_painter_spp,
     // warp_frame_map_view.h). On the tablet's 2304 at 200 %: x 0, 2304
-    // wide. The working column, the zoom map, every column mapping and hit
+    // wide. THE LANE AND THE CANVAS RUN THESE COLUMNS. The working column,
+    // the zoom map, every column mapping and hit
     // test and the damage boxes read this rect (ON SCREEN IS AS PAINTED); THE
-    // EDGE RULE reads the same columns (render.h's well_columns).
+    // EDGE RULE reads the same columns (render.h's waveform_line_span).
     const int effective_w = std::max(0, w);
     const int inner_x = 0;
     // DEFENSIVE NON-NEGATIVE FLOOR on the height, a constructive DOMAIN INVARIANT
@@ -344,14 +347,6 @@ GuiRect ruler_press_area(const AppState& a) {
 
 GuiRect marker_lane_press_area(const AppState& a) {
     return well_lane_press_rect(a, top_marker_row_area(a));
-}
-
-// THE WELL'S COLUMNS — render.h's well_columns. THE WELL'S COLUMNS ARE
-// THE SURFACE'S (architect 2026-11-19: edge to edge): the waveform area's
-// own.
-WellColumns well_columns(const AppState& a) {
-    const GuiRect area = waveform_area(a);
-    return WellColumns{area.x, area.x + area.w};
 }
 
 // Resolve the trim's pair in SOURCE frames, an exclusive end. ITS ONE READER

@@ -3517,13 +3517,10 @@ double gui_scale_factor()  {
     return static_cast<double>(g_gui_scale_percent) / 100.0;
 }
 
-// -- The palette's chokepoints (the contract is at their declaration,
+// -- The palette's chokepoint (the contract is at its declaration,
 // render.h) ---------------------------------------------------------------
 
 void set_palette_source(cairo_t* cr, GuiColor c) {
-    cairo_set_source_rgb(cr, c.r, c.g, c.b);
-}
-void set_waveform_source(cairo_t* cr, GuiColor c) {
     cairo_set_source_rgb(cr, c.r, c.g, c.b);
 }
 

@@ -26,9 +26,7 @@
 
 class GuiAudio;
 class GuiCanvasSink;   // the canvas interior's one paint road (canvas_sink.h)
-struct AppState;
 struct DragOverlay;
-namespace text_shape { struct ShapedRun; }
 
 struct GuiRect {
     int x;
@@ -138,7 +136,7 @@ struct GuiColor {
 // exact [0,1] double — the one road from a byte triple (a word of the
 // canvas's row of tones, canvas_tones) to a color. RGB only: the
 // palette composites nothing (its head, below), and the renderer hands colors
-// to cairo through set_palette_source and set_waveform_source.
+// to cairo through set_palette_source.
 inline constexpr GuiColor hex(uint32_t rgb) {
     return GuiColor{
         static_cast<double>((rgb >> 16) & 0xFF) / 255.0,
@@ -232,25 +230,30 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 //                 tone, laid under the lane's own fill (its line of
 //                 canvas_tones_from_scheme says where the erase stands).
 // THE CANVAS RUNS THE SURFACE'S WHOLE WIDTH (architect 2026-11-19, edge to
-// edge; THE WELL'S COLUMNS): its two channels' bands meet with no line
-// between them (NO HORIZONTAL LINE ON THE WAVEFORM, below), its edges the
-// surface's columns.
+// edge; THE WELL'S COLUMNS, waveform_area, main.cpp): its two channels'
+// bands meet with no line between them (NO HORIZONTAL LINE ON THE
+// WAVEFORM, below), its edges the surface's columns.
 
-// -- THE CHOKEPOINTS ----------------------------------------------------------
+// -- THE CHOKEPOINT -----------------------------------------------------------
 //
-// EVERY COLOR THE SURFACE HANDS CAIRO GOES THROUGH ONE OF THESE TWO,
-// and no site calls cairo_set_source_rgb(a) itself (none outside
-// render.cpp's bodies): set_palette_source for the lanes — every word and
-// mark, and every surface — and
-// set_waveform_source for the canvas's cairo fills, its ground
-// (render_canvas). Each hands
-// the authored sRGB color over as it stands; the plate's own
+// EVERY AUTHORED COLOR THE SURFACE HANDS CAIRO GOES THROUGH THIS ONE,
+// set_palette_source, for the lanes — every word and mark, and every
+// surface. It hands the authored sRGB color over as it stands. THE ONE
+// OTHER SOURCE IS A MIXED STAMP TONE (StampTone, materials.h — the marker's
+// hover fade): the stamp's two source setters,
+// set_stamp_tone_source and CoverageStampPass::set_tone_source
+// (cool_edit_paint.cpp), send a plain tone through set_palette_source and
+// set a mix as its word's own bytes, the word StampTone's rule makes (each
+// color's word, weighed, rounded once), already the window's (a byte n set
+// as n / 255 is the byte cairo's fill stores, color_word's arithmetic). No
+// other site calls cairo_set_source_rgb(a) itself (none outside
+// render.cpp's bodies and those two). The plate's own
 // pixels are written as words (argb32_opaque_word), not through cairo. TEXT
 // takes its ink from the source these set: no glyph road sets a color of its
 // own (text_shape.cpp draws in the current source), and every text road
-// sets its ink through set_palette_source, never a surface's.
+// sets its ink through set_palette_source or the stamp's tone, never a
+// surface's.
 void set_palette_source(cairo_t* cr, GuiColor c);
-void set_waveform_source(cairo_t* cr, GuiColor c);
 
 // -- THE ACTIVE PALETTE ---------------------------------------------------------
 //
@@ -365,8 +368,9 @@ uint64_t palette_generation();
 // canvas its own member of the same role, `waveform_canvas`
 // (gui_theme.h's canvas_tones_from_scheme, materials.h's THE WELL), EDGE TO EDGE (architect 2026-11-19: no side margin): THE LANE AND
 // THE CANVAS STAND ON THE SURFACE'S COLUMNS, 0 .. 2303 on the tablet's 2304
-// — the waveform area every painter and hit test reads (THE EDGE RULE at
-// well_columns below). The canvas's lines are the waveform's vertical
+// — the waveform area every painter and hit test reads (THE WELL'S COLUMNS
+// at waveform_area, main.cpp; THE EDGE RULE at waveform_line_span below).
+// The canvas's lines are the waveform's vertical
 // 4 U (waveform_line_px);
 // no line crosses the lane or parts it from the canvas. THE SURFACE'S ROWS
 // ON THE TABLET (200 %; main.cpp's lane table the record): the ruler's strip 0 .. 39, the flags' strip 40 .. 95,
@@ -1271,17 +1275,6 @@ inline double flag_baseline_px() {
     return line_box_baseline(gui_font(GuiFace::Label), 0.0,
                              static_cast<int>(kMarkerLaneU));
 }
-// THE WELL'S COLUMNS (the one owner): its first column and one past its
-// last — THE SURFACE'S, edge to edge (architect 2026-11-19: no margin and no
-// frame's side, "the lanes, their lines and the canvas run the panel's whole
-// width"): 0 and 2304 on the tablet. THE LANE AND THE CANVAS RUN THESE
-// COLUMNS, so the waveform area is x 0 .. the surface's last column.
-struct WellColumns {
-    int x   = 0;   // the surface's first column (the waveform area's x)
-    int end = 0;   // one past its last column (the area's x + w)
-};
-WellColumns well_columns(const AppState& a);
-
 // AT THE WAVEFORM'S EDGES A FLAG IS CLIPPED (architect 2026-09-26, the flag
 // box's rule): the marker lane paints inside the waveform's columns [0, w)
 // — every flag, label and hit rect (clip_to_waveform_columns, render.cpp),
@@ -2723,9 +2716,9 @@ inline CueKey trim_flag_key(GuiTrimFlag f) {
 // 2026-11-29) and NO HORIZONTAL LINE (architect 2026-12-03; THE WAVEFORM
 // block's canvas paragraph owns the order), the plate wearing its two inks
 // alone (waveform_plate_inks). No ground stands round the area: the canvas
-// runs the surface's whole width (THE WELL'S COLUMNS). IT PAINTS THROUGH THE
-// CANVAS SINK (2026-10-13, canvas_sink.h): the frame's draw list, the
-// backbuffer's interior cleared and the GPU drawing it.
+// runs the surface's whole width (THE WELL'S COLUMNS, waveform_area). IT
+// PAINTS THROUGH THE CANVAS SINK (2026-10-13, canvas_sink.h): the frame's
+// draw list, the backbuffer's interior cleared and the GPU drawing it.
 void render_background(cairo_t* cr, int x, int y, int w, int h);
 void render_canvas(GuiCanvasSink& sink, const GuiRect& area);
 

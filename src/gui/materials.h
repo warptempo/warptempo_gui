@@ -1,6 +1,6 @@
 #pragma once
 
-#include "render.h"           // GuiRect, GuiColor, palette(), the chokepoints
+#include "render.h"           // GuiRect, GuiColor, palette(), the chokepoint
 
 #include <algorithm>
 #include <array>
@@ -36,7 +36,8 @@
 // THE WELL (architect 2026-11-01, "THE MAIN PAGE IS SETTLED"; EDGE TO EDGE
 // 2026-11-19; ONE LANE, architect 2026-12-03; ONE GROUND, 2026-12-04): FLAT
 // REGIONS ACROSS THE SURFACE'S WHOLE WIDTH, no ring, no frame and NO LINE
-// (render.h's well_columns; "No border lines, that's good"). Top to bottom —
+// (THE WELL'S COLUMNS at waveform_area, main.cpp; "No border lines, that's
+// good"). Top to bottom —
 // THE LANE, one tone, `lane_face` (colorSurface, the canvas's ground):
 // THE RULER'S STRIP, with the `ruler_text` digits and the
 // `ruler_dot` dots, over THE FLAGS' STRIP, the markers' flags on its foot; then THE

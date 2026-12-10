@@ -715,9 +715,46 @@ GuiHistoryCommitPaths resolve_commit_paths(
     return out;
 }
 
-// READ ONE COMMIT'S SIDECARS through an open handle — read_commit_sidecars'
-// body (the contract is at its declaration), shared with the scan, which holds
-// one handle for its whole run. `repo_root` names the clone on a card.
+// READ ONE COMMIT'S SIDECARS BY SPELLING through an open handle — the
+// load-in-place-from-a-commit path's input
+// (GuiInputHandler::load_history_commit_in_place), and the session walk's
+// per-commit read generalized off the walk: the walk's cache
+// (GuiHistoryDiff, history_diff.h) is INDEX-keyed and holds deltas, while
+// this reads any one commit by name. It takes an open handle so the scan
+// holds one for its whole run.
+//
+// `spelling` is a FULL 40-hex commit name: BOTH CALLERS HAND IT ONE THE STORE
+// ALREADY HOLDS (architect 2026-08-28) — the walk's scan its candidate, the
+// `'` confirmation its viewed member — so the resolution is a verification
+// rather than a lookup. It must name a COMMIT in this clone; anything else
+// refuses as naming none.
+//
+// THE COMMIT IS READ AT THE PIECE'S THREE PATHS (architect 2026-12-09: the
+// piece is its folder): `project_directory` is the session's own
+// (GuiHistoryWalkHeader::project_directory), and each sidecar is the blob the
+// commit's tree carries at `<project_directory>/<its fixed name>`
+// (resolve_commit_paths above); no other folder of the tree is
+// looked at and nothing is matched by name.
+//
+// A resolved commit that carries none of the three is NOT a failure here — every
+// blob comes back with an empty path and the CALLER decides what a missing
+// sidecar means. In practice the one caller is load_commit_sidecars_strict_in
+// below, which refuses on any missing file — for the `'` act and the walk's
+// membership gate alike.
+//
+// EVERY BLOB IT DOES RETURN IS WHOLE: each is read from the object database
+// in this process, and a read that fails is a refusal, never an empty string —
+// an empty sidecar is a valid file both marker loaders accept, so an invented
+// one would pass for the commit's own.
+//
+// False with `failure` set when the name is not a commit in the clone, or
+// when a blob could not be read.
+// Nothing here writes anything: this is the commit's tree listing over the
+// three paths and three blob reads.
+//
+// `repo` is the clone to read in and `repo_root` names it on a card — the
+// session's own derived root (GuiHistoryWalkHeader::repo_root), never a
+// constant.
 bool read_commit_sidecars_in(const GuiGitRepo&         repo,
                              const std::string&        repo_root,
                              const std::string&        spelling,
@@ -809,19 +846,6 @@ std::string short_sha(const std::string& sha) {
     return (sha.size() >= 7) ? sha.substr(0, 7) : sha;
 }
 
-bool read_commit_sidecars(const std::string&        repo_root,
-                          const std::string&        spelling,
-                          const std::string&        project_directory,
-                          GuiHistoryCommitSidecars& out,
-                          GuiFailure&               failure) {
-    out     = GuiHistoryCommitSidecars{};
-    failure = GuiFailure{};
-    const std::optional<GuiGitRepo> repo = open_clone_for(repo_root, failure);
-    if (!repo) return false;
-    return read_commit_sidecars_in(*repo, repo_root, spelling,
-                                   project_directory, out, failure);
-}
-
 namespace {
 
 // Removes its directory tree when it falls out of scope, on EVERY exit — the
@@ -892,7 +916,7 @@ bool load_commit_sidecars_strict_in(const GuiGitRepo&     repo,
                                     GuiFailure&           failure) {
     out     = GuiHistoryCommitLoad{};
     failure = GuiFailure{};
-    // The two-clause shape is read_commit_sidecars's above; the one path on
+    // The two-clause shape is read_commit_sidecars_in's above; the one path on
     // this disk that any arm below names is the scratch folder, full on the
     // diagnostic and by its leaf on the display.
     auto refuse = [&failure](std::string words) {

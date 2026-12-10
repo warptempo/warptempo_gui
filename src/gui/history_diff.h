@@ -445,7 +445,7 @@ struct GuiHistoryCommitSidecars {
     // member of the prefetch store carries it (architect 2026-11-25). NO
     // SURFACE READS IT: the walk line that worded it is not published
     // (architect 2026-11-29; ui_snapshot.h's head). The `'` load's own read
-    // (read_commit_sidecars) leaves it 0.
+    // (read_commit_sidecars_in, history_diff.cpp) leaves it 0.
     std::int64_t commit_time = 0;
     GuiHistorySidecarBlob warpmarkers;
     GuiHistorySidecarBlob phaseresetmarkers;
@@ -459,49 +459,6 @@ struct GuiHistoryCommitSidecars {
 // The full SHA is returned unchanged when it is shorter than seven, which no
 // git answer is.
 std::string short_sha(const std::string& sha);
-
-// READ ONE COMMIT'S SIDECARS BY SPELLING — the load-in-place-from-a-commit
-// path's input
-// (GuiInputHandler::load_history_commit_in_place), and the session walk's per-commit
-// read generalized off the walk: the cache above is INDEX-keyed and holds
-// deltas, while this reads any one commit by name.
-//
-// `spelling` is a FULL 40-hex commit name: BOTH CALLERS HAND IT ONE THE STORE
-// ALREADY HOLDS (architect 2026-08-28) — the walk's scan its candidate, the
-// `'` confirmation its viewed member — so the resolution is a verification
-// rather than a lookup. It must name a COMMIT in this clone; anything else
-// refuses as naming none.
-//
-// THE COMMIT IS READ AT THE PIECE'S THREE PATHS (architect 2026-12-09: the
-// piece is its folder): `project_directory` is the session's own
-// (GuiHistoryWalkHeader::project_directory), and each sidecar is the blob the
-// commit's tree carries at `<project_directory>/<its fixed name>`
-// (resolve_commit_paths, history_diff.cpp); no other folder of the tree is
-// looked at and nothing is matched by name.
-//
-// A resolved commit that carries none of the three is NOT a failure here — every
-// blob comes back with an empty path and the CALLER decides what a missing
-// sidecar means. In practice the one caller is load_commit_sidecars_strict
-// below, which refuses on any missing file — for the `'` act and the walk's
-// membership gate alike.
-//
-// EVERY BLOB IT DOES RETURN IS WHOLE: each is read from the object database
-// in this process, and a read that fails is a refusal, never an empty string —
-// an empty sidecar is a valid file both marker loaders accept, so an invented
-// one would pass for the commit's own.
-//
-// False with `reason` set when the clone cannot be opened, when the name is not
-// a commit in it, or when a blob could not be read.
-// Nothing here writes anything: this is the commit's tree listing over the
-// three paths and three blob reads.
-//
-// `repo_root` is the clone to read in — the session's own derived root
-// (GuiHistoryWalkHeader::repo_root), never a constant.
-bool read_commit_sidecars(const std::string&         repo_root,
-                          const std::string&         spelling,
-                          const std::string&         project_directory,
-                          GuiHistoryCommitSidecars&  out,
-                          GuiFailure&                failure);
 
 // One commit's three sidecars READ AND PARSED WHOLE — what the strict gate
 // below produced when it passed. The parsed halves are what the `'` act
@@ -521,9 +478,10 @@ struct GuiHistoryCommitLoad {
 // differing only in reading a git blob: the same strict parsers, first
 // error.
 //
-// The sequence is the `'` act's own validation, whole: read_commit_sidecars
-// resolves the spelling and reads the three blobs out of that commit's own
-// tree, at the piece's three paths under `project_directory`; a commit
+// The sequence is the `'` act's own validation, whole: read_commit_sidecars_in
+// (history_diff.cpp) resolves the spelling and reads the three blobs out of
+// that commit's own tree, at the piece's three paths under
+// `project_directory`; a commit
 // missing ANY of the three refuses (a
 // partial checkpoint can neither be loaded in place nor walked to), while any
 // other file beside them is never read (the eligibility paragraph at the head
