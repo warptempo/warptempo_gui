@@ -1499,6 +1499,13 @@ HIS WORDS ON THE EXTERNAL REVIEW'S ROUND 1 (the lit frame's GPU job; `rounds_log
 
 - **A cache of the waveform's coverage for the drag at the walls (the review's finding 1: the rungs' integer coverage counts cached while the camera is parked at a wall, a 9 MiB target and a key of a dozen parts; it helps only the drag at the walls with the whole piece in view)** — not built, architect 2026-12-09, agreeing with the planner's recommendation to skip it: "I agree with all your recommendations. The wall drag is not realistic. I don't do that very often, even when at the beginning or end of a song. Beginning of end of a song is usually stuff the mastering engineer or somebody put there just for padding. It's not useful. And when I'm at course zoom, I don't pan around a whole lot." Never re-propose it.
 
+## Session 244 (2026-12-10)
+
+HIS GLASS ON THE FRAME-RATE SCRATCH (`rounds_log.md`'s SESSION 244; `android_notes.md` §18.8).
+
+- **90 frames a second (one refresh a frame on the panel at 90)** — not pursued, architect 2026-12-10, on his glass of the scratch: "Good. 90 is too stuttery. 60 looks smooth."; "60 to 90 is not that big of a jump. I mean, it's noticeable, but it's not, you know, 30 to 45 is the biggest, most important jump. 45 to 60 is very helpful, and I think I'll take it. 90 is not worth pursuing." Counted: in the fade band 83 to 85 a second with 6 to 8 % of its steps doubled. Never re-propose it; the word `1` under a panel at 90 is a value of the row, not a goal.
+- **The wall's lag at 60, and the coverage cache for the wall again (Session 242's line)** — left, architect 2026-12-10, asked by him and answered by the planner (the cache would plausibly bring the parked wall's frame inside the 60 beat, unmeasured, at its 9 MiB and its key of a dozen parts): "when I'm that zoomed out, latency is not my biggest concern because I'm not doing any fine tuning, fine placement ... At the wall, it's sort of just a confirmation that I'm at the edge, and so I guess I can live with that being a little slow." The cache stays closed.
+
 ## Session 243 (2026-12-09)
 
 HIS WORD ON SMALL GAINS (`rounds_log.md`'s SESSION 243; `android_notes.md` §18.7).

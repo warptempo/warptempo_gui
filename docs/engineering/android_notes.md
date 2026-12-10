@@ -2971,5 +2971,18 @@ The compositor's missed-frame counter rose 8 to 13 a run at beat 2 and at 60, 60
 
 WHAT 60 COSTS: the tablet's Motion smoothness at Standard, system-wide (under Adaptive a touch lifts the panel to 90
 whatever the window votes, the 90 Hz pin paragraph above), so every other app and the system's own pages run at 60
-too; INSTALL.md's "A new tablet" step 7 says Adaptive today. WHICH RATE IS OPEN WITH HIM
-(`ruled_not_built.md`, section 3's SESSION 241 item); nothing here is a go.
+too; INSTALL.md's "A new tablet" step 7 says Adaptive today.
+
+THE WALL, COUNTED AT HIS ASK AFTER HIS GLASS (2026-12-10; tmp/s244/wall.sh: the whole piece in view, five pinches out
+from a relaunch, the pen's pan against the walls, 3 x 7 s, two runs each):
+
+| Config | frames a second | steps (present2present) | post2acquire | late |
+|---|---|---|---|---|
+| beat 2 on the 90 Hz panel (45) | 47.2, 47.2 | 22 ms 98 %, 97 % | 15.9, 15.8 ms | 1 of 992, 1 of 992 |
+| beat 1, panel at 60 (Standard) | 61.8, 61.9 | 16 ms 98 %, 98 %; 33 ms 1 % (17 and 19 steps) | 22.4, 22.4 | 49 of 1298, 68 of 1299 |
+
+At 60 the wall holds its cadence (a doubled step a little under once a second) but its GPU job (15 to 16 ms) fills
+the 16.7 ms beat, so the queue stands one buffer deep: post2acquire 22.4 ms against 11 on the working gestures,
+the picture about one refresh further behind the pen at the wall. HIS GLASS (2026-12-10): 90 "too stuttery", 60
+"looks smooth", the wall's lag accepted; 60 IS TAKEN, NOT BUILT (`ruled_not_built.md`, section 3's SESSION 241
+item, THE OPEN REMAINDER's FIRST; `closed_questions.md`, Session 244); nothing here is a go.
