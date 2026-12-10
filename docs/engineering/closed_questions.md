@@ -180,6 +180,10 @@ Closed 2026-12-09 with Round 40 (the section "Round 40" below):
 - A rename of a project that changes its capitals alone (a two-step rename inside the app); the Projects page brought back after the open project's rename.
 - A check listed as owed to his glass that the planner has already driven on the tablet with the same result near certain.
 
+Closed 2026-12-10 with Session 245 (the section "Session 245" below; with 90, Session 244):
+
+- 60 frames a second on this tablet (the beat at one refresh of the panel under Standard), until a typical frame's work in his use is measured well under 15 ms; 90 frames a second likewise.
+
 ## Authored data model
 
 - **A render-display position pair and the `.renderwarpmarkers` / `.renderphaseresetmarkers` sidecars** — retired, 2026-07-11: positions on a render's target axis are computed live through the snapshot map and never serialized. Owner: the header of `src/parser/frame_format.h`.
@@ -1501,10 +1505,16 @@ HIS WORDS ON THE EXTERNAL REVIEW'S ROUND 1 (the lit frame's GPU job; `rounds_log
 
 ## Session 244 (2026-12-10)
 
-HIS GLASS ON THE FRAME-RATE SCRATCH (`rounds_log.md`'s SESSION 244; `android_notes.md` §18.8).
+HIS GLASS ON THE FRAME-RATE SCRATCH (`rounds_log.md`'s SESSION 244; `android_notes.md` §18.8). ITS "60 LOOKS SMOOTH", "I THINK I'LL TAKE IT" AND THE ROW'S 1, 2, 3 READING AGREED THAT NIGHT ARE OVERTAKEN BY SESSION 245 BELOW: 60 is closed on his own hand's capture, 45 stands, and the row is open with him again (the planner's recommendation: it stays two words); his words of that night stay as said, and the 90 line and the wall line below stand.
 
 - **90 frames a second (one refresh a frame on the panel at 90)** — not pursued, architect 2026-12-10, on his glass of the scratch: "Good. 90 is too stuttery. 60 looks smooth."; "60 to 90 is not that big of a jump. I mean, it's noticeable, but it's not, you know, 30 to 45 is the biggest, most important jump. 45 to 60 is very helpful, and I think I'll take it. 90 is not worth pursuing." Counted: in the fade band 83 to 85 a second with 6 to 8 % of its steps doubled. Never re-propose it; the word `1` under a panel at 90 is a value of the row, not a goal.
 - **The wall's lag at 60, and the coverage cache for the wall again (Session 242's line)** — left, architect 2026-12-10, asked by him and answered by the planner (the cache would plausibly bring the parked wall's frame inside the 60 beat, unmeasured, at its 9 MiB and its key of a dozen parts): "when I'm that zoomed out, latency is not my biggest concern because I'm not doing any fine tuning, fine placement ... At the wall, it's sort of just a confirmation that I'm at the edge, and so I guess I can live with that being a little slow." The cache stays closed.
+
+## Session 245 (2026-12-10)
+
+60 ATTACKED AND CLOSED ON HIS OWN HAND (`rounds_log.md`'s SESSION 245; `android_notes.md` §18.9).
+
+- **60 frames a second on this tablet (one refresh a frame on the panel the system holds at 60, Motion smoothness Standard)** — closed, architect 2026-12-10, on his glass and on the capture of his own hand, overtaking session 244's "60 is taken": "60 felt a little hitchy. I'm really looking at 45"; "60 just obviously looks smoother, but there's a hitch or a latency sometimes that it just doesn't feel quite right. 45 feels like it's running very smoothly."; "unless we get more improvements, I don't think 60 is going to work". THE REASON, in three sentences: in his use (130 ms flicks, 1.8 a second, nearly every one a catch of the fling before) a typical frame's work is about 15 ms, so at 60 the 16.7 ms beat leaves 2 ms at the median, none at the slowest tenth, and about one frame in eighteen runs past it. When a frame at 60 lands a refresh late every frame behind it is late until the motion pauses (once in his minute, for 1.4 s, the picture 16.7 ms further behind the pen), where at 45 the beat leaves 7 ms at the median and 3.5 at the slowest tenth. And the system's lead puts a frame's start on the glass at 33.3 ms at both rates, so 60 is no closer to the pen than 45. THE NUMBER TO BEAT: a typical frame's work in his use well under 15 ms; NEVER RE-PROPOSE 60 WITHOUT A MEASURED FRAME'S WORK IN HIS USE WELL UNDER 15 ms. 90 stays closed (Session 244). The Settings row's 1, 2, 3 reading of session 244 is overtaken with it: THE ROW IS OPEN WITH HIM (the planner's recommendation, not yet answered: it stays two words, `3` shown "30" and `2` shown "45", the panel-agnostic gate a written, unbuilt item for a new tablet; `ruled_not_built.md`, section 3). Owner: `g_frame_beat`'s block (platform_android.cpp); the figures `android_notes.md` §18.9.
 
 ## Session 243 (2026-12-09)
 

@@ -445,14 +445,22 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 // WHY THREE REFRESHES IS THE SAFE VALUE (architect 2026-12-03): MAGNIFY'S INNER
 // CORE ("inner core is very helpful for orientation"), MEASURED AS A SECOND
 // FAMILY OF BARS DRAWN OVER THE FIRST: a lit frame the tablet's GPU did
-// not finish inside two refreshes and did inside three; `2` is his to try
-// on what he finds "okay enough at 45" and for a faster tablet. THE CORE
+// not finish inside two refreshes and did inside three, so three was the
+// safe value of that picture, the one `2` was not yet fit for. THE CORE
 // AS A SWITCH OF THE ONE WAVE'S COLOR (architect 2026-12-07; render.h's WHY
 // THE CORE IS A SWITCH OF COLOR owns the reason) aims at a lit frame inside
 // two refreshes, "a decent 45"; the lit frame so is MEASURED inside two
 // refreshes by injected swipes (2026-12-07, the numbers at render.h's WHY THE
-// CORE IS A SWITCH OF COLOR), NOT YET MEASURED UNDER HIS PEN, and THREE
-// STAYS THE SAFE VALUE UNTIL HE RULES ON IT. MEASURED by
+// CORE IS A SWITCH OF COLOR), AND UNDER HIS OWN HAND (2026-12-10: one minute
+// of his real use, Magnify lit, the layer's --latency ring joined to his
+// pen's samples): a frame's own start to the GPU's fence p50 15.4 ms, p90
+// 18.8, p99 about 21 of the 22.2 ms beat; 97.7 % of steps one beat; 1.1 % of
+// frames a refresh late (the numbers in full at
+// docs/engineering/android_notes.md §18.9). TWO (45 A SECOND) IS THE RATE HE
+// WORKS AT (architect 2026-12-10: "45 feels like it's running very
+// smoothly"; the tablet's config and the defaults file hold `2`). `3` stays
+// a word of the key: the slower beat, for a heavier picture or a slower
+// tablet. MEASURED by
 // timestats' per-layer post2acquire, SurfaceFlinger's receipt of the buffer
 // (moments after the app's swap) to the GPU's fence
 // (docs/engineering/android_notes.md §18, the instrument), the core a
@@ -470,6 +478,27 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 // "I don't see any drops ... it feels fine because it feels even, the drops.
 // It doesn't feel like at 90 where it's mostly smooth and then occasionally
 // it'll lag really bad.").
+//
+// WHY ONE REFRESH A FRAME IS NO WORD (architect 2026-12-10; 2026-12-09 for
+// 90). ON THE PANEL AT 90 (one refresh, 11.1 ms): closed on his glass, "90 is
+// too stuttery" (2026-12-09): the frame's GPU job in the fade band is about
+// 11 ms, the beat itself, and 6 to 8 % of steps doubled (android_notes.md
+// §18.8). ON THE PANEL HELD AT 60 BY THE TABLET'S Motion smoothness AT
+// STANDARD (one refresh, 16.7 ms): closed on his glass and by the capture of
+// his hand (2026-12-10): "60 felt a little hitchy"; "there's a hitch or a
+// latency sometimes that it just doesn't feel quite right". IN HIS USE A
+// FRAME'S WORK IS ABOUT 15 ms (p50 14.8, p90 16.4 at 60): 2 ms to spare of
+// 16.7 where two refreshes of 90 leave 7 of 22.2; about one frame in eighteen
+// runs past the beat, and a frame landed a refresh late holds every frame
+// behind it late until the motion pauses (82 frames, 1.4 s, the picture
+// 16.7 ms further behind the pen, once in his minute). AND 60 IS NO CLOSER TO
+// THE PEN: the system's lead on the 60 Hz panel is 33.3 ms where on the 90 Hz
+// panel it is 22.2, so a frame's start to its showing is 33.3 ms at 60 and at
+// 45 alike. The number to beat before 60 is asked again: a frame's work in
+// his use well under that 15 ms (§18.9). THE GATE ITSELF WOULD GIVE THESE
+// RATES (a threshold of one period less the tolerance makes every vsync
+// due: 90 on the pin, 60 on the 60 Hz panel); THE GRAMMAR IS WHAT EXCLUDES
+// THEM (`kFrameBeatWords`, device_config.h).
 //
 // MEASURED on the tablet 2026-11-16 at two refreshes a frame, flat 45 then
 // (12 s a state, Motion
@@ -495,7 +524,8 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 //
 // THE PANEL IDLES AT REST: SurfaceFlinger drops it to 30 Hz once no layer
 // has presented for 250 ms (measured 2026-11-13 under the 90 Hz pin, 90 ->
-// 30, the vote not holding it), and the first frames after a rest land at
+// 30, the vote not holding it; under Standard too, whose range is 30 to 60:
+// measured 2026-12-10), and the first frames after a rest land at
 // that rate until it climbs back, so the first frame after a rest may land
 // late, a contact resting still on the glass included (measured 2026-12-01:
 // about 245 ms after the last present). THREE ROADS KEEP IT AWAKE (the

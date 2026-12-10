@@ -2192,7 +2192,7 @@ no tablet. Before the port's arc the spike (the activity, the bridge, the
 The first glass of the whole port is the architect's: the launch and the canvas's first frame, the keys, each
 surface, the hover, the editor's row above the system's keyboard (since 2026-12-03 every editor is a dialog, and the row is gone), the fling at the walls.
 
-## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04 / 05 / 07 / 08 / 09; the profile of §18.7 and the frame rates of §18.8 are of 2026-12-09)
+## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04 / 05 / 07 / 08 / 09 / 10; the profile of §18.7 and the frame rates of §18.8 are of 2026-12-09, the frame rate settled of §18.9 of 2026-12-10)
 
 The pan hitched under the architect's pen, and for a day the planner read the cause off the wrong instrument and
 asserted three mechanisms that the next capture refuted (per-event work on the loop thread; the system bars'
@@ -2984,5 +2984,112 @@ from a relaunch, the pen's pan against the walls, 3 x 7 s, two runs each):
 At 60 the wall holds its cadence (a doubled step a little under once a second) but its GPU job (15 to 16 ms) fills
 the 16.7 ms beat, so the queue stands one buffer deep: post2acquire 22.4 ms against 11 on the working gestures,
 the picture about one refresh further behind the pen at the wall. HIS GLASS (2026-12-10): 90 "too stuttery", 60
-"looks smooth", the wall's lag accepted; 60 IS TAKEN, NOT BUILT (`ruled_not_built.md`, section 3's SESSION 241
-item, THE OPEN REMAINDER's FIRST; `closed_questions.md`, Session 244); nothing here is a go.
+"looks smooth", the wall's lag accepted; THAT NIGHT'S "60 IS TAKEN" WAS OVERTAKEN THE NEXT NIGHT: his own hand
+captured, 60 closed and 45 stands (§18.9; `closed_questions.md`, Session 245).
+
+### 18.9 The frame rate settled: 60 attacked, his own hand captured, 45 stands (2026-12-10, session 245; `rounds_log.md`'s SESSION 245)
+
+THE QUESTION. §18.8 left 60 taken on his glass of the scratch. Hours later he said "60 felt a little hitchy" and "45
+feels like it's running very smoothly", asked for 60 to be attacked "as aggressively as you can", at his own use cases
+(the working zoom and 2x to 4x of it, pans left and right, zooms in and out), and then for the capture of his own hand.
+Nothing was built and nothing installed: the tablet ran the session 244 scratch build (HEAD's code plus `frame_beat`
+admitting `1`), its config put to `frame_beat=1` with Motion smoothness Standard for the 60 runs and put back to his
+own (`frame_beat=2`, Adaptive, compared against the backup) after.
+
+THE PANEL, read 2026-12-10 (`dumpsys display`, `dumpsys SurfaceFlinger`): three display modes, 90, 60 and 30 Hz.
+Motion smoothness ADAPTIVE gives the range 30 to 90, STANDARD 30 to 60. THE PANEL IDLES AT 30 Hz AT REST UNDER STANDARD
+TOO (the active mode 30 Hz three seconds after the setting, nothing presenting), as under Adaptive.
+
+THE SYSTEM'S LEAD (the vsync callback's frame time to the preferred timeline's expected present; SurfaceFlinger's "app
+duration" plus "SF duration", read while frames ran): ON THE PANEL AT 90, 11.1 + 11.1 = 22.2 ms; ON THE PANEL AT 60,
+16.7 + 16.7 = 33.3 ms. SO A FRAME'S OWN START TO ITS SHOWING IS 33.3 ms AT BOTH RATES: at 45 (two refreshes of the 90 Hz
+panel) the stamp shows it one refresh after the preferred timeline, 22.2 + 11.1; at 60, 33.3 + 0. 60 IS NO CLOSER TO THE
+PEN THAN 45. (While a frame stands, its age grows by half a beat on average: 8.3 ms at 60, 11.1 at 45. A frame shown one
+refresh late adds 16.7 ms at 60 and 11.1 ms at 45.)
+
+THE ATTACK BY THE INJECTED PEN (tmp/s245/attack.py; results tmp/s245/set_r45.log, set_r60.log, results.txt). The
+instruments, per run: the canvas layer's `--latency` ring polled every 0.9 s (each frame's desired stamp, actual present,
+ready), timestats (§18.2), the GPU's clock. The gestures, each from a relaunch, Center (the working zoom, 0.25 s a
+240 px) and a pinch out by exactly 1x, 2x or 4x (seen on the ruler): TOSS, one contact, the picture thrown left and right
+1.5 turns a second, 4700 px/s at the peak, 8 s; PUMP, the barrel held, the zoom driven out 2x and back 1.25 times a
+second, 8 s (440 px of barrel drag = 2x, calibrated); MIX, thirty quick strokes of 230 to 300 ms lifted in motion, pans
+and barrel zooms alternating, each a fling the next contact catches. Two runs of each at each zoom, 18 runs a config.
+Pooled over the three zooms and both runs:
+
+| Gesture | Rate | moving frames | even steps | a refresh late | stretches of 8+ late frames | post2acquire at 13 ms or over | its max |
+|---|---|---|---|---|---|---|---|
+| toss | 45 | 2387 | 98.9 % | 1.7 % | 16, 16 | 0.5 % | 13 ms |
+| toss | 60 | 3157 | 99.2 % | 0.2 % | none | 0.0 % | 12 |
+| pump | 45 | 2391 | 99.2 % | 0.2 % | none | 0.6 % | 13 |
+| pump | 60 | 3146 | 99.6 % | 1.1 % | 16, 18 | 0.0 % | 12 |
+| mix | 45 | 4495 | 94.3 % | 3.5 % | 16, 16 | 3.5 % | 16 |
+| mix | 60 | 5935 | 98.6 % | 0.6 % | 14, 17 | 1.8 % | 15 |
+
+THE SPREAD: the two runs of each cell agreed to a few tenths of a percent on the even steps and to 0.1 ms on
+post2acquire's mean; the late stretches are what moved between runs (three of six cells had them, two each). Frames a
+second 44.6 to 45.1 and 58.9 to 60.0. Start to glass p50 33.3 ms in every run at both rates. The mix's uneven steps are
+one long step at each new contact (33 or 44 ms at 45; 33 or 50 ms at 60): the catch, THE STROKE'S START below. THE
+READING: UNDER THE INJECTED PEN 60 HELD ITS CADENCE AS WELL AS 45 OR BETTER, and the planner's inference (the job
+crossing the 16.7 ms beat at 2x to 4x of the working zoom) was wrong for these strokes: the job never passed 15 ms.
+
+HIS OWN HAND (tmp/s245/hand.py, join.py, start.py; lat_hand_h60.txt, lat_hand_h45.txt, ev_hand_*.txt, ts_hand_*.txt).
+The same instruments plus `getevent -lt` of every input device (the pen's samples on the frames' own clock), armed by
+the planner, START and STOP posted to him; he moved "as i would during usage only", on `550 - 1` from his saved page,
+Magnify lit, Target view, a minute at 60 and a minute at 45. No finger or palm event in either minute: the pen alone.
+
+| | 60 (beat 1, Standard) | 45 (beat 2, Adaptive) |
+|---|---|---|
+| pen contacts | 103 in 57 s (17 with the barrel) | 83 in 46 s (15 with the barrel) |
+| a contact's length | p10 54, p50 131, p90 386 ms | p10 54, p50 127, p90 330 ms |
+| strokes landing on a picture still moving (a fling in flight) | 86 of 88 | 69 of 71 |
+| moving frames | 2952 in 50.7 s, 58.2 a second | 1873 in 42.4 s, 44.1 a second |
+| even steps | 97.9 % | 97.7 % |
+| long steps | 33 ms x 32, 50 x 20, 66 x 9 | 33 x 20, 44 x 8, 55 x 8, 66 x 4, 78, 89 |
+| a frame's own start to the GPU's fence, pen down in a pan | p50 14.8, p90 16.3, p99 17.2 ms | p50 15.4, p90 18.3, p99 21.0 |
+| the same, a pan's fling | p50 14.8, p90 16.4, p99 17.2 | p50 15.4, p90 18.8, p99 20.8 |
+| the same, the barrel's zoom, pen down | p50 14.5, p90 16.0 | p50 17.6, p90 21.0 |
+| the same, a zoom's fling | p50 14.4, p90 16.6 | p50 16.3, p90 20.0 |
+| frames whose work ran past the beat | 5.6 % in pans, 2.1 % in a zoom under the pen, 9.0 % in a zoom's fling | 0.0 to 0.2 % in pans, 2.1 % and 0.8 % in zooms |
+| post2acquire (timestats) | mean 11.8; 14 ms or over 14.7 %; 16 ms or over 7.6 %; max 28 | mean 11.7; 14 ms or over 15.5 %; 17 or over 0.3 %; max 26 |
+| frames shown a refresh late | 83 (2.8 %) | 21 (1.1 %) |
+| stretches of late frames | 82 frames (1.4 s, the picture 16.7 ms further behind the pen), and 1 | 17 frames (0.4 s, 11.1 ms further), and 4 |
+| start to glass | p50 33.3, p95 33.4, max 50.3 ms | p50 33.3, p95 33.4, max 55.5 |
+| GPU clock, load | 1282 MHz, 66 % | 1255 MHz, 54 % |
+| compositor's missed frames | +6 | +12 |
+
+DEFINITION: "a frame's own start to the GPU's fence" is the ring's ready time less the frame's vsync time, the vsync time
+reckoned from the desired stamp: stamp + half a refresh - (the beat's refreshes - 1) - the system's lead. It holds the
+callback's wait, the CPU's pass, the upload and the GPU's job. ONE MINUTE EACH, ONE RUN: no spread was taken, and the two
+minutes are not the same strokes.
+
+THE READING, THE REASON 60 IS CLOSED: IN HIS USE A TYPICAL FRAME'S WORK IS ABOUT 15 ms. AT 60 THE BEAT IS 16.7 ms: 2 ms TO
+SPARE AT THE MEDIAN, NONE AT THE SLOWEST TENTH, ABOUT ONE FRAME IN EIGHTEEN PAST IT. AT 45 THE BEAT IS 22.2 ms: 7 ms TO
+SPARE AT THE MEDIAN, 3.5 AT THE SLOWEST TENTH. When a frame at 60 lands a refresh late, every frame behind it is late too
+until the motion pauses (a frame a refresh, no slot to catch up in): once in his minute, for 1.4 s. That is his "a hitch
+or a latency sometimes".
+
+WHY THE INJECTED PEN MISSED IT: its strokes were 230 to 300 ms and its frames' post2acquire 10 to 11 ms with under 2 % at
+13 ms or over; his strokes are 130 ms flicks, 1.8 a second, nearly every one a catch of the fling before, 70 % of his
+frames drawn with the pen off the glass (a fling running), and 15 % of his frames carry a post2acquire of 14 ms or more.
+WHICH OF HIS MOVES MAKE THE HEAVIER FRAMES IS NOT KNOWN: the zoom he stood at was not recorded, and a rough track by the
+barrel's travel was too coarse to use.
+
+THE STROKE'S START (tmp/s245/start.py), NOT A FAULT OF EITHER RATE: 48 of the 61 long steps at 60 and 38 of 42 at 45 lie
+inside a contact, 44 and 30 of them beginning within 25 ms of the pen's landing; about half of all strokes have one (45 of
+89 at 60, 32 of 77 at 45). Each was joined to the pen's own samples: THE LANDING STOPS THE FLING (canvas_scroll.h's WHAT
+ENDS A FLING: the camera never moves under a contact), HIS PEN TAKES ABOUT 30 ms TO TRAVEL THE TOUCH SLOP (16 px; pen
+lands to slop passed p50 33 ms at 60, 29 at 45; the pen then moving at p50 1600 to 1700 px/s, p90 2600 to 3000), AND THE
+FIRST FRAME BEGUN AFTER THE SLOP IS ON THE GLASS AT THE FLOOR: p50 43 ms, p90 48 to 49, max 50 at 60 and 55 at 45, against
+a floor of the lead's 33.3 ms plus the wait for a beat. No stroke waited longer. THE STANDSTILL IS THE SAME IN
+MILLISECONDS AT BOTH RATES AND IS THE RULE'S (the catch and Android's slop); it is three or four refreshes at 60 and one
+and a half to two and a half beats at 45, so it shows more against 60's smoothness. Nothing is proposed.
+
+WHAT WOULD REOPEN 60: a typical frame's work in his use WELL UNDER THE 15 ms MEASURED HERE (the number to beat). No cut
+the planner knows of brings it: GPU 05 proved the edge pixels are the job (`rounds_log.md`'s SESSION 243), and a change of
+the picture is a closed question. 90 stays closed (§18.8, `closed_questions.md`, Session 244).
+
+45 AS IT STANDS: `frame_beat=2`, Motion smoothness Adaptive, the panel at 90 by the vote; every frame is two refreshes
+(22.2 ms), and the stamp shows it one refresh after the preferred timeline (22.2 + 11.1, the lead above). The owner is
+`g_frame_beat`'s block (platform_android.cpp); the steady strokes' counts at 45 are §18.8's first table and the wall's.
+His word: "45 feels like it's running very smoothly." The tablet ran the scratch build at the session's end (it admits
+`1`; HEAD's build goes back on at his word).
