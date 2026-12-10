@@ -17,9 +17,10 @@ GuiCanvasDrawList& gui_canvas_frame() {
 // THE COLUMNS ARE NOT CLEARED HERE (2026-10-14): they belong to the plate's
 // revision, not to the rebuild (plate, below).
 // THE GROW IS STAMPED AT EVERY REBUILD (GuiCanvasDrawList::plate_grow):
-// the key's live seat, in subcells, whether or not a plate follows — the GL
-// canvas compares it with its program's at every list draw, so a list
-// without a plate must carry the same number as one with.
+// the grow drawn's seat (written once, at the launch), in subcells, whether
+// or not a plate follows — the GL canvas compares it with its program's at
+// every list draw, so a list without a plate must carry the same number as
+// one with.
 // THE CORE IS STAMPED BY THE PLATE ALONE (GuiCanvasDrawList::plate_core):
 // false at every rebuild, the plate's own flag where a plate follows, so a
 // list with no plate draws with the list program.

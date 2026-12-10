@@ -135,8 +135,10 @@
 // a defaults file that breaks the grammar fails the launch exactly as a bad
 // config does: the file is the program's own, a bad one a program bug. No
 // value in the source is a first-run value: the struct's members and the
-// seats' initializers (render.cpp) are CONSTRUCTION STATE, overwritten by
-// the startup read before any use. The setup script adds the same
+// beat's seat's initializer (g_frame_beat, platform_android.cpp) are
+// CONSTRUCTION STATE, overwritten from the startup read before any use
+// (gui_main; the sticky lamps are seated from it at each session's start,
+// GuiInputHandler::seat_lit_lamps). The setup script adds the same
 // file's lines where a tablet's config lacks a key (its ADDED_LINES,
 // derived from the file at run time), appending them at the file's end;
 // the next launch writes the file back in the writer's order (THE

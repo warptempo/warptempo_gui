@@ -145,14 +145,24 @@ constexpr const char* kCanvasFragmentShader =
 //   * THE SPECIALIZATION RULE (2026-10-31): the grow is baked into
 //     the shader's text as `#define GROW <r>` (list_fragment_source: the
 //     literal's one substitution point) and THE PROGRAM IS REBUILT WHEN THE
-//     GROW DRAWN CHANGES — ensure_programs builds it at the default grow,
+//     GROW DRAWN CHANGES — ensure_programs builds it at the construction
+//     grow (kWaveformGrowQuartersAtDesignDensity, four quarters),
 //     present_frame compares the list's plate_grow with the grow the
 //     standing program was compiled for and rebuilds before the draw
 //     (build_list_program), tens of ms, no frame-to-frame cost: the grow
 //     drawn is seated once per process, so the rebuild happens ONLY at a
-//     launch whose grow drawn is not the default's, once, at the first
-//     plate draw; at density 2.0 it never happens. WHY: every loop bound below is then a constant
-//     expression (GROW, 4, NO = 4 + 2 · GROW, NU, NF), every disc condition a
+//     launch whose GROW DRAWN differs from the construction grow (not every
+//     density other than 2.0: at 1.75 the tie draws four quarters, and
+//     nothing is rebuilt), once, AT THE FIRST DRAW OF A LIST HOLDING ANY
+//     RECORD, not the first plate's: the sink stamps the grow on every list,
+//     plate or none (GuiCanvasSink's constructor), the ground is the list's
+//     first record (render_canvas, build_canvas_list's no-plate arm too) and
+//     upload_list counts it in list_records_ even where it folds it into the
+//     clear, so at such a launch the rebuild comes at its first frame, the
+//     open's held frame with no audio (main.cpp's startup load; the blank
+//     page itself where no project opens), before any plate. WHY: every
+//     loop bound below is then a constant expression (GROW, 4,
+//     NO = 4 + 2 · GROW, NU, NF), every disc condition a
 //     comparison of constants and every array index a loop variable, so
 //     after unrolling no array is indexed by a runtime value and the masks
 //     are registers. A BAR IS A SCALAR FOR THE SAME REASON (architect
@@ -2752,8 +2762,9 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
         // a grow the standing program was not compiled for has the
         // program rebuilt here, once — the sink stamps the grow drawn on
         // every list and the grow drawn is seated once per process, so the
-        // rebuild happens ONLY at a launch whose grow drawn is not the
-        // default's, at the first plate draw, and the compare is false at
+        // rebuild happens ONLY at a launch whose grow drawn differs from the
+        // construction grow, at the first draw of a list holding any record
+        // (the ground counts: the owner's rule), and the compare is false at
         // every other frame (the lit plate's bounds texture packed with the
         // grow drawn from its first pack, the grow in upload_list's key,
         // THE CORE'S BAND GROWN SIDEWAYS).

@@ -6475,15 +6475,16 @@ void GuiInputHandler::build_value_list_rows(const std::string& key) {
 
 // THE OPEN ACT on row `index` — the row's tap (the RowTap door), its one
 // road (no Enter reaches a row): THE ROW'S VALUE IS
-// COMMITTED AT ONCE through the device keys' one body for the listed key
-// (GuiSettingsEditor::apply_device_setting — the grammar, the live apply,
-// the device-config write, and a failure carding as the line editor's; the
-// row already live is its unchanged no-op and commits nothing), THEN THE
-// SETTINGS PAGE RETURNS whatever the outcome, seated on the key's row, its
-// line now carrying the value (return_to_settings_page, architect
-// 2026-10-28: "setting a value should also return to the main page").
-// No card on success (architect 2026-10-25): the change is the answer — the
-// waveform, the row's own text.
+// COMMITTED AT ONCE through the device keys' one body for the listed key,
+// `frame_beat` (GuiSettingsEditor::apply_device_setting — the grammar, the
+// stored value and the device-config write, a failure carding as the line
+// editor's; nothing on the canvas changes, the beat is the next launch's,
+// seated by gui_main before the loop runs; the row already live is its
+// unchanged no-op and commits nothing), THEN THE SETTINGS PAGE RETURNS
+// whatever the outcome, seated on the key's row, its line now carrying the
+// value (return_to_settings_page, architect 2026-10-28: "setting a value
+// should also return to the main page"). No card on success (architect
+// 2026-10-25): the answer on screen is the row's own text.
 void GuiInputHandler::value_list_commit(int index) {
     if (!app.picker.active) return;
     if (app.folder_overlay.owner !=

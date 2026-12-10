@@ -263,8 +263,9 @@ struct GuiCanvasDrawList {
     // THE GROW IS A CONSTANT OF THE PLATE SHADERS' SOURCE, not a uniform
     // (kListFragmentShader's specialization rule, gl_canvas.cpp; 2026-10-31
     // afternoon), so a number other than the construction grow rebuilds the
-    // two programs once, at the first plate draw
-    // (GuiGlCanvas::present_frame). No tip of the plate moves with it;
+    // two programs once, at the first draw of a list holding any record, the
+    // ground's included, before any plate (GuiGlCanvas::present_frame). No
+    // tip of the plate moves with it;
     // where the plate has a core, the core's band is grown sideways by it
     // where the rows become texels (GuiGlCanvas::upload_list's THE CORE'S
     // BAND GROWN SIDEWAYS, the grow in that pack's key).

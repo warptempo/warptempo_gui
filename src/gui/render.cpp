@@ -3470,15 +3470,12 @@ namespace {
     // render.h: written on the UI thread before the loop thread exists, read
     // on it after); 0 until it is sent.
     int    g_display_density_percent = 0;
-    // THE SEAT BELOW STARTS AT CONSTRUCTION STATE (its k…Default constant,
-    // device_config.h), which gui_main's startup seeding overwrites from the
-    // read config before the first layout; it is no first-run value — the
-    // shipped first-run value is the defaults file's (device_config.h's THE
-    // FIRST-RUN VALUES, 2026-11-09).
     // THE WAVEFORM PLATE'S GROW DRAWN in quarters of a device px (render.h's
-    // seat and THE GROW), written once per process by
-    // set_waveform_grow_quarters from gui_main's start; the construction
-    // state the grow at the design density.
+    // seat and THE GROW). Its construction state is the grow at the design
+    // density (kWaveformGrowQuartersAtDesignDensity, render.h); its one write
+    // is set_waveform_grow_quarters from gui_main's start, before the first
+    // frame's draw list, with the grow drawn at the launch's display density
+    // (waveform_grow_drawn). No config and no defaults file has a part in it.
     int    g_waveform_grow_quarters = kWaveformGrowQuartersAtDesignDensity;
 } // namespace
 // A QUARTER OF A DEVICE PX IS ONE SUBCELL: the grow's lattice is the grid's,

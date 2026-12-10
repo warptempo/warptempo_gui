@@ -847,8 +847,10 @@ double gui_scale_factor();
 // the window exists (the grow drawn at the launch's density, which the
 // process keeps); nothing writes it later. The construction state is the
 // grow at the design density (kWaveformGrowQuartersAtDesignDensity, 1 px),
-// so at density 2.0 the write changes nothing; elsewhere the GL canvas
-// rebuilds its list program once, at the first plate draw.
+// so where the grow drawn is that grow (density 2.0, and the tie at 1.75)
+// the write changes nothing; where it differs the GL canvas rebuilds its
+// list program once, at the first draw of a list holding any record, the
+// ground's included, before any plate.
 void set_waveform_grow_quarters(int quarters);
 int  waveform_grow_quarters();
 

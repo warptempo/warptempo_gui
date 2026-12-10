@@ -2,7 +2,6 @@
 
 #include "engine_settings.h"
 #include "settings_file.h"
-#include "device_config.h"   // format_frame_beat (the recall)
 #include "failure.h"
 #include "sidecar_set.h"     // the sidecar list and the required-file core,
                              // parser-domain
