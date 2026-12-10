@@ -3079,10 +3079,12 @@ void GuiInputHandler::drop_phase_reset_crossing() {
     viewport.kick_waveform_sync();
 }
 
-void GuiInputHandler::apply_waveform_grow(int quarters) {
-    // The contract is at the declaration (input_handler.h): the push, then
-    // the whole window's damage; the commit's arm owns the persist.
-    set_waveform_grow_quarters(quarters);
+void GuiInputHandler::apply_waveform_grow(int key_quarters) {
+    // The contract is at the declaration (input_handler.h): the key's grow
+    // at this density pushed, then the whole window's damage; the commit's
+    // arm owns the persist.
+    set_waveform_grow_quarters(
+        waveform_grow_drawn(key_quarters, display_density_percent()).quarters);
     viewport.invalidate_all();
 }
 

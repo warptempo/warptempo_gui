@@ -3,6 +3,7 @@
 #include "input_handler.h"
 #include "device_config.h"
 #include "platform.h"      // GuiPlatform::working_panel_period_ns
+#include "render.h"        // display_density_percent (the grow drawn)
 #include "settings_io.h"
 #include "text_editor.h"
 
@@ -128,10 +129,20 @@ std::string GuiSettingsEditor::setting_value(const std::string& key) const {
 }
 
 // THE SHOWN TEXT (the rule at the declaration, settings_editor.h). R rounds
-// half up in whole ns arithmetic; every `frame_beat` value handed here is a
-// word of kFrameBeatWords (the recall's format_frame_beat, value_choices'
-// list), so the parse always admits it.
+// half up in whole ns arithmetic; every `frame_beat` and `waveform_grow`
+// value handed here is a word of its key's grammar (the recall's
+// format_frame_beat / format_waveform_grow, value_choices' list), so the
+// parse always admits it.
 std::string settings_value_text(std::string_view key, std::string_view value) {
+    if (key == "waveform_grow") {
+        const std::optional<int> quarters = parse_waveform_grow(value);
+        assert(quarters && "a waveform_grow value off its grammar");
+        const int drawn =
+            waveform_grow_drawn(*quarters, display_density_percent()).quarters;
+        if (drawn == *quarters) return std::string(value);
+        return std::string(value) + " (" + format_waveform_grow(drawn) +
+               " px)";
+    }
     if (key != "frame_beat") return std::string(value);
     const std::optional<int64_t> period = GuiPlatform::working_panel_period_ns();
     if (!period) return std::string(value);
@@ -152,8 +163,12 @@ std::string settings_value_text(std::string_view key, std::string_view value) {
 // consistent with linux unitless values (ffmpeg, etc)"): it is the value as
 // the page's own row shows it, `1.25` (settings_value_text,
 // settings_editor.h), the unit living in the key's
-// name and its grammar alone; the beat's word alone carries its rate beside
-// it, `2 (45 FPS)` (architect 2026-12-10, the row's ruling there).
+// name and its grammar alone; beside a word stands only what it gives on
+// this screen, with its unit: the beat's rate, `2 (45 FPS)` (architect
+// 2026-12-10, the row's ruling there), and the grow drawn where it differs
+// from the key's, `1 (0.75 px)` (the planner's choice 2026-12-10, his to
+// correct). The row's tap commits the word alone (build_value_list_rows
+// carries it apart from the text), so the commit stays byte-exact.
 std::vector<std::string> GuiSettingsEditor::value_choices(
         const std::string& key) const {
     std::vector<std::string> out;
@@ -290,10 +305,12 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
     };
 
     // THE WAVEFORM PLATE'S GROW (architect 2026-10-31, a permanent key;
-    // render.h's `waveform_grow` seat): a multiple of 0.25 device px under its
+    // render.h's `waveform_grow` seat): a multiple of 0.25 device px at
+    // density 2.0 under its
     // one grammar owner (parse_waveform_grow, device_config.h), APPLIED LIVE AT
-    // THE COMMIT — the live struct, then the one live act
-    // (GuiInputHandler::apply_waveform_grow: the renderer's seat and the window
+    // THE COMMIT — the live struct takes THE KEY, then the one live act
+    // (GuiInputHandler::apply_waveform_grow: the key's grow at this density,
+    // waveform_grow_drawn, the renderer's seat and the window
     // repainted, no plate re-render — the grow is the GL canvas's alone) — and
     // persisted, so NO CARD: the waveform is the answer. The page opens its
     // VALUE LIST (9 values, kSettingsValueListKeys), its one door

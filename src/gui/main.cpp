@@ -1076,14 +1076,18 @@ void refresh_lit_lamps(AppState& app, GuiSettingsEditor& settings_editor,
 // session and this one, one clause, raised as a failure notice to be
 // acknowledged at this session's open (the open project's delete whose
 // removal failed, or its rename whose rename failed, gui_main's loop); empty
-// with none.
+// with none. `carried_notice`: a notice of the launch's own, one clause,
+// raised as a timed notice at this session's open, the first session's alone
+// (the waveform's grow not proportional at this screen zoom, gui_main's
+// seeding; architect 2026-12-10); empty with none.
 GuiProjectOutcome run_project(GuiPlatform&            gui,
                               DeviceConfig&           device_config,
                               int&                    held_display_width_px,
                               RenderCache&            render_cache,
                               const std::optional<GuiProjectSource>& project,
                               bool&                   window_up,
-                              const std::string&      carried_failure) {
+                              const std::string&      carried_failure,
+                              const std::string&      carried_notice) {
     AppState     app;
     GuiAudio     audio;
     GuiPlayback  playback;
@@ -1934,9 +1938,14 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // RELEASED BY THE BLANK SESSION'S OWN ROAD, the release block
             // below, from the next tick on (platform.h's head, the second
             // releasing road); the loop's own failure between the sessions
-            // is said now, as the load's branch says it.
+            // is said now, as the load's branch says it, and so is the
+            // launch's own notice (`carried_notice`).
             if (!project) {
                 blank_stands = true;
+                if (!carried_notice.empty()) {
+                    notifications.notify(AppState::NotificationClass::Normal,
+                                         carried_notice);
+                }
                 if (!carried_failure.empty()) {
                     notifications.notify(AppState::NotificationClass::Critical,
                                          carried_failure);
@@ -1998,7 +2007,14 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             }
             // THE LOOP'S OWN FAILURE BETWEEN THE SESSIONS (run_project's
             // `carried_failure`): the session that asked for the act is gone,
-            // so this one says it, at its open, to be acknowledged.
+            // so this one says it, at its open, to be acknowledged. THE
+            // LAUNCH'S OWN NOTICE (run_project's `carried_notice`) is said
+            // at the same open, timed: no window stood when gui_main found
+            // it.
+            if (!carried_notice.empty()) {
+                notifications.notify(AppState::NotificationClass::Normal,
+                                     carried_notice);
+            }
             if (!carried_failure.empty()) {
                 notifications.notify(AppState::NotificationClass::Critical,
                                      carried_failure);
@@ -3197,10 +3213,38 @@ int gui_main() {
     // touch core's slop push below, their first read.
     announce_platform_gestures(display_density_percent());
     // THE WAVEFORM PLATE'S GROW RIDES THE SAME ROAD (the `waveform_grow`
-    // device key, architect 2026-10-31; render.h's seat): seeded before the first
-    // frame's draw list; the other road is the settings editor's commit and
-    // its value list's tap (GuiInputHandler::apply_waveform_grow).
-    set_waveform_grow_quarters(device_config.waveform_grow_quarters);
+    // device key, architect 2026-10-31; render.h's seat): THE KEY'S GROW AT
+    // THIS DENSITY (architect 2026-12-10; device_config.h's
+    // waveform_grow_drawn, its one call on this road, with the density's
+    // percent just applied), seeded before the first frame's draw list; the
+    // other road is the settings editor's commit and its value list's tap
+    // (GuiInputHandler::apply_waveform_grow). WHERE IT IS NOT EXACT, THE
+    // LAUNCH SAYS SO, ONCE PER PROCESS (his "issuing a warning that waveform
+    // is not prpotional at program open"): one stderr line with the numbers
+    // here, and a timed notice carried into the first session and raised at
+    // its open (run_project's `carried_notice`), the blank page's included —
+    // no notifications stack stands before a session does. The density is
+    // the launch's for the whole process (render.h's GUI scale block), so
+    // the launch is the one moment the answer can change; a commit of the
+    // key raises none.
+    std::string carried_notice;
+    {
+        const int key = device_config.waveform_grow_quarters;
+        const int percent = display_density_percent();
+        const WaveformGrowDrawn grow = waveform_grow_drawn(key, percent);
+        set_waveform_grow_quarters(grow.quarters);
+        if (!grow.exact) {
+            std::fprintf(stderr,
+                         "warptempo_gui: waveform grow: the key's %s px at "
+                         "density 2 draws %s px at density %d.%02d, not "
+                         "proportional\n",
+                         format_waveform_grow(key).c_str(),
+                         format_waveform_grow(grow.quarters).c_str(),
+                         percent / 100, percent % 100);
+            carried_notice =
+                "The waveform is not proportional at this screen zoom";
+        }
+    }
     // THE BEAT, ONCE PER PROCESS (the `frame_beat` device key, architect
     // 2026-12-04; the rule at g_frame_beat, platform_android.cpp): seated
     // before the loop runs, its one seat; the settings editor's commit
@@ -3309,8 +3353,11 @@ int gui_main() {
         const GuiProjectOutcome outcome =
             run_project(gui, device_config,
                         held_display_width_px, render_cache, project,
-                        window_up, carried_failure);
+                        window_up, carried_failure, carried_notice);
         carried_failure.clear();
+        // The launch's notice is the first session's alone (once per
+        // process, gui_main's seeding of the grow above).
+        carried_notice.clear();
         if (!outcome.reopens) {
             exit_status = outcome.exit_status;
             break;

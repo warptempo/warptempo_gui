@@ -136,8 +136,9 @@ constexpr const char* kCanvasFragmentShader =
 // `origin`), in SUBROWS (quarter rows, kWaveformSubcells per row) and
 // SCREEN SUBCOLUMNS (four per device px, the pixel's own 4 x 4 subcells its
 // coverage; only a bar's place among them is float), THE GROW A CONSTANT OF
-// THE SOURCE — GROW, the `waveform_grow`
-// device key's quarters of a device px, one subcell each, 0 .. 8
+// THE SOURCE — GROW, the grow drawn (the `waveform_grow`
+// device key's at this density) in quarters of a device px, one subcell
+// each, 0 .. 8
 // (kWaveformGrowMaxQuarters; the key's seat is render.h's
 // waveform_grow_quarters, the list carries it as
 // GuiCanvasDrawList::plate_grow):
@@ -2743,7 +2744,8 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
             !std::equal(clip, clip + 4, list_clip_))
             upload_list(*list, clip);
         // THE GROW RIDES THE LIST (GuiCanvasDrawList::plate_grow, the
-        // `waveform_grow` key in subcells) AND IS A CONSTANT OF THE
+        // `waveform_grow` key's grow at this density, in subcells) AND IS A
+        // CONSTANT OF THE
         // PROGRAM (kListFragmentShader's specialization rule): a list at
         // a grow the standing program was not compiled for has the
         // program rebuilt here, once — the sink stamps the key's seat on

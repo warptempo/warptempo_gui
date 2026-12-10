@@ -833,7 +833,10 @@ double gui_scale_factor();
 
 // THE WAVEFORM PLATE'S GROW, THE `waveform_grow` KEY'S SEAT (architect
 // 2026-10-31; the reason at kWaveformSubcells below, the grammar
-// device_config.h's parse_waveform_grow): the live grow in QUARTERS OF A
+// device_config.h's parse_waveform_grow): THE GROW DRAWN, the key's grow at
+// this density (architect 2026-12-10; device_config.h's
+// waveform_grow_drawn, the one owner of the arithmetic, each road below
+// passing the key through it once), in QUARTERS OF A
 // DEVICE PX — one subcell each on the 4x grid, so the value is the plate
 // shader's GROW constant as it is — read by the canvas sink alone, which
 // stamps it on the frame's draw list at every rebuild
@@ -849,7 +852,7 @@ double gui_scale_factor();
 // no plate re-render, the plate's tips do not move; with Magnify lit the GL
 // canvas repacks its bounds texture, the core's band grown sideways by the
 // new grow, GuiGlCanvas::upload_list). The construction state is 1
-// (kWaveformGrowDefaultQuarters), the first-run value the shipped defaults
+// (kWaveformGrowDefaultQuarters); the first-run key the shipped defaults
 // file's. A PERMANENT KEY: this pair stays.
 void set_waveform_grow_quarters(int quarters);
 int  waveform_grow_quarters();
@@ -1348,24 +1351,27 @@ inline double flag_left_of_mark_px() {
 // kWaveformSubcells x kWaveformSubcells subcells per device pixel — the
 // tips quantized to quarter rows, a pixel's coverage its set subcells over
 // sixteen, exact to 1/16 — and THE WHOLE SHAPE IS GROWN on every side by
-// a disc of radius `waveform_grow` subcells before the coverage is taken.
+// a disc of radius the grow drawn, in subcells, before the coverage is
+// taken.
 // THE GRID IS 4x FOR GOOD (architect 2026-10-31, "let's just stick with
 // 4x. any perf hit is not worth additional thickness"): an 8x grid measured
 // on the tablet, per plate frame, ~300 ms with the grow a uniform and, with
 // the shader specialized per grow, ~16 ms at grow 0, ~36 ms at 0.5 and
 // ~100 .. 110 ms at 0.625 and 0.75 (the two-word window) — far past the
 // frame's budget — so the key steps in quarters.
-// THE GROW IS A DEVICE KEY, `waveform_grow`, IN QUARTERS OF A DEVICE PX
-// (architect 2026-10-31; device_config.h's grammar, the seat
-// waveform_grow_quarters above, the plate shader's GROW): a multiple of 1/4
-// device px in [0, 2], and it STAYS A KEY — THE PLATE IS THE ONE THING ON
-// THE CANVAS NOT SCALED WITH THE DENSITY (its bars are counted in device px —
-// one at the working zoom, 1 .. 2 across a level, architect 2026-11-14,
-// THE PLATE'S BARS — and its quarter-row tips are device px; the canvas's
-// lines are whole U, waveform_line_px), so the waveform
-// needs one key of its own and the grow is the appropriate one, kept for good because a
-// replacement panel may not come at this density: the grow is the device-px
-// number whose right value depends most on the panel's density. THE DEFAULT
+// THE GROW IS A DEVICE KEY, `waveform_grow`, IN QUARTERS OF A DEVICE PX AT
+// DENSITY 2.0 (architect 2026-10-31; 2026-12-10, the density's own;
+// device_config.h's grammar, the plate shader's GROW): a multiple of 1/4
+// device px in [0, 2], and it STAYS A KEY — the plate's bars are counted in
+// device px (one at the working zoom, 1 .. 2 across a level, architect
+// 2026-11-14, THE PLATE'S BARS) and its quarter-row tips are device px,
+// while the canvas's lines are whole U (waveform_line_px), so the waveform
+// keeps one key of its own, the grow. THE GROW DRAWN FOLLOWS THE SCREEN
+// ZOOM (architect 2026-12-10): the key times the display's density over 2,
+// to the nearest quarter, a tie up, held to the top
+// (device_config.h's waveform_grow_drawn, the one owner; the seat
+// waveform_grow_quarters above holds the grow drawn), a launch's notice
+// saying where it is not exact. THE DEFAULT
 // IS 1.0 — kWaveformGrowDefaultQuarters = 4 subcells, the construction
 // state, the first-run value the shipped defaults file's (device_config.h's
 // THE FIRST-RUN VALUES) — (architect 2026-11-04, on the real lit capture at
@@ -2923,8 +2929,8 @@ struct WaveformBasis {
 // sits exactly on pixel c; at another origin it sits −origin / q px off it.
 //
 // THE STORED RANGE [k_first, k_first + n) IS THE VIEWPORT'S BARS AND A HALO
-// BOTH SIDES: every bar the draw can read at ANY grow of the `waveform_grow`
-// key — kWaveformBarHaloSubcells, the key's top (render.cpp's static_assert
+// BOTH SIDES: every bar the draw can read at ANY grow drawn —
+// kWaveformBarHaloSubcells, the grow's top (render.cpp's static_assert
 // against kWaveformGrowMaxQuarters), never the live grow, so the payload
 // does not depend on it. A pixel's coverage reads the screen subcolumns
 // within the grow of its own four, so across the plate's device width W the
@@ -3288,11 +3294,12 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // stand either side of it, from center to center, so a steep rise is a
 // diagonal between the two bars rather than a gap, and between two cores
 // more than a px apart the shape is the contour alone. THE WHOLE SHAPE (the
-// cores' union with the contour) IS GROWN BY THE `waveform_grow` KEY on
-// every side — a disc dilation of that many quarters of a device px on the
-// 4x grid (architect 2026-10-31; the key's reason at kWaveformSubcells: the
-// plate is the one thing on the canvas not scaled with the density, so the
-// grow is its own device key for good), IN SCREEN SPACE, AFTER THE STRETCH:
+// cores' union with the contour) IS GROWN BY THE GROW DRAWN, the
+// `waveform_grow` key's grow at this density, on every side — a disc
+// dilation of that many quarters of a device px on the 4x grid (architect
+// 2026-10-31; the key's reason at kWaveformSubcells; architect 2026-12-10,
+// the grow following the screen zoom, device_config.h's
+// waveform_grow_drawn), IN SCREEN SPACE, AFTER THE STRETCH:
 // A CONSTANT SCREEN THICKNESS AT EVERY ZOOM (the grow is the
 // waveform's proxy for the GUI scale, a property of the scale and not of a
 // column, so no stroke widens across a level and none jumps at a switch) —
@@ -3488,7 +3495,8 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // `waveform_core` TONE. THE BAND is, at every screen subcolumn, the inner
 // bars' own shape there — the contour between the two inner bars whose
 // centres stand either side of it, a bar's own one-px line — GROWN BY THE
-// `waveform_grow` KEY BOTH WAYS (architect 2026-12-07): sideways ON THE CPU,
+// GROW DRAWN BOTH WAYS (the `waveform_grow` key's grow at this density;
+// architect 2026-12-07): sideways ON THE CPU,
 // each bar's inner tips grown by the grow's disc over the bars within its
 // reach, sampled at their centres and at the rim, short of the vertical grow,
 // where the lit plate's rows become texels
@@ -3739,7 +3747,8 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // (kListFragmentShader with no inner present, kListCoreFragmentShader with
 // one, gl_canvas.cpp): the
 // stretch to the columns' pitch, the contour between column centres, the
-// one-px core, the `waveform_grow` key's grow and each
+// one-px core, the grow drawn (the `waveform_grow` key's at this density)
+// and each
 // pixel's exact coverage — and, with an inner present, which of the
 // covered subcells wear the core's tone (THE CORE above) — are the
 // fragment shader's, the rule at render_waveform_columns' head; the inner's

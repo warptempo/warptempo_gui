@@ -6440,7 +6440,8 @@ void GuiInputHandler::settings_page_commit(int index) {
 // THE LIST: the key's values (GuiSettingsEditor::value_choices, the
 // domains' one owner), one Plain row per value, no title row,
 // the row showing the value's text (settings_value_text: a beat word with
-// its rate on the working panel as known at the list's open, any other
+// its rate on the working panel as known at the list's open, a grow with
+// the grow drawn at this density beside it where that differs, any other
 // value as spelled; made once here,
 // so a period taken while the list stands shows at its next open, the
 // stock single-choice dialog keeping the names it was built with) and its

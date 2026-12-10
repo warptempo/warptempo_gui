@@ -1,6 +1,6 @@
 # Warptempo GUI
 
-Custom C++23 in-process PGHI phase-vocoder GUI, an Android APK for one tablet (Galaxy Tab S10 FE), for time-warping audio toward historically-informed tempos. The laptop only cross-builds the APK and holds no project. Single developer and user (the architect). NEAR FEATURE COMPLETE: what remains is small bug fixes, layout refinement and `docs/engineering/ruled_not_built.md`. THE CHROME IS REAL MATERIAL 3 (the port, for good): everything that is not the canvas is Android's own Material components (Views, Java), in THE TABLET'S OWN PALETTE by default, the system's face and Material Symbols, all stock. C++ keeps the engine, the deciding (state, predicates, acts) and THE CANVAS; A CONTRACT of published byte sections and typed commands joins the two halves.
+Custom C++23 in-process PGHI phase-vocoder GUI, an Android APK for one tablet (Galaxy Tab S10 FE), for time-warping audio toward historically-informed tempos. The laptop only cross-builds the APK and holds no project. Single developer and user (the architect). NEAR FEATURE COMPLETE: what remains is small bug fixes, layout refinement and `docs/engineering/ruled_not_built.md`. THE CHROME IS REAL MATERIAL 3 (the port, for good): everything that is not the canvas is Android's own Material components (Views, Java), in THE TABLET'S OWN PALETTE, the system's face and Material Symbols, all stock. C++ keeps the engine, the deciding (state, predicates, acts) and THE CANVAS; A CONTRACT of published byte sections and typed commands joins the two halves.
 
 THE CODE IS THE AUTHORITY. Every rule and its reason lives in a comment at the symbol that owns it; when this file, a doc or a memory disagrees with the code, the code wins — read it before asserting anything. FOR THE CHROME THE AUTHORITY IS STOCK MATERIAL 3 / ANDROID AS GOOGLE WRITES IT (Doctrine): a question stock answers is not put to him.
 
@@ -57,7 +57,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 ### The page
 
 - THE LAYOUT: THE STATUS BAR HIDDEN, THE BOTTOM BAR SHOWN: A STATUS ROW OF OURS as tall as the system's (clock, date, battery, in dp; `StatusRow`); ONE TOP ROW of keys, 40 dp; THE CANVAS between (`CanvasView`); ONE BOTTOM ROW, 40 dp; A BLANK BAND, the bottom bar's ground, as tall. NO HEIGHT KEY (`frame_beat` answers a heavy frame). A SWIPED-IN STATUS BAR IS THE SYSTEM'S TRANSIENT ONE, over our row. UNDER EVERY PAGE THE SAME, the page's own blank band under the bar (`PageShell`'s THE WINDOW). The page never relays the canvas (`apk/res/layout/main.xml`'s head; `MainActivity`'s class comment).
-- THE GROUND: ONE GROUND ON THE MAIN PAGE, `colorSurface`, both rows, the status row and the blank band included; A PAGE'S FOOT KEEPS `bandColor`. THE PALETTE IS ONE DEVICE SETTING OF TWO, read at the launch: `system` (THE DEFAULT, the tablet's own) or `material` (Google's baseline) (`themes.xml`'s head; `MainActivity.onCreate`).
+- THE GROUND: ONE GROUND ON THE MAIN PAGE, `colorSurface`, both rows, the status row and the blank band included; A PAGE'S FOOT KEEPS `bandColor`. THE PALETTE IS THE TABLET'S OWN, ALWAYS, no setting (`themes.xml`'s head; `MainActivity.onCreate`).
 - THE TOP ROW: OPEN, THE PIECE'S NAME (Title Large), then THE PLAIN KEYS AS ONE RUN, Save to Release then History, trailing against the pairs. NO ZOOM KEY (`MainPageSurface`'s class comment).
 - THE BOTTOM ROW: THE TIMESTAMP (`write_timestamp`, a static cell; it presses nothing) and THE UPDATE'S INDICATOR at the left; flush right, one run: Copy, Paste, the skips, the marker verbs, the walk keys, Center, Left, Right, Play (`MainPageSurface`'s class comment). No key floats over the canvas.
 - NO PROJECT IS A VALID STATE: a blank canvas; only Open and Settings live, the drop taken up (`no_project_at_rest`, app_state.h).
@@ -162,7 +162,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE LINES: EVERY VERTICAL LINE OF THE WAVEFORM IS 4 U (`kWaveformLineU`); NO HORIZONTAL LINE ON THE CANVAS, the two channels' bands meeting (`waveform_channel_band`, `waveform_lower_half`).
 - THE PHASE-RESET LEAD-IN IS ONE TONAL BAND, the focused reset's alone, in the theme's text highlight (render.h's THE PHASE-RESET LEAD-IN BAND; `paint_phase_reset_lead_in_band`, `phase_reset_overlay_band`).
 - THE PLATE'S BARS ARE ANCHORED TO THE AUDIO AND DRAWN STRETCHED; EVERY SNAP IS RULED OUT; DETERMINISM HAS ONE SEAT, THE VIEWPORT (render.h's THE PLATE'S BARS).
-- THE PLATE IS ANTIALIASED by the GL shaders alone; `waveform_grow` is a permanent key (`kListFragmentShader`, `kListCoreFragmentShader`; `render_waveform_columns`).
+- THE PLATE IS ANTIALIASED by the GL shaders alone; `waveform_grow` is a permanent key, THE GROW AT DENSITY 2.0, THE DRAWN GROW FOLLOWING THE SCREEN ZOOM (`waveform_grow_drawn`; `kListFragmentShader`, `kListCoreFragmentShader`; `render_waveform_columns`).
 - MAGNIFY IS ONE ON / OFF LAMP ON BOTH CHANNELS: lit, ONE WAVE, the levelled bar, THE CORE A SWITCH OF ITS TONE in it; no dim or shade; at the lamp's edge both ride the default spatial spring (render.h's THE VISUAL MAGNIFICATION and THE CORE; `waveform_gain.{h,cpp}`; `AppState::magnify_spring`).
 - THE BEAT IS ONE NUMBER FOR EVERY FRAME, THE DEVICE'S: `frame_beat` refreshes of the working panel: at 90 Hz 2 (45, his rate) or 3 (30); `1` IS A LATER TABLET'S (90 and 60 closed here); NEVER a split frame rate (`g_frame_beat`'s block, platform_android.cpp).
 - EVERY FRAME IS DRAWN WHOLE AND SWAPPED PLAIN; EVERY GPU-VISIBLE CHANGE OWES DECLARED DAMAGE (`GuiGlCanvas::present_frame`; canvas_sink.h's contract).
@@ -179,7 +179,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ### The tones, the icons, text
 
-- THE CANVAS'S TONES ARE THE THEME'S COLOR ROLES, WHICHEVER PALETTE STANDS: handed down once with Material's state opacities, the scrim's and the theme's springs; ONE MAPPING; NO TONE IS HAND-SET (gui_theme.h's head: `GuiSchemeRole`, `canvas_tones_from_scheme`; `CanvasScheme.java`; `kGuiPaletteFill`).
+- THE CANVAS'S TONES ARE THE THEME'S COLOR ROLES: handed down once with Material's state opacities, the scrim's and the theme's springs; ONE MAPPING; NO TONE IS HAND-SET (gui_theme.h's head: `GuiSchemeRole`, `canvas_tones_from_scheme`; `CanvasScheme.java`; `kGuiPaletteFill`).
 - THE ICONS ARE MATERIAL SYMBOLS ROUNDED, FOR EVERYTHING, GRADE -25 IN THE DARK: one list, one importer (`tools/icons/material_symbols.txt`, `import_material_symbols.py`; `icons.h`).
 - TEXT IS THE SYSTEM'S FACE, ON THE CHROME AND ON THE CANVAS: Label Small digits, Label Medium labels, nothing bundled, one shaping chokepoint (gui_font.h's head; `src/gui/text_shape.{h,cpp}`).
 
@@ -197,7 +197,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ### The device config
 
-- SEVEN REQUIRED KEYS, no optional one: `projects_repo`, `projects_path`, `last_project`, `waveform_grow`, `palette`, `frame_beat`, `lit_lamps`; a missing or unknown key or a word outside a key's grammar refuses the start (`kDeviceConfigKeys`, `load_device_config`). THE MAIN-PAGE RULE: a key edited on the main page gets no Settings row; A SETTING THAT EXISTS HAS ITS ROW, never hidden to spare a field (`kSettingsEditorKeys`). THE SCALE IS NO KEY; `frame_beat` is the one key under tuning.
+- SIX REQUIRED KEYS, no optional one: `projects_repo`, `projects_path`, `last_project`, `waveform_grow`, `frame_beat`, `lit_lamps`; a missing or unknown key or a word outside a key's grammar refuses the start (`kDeviceConfigKeys`, `load_device_config`). THE MAIN-PAGE RULE: a key edited on the main page gets no Settings row; A SETTING THAT EXISTS HAS ITS ROW, never hidden to spare a field (`kSettingsEditorKeys`). THE SCALE IS NO KEY; `frame_beat` is the one key under tuning.
 - THE WINDOW IS AN ORDINARY sRGB LAYER AND NOTHING CONVERTS (`platform_android.cpp`'s head). NO BACKGROUND SOUND: THE KEEP-ALIVE IS THE STREAM ITSELF (playback_aaudio.cpp's head).
 
 ### Doctrine

@@ -658,7 +658,8 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
                 // first `=`, as the row's open reads its key
                 // (settings_page_commit): the key's name, then the value as
                 // shown (settings_value_text: a beat word with its rate on
-                // the working panel, any other value as spelled; architect
+                // the working panel, a grow with the grow drawn beside it
+                // where that differs, any other value as spelled; architect
                 // 2026-12-10), and the
                 // next start's note on a key read at the launch alone. THE
                 // PAGE'S TEXT IS COMPUTED AT EVERY PUBLISH, so a working

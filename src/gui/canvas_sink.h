@@ -253,8 +253,9 @@ struct GuiCanvasDrawList {
     GuiRect  clip{};
     uint64_t generation = 0;
     uint64_t plate_revision = 0;
-    // THE PLATE'S GROW in subcells (2026-10-31; the `waveform_grow` device
-    // key's quarters of a device px, one subcell each on the 4x grid): the
+    // THE PLATE'S GROW in subcells (2026-10-31; the grow drawn, the
+    // `waveform_grow` device key's at this density, 2026-12-10, in quarters
+    // of a device px, one subcell each on the 4x grid): the
     // sink stamps it from the key's seat (waveform_grow_quarters, render.h)
     // at every rebuild, plate or none, and the GL canvas compares it at
     // every list draw with the grow its list programs were compiled for —

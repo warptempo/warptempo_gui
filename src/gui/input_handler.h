@@ -3864,8 +3864,13 @@ private:
     void drop_phase_reset_crossing();
 
     // THE WAVEFORM PLATE'S GROW'S ONE LIVE ACT (the `waveform_grow` device
-    // key, architect 2026-10-31; render.h's seat): push the quarters to the
-    // renderer (set_waveform_grow_quarters), then invalidate the whole
+    // key, architect 2026-10-31; render.h's seat): `key_quarters` is THE
+    // KEY'S value, the grow at density 2.0; push the grow drawn at this
+    // density to the renderer (device_config.h's waveform_grow_drawn, its
+    // one call on this road, architect 2026-12-10;
+    // set_waveform_grow_quarters) — no notice here: the launch alone says
+    // where the grow is not proportional, and the settings row shows the
+    // grow drawn beside the key (settings_value_text) — then invalidate the whole
     // window — the next frame rebuilds the canvas's draw list, the sink
     // stamps the new grow on it (GuiCanvasDrawList::plate_grow) and the GL
     // canvas rebuilds the plate's program with it as the shader's GROW
@@ -3881,7 +3886,7 @@ private:
     // its value list's tap (one body, apply_device_setting) are the sole
     // callers; it gates the no-op, assigns the live config and persists it;
     // the launch seeds the grow before the window exists (main.cpp).
-    void apply_waveform_grow(int quarters);
+    void apply_waveform_grow(int key_quarters);
 
     // The read-only bit's one setter (2026-09-04: one setter, so no two
     // roads drift apart on damage). One road writes the bit in-app: bare `o`

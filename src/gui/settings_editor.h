@@ -94,7 +94,8 @@ struct GuiInputHandler;
 //    projects_repo is in force at once (every reader reads the
 //    live field); projects_path is in force for the next Open project and the
 //    next launch, the open project staying open, and the commit says so on a
-//    card; waveform_grow at once, applied live at the list's tap,
+//    card; waveform_grow at once, applied live at the list's tap as the
+//    key's grow at this density (device_config.h's waveform_grow_drawn),
 //    the window repainted (GuiInputHandler::apply_waveform_grow), no card
 //    (the waveform is the answer); frame_beat at the next launch, which
 //    seats it before the loop runs (device_config.h's list), no card and
@@ -290,9 +291,19 @@ static_assert(settings_key_names_cover());
 // "3 (20 FPS)" at 60; WHERE NO PERIOD IS KNOWN YET, THE WORD ALONE ("2"):
 // the row never shows a rate off the vote's number, the panel's top rate
 // the window asks (adopt_window), but only off a period the panel carried.
-// EVERY OTHER VALUE IS SHOWN AS IT IS SPELLED (the grow's `1.25`, a path):
+// A `waveform_grow` value is shown AS THE KEY SPELLS IT WHERE THE GROW
+// DRAWN EQUALS THE KEY (`1` at density 2.0), and WITH THE GROW DRAWN BESIDE
+// IT WHERE IT DIFFERS, `1 (0.75 px)` at density 1.5 (device_config.h's
+// waveform_grow_drawn at the display's density, the drawn grow in
+// format_waveform_grow's spelling; the planner's choice 2026-12-10, his to
+// correct: the key's own word with what it gives on this screen said beside
+// it, the beat's `2 (45 FPS)` its precedent), so at density 2.0 every row
+// reads as the key. EVERY OTHER VALUE IS SHOWN AS IT IS SPELLED (a path):
 // no listed key's word needs a name of its own, so no table of names stands
-// (a table exists iff a value needs one). Defined in settings_editor.cpp.
+// (a table exists iff a value needs one). THE TEXT IS SHOWN, NEVER
+// COMMITTED: a value list's row carries the key's word apart from it
+// (AppState::FolderOverlayRow::value), and that word is what its tap
+// commits. Defined in settings_editor.cpp.
 std::string settings_value_text(std::string_view key, std::string_view value);
 
 struct GuiSettingsEditor {
@@ -351,8 +362,8 @@ struct GuiSettingsEditor {
     // Asserts for a key that recalls nothing, as setting_line does.
     std::string setting_value(const std::string& key) const;
     // THE VALUE LIST'S VALUES for `key`, one of kSettingsValueListKeys, in
-    // the list's order, each value in the key's own spelling, which the
-    // row shows, unitless, and its tap commits — the list's rows, one per
+    // the list's order, each value in the key's own spelling, which its
+    // tap commits — the list's rows, one per
     // value (GuiInputHandler::build_value_list_rows): `waveform_grow` 0 up
     // to 2 in quarters (2026-10-31) and `frame_beat` its three words in
     // kFrameBeatWords' order (2026-12-04; `1` 2026-12-10). Every value is
