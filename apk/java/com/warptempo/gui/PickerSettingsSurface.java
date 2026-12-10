@@ -68,13 +68,13 @@ import java.util.function.Consumer;
  * (Editor.WHICH_PROJECT_NAME) is opened from no list and keeps no page.
  *
  * <p>THE VALUE LIST (OWNER_VALUE_LIST, the settings page's sub-page for a key
- * with a short list of values, the grow's and the beat's; architect
+ * with a short list of values, the beat's the one that feeds it; architect
  * 2026-12-06: such a key's list the pop-up) is A STOCK SINGLE-CHOICE
  * DIALOG (MaterialAlertDialogBuilder.setSingleChoiceItems) WEARING ITS
  * HEADLINE, as Material's basic dialog shows one (architect 2026-11-30:
  * titles where Material's own components carry one): the name of the
- * settings row whose tap opened it, as the model gave that row ("Waveform
- * Grow"; the page stands under the list, and only its row opens one); the
+ * settings row whose tap opened it, as the model gave that row ("Refreshes
+ * per Frame"; the page stands under the list, and only its row opens one); the
  * model's rows in the model's order, the checked row the model's lit row
  * (the key's value), its one button the overlay's Leave button, whose word
  * the model gives (Cancel). Its checked radio is primary, its rows' text
@@ -141,7 +141,7 @@ import java.util.function.Consumer;
  * recall, GuiSettingsEditor::open). The rows that can be empty are the free
  * text projects_repo and the
  * disabled bpm (no BPM render); scale, projects_path and the value
- * lists' waveform_grow and frame_beat never are. A disabled row (the BPM key's two) is a
+ * list's frame_beat never are. A disabled row (the BPM key's two) is a
  * disabled item and takes no tap. A row's tap is RowTap: the native side
  * opens that key's value list, which stands over the page, or its line
  * editor, which is the editors' surface: THE PAGE STAYS UNDER BOTH (the

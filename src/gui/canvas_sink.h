@@ -253,21 +253,21 @@ struct GuiCanvasDrawList {
     GuiRect  clip{};
     uint64_t generation = 0;
     uint64_t plate_revision = 0;
-    // THE PLATE'S GROW in subcells (2026-10-31; the grow drawn, the
-    // `waveform_grow` device key's at this density, 2026-12-10, in quarters
-    // of a device px, one subcell each on the 4x grid): the
-    // sink stamps it from the key's seat (waveform_grow_quarters, render.h)
+    // THE PLATE'S GROW in subcells (2026-10-31; the grow drawn, render.h's
+    // THE GROW, 2026-12-10, in quarters of a device px, one subcell each on
+    // the 4x grid): the
+    // sink stamps it from the seat (waveform_grow_quarters, render.h, written
+    // once per process at the launch)
     // at every rebuild, plate or none, and the GL canvas compares it at
     // every list draw with the grow its list programs were compiled for —
     // THE GROW IS A CONSTANT OF THE PLATE SHADERS' SOURCE, not a uniform
     // (kListFragmentShader's specialization rule, gl_canvas.cpp; 2026-10-31
-    // afternoon), so a differing number rebuilds the two programs once
-    // (GuiGlCanvas::present_frame). No tip of the plate moves with it, so a
-    // commit of the key is a rebuild of the records and of the programs
-    // and, where the plate has a core, a repack of the bounds texture: the
-    // core's band is grown sideways by it where the rows become texels
-    // (GuiGlCanvas::upload_list's THE CORE'S BAND GROWN SIDEWAYS, the grow
-    // in that pack's key).
+    // afternoon), so a number other than the construction grow rebuilds the
+    // two programs once, at the first plate draw
+    // (GuiGlCanvas::present_frame). No tip of the plate moves with it;
+    // where the plate has a core, the core's band is grown sideways by it
+    // where the rows become texels (GuiGlCanvas::upload_list's THE CORE'S
+    // BAND GROWN SIDEWAYS, the grow in that pack's key).
     int      plate_grow = 0;
     // THE PLATE'S CORE (2026-12-03; GuiPlateColumns::core, render.h): whether
     // the frame's plate carries inner bars. The sink stamps false at every

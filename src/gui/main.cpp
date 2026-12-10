@@ -1307,12 +1307,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     GuiCarTransport car_transport(app, audio, gui, playback,
                                   playback_lifecycle, viewport, target_render,
                                   input_handler);
-    // Back-wire the settings editor to the input handler (constructed after the
-    // editor, which the input handler holds by reference — the cycle is
-    // resolved with a pointer set here). The editor reaches the device keys'
-    // live acts through it, so a row's commit funnels
-    // into the same code as the key's other door.
-    settings_editor.input = &input_handler;
     // The prompt's back-pointer, for the render player's load confirmation
     // (its one reader is recorded at the member, prompt.h).
     prompt.input = &input_handler;
@@ -3217,34 +3211,34 @@ int gui_main() {
     // density's percent just applied, in the start's one line, before the
     // touch core's slop push below, their first read.
     announce_platform_gestures(display_density_percent());
-    // THE WAVEFORM PLATE'S GROW RIDES THE SAME ROAD (the `waveform_grow`
-    // device key, architect 2026-10-31; render.h's seat): THE KEY'S GROW AT
-    // THIS DENSITY (architect 2026-12-10; device_config.h's
-    // waveform_grow_drawn, its one call on this road, with the density's
-    // percent just applied), seeded before the first frame's draw list; the
-    // other road is the settings editor's commit and its value list's tap
-    // (GuiInputHandler::apply_waveform_grow). WHERE IT IS NOT EXACT, THE
+    // THE WAVEFORM PLATE'S GROW RIDES THE SAME ROAD (architect 2026-10-31;
+    // render.h's THE GROW, the one statement): THE PROGRAM'S CONSTANT AT
+    // THIS DENSITY (architect 2026-12-10; waveform_grow_drawn, its one call,
+    // with the density's percent just applied), seated before the first
+    // frame's draw list, the seat's one write. WHERE IT IS NOT EXACT, THE
     // LAUNCH SAYS SO, ONCE PER PROCESS (his "issuing a warning that waveform
     // is not prpotional at program open"): one stderr line with the numbers
     // here, and a timed notice carried into the first session and raised at
     // its open (run_project's `carried_notice`), the blank page's included —
-    // no notifications stack stands before a session does. The density is
-    // the launch's for the whole process (render.h's GUI scale block), so
-    // the launch is the one moment the answer can change; a commit of the
-    // key raises none.
+    // no notifications stack stands before a session does. THE ANSWER TO IT
+    // IS THE TABLET'S SCREEN ZOOM, NOTHING IN THE APP (architect 2026-12-10).
+    // The density is the launch's for the whole process (render.h's GUI
+    // scale block), so the launch is the one moment the answer can change.
     std::string carried_notice;
     {
-        const int key = device_config.waveform_grow_quarters;
         const int percent = display_density_percent();
-        const WaveformGrowDrawn grow = waveform_grow_drawn(key, percent);
+        const WaveformGrowDrawn grow = waveform_grow_drawn(percent);
         set_waveform_grow_quarters(grow.quarters);
         if (!grow.exact) {
+            // Quarters of a px are exact in two decimals (n/4 = 25n/100).
             std::fprintf(stderr,
-                         "warptempo_gui: waveform grow: the key's %s px at "
-                         "density 2 draws %s px at density %d.%02d, not "
+                         "warptempo_gui: waveform grow: %.2f px at density "
+                         "2.00 draws %.2f px at density %d.%02d, not "
                          "proportional\n",
-                         format_waveform_grow(key).c_str(),
-                         format_waveform_grow(grow.quarters).c_str(),
+                         kWaveformGrowQuartersAtDesignDensity /
+                             static_cast<double>(kWaveformGrowQuartersPerPx),
+                         grow.quarters /
+                             static_cast<double>(kWaveformGrowQuartersPerPx),
                          percent / 100, percent % 100);
             carried_notice =
                 "The waveform is not proportional at this screen zoom";

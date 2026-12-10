@@ -19,7 +19,7 @@
 namespace {
 
 // The file's key set, in on-disk order — the writer's order, and THE
-// REQUIRED SET, every one of them: SIX keys (architect 2026-11-22 /
+// REQUIRED SET, every one of them: FIVE keys (architect 2026-11-22 /
 // 2026-11-26: a tuning number he has settled is a constexpr of the program,
 // not a key, device_config.h's head; 2026-11-29: no key sizes the GUI, the
 // scale being the display's density). THE ORDER IS THE
@@ -32,20 +32,15 @@ namespace {
 // and not demanded: "if one of these lines is not in place, it means
 // something's wrong with the config or the setup" (architect 2026-10-10).
 //
-// THE PLATE'S GROW (architect 2026-10-31): `waveform_grow` FOLLOWS
-// last_project, the first display key — a permanent key, the canvas's one
-// scaling concession (device_config.h's head).
-//
-// THE BEAT (architect 2026-12-04): `frame_beat` FOLLOWS `waveform_grow`, the
-// display keys together.
+// THE BEAT (architect 2026-12-04): `frame_beat` FOLLOWS last_project, the
+// display key.
 //
 // THE STICKY LAMPS (architect 2026-11-24): `lit_lamps` FOLLOWS the display
-// keys, the last.
+// key, the last.
 constexpr const char* kDeviceConfigKeys[] = {
     "projects_repo",
     "projects_path",
     "last_project",
-    "waveform_grow",
     "frame_beat",
     "lit_lamps",
 };
@@ -70,26 +65,6 @@ std::string format_lit_lamps(const DeviceLitLamps& lamps) {
         s += kLitLampWords[i];
     }
     return s;
-}
-
-// The plate's grow's canonical spelling (2026-10-31; the grammar's words at
-// parse_waveform_grow's head, device_config.h): the quarters as the shortest
-// exact decimal — the integer part, then the fraction in hundredths with
-// its trailing zero cut, and no fraction at a whole number. Every quarter is
-// exact in two decimals (n/4 = 25n/100), so nothing rounds.
-std::string format_waveform_grow(int quarters) {
-    char buf[32];
-    const int whole = quarters / 4;
-    const int hundredths = (quarters % 4) * 25;
-    if (hundredths == 0) {
-        std::snprintf(buf, sizeof(buf), "%d", whole);
-    } else {
-        std::snprintf(buf, sizeof(buf), "%d.%02d", whole, hundredths);
-        std::string s(buf);
-        while (s.back() == '0') s.pop_back();
-        return s;
-    }
-    return std::string(buf);
 }
 
 std::filesystem::path device_config_path() {
@@ -123,9 +98,6 @@ std::string format_device_config_text(const DeviceConfig& cfg) {
         } else if (k == "last_project") {
             // The folder name verbatim, blank until the first successful open.
             s += cfg.last_project;
-        } else if (k == "waveform_grow") {
-            // The grow's canonical decimal (format_waveform_grow).
-            s += format_waveform_grow(cfg.waveform_grow_quarters);
         } else if (k == "frame_beat") {
             // The beat's word (format_frame_beat).
             s += format_frame_beat(cfg.frame_beat);
@@ -194,17 +166,6 @@ std::expected<DeviceConfig, std::string> read_device_config_stream(
         }
         // No key names a color: every canvas color is a role of the theme
         // (gui_theme.h), the tablet's palette where dynamic color stands.
-        // THE PLATE'S GROW (2026-10-31, a permanent key): under its one
-        // grammar owner (parse_waveform_grow, device_config.h), required
-        // like every key; any other spelling the launch's hard fail.
-        if (key == "waveform_grow") {
-            const std::optional<int> quarters = parse_waveform_grow(value);
-            if (!quarters) {
-                return bad_value(ln, key, value, kWaveformGrowGrammarReason);
-            }
-            out.waveform_grow_quarters = *quarters;
-            return {};
-        }
         // THE BEAT (2026-12-04, a permanent key): under its one grammar
         // owner (parse_frame_beat, device_config.h), required like every
         // key; any other word the launch's hard fail.

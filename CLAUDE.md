@@ -162,7 +162,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE LINES: EVERY VERTICAL LINE OF THE WAVEFORM IS 4 U (`kWaveformLineU`); NO HORIZONTAL LINE ON THE CANVAS, the two channels' bands meeting (`waveform_channel_band`, `waveform_lower_half`).
 - THE PHASE-RESET LEAD-IN IS ONE TONAL BAND, the focused reset's alone, in the theme's text highlight (render.h's THE PHASE-RESET LEAD-IN BAND; `paint_phase_reset_lead_in_band`, `phase_reset_overlay_band`).
 - THE PLATE'S BARS ARE ANCHORED TO THE AUDIO AND DRAWN STRETCHED; EVERY SNAP IS RULED OUT; DETERMINISM HAS ONE SEAT, THE VIEWPORT (render.h's THE PLATE'S BARS).
-- THE PLATE IS ANTIALIASED by the GL shaders alone; `waveform_grow` is a permanent key, THE GROW AT DENSITY 2.0, THE DRAWN GROW FOLLOWING THE SCREEN ZOOM (`waveform_grow_drawn`; `kListFragmentShader`, `kListCoreFragmentShader`; `render_waveform_columns`).
+- THE PLATE IS ANTIALIASED by the GL shaders alone; THE GROW IS NO SETTING: 1 px AT DENSITY 2.0, DRAWN FOLLOWING THE SCREEN ZOOM, the launch saying where it is inexact (`waveform_grow_drawn`; `kListFragmentShader`, `kListCoreFragmentShader`; `render_waveform_columns`).
 - MAGNIFY IS ONE ON / OFF LAMP ON BOTH CHANNELS: lit, ONE WAVE, the levelled bar, THE CORE A SWITCH OF ITS TONE in it; no dim or shade; at the lamp's edge both ride the default spatial spring (render.h's THE VISUAL MAGNIFICATION and THE CORE; `waveform_gain.{h,cpp}`; `AppState::magnify_spring`).
 - THE BEAT IS ONE NUMBER FOR EVERY FRAME, THE DEVICE'S: `frame_beat` refreshes of the working panel: at 90 Hz 2 (45, his rate) or 3 (30); `1` IS A LATER TABLET'S (90 and 60 closed here); NEVER a split frame rate (`g_frame_beat`'s block, platform_android.cpp).
 - EVERY FRAME IS DRAWN WHOLE AND SWAPPED PLAIN; EVERY GPU-VISIBLE CHANGE OWES DECLARED DAMAGE (`GuiGlCanvas::present_frame`; canvas_sink.h's contract).
@@ -197,7 +197,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ### The device config
 
-- SIX REQUIRED KEYS, no optional one: `projects_repo`, `projects_path`, `last_project`, `waveform_grow`, `frame_beat`, `lit_lamps`; a missing or unknown key or a word outside a key's grammar refuses the start (`kDeviceConfigKeys`, `load_device_config`). THE MAIN-PAGE RULE: a key edited on the main page gets no Settings row; A SETTING THAT EXISTS HAS ITS ROW, never hidden to spare a field (`kSettingsEditorKeys`). THE SCALE IS NO KEY; `frame_beat` is the one key under tuning.
+- FIVE REQUIRED KEYS, no optional one: `projects_repo`, `projects_path`, `last_project`, `frame_beat`, `lit_lamps`; a missing or unknown key or a word outside a key's grammar refuses the start (`kDeviceConfigKeys`, `load_device_config`). THE MAIN-PAGE RULE: a key edited on the main page gets no Settings row; A SETTING THAT EXISTS HAS ITS ROW, never hidden to spare a field (`kSettingsEditorKeys`). THE SCALE AND THE GROW ARE NO KEYS; `frame_beat` is the one key under tuning.
 - THE WINDOW IS AN ORDINARY sRGB LAYER AND NOTHING CONVERTS (`platform_android.cpp`'s head). NO BACKGROUND SOUND: THE KEEP-ALIVE IS THE STREAM ITSELF (playback_aaudio.cpp's head).
 
 ### Doctrine

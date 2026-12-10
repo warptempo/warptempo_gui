@@ -2936,7 +2936,7 @@ private:
     //   THE VALUE LIST (architect 2026-10-25: "maybe a drop
     //   down would make it quicker, because I don't like having to type it
     //   in every time" — "brief it as a scrolling list", "Yes"; the keys
-    //   of kSettingsValueListKeys, `waveform_grow` and `frame_beat`)
+    //   of kSettingsValueListKeys, `frame_beat` the one)
     //   — THE SETTINGS PAGE'S ROW'S
     //   CONTENT for a key of kSettingsValueListKeys, its one road, and A
     //   SUB-PAGE OF THE SETTINGS PAGE (architect 2026-10-28: "the
@@ -3862,34 +3862,6 @@ private:
     // very chord (redesign_button_shift_admits), so there is no second
     // road.
     void drop_phase_reset_crossing();
-
-    // THE WAVEFORM PLATE'S GROW'S ONE LIVE ACT (the `waveform_grow` device
-    // key, architect 2026-10-31; render.h's seat): `key_quarters` is THE
-    // KEY'S value, the grow at density 2.0; push the grow drawn at this
-    // density to the renderer (device_config.h's waveform_grow_drawn, its
-    // one call on this road, architect 2026-12-10;
-    // set_waveform_grow_quarters) — no notice here: the launch alone says
-    // where the grow is not proportional, and the settings row shows the
-    // grow drawn beside the key (settings_value_text) — then invalidate the whole
-    // window — the next frame rebuilds the canvas's draw list, the sink
-    // stamps the new grow on it (GuiCanvasDrawList::plate_grow) and the GL
-    // canvas rebuilds the plate's program with it as the shader's GROW
-    // constant, once (GuiGlCanvas::present_frame; tens of ms, paid only where
-    // the grow DRAWN differs from the one the standing program was made
-    // for: a commit that leaves it where it was — at density 1.5, 0.5 to
-    // 0.75, both two subcells — rebuilds and repacks nothing, the window
-    // still invalidated). NO PLATE RE-RENDER,
-    // NO CACHE DROPPED AND NO RELAYOUT: the plate's tips are a function of
-    // the audio and the view, not of the grow (render_waveform_columns'
-    // head); the grow is the GL canvas's alone — its programs, and with
-    // Magnify lit the core's band grown sideways where the plate's rows
-    // become texels, repacked at that frame's draw (GuiGlCanvas::
-    // upload_list's THE CORE'S BAND GROWN SIDEWAYS) — and nothing off the
-    // canvas reads it. The settings editor's `waveform_grow=` commit and
-    // its value list's tap (one body, apply_device_setting) are the sole
-    // callers; it gates the no-op, assigns the live config and persists it;
-    // the launch seeds the grow before the window exists (main.cpp).
-    void apply_waveform_grow(int key_quarters);
 
     // The read-only bit's one setter (2026-09-04: one setter, so no two
     // roads drift apart on damage). One road writes the bit in-app: bare `o`

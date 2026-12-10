@@ -6797,7 +6797,7 @@ struct AppState {
     // (2026-11-19), once
     // the page has closed — or, on the row of a key with a value list, that
     // list swapped in under the same session); and the VALUE LIST
-    // (2026-10-31, `waveform_grow`'s; 2026-12-04, `frame_beat`'s;
+    // (2026-12-04, `frame_beat`'s, the one;
     // reached through the page's row for its key alone; the key's values as
     // rows, the open act
     // the value's commit through the typed line's own body, then the return
@@ -7521,10 +7521,9 @@ struct AppState {
     // 2026-10-28: a settings page row is
     // its key's line, `key=value` (the row of a typed key, projects_repo or
     // projects_path, opens the line editor on the value; the row of a key
-    // with a value list, waveform_grow or frame_beat, opens that list,
+    // with a value list, frame_beat, opens that list,
     // settings_page_commit), and a value list's
-    // rows the value as shown, `1.25`, a grow with the grow drawn beside it
-    // where that differs, `1 (0.75 px)`, or a beat word with its rate,
+    // rows the value as shown, a beat word with its rate,
     // `2 (45 FPS)`, settings_value_text, settings_editor.h), and DISABLED the
     // same drawing in its dim print, AND IT IS
     // INERT (architect 2026-10-29, the settings page's `scale` and `bpm`:
@@ -7536,7 +7535,7 @@ struct AppState {
     // THE PRODUCERS: the render player Folder and Wav rows; the project
     // picker and the add score list Folder rows alone, the same listing
     // (build_project_rows); the SETTINGS PAGE Plain and Disabled
-    // rows (its four editable key lines, kSettingsEditorKeys, and the two
+    // rows (its three editable key lines, kSettingsEditorKeys, and the two
     // the BPM key writes, build_settings_page_rows);
     // the value list Plain rows (build_value_list_rows), each carrying
     // in `value` the key's spelling the tap commits, its `name` the shown

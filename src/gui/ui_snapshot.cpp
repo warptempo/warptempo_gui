@@ -591,11 +591,11 @@ OverlayButtonId overlay_button_id(const AppState& app,
 //                    (AppState::FolderOverlayRow::Kind; a disabled row takes
 //                    no tap)
 //     str name       the row's words; a settings page row its key's name
-//                    (settings_key_name, settings_editor.h: "Waveform Grow")
+//                    (settings_key_name, settings_editor.h: "Projects Path")
 //     str value      a value list's row: the value its tap commits; a
 //                    settings page row: its key's value as shown, the
 //                    page's line's value through settings_value_text
-//                    (settings_editor.h: "System", "2 (45 FPS)");
+//                    (settings_editor.h: "2 (45 FPS)");
 //                    empty elsewhere
 //     str note       a settings page row of a key READ AT THE LAUNCH
 //                    (settings_key_read_at_launch, the table's field at
@@ -658,8 +658,7 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
                 // first `=`, as the row's open reads its key
                 // (settings_page_commit): the key's name, then the value as
                 // shown (settings_value_text: a beat word with its rate on
-                // the working panel, a grow with the grow drawn beside it
-                // where that differs, any other value as spelled; architect
+                // the working panel, any other value as spelled; architect
                 // 2026-12-10), and the
                 // next start's note on a key read at the launch alone. THE
                 // PAGE'S TEXT IS COMPUTED AT EVERY PUBLISH, so a working

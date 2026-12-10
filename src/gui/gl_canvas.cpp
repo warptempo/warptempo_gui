@@ -1,7 +1,7 @@
 #include "gl_canvas.h"
 
 #include "canvas_sink.h"   // GuiCanvasDrawList, GuiCanvasPrimitive
-#include "device_config.h" // kWaveformGrowMaxQuarters, the key's lattice (the plate's asserts)
+#include "render.h"        // kWaveformGrowMaxQuarters, the grow's lattice (the plate's asserts)
 #include "stretch_mapping.h" // the stretch pass's shader and uniforms (HWUI's mapping)
 
 #include <GLES3/gl3.h>
@@ -124,8 +124,8 @@ constexpr const char* kCanvasFragmentShader =
 // every one of them, and at 100 percent the word lands as an opaque rect's
 // does (src · 1 + dst · 0); THE PLATE (kind 1) is
 // THE WAVEFORM'S ANTIALIASING (architect 2026-10-30;
-// the rule at render_waveform_columns' head, render.h; the grow's key
-// 2026-10-31, the 4x grid at render.h's kWaveformSubcells; THE BARS ANCHORED TO THE AUDIO AND
+// the rule at render_waveform_columns' head, render.h; the grow
+// 2026-10-31, render.h's THE GROW, the 4x grid at render.h's kWaveformSubcells; THE BARS ANCHORED TO THE AUDIO AND
 // DRAWN STRETCHED at their pitch, architect 2026-11-14, render.h's THE
 // PLATE'S BARS; THE FADE BAND'S TWO PICTURES MIXED, architect 2026-11-15,
 // the blend arm below), an
@@ -136,10 +136,10 @@ constexpr const char* kCanvasFragmentShader =
 // `origin`), in SUBROWS (quarter rows, kWaveformSubcells per row) and
 // SCREEN SUBCOLUMNS (four per device px, the pixel's own 4 x 4 subcells its
 // coverage; only a bar's place among them is float), THE GROW A CONSTANT OF
-// THE SOURCE — GROW, the grow drawn (the `waveform_grow`
-// device key's at this density) in quarters of a device px, one subcell
-// each, 0 .. 8
-// (kWaveformGrowMaxQuarters; the key's seat is render.h's
+// THE SOURCE — GROW, the grow drawn (render.h's THE GROW: the program's
+// constant at density 2.0, drawn following the display's density) in
+// quarters of a device px, one subcell each, 0 .. 8
+// (kWaveformGrowMaxQuarters; the seat is render.h's
 // waveform_grow_quarters, the list carries it as
 // GuiCanvasDrawList::plate_grow):
 //   * THE SPECIALIZATION RULE (2026-10-31): the grow is baked into
@@ -148,10 +148,10 @@ constexpr const char* kCanvasFragmentShader =
 //     GROW DRAWN CHANGES — ensure_programs builds it at the default grow,
 //     present_frame compares the list's plate_grow with the grow the
 //     standing program was compiled for and rebuilds before the draw
-//     (build_list_program), once per change of the grow drawn, tens of ms,
-//     no frame-to-frame cost: a commit of the key that leaves the grow
-//     drawn where it was rebuilds nothing, and a launch whose grow drawn is
-//     not the default's rebuilds once, at the first plate draw. WHY: every loop bound below is then a constant
+//     (build_list_program), tens of ms, no frame-to-frame cost: the grow
+//     drawn is seated once per process, so the rebuild happens ONLY at a
+//     launch whose grow drawn is not the default's, once, at the first
+//     plate draw; at density 2.0 it never happens. WHY: every loop bound below is then a constant
 //     expression (GROW, 4, NO = 4 + 2 · GROW, NU, NF), every disc condition a
 //     comparison of constants and every array index a loop variable, so
 //     after unrolling no array is indexed by a runtime value and the masks
@@ -169,10 +169,10 @@ constexpr const char* kCanvasFragmentShader =
 //     14). Every mask is honest where every bit it was computed from is:
 //     the base masks on all 32 bits (range_bits clips a run to the word),
 //     the dilated ones (grown by up to GROW) on bits GROW .. 31 − GROW — at
-//     the key's top grow, 8, bits 8 .. 23, which hold the pixel's four with
+//     the grow's top, 8, bits 8 .. 23, which hold the pixel's four with
 //     six to spare. THE WINDOW HOLDS THE GROW'S 2 PX ALONE (nothing erodes:
 //     the plate draws no outline, so no read reaches past the grow; 4 + 2 ·
-//     8 = 20 <= 32, one word at every grow of the key; the static_asserts
+//     8 = 20 <= 32, one word at every grow drawn; the static_asserts
 //     after the source). The shifts are by one (grow1), every grow a count
 //     of them. The argument reads nothing of where a base came from: a base
 //     is a union of runs range_bits clipped to the word, whichever bars and
@@ -1881,7 +1881,7 @@ static_assert(kWaveformGrowMaxQuarters <= kPlatePixelBit &&
                           kWaveformGrowMaxQuarters <=
                       32,
               "kListFragmentShader's one-word window holds the pixel's "
-              "subrows honestly at the key's top grow");
+              "subrows honestly at the grow's top");
 static_assert(disc_rows(kWaveformGrowMaxQuarters, kWaveformGrowMaxQuarters) == 0,
               "the dilation's Horner scheme ends with no final grow: g(r) = 0");
 static_assert(kWaveformSwitchPx == 2,
@@ -2213,7 +2213,8 @@ void GuiGlCanvas::ensure_programs() {
     // THE CANVAS LIST'S OBJECTS (2026-10-13; kListVertexShader's head): the
     // list program and the core program (THE TWO PROGRAMS,
     // kListCoreFragmentShader's head) — at the plate's construction grow
-    // (kWaveformGrowDefaultQuarters); a list at another grow has them
+    // (kWaveformGrowQuartersAtDesignDensity, the grow drawn at density
+    // 2.0, render.h's THE GROW); a list at another grow has them
     // rebuilt at its first draw (present_frame, build_list_program) — their
     // own vertex array — the instance attributes never touch
     // the default one the texture triangle draws from — over one instance
@@ -2226,7 +2227,7 @@ void GuiGlCanvas::ensure_programs() {
     // is complete before the first plate, its capacity grown and its layout
     // set by the first pack (upload_list).
     if (!list_program_) {
-        build_list_program(kWaveformGrowDefaultQuarters);
+        build_list_program(kWaveformGrowQuartersAtDesignDensity);
         glGenVertexArrays(1, &list_vao_);
         glGenBuffers(1, &list_vbo_);
         glBindVertexArray(list_vao_);
@@ -2745,20 +2746,17 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
         if (!list_uploaded_ || list->generation != list_generation_ ||
             !std::equal(clip, clip + 4, list_clip_))
             upload_list(*list, clip);
-        // THE GROW RIDES THE LIST (GuiCanvasDrawList::plate_grow, the
-        // `waveform_grow` key's grow at this density, in subcells) AND IS A
-        // CONSTANT OF THE
+        // THE GROW RIDES THE LIST (GuiCanvasDrawList::plate_grow, the grow
+        // drawn in subcells, render.h's THE GROW) AND IS A CONSTANT OF THE
         // PROGRAM (kListFragmentShader's specialization rule): a list at
         // a grow the standing program was not compiled for has the
         // program rebuilt here, once — the sink stamps the grow drawn on
-        // every list, so the grow moves only where the grow drawn does (a
-        // commit of the key that changes it, or a launch whose grow drawn
-        // is not the default's) and the compare is false at every other
-        // frame — and a commit of the key is then the next frame's picture, presented whatever its
-        // damage (change_undescribed): the dark plate's with no upload (its
-        // tips do not move), the lit plate's with its bounds texture
-        // repacked above, the inner words grown by the new grow (the grow
-        // in upload_list's key, THE CORE'S BAND GROWN SIDEWAYS).
+        // every list and the grow drawn is seated once per process, so the
+        // rebuild happens ONLY at a launch whose grow drawn is not the
+        // default's, at the first plate draw, and the compare is false at
+        // every other frame (the lit plate's bounds texture packed with the
+        // grow drawn from its first pack, the grow in upload_list's key,
+        // THE CORE'S BAND GROWN SIDEWAYS).
         if (list_records_ > 0 && list->plate_grow != list_program_grow_) {
             glDeleteProgram(list_program_);
             glDeleteProgram(core_program_);
@@ -3193,10 +3191,9 @@ void GuiGlCanvas::forget() {
 // function of the revision alone — the sink copies the live plate's stored bands into
 // them once per revision, and the live plate's bounds change only at a
 // publication, which takes a new revision (GuiPlateColumns::revision,
-// render.h; GuiCanvasSink::plate). A CHANGE OF THE GROW DRAWN, with Magnify
-// lit, is therefore one pack at the next list's draw (a commit of the grow
-// key that leaves the grow drawn where it was packs nothing, its damage the
-// window's whole all the same, GuiInputHandler::apply_waveform_grow). THE CAPACITY IS NO PART OF THE KEY: it
+// render.h; GuiCanvasSink::plate). The grow drawn is seated once per
+// process, before the first pack (render.h's THE GROW), so it never moves
+// under a packed texture. THE CAPACITY IS NO PART OF THE KEY: it
 // never shrinks, and it grows only inside a pack — a row wider than the
 // capacity, or one row more, is a moved span — which rewrites every row, so
 // an unmoved key always finds the texels its pack wrote. THE DRAW TRANSFORM
@@ -3346,8 +3343,8 @@ void GuiGlCanvas::forget() {
 // row its D + 1 lacks (a sqrt each but where the radicand is zero or less) —
 // at rest at most 6 · (W + 6) bars a plate, 13 860 at the tablet's 2304 px,
 // more under the map's blend by its runs; ONLY WHEN THE KEY MOVES, as every
-// pack: each moving frame's new revision and a change of the grow drawn, never
-// at rest; A PAN THAT MOVES THE CAMERA PACKS EVERY FRAME, AS A ZOOM DOES
+// pack: each moving frame's new revision, never at rest (the grow drawn is
+// seated once per process); A PAN THAT MOVES THE CAMERA PACKS EVERY FRAME, AS A ZOOM DOES
 // (each such frame's synchronous rebuild is a new revision:
 // Viewport::kick_waveform_sync, force_synchronous_waveform_rebuild); ONLY A
 // PAN FRAME THAT MOVES NO CAMERA PACKS NOTHING (the applier's mid-gesture

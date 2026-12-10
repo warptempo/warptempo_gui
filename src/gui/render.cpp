@@ -420,8 +420,8 @@ bool render_waveform_columns(GuiRect area,
     // the hull of its magnified samples over its span (THE EXACT FORM) — the
     // bar the subrows [T, B − 1], which the
     // GPU fills in full ink as the shape's core, joins to its neighbors by
-    // the contour through the column centers, grows by the grow drawn (the
-    // `waveform_grow` key's at this density) and rasterizes at exact coverage (with the lamp lit, the outer
+    // the contour through the column centers, grows by the grow drawn
+    // (render.h's THE GROW) and rasterizes at exact coverage (with the lamp lit, the outer
     // bar's, the one wave, its ink the core's tone inside the inner bar's
     // band, on the GPU). This
     // function reads no neighbor and holds no interior: every column is its
@@ -437,7 +437,7 @@ bool render_waveform_columns(GuiRect area,
     // THE NEVER-FADE FLOOR IS A QUARTER ROW (bar_tips, below;
     // kWaveformFloorSubcells, render.h): an interval under a quarter row
     // takes one subrow, which the GPU's grow (the disc dilation by the
-    // grow drawn, four subcells at the default key at density 2.0) makes a
+    // grow drawn, four subcells at density 2.0) makes a
     // line of — 1 +
     // 2 · GROW subrows, at the default nine: nonzero coverage over three
     // device rows, two and a quarter device px of summed coverage (36 of 16
@@ -3476,22 +3476,21 @@ namespace {
     // shipped first-run value is the defaults file's (device_config.h's THE
     // FIRST-RUN VALUES, 2026-11-09).
     // THE WAVEFORM PLATE'S GROW DRAWN in quarters of a device px (render.h's
-    // `waveform_grow` seat, a permanent key; the key's grow at this density,
-    // device_config.h's waveform_grow_drawn), set by
-    // set_waveform_grow_quarters from gui_main's start (the device config)
-    // and the settings editor's `waveform_grow=` commit.
-    int    g_waveform_grow_quarters = kWaveformGrowDefaultQuarters;
+    // seat and THE GROW), written once per process by
+    // set_waveform_grow_quarters from gui_main's start; the construction
+    // state the grow at the design density.
+    int    g_waveform_grow_quarters = kWaveformGrowQuartersAtDesignDensity;
 } // namespace
-// A QUARTER OF A DEVICE PX IS ONE SUBCELL: the key's lattice is the grid's,
+// A QUARTER OF A DEVICE PX IS ONE SUBCELL: the grow's lattice is the grid's,
 // so the seat's number is the plate shader's GROW with no conversion.
 static_assert(kWaveformGrowQuartersPerPx == kWaveformSubcells,
-              "the waveform_grow key counts the plate's subcells");
-// THE BARS' HALO IS SIZED FOR THE KEY'S TOP GROW (render.h's THE PLATE'S
-// BARS: the stored range covers every grow drawn, which waveform_grow_drawn
-// holds to the key's top at every density, so the plate's payload never
-// depends on the live grow).
+              "the grow counts the plate's subcells");
+// THE BARS' HALO IS SIZED FOR THE GROW'S TOP (render.h's THE PLATE'S BARS:
+// the stored range covers every grow drawn, which waveform_grow_drawn holds
+// to the top at every density, so the plate's payload never depends on the
+// live grow).
 static_assert(kWaveformBarHaloSubcells == kWaveformGrowMaxQuarters,
-              "the plate's stored bars cover the waveform_grow key's top");
+              "the plate's stored bars cover the grow's top");
 // THE FADE'S START STANDS IN [1, 2) DEVICE PX (render.h's THE FADE BAND: the
 // band ends where the bars change level, so a start at the switch width
 // would be a band of no length; under 1 px it names a bar width no rung

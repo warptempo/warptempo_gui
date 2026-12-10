@@ -369,11 +369,6 @@ std::optional<std::string> recall_gui_setting_value(const AppState& app,
     if (key == "projects_repo") return app.projects_repo;
     if (key == "projects_path" && app.device_config != nullptr)
         return app.device_config->projects_path;
-    // THE PLATE'S GROW (2026-10-31): THE KEY'S value, the grow at density
-    // 2.0 (never the grow drawn, 2026-12-10), through its one formatter
-    // (format_waveform_grow, device_config.h), the writer's own spelling.
-    if (key == "waveform_grow" && app.device_config != nullptr)
-        return format_waveform_grow(app.device_config->waveform_grow_quarters);
     // THE BEAT (2026-12-04): its word (format_frame_beat, device_config.h).
     if (key == "frame_beat" && app.device_config != nullptr)
         return std::string(format_frame_beat(app.device_config->frame_beat));

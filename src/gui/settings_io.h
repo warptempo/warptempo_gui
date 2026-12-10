@@ -2,7 +2,7 @@
 
 #include "engine_settings.h"
 #include "settings_file.h"
-#include "device_config.h"   // format_waveform_grow (the recall)
+#include "device_config.h"   // format_frame_beat (the recall)
 #include "failure.h"
 #include "sidecar_set.h"     // the sidecar list and the required-file core,
                              // parser-domain
@@ -146,9 +146,8 @@ std::string format_settings_text(
 // What the device keys recall is byte-identical to what the device
 // config file carries, verbatim for the two
 // free-text keys (`projects_repo`, and `projects_path`, 2026-09-02),
-// or through that file's own serializer for the plate's grow
-// (`waveform_grow`, 2026-10-31, format_waveform_grow, device_config.h) and
-// the beat (`frame_beat`, 2026-12-04, format_frame_beat),
+// or through that file's own serializer for the beat (`frame_beat`,
+// 2026-12-04, format_frame_beat, device_config.h),
 // so the recall and the file can never diverge.
 // (`last_project` is not editable and recalls nothing: it is
 // the program's own.)

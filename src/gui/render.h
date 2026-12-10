@@ -831,12 +831,10 @@ int    gui_scale_percent();
 // the display's density itself, to the whole percent).
 double gui_scale_factor();
 
-// THE WAVEFORM PLATE'S GROW, THE `waveform_grow` KEY'S SEAT (architect
-// 2026-10-31; the reason at kWaveformSubcells below, the grammar
-// device_config.h's parse_waveform_grow): THE GROW DRAWN, the key's grow at
-// this density (architect 2026-12-10; device_config.h's
-// waveform_grow_drawn, the one owner of the arithmetic, each road below
-// passing the key through it once), in QUARTERS OF A
+// THE WAVEFORM PLATE'S GROW'S SEAT (architect 2026-10-31; THE GROW below,
+// after kWaveformSubcells, is the one statement): THE GROW DRAWN at this
+// density (architect 2026-12-10; waveform_grow_drawn below, the one owner of
+// the arithmetic), in QUARTERS OF A
 // DEVICE PX — one subcell each on the 4x grid, so the value is the plate
 // shader's GROW constant as it is — read by the canvas sink alone, which
 // stamps it on the frame's draw list at every rebuild
@@ -845,15 +843,12 @@ double gui_scale_factor();
 // of a list carrying another number (GuiGlCanvas::present_frame; the
 // specialization rule at kListFragmentShader's head, gl_canvas.cpp,
 // 2026-10-31 afternoon). The scale seat's shape — file-scope
-// state in render.cpp,
-// pushed by gui_main's startup read of the device config before the window
-// exists and by the settings editor's `waveform_grow=` commit and its value
-// list's tap (GuiInputHandler::apply_waveform_grow, which repaints at once:
-// no plate re-render, the plate's tips do not move; with Magnify lit the GL
-// canvas repacks its bounds texture, the core's band grown sideways by the
-// new grow, GuiGlCanvas::upload_list). The construction state is 1
-// (kWaveformGrowDefaultQuarters); the first-run key the shipped defaults
-// file's. A PERMANENT KEY: this pair stays.
+// state in render.cpp — WRITTEN ONCE PER PROCESS, by gui_main's start before
+// the window exists (the grow drawn at the launch's density, which the
+// process keeps); nothing writes it later. The construction state is the
+// grow at the design density (kWaveformGrowQuartersAtDesignDensity, 1 px),
+// so at density 2.0 the write changes nothing; elsewhere the GL canvas
+// rebuilds its list program once, at the first plate draw.
 void set_waveform_grow_quarters(int quarters);
 int  waveform_grow_quarters();
 
@@ -1345,7 +1340,7 @@ inline double flag_left_of_mark_px() {
     return static_cast<double>(waveform_line_px()) / 2.0;
 }
 // THE WAVEFORM PLATE'S ANTIALIASING GRID AND GROW (architect 2026-10-30, on
-// his glass against Ableton; the grow's key 2026-10-31; the rule is
+// his glass against Ableton; the grow 2026-10-31, THE GROW below; the rule is
 // render_waveform_columns' head, the shader kListFragmentShader,
 // gl_canvas.cpp): the plate's shape is rasterized on a grid of
 // kWaveformSubcells x kWaveformSubcells subcells per device pixel — the
@@ -1358,32 +1353,87 @@ inline double flag_left_of_mark_px() {
 // on the tablet, per plate frame, ~300 ms with the grow a uniform and, with
 // the shader specialized per grow, ~16 ms at grow 0, ~36 ms at 0.5 and
 // ~100 .. 110 ms at 0.625 and 0.75 (the two-word window) — far past the
-// frame's budget — so the key steps in quarters.
-// THE GROW IS A DEVICE KEY, `waveform_grow`, IN QUARTERS OF A DEVICE PX AT
-// DENSITY 2.0 (architect 2026-10-31; 2026-12-10, the density's own;
-// device_config.h's grammar, the plate shader's GROW): a multiple of 1/4
-// device px in [0, 2], and it STAYS A KEY — the plate's bars are counted in
+// frame's budget — so the grow steps in quarters.
+// The shader spells the grid as literals; gl_canvas.cpp static_asserts them
+// against this constant and its one 32-bit window — the grow's 2 px alone
+// (nothing erodes: the plate draws no outline, the core a fill of the grown
+// inner) — against the grow's top, kWaveformGrowMaxQuarters below.
+constexpr int kWaveformSubcells = 4;
+
+// THE GROW — THE ONE STATEMENT (architect 2026-10-31, the grow; 2026-12-10,
+// the grow following the screen zoom and its key retired). THERE IS NO GROW
+// SETTING (architect 2026-12-10, on the settings row he had been given: "the
+// row was supposed to leave settings. It was not supposed to remain a row.
+// So it was supposed to be automatically set the solution to a 1.75 or
+// similar is chanign tablet zoom only."; and of the key: "Retire it whole,
+// now"): THE GROW IS ONE CONSTANT OF THE PROGRAM, 1 DEVICE PX AT THE DESIGN
+// DENSITY 2.0 (kWaveformGrowQuartersAtDesignDensity, four quarters; his
+// ruled value, architect 2026-11-04 night, on the real lit capture at grow
+// 1 beside the unit's 2-px lines: "is good as well"), AND THE GROW DRAWN
+// FOLLOWS THE DISPLAY'S DENSITY (architect 2026-12-10: "i'd prefer that
+// grow simply follow the zoom and remain proportional, rounding to floor (or
+// ceil?) and issuing a warning that waveform is not prpotional at program
+// open, so i never have toset zoom. can we detect zoom and do that?"; and,
+// to the tie going up among the planner's three points, "1 agree"):
+// waveform_grow_drawn below, THE ONE OWNER OF THE ARITHMETIC — the constant
+// times the density over 2, TO THE NEAREST QUARTER OF A DEVICE PX, A TIE
+// UP, HELD TO THE SHADER'S TOP (kWaveformGrowMaxQuarters, 2 px). In whole
+// arithmetic on the density's percent (display_density_percent above, 175
+// for 1.75): n = 4 · percent, the drawn quarters min((n + 100) / 200, top),
+// EXACT iff n is a whole multiple of 200 and the hold did not bite. WHY THE
+// TIE GOES UP: the thicker waveform is the safer error, stable troughs
+// outranking exactness (his ruling of 2026-10-31). WHY A QUARTER: the grow
+// is a whole count of subcells of the 4x lattice, a constant of the plate
+// shaders' source (gl_canvas.cpp's THE SPECIALIZATION RULE), so nothing of
+// the shader, the lattice or the stored halo changes. THE RULE'S OWN TABLE
+// (asserted below): at density 2.0 the grow draws 1, exact; at 1.5, 0.75,
+// exact; at 1.75, the panel's default zoom, 0.875 is a tie and draws 1,
+// not exact; at 2.25, 1.125 draws 1.25, not exact; at 2.5, 1.25, exact.
+// WHY THE GROW STAYS A NUMBER OF ITS OWN: the plate's bars are counted in
 // device px (one at the working zoom, 1 .. 2 across a level, architect
 // 2026-11-14, THE PLATE'S BARS) and its quarter-row tips are device px,
-// while the canvas's lines are whole U (waveform_line_px), so the waveform
-// keeps one key of its own, the grow. THE GROW DRAWN FOLLOWS THE SCREEN
-// ZOOM (architect 2026-12-10): the key times the display's density over 2,
-// to the nearest quarter, a tie up, held to the top
-// (device_config.h's waveform_grow_drawn, the one owner; the seat
-// waveform_grow_quarters above holds the grow drawn), a launch's notice
-// saying where it is not exact. THE DEFAULT
-// IS 1.0 — kWaveformGrowDefaultQuarters = 4 subcells, the construction
-// state, the first-run value the shipped defaults file's (device_config.h's
-// THE FIRST-RUN VALUES) — (architect 2026-11-04, on the real lit capture at
-// grow 1 beside the 2-px lines: "is good as well"). 0.625, the exact analog
-// of Ableton at 125 % Windows scale, lies off the quarters lattice. A
-// quarter of a device px is one subcell (the key's lattice,
-// kWaveformGrowQuartersPerPx, device_config.h). The shader spells the grid
-// as literals; gl_canvas.cpp static_asserts them against this constant and
-// its one 32-bit window — the grow's 2 px alone (nothing erodes: the plate
-// draws no outline, the core a fill of the grown inner) — against the
-// key's top.
-constexpr int kWaveformSubcells = 4;
+// while the canvas's lines are whole U (waveform_line_px). ITS ONE ROAD:
+// gui_main's start computes it once, before the window exists, and seats it
+// (set_waveform_grow_quarters above, written once per process: the density
+// is the launch's for the whole process, the GUI scale block above); WHERE
+// IT IS NOT EXACT the launch says so (main.cpp's seeding: one stderr line,
+// a timed notice at the first session's open), AND THE ANSWER IS THE
+// TABLET'S SCREEN ZOOM, NOTHING IN THE APP. 0.625, the exact analog of
+// Ableton at 125 % Windows scale, lies off the quarters lattice.
+// kWaveformGrowQuartersAtDesignDensity is also the CONSTRUCTION STATE: the
+// seat's initializer (render.cpp) and the plate program gl_canvas.cpp builds
+// first, the grow drawn at the design density being the constant itself;
+// the top, 2 px, is what the shader's one-word window was sized for
+// (gl_canvas.cpp's asserts) and twice 1. A QUARTER OF A DEVICE PX IS ONE
+// SUBCELL (kWaveformGrowQuartersPerPx, render.cpp's static_assert against
+// kWaveformSubcells).
+inline constexpr int kWaveformGrowQuartersPerPx           = 4;
+inline constexpr int kWaveformGrowQuartersAtDesignDensity = 4;
+inline constexpr int kWaveformGrowMaxQuarters             = 8;
+inline constexpr int kWaveformGrowDesignDensityPercent    = 200;
+struct WaveformGrowDrawn {
+    int  quarters;   // the grow the plate draws, in quarters of a device px
+    bool exact;      // the grow is proportional at this density
+};
+inline constexpr WaveformGrowDrawn waveform_grow_drawn(int density_percent) {
+    const int n = kWaveformGrowQuartersAtDesignDensity * density_percent;
+    const int nearest = (n + kWaveformGrowDesignDensityPercent / 2) /
+                        kWaveformGrowDesignDensityPercent;
+    const int drawn = nearest < kWaveformGrowMaxQuarters
+                          ? nearest : kWaveformGrowMaxQuarters;
+    return {drawn,
+            n % kWaveformGrowDesignDensityPercent == 0 && drawn == nearest};
+}
+static_assert(waveform_grow_drawn(200).quarters == 4 &&
+              waveform_grow_drawn(200).exact);
+static_assert(waveform_grow_drawn(150).quarters == 3 &&
+              waveform_grow_drawn(150).exact);
+static_assert(waveform_grow_drawn(175).quarters == 4 &&
+              !waveform_grow_drawn(175).exact);
+static_assert(waveform_grow_drawn(225).quarters == 5 &&
+              !waveform_grow_drawn(225).exact);
+static_assert(waveform_grow_drawn(250).quarters == 5 &&
+              waveform_grow_drawn(250).exact);
 // THE NEVER-FADE FLOOR IS A QUARTER DEVICE PX (architect 2026-10-30, judged
 // on his glass against Ableton's measured silence line): a bar whose
 // interval holds less than this many subrows takes this many (bar_tips,
@@ -3294,12 +3344,11 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // stand either side of it, from center to center, so a steep rise is a
 // diagonal between the two bars rather than a gap, and between two cores
 // more than a px apart the shape is the contour alone. THE WHOLE SHAPE (the
-// cores' union with the contour) IS GROWN BY THE GROW DRAWN, the
-// `waveform_grow` key's grow at this density, on every side — a disc
-// dilation of that many quarters of a device px on the 4x grid (architect
-// 2026-10-31; the key's reason at kWaveformSubcells; architect 2026-12-10,
-// the grow following the screen zoom, device_config.h's
-// waveform_grow_drawn), IN SCREEN SPACE, AFTER THE STRETCH:
+// cores' union with the contour) IS GROWN BY THE GROW DRAWN on every side —
+// a disc dilation of that many quarters of a device px on the 4x grid
+// (architect 2026-10-31; architect 2026-12-10, the grow following the
+// screen zoom: THE GROW, after kWaveformSubcells), IN SCREEN SPACE, AFTER
+// THE STRETCH:
 // A CONSTANT SCREEN THICKNESS AT EVERY ZOOM (the grow is the
 // waveform's proxy for the GUI scale, a property of the scale and not of a
 // column, so no stroke widens across a level and none jumps at a switch) —
@@ -3495,8 +3544,8 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // `waveform_core` TONE. THE BAND is, at every screen subcolumn, the inner
 // bars' own shape there — the contour between the two inner bars whose
 // centres stand either side of it, a bar's own one-px line — GROWN BY THE
-// GROW DRAWN BOTH WAYS (the `waveform_grow` key's grow at this density;
-// architect 2026-12-07): sideways ON THE CPU,
+// GROW DRAWN BOTH WAYS (THE GROW, after kWaveformSubcells; architect
+// 2026-12-07): sideways ON THE CPU,
 // each bar's inner tips grown by the grow's disc over the bars within its
 // reach, sampled at their centres and at the rim, short of the vertical grow,
 // where the lit plate's rows become texels
@@ -3577,7 +3626,7 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // (kListCoreFragmentShader's head, THE COST). THE AIM IS THE 22.2 ms BEAT
 // WITH MAGNIFY LIT, AND THE LIT FRAME DRAWN SO IS MEASURED (2026-12-07, the
 // same instrument, driven by adb: 14 injected swipes with their flings a
-// run, the piece 550 - 1, waveform_grow 1, the same script on the build with
+// run, the piece 550 - 1, the grow 1 px, the same script on the build with
 // the second family of bars and on the build with the switch; THE SWITCH'S
 // NUMBERS ARE OF ITS BAND GROWN VERTICALLY ALONE, the band's sideways grow,
 // the CPU's at the pack and no shader's text, not in them —
@@ -3747,8 +3796,7 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // (kListFragmentShader with no inner present, kListCoreFragmentShader with
 // one, gl_canvas.cpp): the
 // stretch to the columns' pitch, the contour between column centres, the
-// one-px core, the grow drawn (the `waveform_grow` key's at this density)
-// and each
+// one-px core, the grow drawn (THE GROW, after kWaveformSubcells) and each
 // pixel's exact coverage — and, with an inner present, which of the
 // covered subcells wear the core's tone (THE CORE above) — are the
 // fragment shader's, the rule at render_waveform_columns' head; the inner's

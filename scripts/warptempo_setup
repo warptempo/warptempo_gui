@@ -177,7 +177,9 @@ IFS=$(echo -en "\n\b")
 #      takes the system's own two bar heights and the canvas the room
 #      between the rows, and palette, the theme's palette key, retired
 #      2026-12-10: the app always wears the tablet's own palette, so the
-#      line leaves whatever word it holds (RETIRED_KEYS below;
+#      line leaves whatever word it holds, and waveform_grow, the
+#      waveform's grow, retired 2026-12-10: the grow is the program's
+#      constant and follows the Screen zoom (RETIRED_KEYS below;
 #      src/gui/device_config.h);
 #      every other line is kept.
 #   6. the directories adb made are opened to the app (below), and the app started.
@@ -324,7 +326,10 @@ ADDED_KEYS_SHOWN="${ADDED_KEYS_SHOWN% }"
 # of 2026-12-04), retired 2026-12-10: the app always wears the tablet's own
 # palette, Material dynamic color (apk/res/values/themes.xml's head), so the
 # line leaves whatever word it holds (system, material, or an older tablet
-# or frozen).
+# or frozen); and waveform_grow, the waveform plate's grow in device px (a
+# key of 2026-10-31), retired 2026-12-10: the grow is the program's
+# constant, 1 px at density 2.0, and follows the Screen zoom
+# (src/gui/render.h's THE GROW).
 RETIRED_KEYS=(sync_path theme_level
               waveform_ink waveform_canvas waveform_outline
               flag_face flag_face_selected flag_label flag_label_selected
@@ -345,7 +350,7 @@ RETIRED_KEYS=(sync_path theme_level
               calibration true_colors
               noise noise_level noise_restore_level noise_attenuation_level
               noise_crossfade_s
-              gui_scale waveform_dim waveform_height palette)
+              gui_scale waveform_dim waveform_height palette waveform_grow)
 # THE RETIRED LAMP WORDS setup's correction takes out of the lit_lamps line
 # (step 5), each one a word the app now refuses in that list (the value's
 # grammar, src/gui/device_config.h's parse_lit_lamps): tips, the tooltip
@@ -856,8 +861,9 @@ apply_setup() {
     # 2026-11-29 and the background sound's five of the same day, the
     # GUI's scale, 2026-11-30: the scale is the display's density, and the
     # lit ink's dim, 2026-12-02: the lit ink is the plate's full ink, the
-    # waveform's height, 2026-12-08, and the theme's palette, 2026-12-10:
-    # the app always wears the tablet's own,
+    # waveform's height, 2026-12-08, the theme's palette, 2026-12-10:
+    # the app always wears the tablet's own, and the waveform's grow, the
+    # same day: the program's constant, following the Screen zoom,
     # RETIRED_KEYS), the retired lamp words out of the lit_lamps line's list
     # (tips, 2026-11-30, RETIRED_LAMPS), the rest kept.
     # READ CHECKED, because it is rewritten from what is read: the whole file and

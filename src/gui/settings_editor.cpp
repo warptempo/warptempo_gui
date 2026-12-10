@@ -1,9 +1,7 @@
 #include "settings_editor.h"
 
-#include "input_handler.h"
 #include "device_config.h"
 #include "platform.h"      // GuiPlatform::working_panel_period_ns
-#include "render.h"        // display_density_percent (the grow drawn)
 #include "settings_io.h"
 #include "text_editor.h"
 
@@ -129,20 +127,10 @@ std::string GuiSettingsEditor::setting_value(const std::string& key) const {
 }
 
 // THE SHOWN TEXT (the rule at the declaration, settings_editor.h). R rounds
-// half up in whole ns arithmetic; every `frame_beat` and `waveform_grow`
-// value handed here is a word of its key's grammar (the recall's
-// format_frame_beat / format_waveform_grow, value_choices' list), so the
-// parse always admits it.
+// half up in whole ns arithmetic; every `frame_beat` value handed here is a
+// word of kFrameBeatWords (the recall's format_frame_beat, value_choices'
+// list), so the parse always admits it.
 std::string settings_value_text(std::string_view key, std::string_view value) {
-    if (key == "waveform_grow") {
-        const std::optional<int> quarters = parse_waveform_grow(value);
-        assert(quarters && "a waveform_grow value off its grammar");
-        const int drawn =
-            waveform_grow_drawn(*quarters, display_density_percent()).quarters;
-        if (drawn == *quarters) return std::string(value);
-        return std::string(value) + " (" + format_waveform_grow(drawn) +
-               " px)";
-    }
     if (key != "frame_beat") return std::string(value);
     const std::optional<int64_t> period = GuiPlatform::working_panel_period_ns();
     if (!period) return std::string(value);
@@ -154,28 +142,23 @@ std::string settings_value_text(std::string_view key, std::string_view value) {
 }
 
 // THE VALUE LISTS' ROWS (the domains at the declaration). Each arm is
-// its key's own domain owner read whole — the grow's quarters, the beat's
-// words — with every value in the writer's spelling, so
+// its key's own domain owner read whole — the beat's words, the one list —
+// with every value in the writer's spelling, so
 // the row the tap commits is a value the key's grammar takes byte for byte
 // and the live value's row is found by a byte compare. A
 // row's text carries NO UNIT (architect 2026-10-28 night: "the units are not
 // present in the setup main page, so let's remove it from the lists.
 // consistent with linux unitless values (ffmpeg, etc)"): it is the value as
-// the page's own row shows it, `1.25` (settings_value_text,
-// settings_editor.h), the unit living in the key's
-// name and its grammar alone; beside a word stands only what it gives on
-// this screen, with its unit: the beat's rate, `2 (45 FPS)` (architect
-// 2026-12-10, the row's ruling there), and the grow drawn where it differs
-// from the key's, `1 (0.75 px)` (the planner's choice 2026-12-10, his to
-// correct). The row's tap commits the word alone (build_value_list_rows
-// carries it apart from the text), so the commit stays byte-exact.
+// the page's own row shows it (settings_value_text, settings_editor.h), the
+// unit living in the key's name and its grammar alone; beside a word stands
+// only what it gives on this screen, with its unit: the beat's rate,
+// `2 (45 FPS)` (architect 2026-12-10, the row's ruling there). The row's
+// tap commits the word alone (build_value_list_rows carries it apart from
+// the text), so the commit stays byte-exact.
 std::vector<std::string> GuiSettingsEditor::value_choices(
         const std::string& key) const {
     std::vector<std::string> out;
-    if (key == "waveform_grow") {
-        for (int n = kWaveformGrowMinQuarters; n <= kWaveformGrowMaxQuarters; ++n)
-            out.push_back(format_waveform_grow(n));
-    } else if (key == "frame_beat") {
+    if (key == "frame_beat") {
         for (const FrameBeatWord& w : kFrameBeatWords) out.push_back(w.word);
     } else {
         assert(false && "a key with no value list");
@@ -244,7 +227,6 @@ void GuiSettingsEditor::commit() {
 // (open_project_commit), so a folder under the new path carrying the open
 // project's own name reads as "already open" until a relaunch or a different
 // project is opened first — a rename-by-hand case, accepted.
-// `waveform_grow` (2026-10-31): AT ONCE, live, no card — its arm below.
 // `frame_beat` (2026-12-04): AT THE NEXT LAUNCH, no card — its arm below.
 // The
 // commit is the line editor's commit for the keys whose row opens it,
@@ -304,28 +286,6 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
         return DeviceSettingOutcome::Applied;
     };
 
-    // THE WAVEFORM PLATE'S GROW (architect 2026-10-31, a permanent key;
-    // render.h's `waveform_grow` seat): a multiple of 0.25 device px at
-    // density 2.0 under its
-    // one grammar owner (parse_waveform_grow, device_config.h), APPLIED LIVE AT
-    // THE COMMIT — the live struct takes THE KEY, then the one live act
-    // (GuiInputHandler::apply_waveform_grow: the key's grow at this density,
-    // waveform_grow_drawn, the renderer's seat and the window
-    // repainted, no plate re-render — the grow is the GL canvas's alone) — and
-    // persisted, so NO CARD: the waveform is the answer. The page opens its
-    // VALUE LIST (9 values, kSettingsValueListKeys), its one door
-    // (recall_gui_setting_value the list's seat).
-    if (key == "waveform_grow") {
-        const std::optional<int> quarters = parse_waveform_grow(value);
-        if (!quarters) return reject(kWaveformGrowGrammarReason);
-        if (*quarters == app.device_config->waveform_grow_quarters)
-            return unchanged();
-        app.device_config->waveform_grow_quarters = *quarters;
-        input->apply_waveform_grow(*quarters);
-        (void)persist();
-        return applied();
-    }
-
     // THE BEAT (architect 2026-12-04, a permanent key; the head's list in
     // device_config.h): one of three words under its one grammar owner
     // (parse_frame_beat), IN FORCE AT THE NEXT LAUNCH, which seats it before
@@ -343,7 +303,7 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
         return applied();
     }
 
-    // THE TWO TYPED KEYS, the last two of the four (both doors hand a device
+    // THE TWO TYPED KEYS, the last two of the three (both doors hand a device
     // key, the contract at the declaration).
     assert((key == "projects_repo" || key == "projects_path") &&
            "a device key reaches the device body");

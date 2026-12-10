@@ -11,12 +11,15 @@
 #include <system_error>
 
 // THE DEVICE CONFIG — the preferences that describe the MACHINE rather than the
-// piece (architect 2026-08-27). Six keys live here and nowhere else,
+// piece (architect 2026-08-27). Five keys live here and nowhere else,
 // EVERY ONE REQUIRED (architect 2026-10-12, his "yes" 2026-10-14; the
 // strictness paragraph below). (No key sizes the GUI: the scale is the
 // display's density, render.h's set_display_density; architect
 // 2026-11-29. No key names the palette: the app always wears the tablet's
-// own, apk/res/values/themes.xml's head; architect 2026-12-10.)
+// own, apk/res/values/themes.xml's head; architect 2026-12-10. No key
+// names the waveform's grow: it is the program's constant at density 2.0,
+// drawn following the display's density, render.h's THE GROW; architect
+// 2026-12-10.)
 //
 //   projects_repo=<host/path> the repository that is the PROJECTS HOME — the
 //                            GitHub recheck's corpus; free text, may be blank
@@ -31,37 +34,6 @@
 //                            the device lacks falling through to the first
 //                            valid project, or to none (startup_source,
 //                            project_model.h)
-//   waveform_grow=<px>       THE WAVEFORM PLATE'S GROW (architect
-//                            2026-10-31; the rule at render.h's
-//                            kWaveformSubcells, the plate shader's GROW,
-//                            gl_canvas.cpp): how far the antialiased
-//                            waveform's shape is grown on every side before
-//                            its coverage is taken, IN DEVICE PX AT DENSITY
-//                            2.0, the tablet's design density (1 U = 2
-//                            device px; architect 2026-12-10), a multiple
-//                            of 0.25 in [0, 2] in canonical spelling
-//                            (parse_waveform_grow below: `0.5`, `0.75`,
-//                            `1`, `1.25` — the integer part, then the
-//                            fraction only when it is not zero, with no
-//                            trailing zero), held as QUARTERS, one subcell of
-//                            the 4x grid each. THE GROW DRAWN FOLLOWS THE
-//                            SCREEN ZOOM: the key times the display's
-//                            density over 2, to the nearest quarter of a
-//                            device px (waveform_grow_drawn below, which
-//                            owns the rule, and the launch's notice where
-//                            it is not exact); live at the settings editor's
-//                            commit from the settings page's value list's tap
-//                            (GuiInputHandler::apply_waveform_grow, a
-//                            repaint: the tips do not move). PERMANENT and
-//                            REQUIRED: the plate's bars are counted in
-//                            device px (one at the working zoom, render.h's
-//                            THE PLATE'S BARS) and its quarter-row tips are
-//                            device px, while its lines are whole U (the
-//                            unit, render.h's waveform_line_px), so the
-//                            waveform keeps one key of its own, the grow.
-//                            The first-run value
-//                            the defaults file's (1 there, his ruling of
-//                            2026-11-04 night at parse_waveform_grow)
 //   frame_beat=<refreshes>   THE BEAT, the refreshes of THE WORKING PANEL
 //                            (the panel as the system's Motion smoothness
 //                            runs it: 90 Hz under Adaptive, 60 under
@@ -119,8 +91,8 @@
 //
 // THAT IS THE WRITER'S ORDER and it is the architect's own (2026-08-30):
 // the three of the projects first (projects_repo, projects_path,
-// last_project), then the display keys (`waveform_grow`, then
-// `frame_beat`, 2026-12-04), then the sticky lamps (`lit_lamps`,
+// last_project), then the display key (`frame_beat`, 2026-12-04), then
+// the sticky lamps (`lit_lamps`,
 // 2026-11-24), the last. The list above is
 // this file's telling of it and
 // kDeviceConfigKeys (device_config.cpp) is the one the program emits from.
@@ -153,7 +125,7 @@
 // (architect 2026-11-08: "there should be a pipeline in place
 // that snapshots it each time we do an arc … so my settings are durable and
 // git-historied"; the design the planner's on his "I defer to you"): THIS
-// FILE'S OWN GRAMMAR AND KEY ORDER, all six lines, last_project and
+// FILE'S OWN GRAMMAR AND KEY ORDER, all five lines, last_project and
 // projects_path included, its values the tablet's own config as
 // snapshotted — tools/snapshot_device_defaults.sh refreshes it from the
 // tablet at every arc's last commit, and a changed file rides that commit.
@@ -178,7 +150,7 @@
 // CANONICAL REWRITE, load_device_config below, 2026-11-24) and every later
 // commit rewrites it — so any violation is a hand edit, which the
 // two-category rule makes ADVERSARIAL: whole-file schema, EXACTLY the
-// six keys and each at most once, EVERY KEY REQUIRED (architect
+// five keys and each at most once, EVERY KEY REQUIRED (architect
 // 2026-10-12, deferred, his "yes" 2026-10-14: "if one of these lines is not
 // in place, it means something's wrong with the config or the setup" — the
 // writer emits every line and the defaults file spells every key, so an absent
@@ -212,7 +184,7 @@
 // EVERY EDITABLE KEY HAS AN IN-APP ROAD (architect 2026-09-02): THE
 // SETTINGS PAGE's row (settings_editor.h) — its value list, or the line
 // editor holding the value alone (architect 2026-11-19) — for
-// `projects_repo`, `projects_path`, `waveform_grow` and `frame_beat`
+// `projects_repo`, `projects_path` and `frame_beat`
 // (kSettingsEditorKeys) — each committed through this file's
 // writer under the key's own grammar below. ONE KEY IS EDITED ON THE
 // MAIN PAGE ALONE (architect 2026-11-05 night: a key shown and edited on
@@ -269,10 +241,6 @@ struct DeviceConfig {
     std::string projects_repo;
     std::string projects_path;
     std::string last_project;
-    // THE WAVEFORM PLATE'S GROW in quarters of a device px (2026-10-31, the
-    // head's list; a permanent key): required; the construction state is
-    // 1 px (kWaveformGrowDefaultQuarters below).
-    int         waveform_grow_quarters = 4;
     // THE BEAT in refreshes of the working panel (2026-12-04, the head's
     // list): required; the construction state is 3.
     int         frame_beat = 3;
@@ -446,96 +414,6 @@ inline std::optional<int> parse_frame_beat(std::string_view v) {
     return std::nullopt;
 }
 
-// THE waveform_grow GRAMMAR (architect 2026-10-31; quarters of the 4x
-// lattice, render.h's kWaveformSubcells) — a
-// multiple of 0.25 DEVICE PX AT DENSITY 2.0 (architect 2026-12-10) in
-// [0, 2] in canonical spelling, held as QUARTERS in [0, 8]
-// (kWaveformGrowQuartersPerPx: one quarter is one subcell of render.h's 4x
-// grid, kWaveformSubcells, so the grow drawn, waveform_grow_drawn below, is
-// the plate shader's GROW as it is), the one owner the reader, the writer, the
-// settings editor's commit and its recall read, and the settings page's
-// value list (format_waveform_grow, parse_waveform_grow; the list's 9 rows
-// are this range in quarters). THE CANONICAL SPELLING is the shortest exact
-// decimal: the integer part, then `.` and the fraction only when it is not
-// zero, with no trailing zero — `0`, `0.25`, `0.5`, `0.75`, `1`, `1.25`,
-// `1.5`, `1.75`, `2` — and the reader admits exactly the nine strings the
-// writer spells (it formats each quarter and compares), so `0.50`, `1.0`,
-// `.5` and anything off the quarters lattice or out of range are the
-// launch's hard fail, as every other key's off-spelling is.
-// kWaveformGrowDefaultQuarters IS CONSTRUCTION STATE ALONE — render.cpp's
-// seat's initializer, overwritten by gui_main's startup seeding before the
-// window exists, and the plate program gl_canvas.cpp builds first, rebuilt
-// at the first draw of a list at another grow; THE FIRST-RUN VALUE IS THE
-// DEFAULTS FILE'S (THE FIRST-RUN VALUES above). Its 1 is his ruled value
-// (architect 2026-11-04 night, on the real lit capture at grow 1 beside the
-// unit's 2-px lines: "is good as well"); the top, 2,
-// is what the shader's one-word window was sized for (gl_canvas.cpp's
-// asserts) and twice 1.
-inline constexpr int kWaveformGrowQuartersPerPx   = 4;
-inline constexpr int kWaveformGrowMinQuarters     = 0;
-inline constexpr int kWaveformGrowMaxQuarters     = 8;
-inline constexpr int kWaveformGrowDefaultQuarters = 4;
-inline constexpr const char* kWaveformGrowGrammarReason =
-    "must be a multiple of 0.25 in [0, 2] in canonical spelling "
-    "(0, 0.25, 0.5, ... 2)";
-std::string format_waveform_grow(int quarters);
-inline std::optional<int> parse_waveform_grow(std::string_view v) {
-    for (int n = kWaveformGrowMinQuarters; n <= kWaveformGrowMaxQuarters; ++n)
-        if (format_waveform_grow(n) == v) return n;
-    return std::nullopt;
-}
-
-// THE GROW DRAWN FOLLOWS THE SCREEN ZOOM (architect 2026-12-10: "i'd prefer
-// that grow simply follow the zoom and remain proportional, rounding to floor
-// (or ceil?) and issuing a warning that waveform is not prpotional at program
-// open, so i never have toset zoom. can we detect zoom and do that?"; and,
-// to the tie going up among the planner's three points, "1 agree") — THE ONE
-// OWNER OF THE ARITHMETIC. The key is the grow at the design density,
-// kWaveformGrowDesignDensityPercent (density 2.0, 1 U = 2 device px, his
-// Screen zoom's own value); the grow drawn is THE KEY TIMES THE DISPLAY'S
-// DENSITY OVER 2, TO THE NEAREST QUARTER OF A DEVICE PX, A TIE UP, HELD TO
-// THE SHADER'S TOP (kWaveformGrowMaxQuarters, 2 px). In whole arithmetic on
-// the density's percent (render.h's display_density_percent, 175 for
-// 1.75): n = key · percent, the drawn quarters min((n + 100) / 200, top),
-// EXACT iff n is a whole multiple of 200 and the hold did not bite. WHY
-// THE TIE GOES UP: the thicker waveform is the safer error, stable troughs
-// outranking exactness (his ruling of 2026-10-31). WHY A QUARTER: the grow is a whole count of subcells of the 4x
-// lattice, a constant of the plate shaders' source (gl_canvas.cpp's THE
-// SPECIALIZATION RULE), so nothing of the shader, the lattice or the
-// stored halo changes. THE RULE'S OWN TABLE (asserted below): key 1 at
-// density 2.0 draws 1, exact; at 1.5, 0.75, exact; at 1.75, the panel's
-// default, 0.875 is a tie and draws 1, not exact; key 2 at 2.25 would be
-// 2.25 and is held at 2, not exact; key 0 draws 0 at every density, exact.
-// THE TWO ROADS INTO THE SEAT each call it once (gui_main's seeding, which
-// raises the launch's notice where the answer is not exact, and
-// GuiInputHandler::apply_waveform_grow), and the settings page's text
-// calls it for the grow drawn beside a value (settings_value_text).
-inline constexpr int kWaveformGrowDesignDensityPercent = 200;
-struct WaveformGrowDrawn {
-    int  quarters;   // the grow the plate draws, in quarters of a device px
-    bool exact;      // the key's grow is proportional at this density
-};
-inline constexpr WaveformGrowDrawn waveform_grow_drawn(int key_quarters,
-                                                       int density_percent) {
-    const int n = key_quarters * density_percent;
-    const int nearest = (n + kWaveformGrowDesignDensityPercent / 2) /
-                        kWaveformGrowDesignDensityPercent;
-    const int drawn = nearest < kWaveformGrowMaxQuarters
-                          ? nearest : kWaveformGrowMaxQuarters;
-    return {drawn,
-            n % kWaveformGrowDesignDensityPercent == 0 && drawn == nearest};
-}
-static_assert(waveform_grow_drawn(4, 200).quarters == 4 &&
-              waveform_grow_drawn(4, 200).exact);
-static_assert(waveform_grow_drawn(4, 150).quarters == 3 &&
-              waveform_grow_drawn(4, 150).exact);
-static_assert(waveform_grow_drawn(4, 175).quarters == 4 &&
-              !waveform_grow_drawn(4, 175).exact);
-static_assert(waveform_grow_drawn(8, 225).quarters == 8 &&
-              !waveform_grow_drawn(8, 225).exact);
-static_assert(waveform_grow_drawn(0, 175).quarters == 0 &&
-              waveform_grow_drawn(0, 175).exact);
-
 // HOW A PATH UNDER THE PROJECTS PATH IS NAMED IN A SENTENCE — the basename
 // rule's composer for everything the project model and the loaders say
 // (failure.h). A sentence that carries a path names THE PROJECT FOLDER
@@ -672,10 +550,9 @@ std::expected<DeviceConfig, std::string> parse_device_config_text(
 // TWO CALL SITES CARRY THE KEY COMMITS, and this is their inventory:
 // the settings editor's ONE persist (GuiSettingsEditor::persist_device_config),
 // which serves two committers, its ONE device-key body (GuiSettingsEditor::
-// apply_device_setting, settings_editor.cpp) — four keys, `projects_repo=`,
-// `projects_path=`, `waveform_grow=` (its live act
-// GuiInputHandler::apply_waveform_grow) and `frame_beat=` (no live act: the
-// next launch reads it) — and the sticky lamps' comparator
+// apply_device_setting, settings_editor.cpp) — three keys, `projects_repo=`,
+// `projects_path=` and `frame_beat=` (no live act: the next launch reads
+// it) — and the sticky lamps' comparator
 // (main.cpp's refresh_lit_lamps: `lit_lamps=`, the tick's one
 // writer of the lamps' edges, 2026-11-24); and gui_main's `last_project` write on the success path
 // of every open (main.cpp). A same-value commit never reaches any of them —

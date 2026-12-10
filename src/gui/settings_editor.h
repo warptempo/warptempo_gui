@@ -11,8 +11,6 @@
 #include <string_view>
 #include <vector>
 
-struct GuiInputHandler;
-
 // THE SETTINGS EDITOR — THE LINE EDITOR OF THE SETTINGS PAGE'S ROWS. IT
 // OPENS FROM THE SETTINGS PAGE (architect 2026-10-28): the Settings key
 // (the chrome's top row, MainPageSurface.java) and its chord, bare
@@ -76,15 +74,15 @@ struct GuiInputHandler;
 // The editor is the line front-end to THE EDITABLE KEYS THE SETTINGS PAGE
 // LISTS whose domain is no short list: every editable key
 // of the per-device config without a value list — projects_repo and
-// projects_path; the keys with a value list, waveform_grow and frame_beat,
-// commit through this editor's own body from their lists.
+// projects_path; the key with a value list, frame_beat, commits through
+// this editor's own body from its list.
 // (The config's key last_project is the program's own and has no editor,
 // and lit_lamps is the sticky lamps' own keys', the main-page rule at
 // kSettingsEditorKeys.) It
 // funnels each key into the SAME code its other door uses (no parallel
 // writers). commit() routes the open's key through ONE BODY:
-//    The device keys — projects_repo, projects_path, waveform_grow and
-//    frame_beat — in ONE body,
+//    The device keys — projects_repo, projects_path and frame_beat — in
+//    ONE body,
 //    apply_device_setting (commit_device_setting the line's door onto it,
 //    the value list the other, a listed key reaching it through its
 //    list alone): the key's own grammar owner in device_config.h decides (a
@@ -94,10 +92,7 @@ struct GuiInputHandler;
 //    projects_repo is in force at once (every reader reads the
 //    live field); projects_path is in force for the next Open project and the
 //    next launch, the open project staying open, and the commit says so on a
-//    card; waveform_grow at once, applied live at the list's tap as the
-//    key's grow at this density (device_config.h's waveform_grow_drawn),
-//    the window repainted (GuiInputHandler::apply_waveform_grow), no card
-//    (the waveform is the answer); frame_beat at the next launch, which
+//    card; frame_beat at the next launch, which
 //    seats it before the loop runs (device_config.h's list), no card, and
 //    the cadence unchanged until then (the commit returns to the settings
 //    page, whose row shows the committed value at once; architect
@@ -119,8 +114,8 @@ struct GuiInputHandler;
 // IS NO CHOICE EDITOR EITHER (2026-10-28): its other rows commit nothing,
 // each opening this line editor.
 //
-// THE EDITABLE KEYS — ONE TABLE, THE FOUR (2026-12-09 / 2026-12-10): the
-// DEVICE CONFIG's four editable keys in that file's
+// THE EDITABLE KEYS — ONE TABLE, THE THREE (2026-12-09 / 2026-12-10): the
+// DEVICE CONFIG's three editable keys in that file's
 // writer order (kDeviceConfigKeys, device_config.cpp — `last_project` has
 // no editor, nor have the sticky lamps, below); NO PIECE KEY (architect
 // 2026-12-09: the piece's four typed keys and the score's folder left, "I
@@ -171,7 +166,7 @@ struct SettingsEditorKey {
 };
 inline constexpr SettingsEditorKey kSettingsEditorKeys[] = {
     {"projects_repo", false}, {"projects_path", false},
-    {"waveform_grow", false}, {"frame_beat", true},
+    {"frame_beat", true},
 };
 
 // THE NEXT START'S WORDS, the settings row of a key read at the launch
@@ -215,22 +210,23 @@ consteval bool settings_page_piece_keys_disabled() {
 }
 static_assert(settings_page_piece_keys_disabled());
 
-// THE KEYS WITH A VALUE LIST — ONE TABLE, TWO KEYS (architect 2026-10-28,
-// 2026-10-31 for `waveform_grow`, 2026-12-04 for `frame_beat`): the settings page's row for one of these swaps the folder overlay's content to THE
+// THE KEYS WITH A VALUE LIST — ONE TABLE, ONE KEY (architect 2026-10-28,
+// 2026-12-04 for `frame_beat`; a table still, the list's machinery being
+// general): the settings page's row for one of these swaps the folder overlay's content to THE
 // KEY'S VALUES (GuiInputHandler::build_value_list_rows, its rows from
 // GuiSettingsEditor::value_choices below), and a row's tap commits that value
 // at once through apply_device_setting, the device keys' one body, then
 // returns to the page on that key's row (the list a sub-page of the page,
 // architect 2026-10-28). Every other editable page row opens the line
 // editor; a disabled piece row takes no tap (kSettingsPagePieceKeys). Each
-// is a device key with a short domain the list can show whole: the grow's
-// 9 quarters, the beat's 3 words. A LIST IS FLAT, its rows the values alone, no title row
+// is a device key with a short domain the list can show whole: the beat's 3
+// words. A LIST IS FLAT, its rows the values alone, no title row
 // (architect 2026-11-22: "the user is expected to have expert
 // knowledge"). THE LIST IS THE KEY'S ONE DOOR: its
 // row never opens the line editor (settings_page_commit), so its value
 // reaches apply_device_setting through the list's tap alone.
 inline constexpr const char* kSettingsValueListKeys[] = {
-    "waveform_grow", "frame_beat",
+    "frame_beat",
 };
 inline bool settings_key_has_value_list(std::string_view key) {
     for (const char* k : kSettingsValueListKeys)
@@ -257,7 +253,6 @@ inline constexpr SettingsKeyName kSettingsKeyNames[] = {
     {"scale", "Scale"},           {"bpm", "BPM"},
     {"projects_repo", "Projects Repository"},
     {"projects_path", "Projects Path"},
-    {"waveform_grow", "Waveform Grow"},
     {"frame_beat", "Refreshes per Frame"},
 };
 // THE ROW NAME of `key`, empty for a key the page does not list.
@@ -292,14 +287,7 @@ static_assert(settings_key_names_cover());
 // "3 (20 FPS)" at 60; WHERE NO PERIOD IS KNOWN YET, THE WORD ALONE ("2"):
 // the row never shows a rate off the vote's number, the panel's top rate
 // the window asks (adopt_window), but only off a period the panel carried.
-// A `waveform_grow` value is shown AS THE KEY SPELLS IT WHERE THE GROW
-// DRAWN EQUALS THE KEY (`1` at density 2.0), and WITH THE GROW DRAWN BESIDE
-// IT WHERE IT DIFFERS, `1 (0.75 px)` at density 1.5 (device_config.h's
-// waveform_grow_drawn at the display's density, the drawn grow in
-// format_waveform_grow's spelling; the planner's choice 2026-12-10, his to
-// correct: the key's own word with what it gives on this screen said beside
-// it, the beat's `2 (45 FPS)` its precedent), so at density 2.0 every row
-// reads as the key. EVERY OTHER VALUE IS SHOWN AS IT IS SPELLED (a path):
+// EVERY OTHER VALUE IS SHOWN AS IT IS SPELLED (a path):
 // no listed key's word needs a name of its own, so no table of names stands
 // (a table exists iff a value needs one). THE TEXT IS SHOWN, NEVER
 // COMMITTED: a value list's row carries the key's word apart from it
@@ -315,13 +303,6 @@ struct GuiSettingsEditor {
     // every refused commit says its reason on a card (which the editor door
     // seats on the field's own error line, GuiInputHandler::on_ui_command).
     GuiNotifications&     notifications;
-    // Back-pointer to the input handler, wired in main.cpp after both are
-    // constructed (the input handler holds this editor by reference, so the
-    // dependency is a cycle resolved with a pointer set post-construction —
-    // the same shape as the viewport request_* callbacks). Used to reach the
-    // live acts that live on GuiInputHandler: the device keys' apply_*
-    // (apply_waveform_grow).
-    GuiInputHandler*      input = nullptr;
 
     GuiSettingsEditor(AppState&             app_,
                       Viewport&             viewport_,
@@ -365,11 +346,10 @@ struct GuiSettingsEditor {
     // THE VALUE LIST'S VALUES for `key`, one of kSettingsValueListKeys, in
     // the list's order, each value in the key's own spelling, which its
     // tap commits — the list's rows, one per
-    // value (GuiInputHandler::build_value_list_rows): `waveform_grow` 0 up
-    // to 2 in quarters (2026-10-31) and `frame_beat` its three words in
-    // kFrameBeatWords' order (2026-12-04; `1` 2026-12-10). Every value is
-    // the key's writer spelling
-    // (format_waveform_grow, format_frame_beat), so the seat compares
+    // value (GuiInputHandler::build_value_list_rows): `frame_beat` its three
+    // words in kFrameBeatWords' order (2026-12-04; `1` 2026-12-10). Every
+    // value is the key's writer spelling
+    // (format_frame_beat), so the seat compares
     // it with setting_value byte for byte; a row SHOWS the value's text
     // (settings_value_text). Listed afresh
     // at each call; nothing is cached.
@@ -380,15 +360,14 @@ struct GuiSettingsEditor {
     // 2026-10-28 for the value lists' keys): the line editor's commit
     // (commit_device_setting, below, the editor's door) for `projects_repo`
     // and `projects_path`, and a VALUE LIST's pick
-    // (GuiInputHandler::value_list_commit) for `waveform_grow` and
-    // `frame_beat`, each key
+    // (GuiInputHandler::value_list_commit) for `frame_beat`, each key
     // reaching it by
     // its one door since the line's key is its row's (architect 2026-11-19)
     // — one body per key (the head's one body). The key's grammar decides, a
     // refusal printed and carded ("Settings edit rejected: <reason>"); a
     // value the key already holds is the unchanged no-op, a stderr line and
     // nothing written;
-    // otherwise the live struct takes it, the key's live apply runs and the
+    // otherwise the live struct takes it and the
     // device config is written (persist_device_config: a failure cards, the
     // live value standing for the session), with a card on success for
     // `projects_path` alone. THE EDITOR IS NOT TOUCHED HERE: the line's door
