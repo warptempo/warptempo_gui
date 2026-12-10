@@ -1131,9 +1131,11 @@ void GuiInputHandler::restore_camera_after_reading(const GuiCameraAct& a) {
 // shown, written back, as its own). THE VELOCITY CARRIES where the flight
 // standing and this move are both scrolls at the one level — the flight's
 // frames a second, (start1 − start0) times its share's velocity, re-based on
-// the new travel — and the new spring starts from rest otherwise; either way
-// a fresh start, its first frame recording the time (GuiSpring::start_from,
-// setStartVelocity then start()). A RETARGET'S PATH STARTS FROM THE UNCLAMPED
+// the new travel — and the new spring starts from rest otherwise. A flight
+// begun is a fresh start, its first frame recording the time
+// (GuiSpring::start_from, setStartVelocity then start()); A RETARGET KEEPS
+// THE CLOCK (GuiSpring::hand_over), so the picture in motion does not stand
+// a beat at the hand-over. A RETARGET'S PATH STARTS FROM THE UNCLAMPED
 // CAMERA THE OLD ONE STOOD AT (GuiCameraFlight::path, the rule's 3 and 5), so
 // an edge the old flight fed goes on as the new one's at the distance it
 // had; the camera written back is the one shown (`shown`, the clamped). A
@@ -1170,8 +1172,15 @@ void GuiInputHandler::fly_camera(const GuiCameraPose& shown,
     f.from       = from;
     f.to         = landing;
     f.picture    = camera_picture(app, audio);
-    f.spring.start_from(1.0, 0.0,
-                        travel != 0.0 ? frames_per_s / travel : 0.0, change);
+    // A RETARGET IS A HAND-OVER (GuiSpring::hand_over): the picture is
+    // moving, so the old spring's clock is kept, carried velocity or none,
+    // and the new path's first frame steps from `from`, the camera the last
+    // frame placed; a flight begun from rest is a fresh start.
+    const double velocity = travel != 0.0 ? frames_per_s / travel : 0.0;
+    if (was_flying)
+        f.spring.hand_over(1.0, 0.0, velocity, change, f.spring.clock());
+    else
+        f.spring.start_from(1.0, 0.0, velocity, change);
     f.live = true;
     seat_camera_pose(app, shown);
     f.placed = shown;
@@ -1309,8 +1318,9 @@ void GuiInputHandler::tick_camera_flight() {
 
 // THE FRAME'S HALF (the declaration, input_handler.h): the share stepped to
 // the painting frame's own time on the theme's default spatial pair and the
-// camera placed at it; the first frame records the time and moves nothing;
-// the rest lands. Landed at once with no audio, under a page or with the
+// camera placed at it; a flight begun records the time on its first frame
+// and moves nothing, a retarget steps at once (fly_camera); the rest lands.
+// Landed at once with no audio, under a page or with the
 // system's animations off.
 void GuiInputHandler::step_camera_flight(int64_t frame_ns) {
     GuiCameraFlight& f = app.camera_flight;
@@ -1393,9 +1403,11 @@ void GuiInputHandler::slide_view_switch(char left_view) {
 // left a moment ago asked back along the same axis: the panels trade names
 // and the share runs back from where it stands, s' = 1 − s with its velocity
 // negated, the direction mirrored (dir' = −dir), so every panel keeps its
-// place on the turn's first frame: the new still at −dir' · s' · L stands
+// place at the turn: the new still at −dir' · s' · L stands
 // where the old live panel stood, dir · (1 − s) · L, and the new live panel
-// at dir' · (1 − s') · L where the old still stood, −dir · s · L. A turn
+// at dir' · (1 − s') · L where the old still stood, −dir · s · L; the turn
+// keeps the spring's clock (GuiSpring::hand_over), so its first frame steps
+// from there by the time since the last frame. A turn
 // that finds the share untouched at 0 with no
 // velocity leaves nothing to show and lands. ANY OTHER ASK IS A FRESH START,
 // its serial raised — THE OTHER PAIR'S SLIDE STANDING (a tab's under a view's
@@ -1432,7 +1444,9 @@ void GuiInputHandler::start_canvas_slide(GuiSlideAxis axis, int dir,
         s.dir         = dir;
         s.live_panel  = live_panel;
         s.still_panel = still_panel;
-        s.spring.start_from(1.0, back, velocity, min_visible);
+        // THE TURN IS A HAND-OVER (GuiSpring::hand_over): the panels are
+        // moving, so the clock is kept and the turn's first frame steps.
+        s.spring.hand_over(1.0, back, velocity, min_visible, s.spring.clock());
     } else {
         land_canvas_slide(viewport);
         s.live        = true;
@@ -1469,8 +1483,9 @@ void GuiInputHandler::tick_canvas_slide() {
 // asked again for the frame about to paint, and THE FRAME THAT NEEDS THE
 // STRETCH PASS (this frame's stretch or give, written by the fling's step
 // just before) lands it; else the share stepped to the frame's own time on the
-// theme's default spatial pair — the first frame records the time and moves
-// nothing — and landed at its rest; and the frame's slide written for the GL
+// theme's default spatial pair — a new slide's first frame records the time
+// and moves nothing, a turn's steps — and landed at its rest; and the frame's
+// slide written for the GL
 // canvas (GuiCanvasDrawList::Slide), `active` false on every frame with none.
 void GuiInputHandler::step_canvas_slide(int64_t frame_ns) {
     GuiCanvasDrawList& frame = gui_canvas_frame();
@@ -1684,15 +1699,18 @@ void land_map_blend(Viewport& viewport) {
 }
 
 // THE ACT'S ENTRY (the rule's WHAT LANDS IT AT ONCE): a running blend landed
-// for the act's decisions, the map as painted and the share's velocity kept
-// for the act's end (settle_map_blend), which starts it again from there.
+// for the act's decisions, the map as painted, the share's velocity and the
+// spring's clock kept for the act's end (settle_map_blend), which starts it
+// again from there — the clock read before the landing clears it.
 void GuiInputHandler::seat_map_blend() {
     GuiMapBlend& b = app.map_blend;
     b.seated          = b.live;
     b.seated_velocity = 0.0;
+    b.seated_clock    = GuiSpringClock{};
     b.seated_painted.clear();
     if (!b.live) return;
     b.seated_velocity = b.spring.velocity;
+    b.seated_clock    = b.spring.clock();
     b.seated_painted  = app.displayed_target_warp_frame_map;
     land_map_blend(viewport);
 }
@@ -1716,6 +1734,7 @@ void GuiInputHandler::settle_map_blend(const GuiCameraAct& a, uint64_t act,
     const bool started = stood && start_map_blend();
     b.seated          = false;
     b.seated_velocity = 0.0;
+    b.seated_clock    = GuiSpringClock{};
     b.seated_painted.clear();
     if (started || act == 0 || now.map_hash == a.picture.map_hash) return;
     std::erase_if(app.flag_widths.moves, [&](const FlagWidthMotions::Move& mv) {
@@ -1799,7 +1818,16 @@ bool GuiInputHandler::start_map_blend() {
     b.to_hash  = live.hash;
     b.tab_view = app.active_tab_view;
     b.history  = app.history_mode.active;
-    b.spring.start_from(1.0, 0.0, velocity, 0.25 / travel_px);
+    // A START OVER A BLEND THE ACT'S ENTRY LANDED IS A HAND-OVER
+    // (GuiSpring::hand_over): the picture was moving, so the seated clock is
+    // kept and the first frame steps from the map as shown by the time since
+    // it was painted; a start from rest (no seat, the value drag's lift) is a
+    // fresh start.
+    if (b.seated)
+        b.spring.hand_over(1.0, 0.0, velocity, 0.25 / travel_px,
+                           b.seated_clock);
+    else
+        b.spring.start_from(1.0, 0.0, velocity, 0.25 / travel_px);
     b.live       = true;
     b.shown      = std::move(at_start);
     b.shown_hash = warp_frame_map_hash(b.shown);

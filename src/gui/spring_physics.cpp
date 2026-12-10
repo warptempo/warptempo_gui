@@ -90,6 +90,19 @@ void GuiSpring::start_from(double final, double start_value,
     velocity = start_velocity;
 }
 
+GuiSpringClock GuiSpring::clock() const {
+    if (!running) return GuiSpringClock{};
+    return GuiSpringClock{last_frame_ns, stepped};
+}
+
+void GuiSpring::hand_over(double final, double start_value,
+                          double start_velocity, double min_visible_change,
+                          GuiSpringClock was) {
+    start_from(final, start_value, start_velocity, min_visible_change);
+    last_frame_ns = was.last_frame_ns;
+    stepped       = was.last_frame_ns != 0 && was.stepped;
+}
+
 bool GuiSpring::do_frame(int64_t frame_ns, const GuiSpringParams& p) {
     if (!running) return false;
     // THE FIRST FRAME (doAnimationFrame): the time recorded, nothing moved.

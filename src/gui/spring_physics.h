@@ -75,6 +75,14 @@ struct GuiSpringParams {
     double stiffness     = 0.0;
 };
 
+// A SPRING'S CLOCK (GuiSpring::clock, read by GuiSpring::hand_over): the time
+// its last frame stood at (0 before its first) and whether a frame has
+// stepped it. The empty clock is a cold start's.
+struct GuiSpringClock {
+    int64_t last_frame_ns = 0;
+    bool    stepped       = false;
+};
+
 // ONE SPRING ANIMATION: `value` and `velocity` (units a second) the state
 // SpringAnimation keeps, `final_position` its spring's, `running` its
 // isRunning(), and the time it was last stepped to (0 before its first
@@ -91,7 +99,8 @@ struct GuiSpring {
     double  pending_position = 0.0;
     int64_t last_frame_ns    = 0;
     // Whether a frame has stepped the spring since its start (false from
-    // the start through its first frame, which records the time alone).
+    // a fresh start through its first frame, which records the time alone;
+    // a hand-over keeps the replaced motion's).
     bool    stepped          = false;
 
     // SpringAnimation.animateToFinalPosition: while running, the new final
@@ -105,21 +114,44 @@ struct GuiSpring {
     // A FRESH START WITH A VELOCITY: DynamicAnimation.cancel, then
     // setStartVelocity(`start_velocity`, units a second) and start() from
     // `start_value` toward `final` — the first frame records the time and
-    // moves nothing, as every start's does. Its five callers are the
-    // camera's flight (GuiCameraFlight, canvas_scroll.h), whose retarget
-    // re-bases the share on a new path and carries the motion's velocity onto
-    // it, the map's blend (GuiMapBlend, canvas_scroll.h), whose start from
-    // the map as shown re-bases the share on the new travel the same way,
-    // the slide (GuiCanvasSlide, canvas_scroll.h), whose turn runs the
-    // share back from where it stands with its velocity negated, a flag's
-    // resize (FlagWidthMotions, render.cpp), which carries the edge's
-    // velocity onto the new width's share, and the fade (GuiCanvasFade,
-    // canvas_scroll.h), whose share starts from rest at 0 or at the threshold
-    // and starts again there, from rest, after a wait.
+    // moves nothing, as every start's does. ITS CALLERS, AND hand_over's
+    // (below), THE ONE ENUMERATION — each says at its site which it is:
+    //   * the camera's flight (GuiCameraFlight, canvas_scroll.h): a start
+    //     from rest is fresh; A RETARGET is a hand-over, re-basing the share
+    //     on a new path, the motion's velocity carried where both moves are
+    //     scrolls at one level, from rest in s otherwise;
+    //   * the map's blend (GuiMapBlend, canvas_scroll.h): a start from rest
+    //     is fresh; A START OVER A BLEND THE ACT'S ENTRY LANDED is a hand-over,
+    //     re-basing the share on the new travel from the map as shown;
+    //   * the slide (GuiCanvasSlide, canvas_scroll.h): a new slide is fresh;
+    //     ITS TURN is a hand-over, running the share back from where it
+    //     stands with its velocity negated;
+    //   * a flag's resize (FlagWidthMotions, render.cpp): a resize over a
+    //     standing resize or enter is a hand-over, the edge's velocity carried
+    //     onto the new width's share; one from rest is fresh;
+    //   * the fade (GuiCanvasFade, canvas_scroll.h), always fresh: its share
+    //     starts from rest at 0 or at the threshold and starts again there,
+    //     from rest, after a wait.
     void start_from(double final, double start_value, double start_velocity,
                     double min_visible_change);
-    // DynamicAnimation.doAnimationFrame at `frame_ns`: the first frame
-    // records the time alone; every later one steps the spring by the time
+    // THE CLOCK of a running spring; the empty clock where it does not run.
+    GuiSpringClock clock() const;
+    // A HAND-OVER: start_from, then the clock of the motion it replaces kept
+    // (`was`, that motion's clock() read before it was landed or re-based).
+    // OURS, NOT androidx's: SpringAnimation has no re-based start, and its
+    // start() always spends a first frame recording the time. A picture
+    // ALREADY MOVING that a caller re-bases (a turn, a retarget, a blend
+    // continued, a resize over a moving edge) would then stand one whole beat
+    // in mid-air; with the clock kept, the first frame steps by the real time
+    // since the picture on screen was placed, from the position and velocity
+    // the caller transformed (architect 2026-12-09). An empty `was` (the
+    // motion replaced had not yet recorded a frame) is start_from's cold
+    // first frame.
+    void hand_over(double final, double start_value, double start_velocity,
+                   double min_visible_change, GuiSpringClock was);
+    // DynamicAnimation.doAnimationFrame at `frame_ns`: the first frame of a
+    // fresh start records the time alone (a hand-over's has its time
+    // already); every later one steps the spring by the time
     // since the last (updateValueAndVelocity) and, at equilibrium, lands it
     // on its final position and stops it. Returns whether it stepped: false
     // where the spring is not running or the frame is its first, true on

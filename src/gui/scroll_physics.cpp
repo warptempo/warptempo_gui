@@ -137,8 +137,20 @@ bool gui_animators_enabled() {
     return g_animators_enabled.load(std::memory_order_relaxed);
 }
 
+// AT OR BEFORE ITS START A FLING HAS TRAVELLED NOTHING (architect
+// 2026-12-09): SplineOverScroller.update() returns before it moves at zero
+// elapsed time ("if (currentTime == 0) { return mDuration > 0; }", AOSP
+// android-15.0.0_r1, as the external review cites it), and a lift the loop
+// stamped newer than the frame's own time hands a negative one. The table's
+// first sample is not 0 (the bisection stops within its tolerance, about
+// 0.0000229 of the distance), so the clamp to the first sample alone would
+// move a 4,000 px fling 0.09 px before its start. Positive times read the
+// table as before; the velocity there is velocity_at's, the first segment's
+// slope, which the caller reads only on a frame that travelled
+// (step_canvas_scroll's absorb at a wall or a limit).
 double GuiFlingCurve::position_at(double seconds) const {
     if (duration_s <= 0.0) return distance_px;
+    if (seconds <= 0.0) return 0.0;
     return distance_px * spline_coefs(seconds / duration_s).distance;
 }
 

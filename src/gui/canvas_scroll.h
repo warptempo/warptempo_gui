@@ -689,9 +689,10 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // whose wall this frame's camera has left, THE WALLS' rule above, and holds
 // the edges this frame's excess feeds, 3, to this frame's distance; with no
 // flight the step returns at its first test and the fling's and the stretch's
-// frames are their own), its first frame recording the time and moving
-// nothing (androidx's
-// doAnimationFrame); while it lives the tick declares the scrolling rows'
+// frames are their own), the first frame of a flight begun recording the
+// time and moving nothing (androidx's doAnimationFrame), a retarget's
+// stepping at once by the time since the last frame (5); while it lives the
+// tick declares the scrolling rows'
 // damage (tick_camera_flight), which invites each frame. Every moving frame
 // is placed as a fling's is: the chokepoint, the plate's synchronous rebuild
 // owed, no predictor resync until the end; and its excess fed to the edges
@@ -750,7 +751,10 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // so an edge the old flight fed goes on as the new one's, at the distance it
 // had, and recedes as the new path leaves the wall: nothing jumps — carrying
 // the motion's velocity, in frames a second, where both moves are scrolls at
-// one level, and from rest where either zooms —; a move at once LANDS THE
+// one level, and from rest where either zooms —, AND KEEPING THE CLOCK either
+// way (GuiSpring::hand_over, architect 2026-12-09: the picture is moving, so
+// the new path's first frame steps by the time since the last frame instead
+// of standing a beat in mid-air); a move at once LANDS THE
 // FLIGHT FIRST (the entry's seat, a fed edge finished with it) and does what
 // it does today; an act that moves no camera leaves the flight running, its
 // own flag motions running beside it (THE LADDER). A FLING LIVE AT A KEY'S MOVE ENDS
@@ -1001,9 +1005,10 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // waveform's ground in one at its foot (kSlideFragmentShader). Stepped at
 // each painting frame's own
 // time in the pre-paint hook with the canvas's other springs, after the
-// fling's step (step_canvas_slide), its first frame recording the time and
-// moving nothing (the springs' common start: the still in place, the live
-// panel one length off); while it lives the tick declares the canvas
+// fling's step (step_canvas_slide), a new slide's first frame recording the
+// time and moving nothing (the springs' common start: the still in place, the
+// live panel one length off; a turn's steps, below); while it lives the tick
+// declares the canvas
 // column's damage (tick_canvas_slide), which invites each frame. ITS AT-REST
 // TEST is SpringForce's, its minimum visible change the canvas's quarter of a
 // device px of the panel's travel, 0.25 / L of s. AT REST THE STILL IS
@@ -1013,8 +1018,10 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // a moment ago is live again and the one just entered becomes the still —
 // the live panel's last frame as drawn, which the GL canvas's live target
 // holds, so the two targets trade roles and nothing is redrawn — and the
-// share runs back from where it stands, s' = 1 − s, its velocity negated
-// (GuiSpring::start_from, a fresh start: one frame records the time). A
+// share runs back from where it stands, s' = 1 − s, its velocity negated,
+// THE SPRING'S CLOCK KEPT (GuiSpring::hand_over, architect 2026-12-09: the
+// panels are moving, so the turn's first frame steps by the time since the
+// last frame instead of standing a beat in mid-air). A
 // turn before the slide's first frame was stepped leaves no slide at all: the
 // picture last presented is the panel that is live again. THE OTHER PAIR
 // MID-SLIDE (a tab switched while a view's slide flies, or a view while a
@@ -1398,9 +1405,16 @@ void land_canvas_fade(Viewport& viewport);
 // velocity carried — the old share's velocity on its travel, re-based on the
 // new travel by least squares over every breakpoint of the two (one source
 // instant is the camera's re-base exactly, its velocity over the travel's
-// ratio). An act that changes no map while one moves starts it again from
-// the map as shown to the same map, its velocity so re-based, which for a
-// linear spring is the same motion: it goes on.
+// ratio) AND ITS CLOCK KEPT (GuiSpring::hand_over, the seat's clock;
+// architect 2026-12-09: the picture is moving, so the first frame steps by
+// the time since the map as shown was painted instead of standing a beat in
+// mid-air). An act that changes no map while one moves starts it again from
+// the map as shown to the same map, its velocity so re-based and its clock
+// kept, which for a linear spring is the same motion: it goes on, frame for
+// frame (with the share inside blend_warp_frame_maps' hold, the new pair's
+// travel is (1 − s) of the old at every breakpoint, so
+// the re-based velocity is the old over (1 − s), the at-rest test the same in
+// px, and the trajectory the old one to the floating point's rounding).
 //
 // WHAT LANDS IT AT ONCE — land_map_blend, the one landing; ITS CALLERS, THE
 // ONE ENUMERATION:
@@ -1428,8 +1442,9 @@ void land_canvas_fade(Viewport& viewport);
 //
 // THE STEP AND ITS FRAMES (Magnify's pattern, AppState::magnify_spring):
 // stepped at each painting frame's own time in the pre-paint hook beside
-// Magnify's (step_map_blend), its first frame recording the time and moving
-// nothing; each frame that moves it recomputes the shown map and owes the
+// Magnify's (step_map_blend), a start from rest's first frame recording the
+// time and moving nothing (a hand-over's steps, above); each frame that moves
+// it recomputes the shown map and owes the
 // plate's synchronous rebuild (Viewport::owe_camera_frame: the lanes damaged,
 // no reclamp, the blend moving no camera), whose flush re-lays the flags and
 // stages the shown map as the displayed one; while it lives the tick declares
@@ -1485,10 +1500,12 @@ struct GuiMapBlend {
     int64_t   cursor     = 0;
     // THE ACT'S SEAT (seat_map_blend, read through act_painted_target_map
     // inside the act and cleared by the act's end): whether the entry landed
-    // a running blend, the map as painted then and the share's velocity it
-    // had.
+    // a running blend, the map as painted then, the share's velocity it had
+    // and its spring's clock (GuiSpring::clock, read before the landing
+    // cleared it), handed to the start at the act's end.
     bool      seated          = false;
     double    seated_velocity = 0.0;
+    GuiSpringClock seated_clock{};
     std::vector<WarpFrameMapSegment> seated_painted;
 };
 

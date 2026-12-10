@@ -42,7 +42,8 @@
 // SPLINE_POSITION(t / duration), linear between the table's 101 samples, the
 // velocity that segment's slope — what OverScroller.getCurrVelocity()
 // answers during a fling, the number an edge absorbs. Past the duration the
-// position is the distance and the velocity 0.
+// position is the distance and the velocity 0; AT OR BEFORE THE START (a
+// time ≤ 0) the position is 0 (position_at's rule).
 struct GuiFlingCurve {
     double distance_px = 0.0;
     double duration_s  = 0.0;

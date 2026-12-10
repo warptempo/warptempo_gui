@@ -1769,7 +1769,8 @@ static const CueDraw* previous_painted(const CueKey& key,
 // where the pass before laid its key out with a pixel and ANOTHER LABEL (its
 // full advance, `label_w`: `was`), a resize from the width `was` was painted
 // at, carrying the motion that stood (a resize's or an enter's, its px
-// velocity), any enter landing — none where the change is nothing, the
+// velocity and its spring's clock, GuiSpring::hand_over), any enter
+// landing — none where the change is nothing, the
 // values stand under the hand, the relabel seat stands (FlagWidthMotions::
 // relabel_seat: an act whose camera flies) or the capacity is spent, the
 // flag then at its lane's width; else its resize's where a record stands
@@ -1810,6 +1811,12 @@ static void seat_flag_width(CueDraw& c, FlagWidthMotions* m, int x0, int w,
                                 ? r->spring.velocity * (was_laid - r->from_w)
                           : e != nullptr ? e->spring.velocity * was_laid
                                          : 0.0;
+        // THE CLOCK OF THE MOTION REPLACED (GuiSpring::hand_over): a
+        // resize over a running resize or enter is a hand-over of a moving
+        // edge; over none, a fresh start (the empty clock).
+        const GuiSpringClock clock = r != nullptr   ? r->spring.clock()
+                                     : e != nullptr ? e->spring.clock()
+                                                    : GuiSpringClock{};
         drop_records();
         const double from   = was->paint_x1 - was->box_x0;
         const double change = (c.box_x1 - c.box_x0) - from;
@@ -1820,9 +1827,10 @@ static void seat_flag_width(CueDraw& c, FlagWidthMotions* m, int x0, int w,
         nr.key    = c.key;
         nr.from_w = from;
         nr.act    = m->act;
-        nr.spring.start_from(1.0, 0.0, v_px / change,
-                             FlagWidthMotions::kFlagWidthMinVisiblePx /
-                                 std::abs(change));
+        nr.spring.hand_over(1.0, 0.0, v_px / change,
+                            FlagWidthMotions::kFlagWidthMinVisiblePx /
+                                std::abs(change),
+                            clock);
         m->resizes.push_back(nr);
         c.paint_x1 = resize_paint_x1(c, m->resizes.back());
         return;

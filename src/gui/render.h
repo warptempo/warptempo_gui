@@ -1947,7 +1947,10 @@ struct FlagCornerMorphs {
 //     on the new change, as animateToFinalPosition keeps its velocity); AN
 //     ENTERING FLAG WHOSE LABEL CHANGES lands whole and resizes from the
 //     width its enter painted, with the enter's motion, so the newer act's
-//     motion runs alone and nothing jumps; A DELETE OF A RESIZING FLAG
+//     motion runs alone and nothing jumps; either way THE CLOCK OF THE
+//     MOTION REPLACED IS KEPT (GuiSpring::hand_over, architect 2026-12-09),
+//     so the moving edge does not stand a beat for a fresh first frame; A
+//     DELETE OF A RESIZING FLAG
 //     collapses from the width it was painted at (the enter's rule). NO
 //     RECORD where nothing visible changes (the width as painted is the
 //     width as laid: both cut to the same room, a stub whose label shows
