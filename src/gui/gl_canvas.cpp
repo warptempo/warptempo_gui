@@ -436,15 +436,42 @@ constexpr const char* kCanvasFragmentShader =
 //     pixel a premultiplied color and alpha, vec4(0.0) where nothing covers
 //     — THE UNIFORM ARM'S RULE AND TEXT above, statement for statement,
 //     with these differences alone:
-//       1. THE SUPPORT'S BOUND NF = GROW + 4 (NO / 2 + 2) in NU's place: the
-//          NO subcolumn centres span (NO − 1) / 4 px, under (NO − 1) / 2 =
-//          GROW + 1.5 bars at p > 1/2, so the last lower bracket is at most
-//          jA + GROW + 2 and jB at most jA + GROW + 3 — GROW + 4 bars, half
-//          a bar clear of any rounding (at GROW 4, NF = 8).
+//       1. THE SUPPORT'S BOUND IS THE ROW'S OWN (architect 2026-12-09):
+//          NU, the uniform arm's, for THE MAIN ROW, and NF = GROW + 4 (NO /
+//          2 + 2) for THE FINE ROW — rung_px's main_row picks: the loop's
+//          bound is NF, a constant, and the main row's scan stops at NU.
+//          THE FINE ROW'S: the NO subcolumn centres span (NO − 1) / 4 px,
+//          under (NO − 1) / 2 = GROW + 1.5 bars at p > 1/2, so the last
+//          lower bracket is at most jA + GROW + 2 and jB at most jA + GROW +
+//          3 — GROW + 4 bars, half a bar clear of any rounding (at GROW 4,
+//          NF = 8). THE MAIN ROW STANDS A PX OR MORE A BAR ON EVERY ROAD:
+//          it is a rung of waveform_bar_frames, whose switch width of 2 px
+//          (kWaveformSwitchPx, the first static_assert after the source)
+//          puts its pitch at 1 or more, and in the band over the fade's
+//          start F >= 1 (kWaveformFadeHundredths, the second) — at rest the
+//          plate's bar_pitch, b / q at b = waveform_bar_frames(q); under
+//          THE MAP'S BLEND each piece's record carries its own rung's pitch
+//          at the piece's own step q / r, b · r / q (render_blended_plate,
+//          waveform_cache.cpp; GuiCanvasSink::plate), so a row a run of
+//          pieces shares is read by each record at that record's own pitch,
+//          and THE LEAST OF THEM, which such a row takes, is the CPU's band
+//          rule alone (upload_list's THE ROW'S PITCH), no transform's —
+//          each a px or more to its float's rounding. So NU's proof holds
+//          of the main row word for word (jB − jA <= NU − 1, a quarter bar
+//          clear of any rounding), its NU iterations visit every bar of jA
+//          .. jB, and the NF − NU iterations the fine bound would add fetch
+//          jB again: a repeat that changes no hull, no own slot and no seed
+//          (each assignment the same on the same bar; the seeds d = 0 and 1,
+//          NU >= 3) — the main row's picture is the NF scan's, byte for
+//          byte, at every grow (at GROW 4, NU = 5 against NF = 8).
 //       2. FOUR OWN BARS, own0 .. own3, bars jF .. jF + 3 where the support
 //          holds them: the pixel's four subcolumns span 3 / (4p) < 1.5
 //          bars, so a subcolumn's lower bracket is jF + e, e in {0, 1, 2};
-//          another certifies nothing.
+//          another certifies nothing. THE MAIN ROW READS THREE: at p >= 1
+//          they span 3 / (4p) <= 3/4 of a bar, so e and eL are 0 or 1 (THE
+//          HOLD LEMMA's bound) and own3 is never read; it is written where
+//          the NF scan writes it (jF + 3 inside jA .. jB, which the NU
+//          iterations visit whole), one text for both rows.
 //       3. THE OPAQUE INTERSECTION tests exactly the bars the own
 //          subcolumns' brackets use: with eL = floor(bar_u(4i + 3)) − jF (0,
 //          1 or 2; u grows with s), the bars jF .. jF + eL + 1 — own0 and
@@ -486,12 +513,12 @@ constexpr const char* kCanvasFragmentShader =
 //     rung, drawn by the uniform arm at a pitch from 1 above: THE SAME
 //     FUNCTION OF THE SAME ROW, the pitch passing through 1, so the picture
 //     is continuous in the zoom at both ends, no second pop.
-//     THE COST: two uniform evaluations a fragment, NF fetches each — for
-//     picture A, at a px or more a bar, NF where NU would do (8 against 5
-//     at GROW 4; a byte-identical tighter twin for A is the named first
-//     recourse on the tablet's measurement, not built) — then on an edge
-//     pixel each picture's walk and dilation; the solid interior and the
-//     empty rows end at the fast paths in both pictures. With the fade's
+//     THE COST: two uniform evaluations a fragment, each its row's support
+//     fetched first, before any return — picture A's NU fetches, the
+//     uniform arm's, picture C's NF (5 and 8 at GROW 4: 13 a fragment,
+//     the empty and the solid alike; item 1) — then on an edge pixel each
+//     picture's walk and dilation; the solid interior and the empty rows
+//     end at the fast paths in both pictures. With the fade's
 //     start at 1 device px (kWaveformFadeHundredths, render.h) the blend arm
 //     draws every zoom between two whole levels, the uniform arm the
 //     landings alone. Whether the band's frames hold the beat
@@ -500,7 +527,7 @@ constexpr const char* kCanvasFragmentShader =
 //     §18: under his pen on 2026-12-02, at the 22.2 ms beat of two
 //     refreshes, the lamp dark — the one family of bars this program draws —
 //     15.2 and 14.4 ms a frame mean, 98.8 % and more of frames on their
-//     stamp).
+//     stamp, both pictures then scanning NF).
 //   * WHAT IS PROMISED (architect 2026-11-15: the per-pixel divide with
 //     the blend's shader work, "I agree to both your points there").
 //     NOTHING OF THE TRUTH IS SPENT IN THIS SHADER: every
@@ -685,17 +712,18 @@ constexpr const char* kListFragmentShader =
     // one's upper bracket the support's bars are at most floor((NO − 1) /
     // 4) + 3, NU. NO − 1 = 3 + 2 · GROW
     // is odd, so that span is a quarter bar or more short of another bar,
-    // far past any float's rounding. NU >= 3 at every grow.
+    // far past any float's rounding. NU >= 3 at every grow. THE BLEND ARM'S
+    // MAIN ROW TAKES IT TOO (architect 2026-12-09; the head's blend arm,
+    // item 1): a rung's own row, a px or more a bar on every road.
     "const int NU = (NO - 1) / 4 + 3;\n"
-    // RUNG_PX'S SUPPORT AT MOST (the head's blend arm; architect 2026-11-15):
-    // a row's bars stand OVER 1/2 PX apart — the fade band's fine
-    // row is the finer rung at half a main pitch over the fade's start, and a
-    // main row is a px or more (the static_asserts after the source) — so
-    // the NO subcolumns' centres, (NO − 1) / 4 px end to end, span under
-    // (NO − 1) / 2 = GROW + 1.5 bars: the last lower bracket is at most
-    // jA + GROW + 2 and its upper bracket jA + GROW + 3, so the support's
-    // bars are at most GROW + 4 = NO / 2 + 2, NF — half a bar clear of any
-    // float's rounding.
+    // THE FINE ROW'S SUPPORT AT MOST (the head's blend arm, item 1;
+    // architect 2026-11-15): its bars stand OVER 1/2 PX apart — the fade
+    // band's fine row is the finer rung at half a main pitch over the fade's
+    // start (the static_asserts after the source) — so the NO subcolumns'
+    // centres, (NO − 1) / 4 px end to end, span under (NO − 1) / 2 = GROW +
+    // 1.5 bars: the last lower bracket is at most jA + GROW + 2 and its
+    // upper bracket jA + GROW + 3, so the support's bars are at most GROW +
+    // 4 = NO / 2 + 2, NF — half a bar clear of any float's rounding.
     "const int NF = NO / 2 + 2;\n"
     "uint bases[NO];\n"
     // THE DISC DILATION of radius GROW (the Horner scheme of the head,
@@ -725,25 +753,30 @@ constexpr const char* kListFragmentShader =
     // THE UNIFORM RULE AT ANY PITCH OVER 1/2 PX (the head's blend arm;
     // architect 2026-11-15): the premultiplied pixel of one row's
     // uniform picture — row the row's texture row, n its bar count, x0 and
-    // p its transform, i and y the pixel in the rect and the plate — and
-    // vec4(0.0) where nothing covers. THE UNIFORM ARM'S TEXT STATEMENT FOR
-    // STATEMENT, with these differences alone: the support's bound NF for
-    // NU; FOUR OWN BARS, own0 .. own3, a subcolumn's lower bracket jF + e
-    // with e in {0, 1, 2}; THE OPAQUE INTERSECTION over exactly the bars the
-    // own subcolumns' brackets use, jF .. jF + eL + 1 (eL the last own
-    // subcolumn's e); a discard returns vec4(0.0) and a word written and
-    // returned is returned. The walk is the uniform arm's: between two
-    // subcolumns u moves 1 / (4p) < 1/2 bar, so the bracket keeps or steps
-    // one bar. `bases` stays the global; each call writes every slot it
-    // reads.
-    "vec4 rung_px(int row, int n, float x0, float p, int i, int y) {\n"
+    // p its transform, i and y the pixel in the rect and the plate, main_row
+    // whether the row is the blend arm's main row — and vec4(0.0) where
+    // nothing covers. THE UNIFORM ARM'S TEXT STATEMENT FOR STATEMENT, with
+    // these differences alone: the support's bound the row's own, NU for
+    // the main row and NF for the fine; FOUR OWN BARS, own0 .. own3, a
+    // subcolumn's lower bracket jF + e with e in {0, 1, 2}; THE OPAQUE
+    // INTERSECTION over exactly the bars the own subcolumns' brackets use,
+    // jF .. jF + eL + 1 (eL the last own subcolumn's e); a discard returns
+    // vec4(0.0) and a word written and returned is returned. The walk is
+    // the uniform arm's: between two subcolumns u moves 1 / (4p) < 1/2 bar,
+    // so the bracket keeps or steps one bar. `bases` stays the global; each
+    // call writes every slot it reads.
+    "vec4 rung_px(int row, int n, float x0, float p, int i, int y,\n"
+    "             bool main_row) {\n"
     "    int k0 = 4 * y - PIX0;\n"
     "    int ylo = 4 * y;\n"
     "    int yhi = ylo + 3;\n"
     // THE SUPPORT'S BARS: jA .. jB bracket the subcolumns 4i − GROW .. 4i +
-    // 3 + GROW, at most NF bars, and jF is the pixel's first subcolumn's
-    // lower bracket; the four from jF kept for the pixel's own subcolumns,
-    // the first two, jA and jA + 1, the walk's seeds (NF >= 4).
+    // 3 + GROW, at most NU bars in the main row and NF in the fine, and jF
+    // is the pixel's first subcolumn's lower bracket; the four from jF kept
+    // for the pixel's own subcolumns, the first two, jA and jA + 1, the
+    // walk's seeds (NU >= 3). THE LOOP'S BOUND IS NF, A CONSTANT, AND THE
+    // MAIN ROW'S SCAN STOPS AT NU (architect 2026-12-09; the head's blend
+    // arm, item 1: the iterations it skips would fetch jB again).
     "    int s0 = 4 * i - GROW;\n"
     "    int jA = int(floor(bar_u(s0, x0, p)));\n"
     "    int jB = int(floor(bar_u(s0 + NO - 1, x0, p))) + 1;\n"
@@ -757,6 +790,7 @@ constexpr const char* kListFragmentShader =
     "    int tmin = 1 << 20;\n"
     "    int bmax = -(1 << 20);\n"
     "    UNROLL for (int d = 0; d < NF; ++d) {\n"
+    "        if (main_row && d >= NU) break;\n"
     "        int j = min(jA + d, jB);\n"
     "        ivec2 c = bar_at(j, n, row);\n"
     "        if (c.y > c.x) {\n"
@@ -834,15 +868,18 @@ constexpr const char* kListFragmentShader =
     // THE BLEND ARM (the head's blend arm paragraph; architect 2026-11-15):
     // a plate of weight under 1, the fade band's — A the uniform
     // picture of the main row, C that of the fine row (texture row
-    // v_param.w, transform and count v_fine), each by rung_px, and the
-    // pixel A + (C − A) · w in that form; nothing where both are nothing.
-    // The uniform arm below, taken at exactly 1, shares none of this text
-    // but the functions.
+    // v_param.w, transform and count v_fine), each by rung_px, A's support
+    // NU bars and C's NF (the head's blend arm, item 1), and the pixel A +
+    // (C − A) · w in that form; nothing where both are nothing. The uniform
+    // arm below, taken at exactly 1, shares none of this text but the
+    // functions.
     "    if (kind == 1 && v_bars.w != 1.0) {\n"
     "        int i = px - v_rect.x;\n"
     "        int y = py - v_param.z;\n"
-    "        vec4 A = rung_px(v_param.y, int(v_bars.z), v_bars.x, v_bars.y, i, y);\n"
-    "        vec4 C = rung_px(v_param.w, int(v_fine.z), v_fine.x, v_fine.y, i, y);\n"
+    "        vec4 A = rung_px(v_param.y, int(v_bars.z), v_bars.x, v_bars.y, i, y,\n"
+    "                         true);\n"
+    "        vec4 C = rung_px(v_param.w, int(v_fine.z), v_fine.x, v_fine.y, i, y,\n"
+    "                         false);\n"
     "        if (A.a == 0.0 && C.a == 0.0) discard;\n"
     "        o_color = A + (C - A) * v_bars.w;\n"
     "        return;\n"
@@ -1199,8 +1236,10 @@ constexpr const char* kListFragmentShader =
 //     crossed, the four own subcolumns' sub_fulls on the inner's tips and a
 //     band_bits for each one they do not certify (with the four own places
 //     where the pixel would have ended at (b)), no fetch. rung_px's is the
-//     head's blend arm's likewise (NF fetches, one place more for eL), the
-//     tone's the same; THE BAND'S SIDEWAYS GROW IS NONE OF IT, the pack's
+//     head's blend arm's likewise (NU fetches for the main row and NF for
+//     the fine, one place more for eL), the tone's the same (the main row's
+//     eL 0 or 1, so its own3 never read: the blend arm's item 2); THE
+//     BAND'S SIDEWAYS GROW IS NONE OF IT, the pack's
 //     on the CPU (upload_list's THE CORE'S BAND GROWN SIDEWAYS, its cost
 //     there). Whether its frames hold the beat is measured on the
 //     tablet (g_frame_beat, platform_android.cpp; render.h's WHY THE CORE
@@ -1359,17 +1398,18 @@ constexpr const char* kListCoreFragmentShader =
     // one's upper bracket the support's bars are at most floor((NO − 1) /
     // 4) + 3, NU. NO − 1 = 3 + 2 · GROW
     // is odd, so that span is a quarter bar or more short of another bar,
-    // far past any float's rounding. NU >= 3 at every grow.
+    // far past any float's rounding. NU >= 3 at every grow. THE BLEND ARM'S
+    // MAIN ROW TAKES IT TOO (architect 2026-12-09; the head's blend arm,
+    // item 1): a rung's own row, a px or more a bar on every road.
     "const int NU = (NO - 1) / 4 + 3;\n"
-    // RUNG_PX'S SUPPORT AT MOST (the head's blend arm; architect 2026-11-15):
-    // a row's bars stand OVER 1/2 PX apart — the fade band's fine
-    // row is the finer rung at half a main pitch over the fade's start, and a
-    // main row is a px or more (the static_asserts after the source) — so
-    // the NO subcolumns' centres, (NO − 1) / 4 px end to end, span under
-    // (NO − 1) / 2 = GROW + 1.5 bars: the last lower bracket is at most
-    // jA + GROW + 2 and its upper bracket jA + GROW + 3, so the support's
-    // bars are at most GROW + 4 = NO / 2 + 2, NF — half a bar clear of any
-    // float's rounding.
+    // THE FINE ROW'S SUPPORT AT MOST (the head's blend arm, item 1;
+    // architect 2026-11-15): its bars stand OVER 1/2 PX apart — the fade
+    // band's fine row is the finer rung at half a main pitch over the fade's
+    // start (the static_asserts after the source) — so the NO subcolumns'
+    // centres, (NO − 1) / 4 px end to end, span under (NO − 1) / 2 = GROW +
+    // 1.5 bars: the last lower bracket is at most jA + GROW + 2 and its
+    // upper bracket jA + GROW + 3, so the support's bars are at most GROW +
+    // 4 = NO / 2 + 2, NF — half a bar clear of any float's rounding.
     "const int NF = NO / 2 + 2;\n"
     "uint bases[NO];\n"
     // THE DISC DILATION of radius GROW (the Horner scheme of the head,
@@ -1399,26 +1439,32 @@ constexpr const char* kListCoreFragmentShader =
     // THE UNIFORM RULE AT ANY PITCH OVER 1/2 PX (the head's blend arm;
     // architect 2026-11-15): the premultiplied pixel of one row's
     // uniform picture — row the row's texture row, n its bar count, x0 and
-    // p its transform, i and y the pixel in the rect and the plate — and
-    // vec4(0.0) where nothing covers. THE UNIFORM ARM'S TEXT STATEMENT FOR
-    // STATEMENT, with these differences alone: the support's bound NF for
-    // NU; FOUR OWN BARS, own0 .. own3, a subcolumn's lower bracket jF + e
-    // with e in {0, 1, 2}; THE OPAQUE INTERSECTION and THE BAND'S TWO
-    // CERTIFICATES over exactly the bars the own subcolumns' brackets use,
-    // jF .. jF + eL + 1 (eL the last own subcolumn's e); a discard returns
-    // vec4(0.0) and a word written and returned is returned. The walk is
-    // the uniform arm's: between two subcolumns u moves 1 / (4p) < 1/2 bar,
-    // so the bracket keeps or steps one bar. `bases` stays the global; each
-    // call writes every slot it reads.
-    "vec4 rung_px(int row, int n, float x0, float p, int i, int y) {\n"
+    // p its transform, i and y the pixel in the rect and the plate, main_row
+    // whether the row is the blend arm's main row — and vec4(0.0) where
+    // nothing covers. THE UNIFORM ARM'S TEXT STATEMENT FOR STATEMENT, with
+    // these differences alone: the support's bound the row's own, NU for
+    // the main row and NF for the fine; FOUR OWN BARS, own0 .. own3, a
+    // subcolumn's lower bracket jF + e with e in {0, 1, 2}; THE OPAQUE
+    // INTERSECTION and THE BAND'S TWO CERTIFICATES over exactly the bars
+    // the own subcolumns' brackets use, jF .. jF + eL + 1 (eL the last own
+    // subcolumn's e); a discard returns vec4(0.0) and a word written and
+    // returned is returned. The walk is the uniform arm's: between two
+    // subcolumns u moves 1 / (4p) < 1/2 bar, so the bracket keeps or steps
+    // one bar. `bases` stays the global; each call writes every slot it
+    // reads.
+    "vec4 rung_px(int row, int n, float x0, float p, int i, int y,\n"
+    "             bool main_row) {\n"
     "    int k0 = 4 * y - PIX0;\n"
     "    int ylo = 4 * y;\n"
     "    int yhi = ylo + 3;\n"
     // THE SUPPORT'S BARS: jA .. jB bracket the subcolumns 4i − GROW .. 4i +
-    // 3 + GROW, at most NF bars, and jF is the pixel's first subcolumn's
-    // lower bracket; the four from jF kept for the pixel's own subcolumns,
-    // the first two, jA and jA + 1, the walk's seeds (NF >= 4). The hull is
-    // the outer's: the shape asks nothing of the inner.
+    // 3 + GROW, at most NU bars in the main row and NF in the fine, and jF
+    // is the pixel's first subcolumn's lower bracket; the four from jF kept
+    // for the pixel's own subcolumns, the first two, jA and jA + 1, the
+    // walk's seeds (NU >= 3). THE LOOP'S BOUND IS NF, A CONSTANT, AND THE
+    // MAIN ROW'S SCAN STOPS AT NU (architect 2026-12-09; the head's blend
+    // arm, item 1: the iterations it skips would fetch jB again). The hull
+    // is the outer's: the shape asks nothing of the inner.
     "    int s0 = 4 * i - GROW;\n"
     "    int jA = int(floor(bar_u(s0, x0, p)));\n"
     "    int jB = int(floor(bar_u(s0 + NO - 1, x0, p))) + 1;\n"
@@ -1432,6 +1478,7 @@ constexpr const char* kListCoreFragmentShader =
     "    int tmin = 1 << 20;\n"
     "    int bmax = -(1 << 20);\n"
     "    UNROLL for (int d = 0; d < NF; ++d) {\n"
+    "        if (main_row && d >= NU) break;\n"
     "        int j = min(jA + d, jB);\n"
     "        ivec4 c = bar_at(j, n, row);\n"
     "        if (c.y > c.x) {\n"
@@ -1550,14 +1597,17 @@ constexpr const char* kListCoreFragmentShader =
     // a plate of weight under 1, the fade band's — A the uniform
     // picture of the main row, C that of the fine row (texture row
     // v_param.w, transform and count v_fine), each by rung_px — each the one
-    // wave in its two tones — and the pixel A + (C − A) · w in that form;
+    // wave in its two tones, A's support NU bars and C's NF (the head's
+    // blend arm, item 1) — and the pixel A + (C − A) · w in that form;
     // nothing where both are nothing. The uniform arm below, taken at
     // exactly 1, shares none of this text but the functions.
     "    if (kind == 1 && v_bars.w != 1.0) {\n"
     "        int i = px - v_rect.x;\n"
     "        int y = py - v_param.z;\n"
-    "        vec4 A = rung_px(v_param.y, int(v_bars.z), v_bars.x, v_bars.y, i, y);\n"
-    "        vec4 C = rung_px(v_param.w, int(v_fine.z), v_fine.x, v_fine.y, i, y);\n"
+    "        vec4 A = rung_px(v_param.y, int(v_bars.z), v_bars.x, v_bars.y, i, y,\n"
+    "                         true);\n"
+    "        vec4 C = rung_px(v_param.w, int(v_fine.z), v_fine.x, v_fine.y, i, y,\n"
+    "                         false);\n"
     "        if (A.a == 0.0 && C.a == 0.0) discard;\n"
     "        o_color = A + (C - A) * v_bars.w;\n"
     "        return;\n"
@@ -1791,11 +1841,13 @@ std::string list_fragment_source(std::string_view literal, int grow) {
 // this is the binding. kWaveformSubcells is the 4 of `4 * y` and `4 * i`,
 // the 0.25 and the 0.5 of a subcolumn's centre (bar_u), the pixel's nibble
 // and the 16 of the coverage; EACH BOUND'S PITCH FLOOR IS ITS OWN (architect
-// 2026-11-14). A UNIFORM ROW'S, 1 px — half the switch width
+// 2026-11-14). A RUNG'S OWN ROW'S, 1 px — half the switch width
 // (kWaveformSwitchPx, render.h's waveform_bar_frames: a rung's own bars
-// stand a px or more apart) — is what makes NU's (NO − 1) / 4 the support's
-// span in bars (NO − 1 quarter px at a px or more a bar), keeps the pixel's
-// own subcolumns' brackets within the three bars from jF, and lets the
+// stand a px or more apart), the uniform row's and the fade band's main
+// row's alike (architect 2026-12-09; kListFragmentShader's blend arm, item
+// 1) — is what makes NU's (NO − 1) / 4 the support's span in bars (NO − 1
+// quarter px at a px or more a bar) for both, keeps the pixel's own
+// subcolumns' brackets within the three bars from jF, and lets the
 // uniform arm's brackets roll one bar a step. THE FADE BAND'S FINE ROW'S,
 // 1/2 px — half the fade's start (kWaveformFadeHundredths, render.h, one
 // device px, the floor: the fine row is drawn at half the main rung's
@@ -1828,9 +1880,10 @@ static_assert(kWaveformGrowMaxQuarters <= kPlatePixelBit &&
 static_assert(disc_rows(kWaveformGrowMaxQuarters, kWaveformGrowMaxQuarters) == 0,
               "the dilation's Horner scheme ends with no final grow: g(r) = 0");
 static_assert(kWaveformSwitchPx == 2,
-              "kListFragmentShader's NU, the uniform arm's three own bars "
-              "and its rolling brackets spell a uniform row's least pitch, "
-              "half the plate's switch width, as 1 px");
+              "kListFragmentShader's NU (the uniform arm's support and "
+              "rung_px's main row's), the uniform arm's three own bars "
+              "and its rolling brackets spell a rung's own row's least "
+              "pitch, half the plate's switch width, as 1 px");
 static_assert(kWaveformFadeHundredths >= 100,
               "kListFragmentShader's NF, rung_px's four own bars and its "
               "rolling brackets spell the fine row's least pitch, half the "
