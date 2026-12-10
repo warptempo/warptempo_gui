@@ -165,6 +165,12 @@ adb shell cmd media_session volume --stream 1 --set 0
 #    in the system's default typeface and do not see a custom style, so a custom one would
 #    part the two). Font size to taste: every text follows it. Software update: auto download OFF (an update can change audio and
 #    USB behaviour; update by hand when you can test). Screen timeout to taste. Pair Bluetooth (Bluetooth headphones, below).
+#    Settings > Display > Screen zoom: the level that gives density 2.0, one notch above this tablet's
+#    default (`adb shell wm density` then reads `Override density: 320` under `Physical density: 280`):
+#    the window is designed at 2 device pixels a dp. Another level works, everything laid in dp at that
+#    density (the default's 175 % seen 2026-12-10), and the app takes a change at its next launch, not
+#    while it runs. The waveform's bars and `waveform_grow` are counted in the screen's own pixels and
+#    do not follow the zoom.
 #    Settings > Display > Motion smoothness > Adaptive: the app runs the panel at 90 Hz, and
 #    under Standard the panel tops at 60 Hz whatever the app asks. The app's frames come
 #    frame_beat refreshes of the panel as this setting runs it apart (no default is named: a first run takes the defaults file's value, the snapshot of the tablet): on
