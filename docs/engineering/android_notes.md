@@ -2904,6 +2904,25 @@ and paint_one_frame 214 to 215: no gain. Why round_box costs what it does (the c
 frame, each 8 px, about 36 arc cells and 70 atan2 a dot; a flag about 340 atan2; every visible flag restamped once a
 camera frame.
 
+GPU 05, THE PER-COLUMN SUMMARY, BUILT, PROVEN, MEASURED AND DROPPED (his go the same session, "One. Agree.
+Proceed."; the external review's round 1, finding 2; the patch at tmp/s243/gpu05.patch, never committed). THE
+FORM: on the CPU beside the pack, for each plate record and screen column, the rows that are certainly empty
+(outside the hull of a widened set of the support's bars, grown) and certainly solid (held by every bar the
+pixel's own subcolumns could bracket), the lit program's band ranges beside, both rungs of a blend record taken
+together, in one small integer texture the fragment reads first; every other fragment on the evaluator as it
+stands. THE PROOF: the canvas byte for byte on twenty captures (tmp/s243/caps2.py's fourteen, which repeat run to
+run: the saved page, the trim's End centered with the scrim, Center's whole level in both views, three barrel
+zooms between levels, each lit and dark; and tmp/s242/measure.py's six). THE NUMBERS, the GPU's work on slow pans
+before / after: the saved page lit 11.1 / 10.4 ms, dark 8.3 / 7.6; Center's whole level lit 5.0 / 5.1, dark
+4.2 / 4.0; by the injected pen, `post2acquire` means, the pan 11.2 / 10.9, the barrel's zoom out 11.2 / 10.8 and
+in 11.1 / 11.0. SIX TO EIGHT PERCENT IN THE FADE BAND, NOTHING ON A WHOLE LEVEL, for about 440 lines: dropped
+under his word on small gains (`closed_questions.md`, Session 243). THE READING: THE PLAIN EMPTY AND PLAIN SOLID
+PIXELS WERE NEVER THE COST. A uniform row's easy pixels went from five fetches to one and its frame did not
+move, so the frame's GPU job is the waveform's EDGE pixels (each rung's walk and dilation; on this music the bars
+near one column differ so much that the rows between their hull and their common part are most of the
+waveform's height), and the blend draws those twice. No cut of the evaluator's road for the easy pixels can
+bring the blend's 11 ms to a whole level's 5.
+
 WHAT IS NOT KNOWN: the frame rates at 60 and 90 on the injected pen's gestures after the cuts (a 60 beat needs the
 tablet's Motion smoothness at Standard, under Adaptive a touch lifts the panel to 90, `adopt_window`'s comment; a
 90 beat needs `frame_beat` to admit 1 and the blend under about 9 ms); driver back-pressure holding the loop
