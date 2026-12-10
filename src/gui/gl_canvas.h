@@ -116,14 +116,16 @@ private:
     // them once at the default grow; present_frame rebuilds them — the old
     // programs deleted — before a draw whose list carries another grow.
     void build_list_program(int grow);
-    void upload_list(const GuiCanvasDrawList& list);
+    void upload_list(const GuiCanvasDrawList& list, const int clip[4]);
     static void frame_clip(const GuiCanvasDrawList* list, int clip[4]);
     // THE FRAME'S DRAW, KEPT (present_frame's THE SLIDE'S STILL): what the
     // last frame drew into its target — nothing yet (a texture with no frame
     // on it), the texture alone (no list or an empty one), or the list under
-    // the texture — and every parameter of that draw: the clip and the
-    // viewport's size; for the list, the program (the core's or the list's)
-    // and the scrim's two uniforms. The list's instances and its bounds
+    // the texture — and every parameter of that draw: the clip, the
+    // viewport's size and the clear's word (opaque black, or the ground's
+    // where the list's ground record went into the clear: upload_list's
+    // THE GROUND IN THE CLEAR); for the list, the program (the core's or the
+    // list's) and the scrim's two uniforms. The list's instances and its bounds
     // texture stand beside it until the next frame's upload_list, the
     // backbuffer's texture until the next upload walk, so draw_list and
     // draw_texture over it are that frame's own draw (the texture drawn
@@ -135,6 +137,7 @@ private:
         bool  core            = false;
         int   surface_w       = 0;
         int   surface_h       = 0;
+        uint32_t clear        = 0xFF000000u;
         float scrim_places[4] = {0.0f, 0.0f, 0.0f, 0.0f};
         float scrim[4]        = {0.0f, 0.0f, 0.0f, 0.0f};
     };
@@ -168,7 +171,11 @@ private:
     // (columns_w_ x columns_h_, which only grows: upload_list's rule,
     // architect 2026-11-14) — made with
     // the texture program, living in the context — and the instances' count
-    // and the list generation they were made from.
+    // and the list generation they were made from, with the list's own
+    // record count (list_records_: the instances and a ground taken into the
+    // clear), the clip the upload decided the ground against (list_clip_)
+    // and the clear's word it left (list_clear_: upload_list's THE GROUND IN
+    // THE CLEAR).
     // THE BOUNDS TEXTURE'S KEY (2026-10-14, upload_list's rule): whether its
     // texels are an upload's at all (false while it holds the seed, after
     // forget()), and the plate revision and the plate records' spans —
@@ -193,6 +200,9 @@ private:
     unsigned int list_vao_            = 0;
     unsigned int list_vbo_            = 0;
     int          list_instances_      = 0;
+    int          list_records_        = 0;
+    int          list_clip_[4]        = {0, 0, 0, 0};
+    uint32_t     list_clear_          = 0xFF000000u;
     uint64_t     list_generation_     = 0;
     bool         list_uploaded_       = false;
     unsigned int columns_texture_     = 0;

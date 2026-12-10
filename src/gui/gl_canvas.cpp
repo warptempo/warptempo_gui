@@ -2424,10 +2424,12 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // pixel is the backbuffer's (kCanvasFragmentShader), unblended — on a
 // list's frame drawn outside the clip alone, where every texel inside
 // would discard (draw_texture, the proof there). The frame is
-// cleared first, opaque black: with discards a pixel neither draw writes
-// would otherwise hold a recycled buffer's bytes, though by the
-// invariant none exists (the list's first record is the canvas's ground,
-// over the whole clip, and every texel outside it is opaque).
+// cleared first, opaque — black, or the ground's word where the list's
+// ground record goes into the clear (upload_list's THE GROUND IN THE
+// CLEAR): with discards a pixel neither draw writes would otherwise hold
+// a recycled buffer's bytes, though by the invariant none exists (the
+// list's first record is the canvas's ground, over the whole clip, and
+// every texel outside it is opaque).
 // THE PICTURE IS THE BACKBUFFER'S BYTES EXACTLY outside the clip: an 8-bit
 // UNORM texel
 // fetched without a filter round-trips to the same 8-bit value in the
@@ -2565,6 +2567,19 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // (measured on the tablet 2026-12-06). A fade uses the live target alone
 // (unit 3), so a session whose only offscreen frames are fades holds that
 // one target.
+// THE FRAME'S CLEAR (present_frame and redraw_last_frame): the bound
+// framebuffer cleared whole, the scissor off, to an opaque word's channels,
+// each byte k as k / 255 (upload_list's THE GROUND IN THE CLEAR: the
+// RGBA8 byte k again), alpha 1.
+namespace {
+void clear_to(uint32_t word) {
+    glClearColor(static_cast<float>((word >> 16) & 0xFFu) / 255.0f,
+                 static_cast<float>((word >> 8) & 0xFFu) / 255.0f,
+                 static_cast<float>(word & 0xFFu) / 255.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+}
+}  // namespace
+
 // THE FRAME'S CANVAS in surface px (the SurfaceView's own, the canvas
 // column): the clip is the canvas paint area (on_redraw's canvas block,
 // paint_handler.cpp); an empty clip — no list yet, or a canvas with no
@@ -2702,8 +2717,9 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
 
     const bool list_draws  = list && clip[2] > 0;
     if (list_draws) {
-        if (!list_uploaded_ || list->generation != list_generation_)
-            upload_list(*list);
+        if (!list_uploaded_ || list->generation != list_generation_ ||
+            !std::equal(clip, clip + 4, list_clip_))
+            upload_list(*list, clip);
         // THE GROW RIDES THE LIST (GuiCanvasDrawList::plate_grow, the
         // `waveform_grow` key in subcells) AND IS A CONSTANT OF THE
         // PROGRAM (kListFragmentShader's specialization rule): a list at
@@ -2716,7 +2732,7 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
         // tips do not move), the lit plate's with its bounds texture
         // repacked above, the inner words grown by the new grow (the grow
         // in upload_list's key, THE CORE'S BAND GROWN SIDEWAYS).
-        if (list_instances_ > 0 && list->plate_grow != list_program_grow_) {
+        if (list_records_ > 0 && list->plate_grow != list_program_grow_) {
             glDeleteProgram(list_program_);
             glDeleteProgram(core_program_);
             build_list_program(list->plate_grow);
@@ -2728,9 +2744,10 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
     d.surface_w = surface_w;
     d.surface_h = surface_h;
     for (int i = 0; i < 4; ++i) d.clip[i] = clip[i];
-    if (list_draws && list_instances_ > 0) {
-        d.kind = FrameDraw::Kind::List;
-        d.core = list->plate_core;
+    if (list_draws && list_records_ > 0) {
+        d.kind  = FrameDraw::Kind::List;
+        d.core  = list->plate_core;
+        d.clear = list_clear_;
         // THE FRAME'S SCRIM, ONCE A DRAW (GuiCanvasDrawList::scrim; the
         // switch's arithmetic at kListFragmentShader's THE SCRIM): its four
         // places, and its color's channels over 255 with its strength, the
@@ -2751,9 +2768,9 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
     // list under the clip's scissor, the texture over the rest of the
     // surface (over the whole of it on a frame with no list: draw_texture).
     glViewport(0, 0, surface_w, surface_h);
-    // THE CLEAR IS OPAQUE BLACK.
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT);
+    // THE CLEAR IS OPAQUE: the ground's word where the list's ground went
+    // into it, else black (upload_list's THE GROUND IN THE CLEAR).
+    clear_to(d.clear);
     if (d.kind == FrameDraw::Kind::List) draw_list(d);
     draw_texture(d);
     last_draw_ = d;
@@ -2968,7 +2985,8 @@ void GuiGlCanvas::draw_texture(const FrameDraw& d) {
 // size. This is called at the head of present_frame, ahead of the upload
 // walk, upload_list and the rebuild, so every one of those still holds what
 // the last frame drew from, and the kept FrameDraw supplies the rest (its
-// clip, its viewport; the list's program and its scrim): the draw below
+// clip, its viewport, its clear's word, which the instances still standing
+// were uploaded beside; the list's program and its scrim): the draw below
 // is the last frame's draw, unblended-exact where it was. A STRETCHED LAST
 // FRAME is drawn again UNSTRETCHED (its draw went into a target before its
 // mapping), and a SLID OR FADED ONE as its live picture alone, unslid and
@@ -2981,8 +2999,7 @@ bool GuiGlCanvas::redraw_last_frame(unsigned int fbo) {
     if (last_draw_.kind == FrameDraw::Kind::None) return false;
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glViewport(0, 0, last_draw_.surface_w, last_draw_.surface_h);
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT);
+    clear_to(last_draw_.clear);
     if (last_draw_.kind == FrameDraw::Kind::List) draw_list(last_draw_);
     draw_texture(last_draw_);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -3404,7 +3421,8 @@ void core_band_tips(const WaveformColumnRows* row, int n, int j,
 }
 }  // namespace
 constexpr int kColumnsCapacityStep = 1024;
-void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
+void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list,
+                              const int clip[4]) {
     static std::vector<CanvasInstance>      instances;
     static std::vector<GLshort>             texels;
     static std::vector<std::pair<int, int>> spans;
@@ -3486,8 +3504,43 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
     if (pack)
         for (std::size_t i = 0; i < spans.size(); ++i)
             pack_row(static_cast<int>(i), spans[i].first, spans[i].second);
+    // THE GROUND IN THE CLEAR (architect 2026-12-09): where the list's first
+    // record is an unmarked rect on exactly the frame's clip — the ground,
+    // render_canvas's record over the waveform area, which on_redraw makes
+    // the clip, and which the scrim never marks (GuiCanvasSink::scrim marks
+    // from the record after it) — the record is not sent: the frame clears
+    // to its word instead (list_clear_, the kept draw's `clear`), and the
+    // instances are the records after it. Any other list sends every
+    // record and the frame clears to opaque black. THE PROOF THAT THE
+    // PICTURE IS THE SAME, BYTE FOR BYTE: inside the clip the record wrote
+    // its word at alpha 1 on every pixel (the rect arm, any word: its
+    // alpha written 1), which the blend lays as the word exactly over the
+    // black, and the clear lays the same bytes — each channel k as k / 255
+    // in float, converted to the RGBA8 byte k by the one rounding the
+    // record's output took, with nothing dithering (bind_fixed_state) —
+    // so the records after it blend over the same pixels. Outside the clip
+    // the clear's black stood under the texture, whose every texel there is
+    // OPAQUE and so drawn, never discarded (draw_texture draws it on the
+    // whole of the viewport less the clip): the backbuffer there is painted
+    // by every damage rect that meets it, render_background's opaque fill
+    // first (cairo_set_source_rgb) and the lane's passes over it, none of
+    // which clears or writes through it (on_redraw, paint_handler.cpp), a
+    // new backbuffer is painted whole by its adoption's full damage
+    // (GuiPlatform::adopt_window), and the texture is the backbuffer's
+    // (present_frame's upload rule) — so the clear's word is covered there
+    // whatever it is. The decision is the clip's: present_frame sends the
+    // list again where the clip moved since this upload (list_clip_).
+    const GuiCanvasPrimitive* const g =
+        list.prims.empty() ? nullptr : &list.prims.front();
+    const bool ground = g && clip[2] > 0 && clip[3] > 0 &&
+                        g->kind == GuiCanvasKind::Rect && !g->under_scrim &&
+                        g->r.x == clip[0] && g->r.y == clip[1] &&
+                        g->r.w == clip[2] && g->r.h == clip[3];
+    list_clear_ = ground ? g->word : 0xFF000000u;
+    for (int i = 0; i < 4; ++i) list_clip_[i] = clip[i];
     instances.clear();
-    for (const GuiCanvasPrimitive& p : list.prims) {
+    for (const GuiCanvasPrimitive& p :
+         std::span(list.prims).subspan(ground ? 1 : 0)) {
         CanvasInstance in{};
         in.rect[0]  = p.r.x;
         in.rect[1]  = p.r.y;
@@ -3565,6 +3618,7 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
         columns_grow_     = list.plate_grow;
     }
     list_instances_  = static_cast<int>(instances.size());
+    list_records_    = static_cast<int>(list.prims.size());
     list_generation_ = list.generation;
     list_uploaded_   = true;
 }
