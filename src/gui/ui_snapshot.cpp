@@ -661,9 +661,14 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
                 // word with its rate on the working panel, any other value
                 // as spelled; architect 2026-12-04, 2026-12-10), and the
                 // next start's note on a key read at the launch alone. THE
-                // TEXT IS COMPUTED AT EVERY PUBLISH, so a working panel's
-                // period first carried, or shortened, under the standing
-                // page reaches the row by the section's own compare.
+                // PAGE'S TEXT IS COMPUTED AT EVERY PUBLISH, so a working
+                // panel's period taken under the standing page changes the
+                // section's bytes, the section crosses, and the page
+                // rebinds that row in place under the listing it shows
+                // (PickerSettingsSurface.showPage). THE VALUE LIST'S ROWS
+                // (the arm below) carry their names as made at the list's
+                // open (GuiInputHandler::build_value_list_rows), and its
+                // dialog shows the rates as known then.
                 const std::string_view line = row.name;
                 const size_t eq = line.find('=');
                 const std::string_view key = line.substr(0, eq);

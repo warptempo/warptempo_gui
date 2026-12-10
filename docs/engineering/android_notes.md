@@ -2192,7 +2192,7 @@ no tablet. Before the port's arc the spike (the activity, the bridge, the
 The first glass of the whole port is the architect's: the launch and the canvas's first frame, the keys, each
 surface, the hover, the editor's row above the system's keyboard (since 2026-12-03 every editor is a dialog, and the row is gone), the fling at the walls.
 
-## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04 / 05 / 07 / 08 / 09 / 10; the profile of §18.7 and the frame rates of §18.8 are of 2026-12-09, the frame rate settled of §18.9 of 2026-12-10)
+## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04 / 05 / 07 / 08 / 09 / 10; the profile of §18.7 and the frame rates of §18.8 are of 2026-12-09, the frame rate settled of §18.9 and the beat counted in the working panel's refreshes of §18.10 of 2026-12-10)
 
 The pan hitched under the architect's pen, and for a day the planner read the cause off the wrong instrument and
 asserted three mechanisms that the next capture refuted (per-event work on the loop thread; the system bars'
@@ -3093,3 +3093,78 @@ the picture is a closed question. 90 stays closed (§18.8, `closed_questions.md`
 `g_frame_beat`'s block (platform_android.cpp); the steady strokes' counts at 45 are §18.8's first table and the wall's.
 His word: "45 feels like it's running very smoothly." The tablet ran the scratch build at the session's end (it admits
 `1`; HEAD's build goes back on at his word).
+
+### 18.10 The beat counted in the working panel's refreshes (2026-12-10, session 246; `rounds_log.md`'s SESSION 246)
+
+WHAT THE BUILD CHANGED (Beat 01, `c57ebfc0`; the rule at `g_frame_beat`'s block, platform_android.cpp): the gate
+(`AndroidCallbacks::vsync_arrived`), the presentation stamp and the two askers off the gate (`frame_beat_ns`,
+`panel_period_ns`) count the beat in one unit, `beat_unit_ns()`, THE WORKING PANEL'S PERIOD (`g_working_panel_period_ns`:
+the first period a vsync callback carried, replaced only by one shorter by more than a sixteenth,
+`kWorkingPeriodBandDivisor`, or at a relearn; the vote's 11.11 ms from the launch until one is carried). The key admits
+`1`. The window's vote is untouched (90, FIXED_SOURCE). BEAT 02 (the same session, on Sol's Round 41) CHANGED THE RETURN:
+the activity's resume no longer forgets the period but leaves it standing and raises a flag (`g_working_panel_relearn`);
+the next callback that carries a period has it taken whatever it is, so a period is taken in three cases (none known, the
+relearn standing, shorter past the band) and the unit changes only inside a callback, before that callback's own compare:
+one frame's gate and stamp read one unit (Beat 01's resume could change the beat between admitting a frame and stamping it),
+and until the relearn the unit, the chrome's throttle and the Settings row keep the panel last learned.
+
+THE INSTRUMENT: tmp/s244/rate.py (§18.8's: 21 s of the injected pen's pan, the canvas layer's timestats, the
+present2present steps), the app relaunched for each config, a config's word and the system's Motion smoothness set
+between runs (`settings put secure refresh_rate_mode 0` for Standard, 1 for Adaptive); the baseline for his 45,
+tmp/s245/attack.py `set` (§18.9) against tmp/s245/set_r45.log. THE TRACE LINE: `warptempo_gui: working panel period <ns> ns`,
+one stderr line for each value the working period takes, read under `adb logcat -s warptempo:I`.
+
+THE WORDS ON BOTH PANELS, the injected pen's pan:
+
+| Motion smoothness | word | frames a second | steps at the beat | late frames |
+|---|---|---|---|---|
+| Adaptive (panel 90) | 1 | 82.8 | 86 % at 11 ms, 8 % at 22 | 356 of 1739 |
+| Adaptive | 2 (his) | 45.3 | 98 % at 22 ms | 1 of 951 (first build), 0 of 952 (final) |
+| Adaptive | 3 | 30.4 | 97 % at 33 ms | 3 of 639 |
+| Standard (panel 60) | 1 | 60.0 | 99 % at 16 ms | 2 of 1259 |
+| Standard | 2 | 30.4 | 97 % at 33 ms | 3 of 639 |
+| Standard | 3 | 20.5 | 98 % at 50 ms | 1 of 431 |
+
+Before Beat 01 the word 3 under Standard gave 30, the same as 2 (the gate counted the 90 Hz period whatever the panel ran
+at): the defect the build removes. The word 1 under Adaptive is the 90 he closed on 2026-12-09, its doubled steps as §18.8
+counted them; the word 1 under Standard is the 60 he closed on 2026-12-10 (§18.9). Both stay closed as his choices on this
+tablet; the table shows the gate counting true.
+
+THE ROW, captured on the tablet: under Adaptive "3 (30 a second)", its list "3 (30 a second)", "2 (45 a second)",
+"1 (90 a second)"; under Standard "3 (20 a second)", its list 20, 30 and 60. Motion smoothness changed with the app away
+(HOME, the setting, back to the app): the trace reads the new panel at the return (11111111 ns, then 16666667, then
+11111111) and the row follows (30, 20, 30 at the word 3).
+
+A FINDING: THE PERIOD A VSYNC CALLBACK CARRIES IS THE SYSTEM'S RUNNING ESTIMATE, NOT A CONSTANT (the frame timeline's
+spacing). At 90 Hz it read 11.067 to 11.074 ms after a launch (so the panel's real rate is about 90.3 Hz), at 60 Hz 16.58 to
+16.61, and exactly the mode's ideal period (11111111 ns, 16666667 ns) right after a return to the front. The first build
+took every shorter estimate as the working period and its trace printed seven or eight lines in half a minute; the band of a
+sixteenth keeps one number a mode (one line a launch: 11074286 ns), while two modes of a panel stand a quarter or more apart.
+What the band costs the gate: the margins of the tolerance's proof (`g_frame_beat`'s block, THE TOLERANCE) rest on the kept
+estimate standing within the estimator's own error of the real period (measured: 0.33 % at 90 Hz, 11.111 kept against 11.074;
+0.4 % at 60, 16.667 against 16.60), costing at most 0.2 ms of the 4 (60 Hz, `3`); the band's edge, a fifteenth over, is a
+bound and not a state the tablet has shown (it would leave 0.67 ms at 60 Hz, `3`). THE UNIT IS THE SHORTEST AND NOT THE NEWEST because the panel idles at 30 Hz at rest
+under both settings (§18.9): a unit that followed the idle period would hold the first frames after every rest to N idle
+periods (66.7 ms at `2`).
+
+HIS 45 AGAINST SESSION 245'S BASELINE (tmp/s245/attack.py `set`: toss, pump and mix at Center's zoom, 2x and 4x out, twice
+each, 18 runs; the final build, the same day, tmp/s246/set_g45.log): 44.5 to 45.2 frames a second in every run (baseline
+44.6 to 45.1); steps one beat 93.0 to 99.7 % (baseline 93.8 to 99.5); frames one refresh late, pooled over the eighteen
+runs, 134 of about 9,270 (1.4 %) against the baseline's 198 of about 9,270 (2.1 %), inside the baseline's own spread on
+identical code (its two repeats of one gesture differ by as much: 20 against 40 late in the mix at Center's zoom); two or
+more refreshes late 5 against 6; start to glass p50 33.3 ms in both; post2acquire 8.5 to 11.3 ms (baseline 9.1 to 11.2); the
+trace printed one period a launch. READ AS: HIS 45 IS UNCHANGED.
+
+A STANDING SETTINGS PAGE (Sol's Round 41, finding 1; Beat 02's build): with word `2` and the Settings page left open, the app
+left, Motion smoothness changed to Standard in Android's settings and the app returned, Beat 01's page kept "2 (45 a second)"
+after native had learned 60 Hz (the native model changed, the page rebound only on a new listing; the value list opened after
+the relearn showed the new rate, and a Cancel rebuilt the page and corrected it). Beat 02 rebinds each changed row in place
+(`PickerSettingsSurface.showPage`, `PageAdapter.refresh`). Verified by the planner on the tablet: the page left open read 45,
+then 30 after Standard, then 45 after Adaptive, untouched. The value list's dialog keeps the rates as known at its open.
+
+BEAT 02'S NUMBERS (the same instruments): at the launch one trace line (11072668 ns); each return prints the relearned period
+(16666667 under Standard, 11111111 under Adaptive), a relearn that finds the same panel included; his config's pan (word `2`,
+Adaptive) 45.3 frames a second, 97 % of steps 22 ms, 0 late of 952; the row's list still opens after a refresh.
+
+WHAT IS NOT MEASURED: a panel other than the tablet's two (a 120 Hz panel's cases are arithmetic, in the tolerance's proof,
+not counts), and his own hand on the Beat 01 or Beat 02 build (the counts above are the injected pen's).

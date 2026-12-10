@@ -443,10 +443,21 @@ final class PickerSettingsSurface implements UiSurface {
         pageSession = model.session;
         pageLeave = leave;
         if (leave != null) page.bar().setNavigationContentDescription(leave.word);
+        // THE PAGE SHOWS THE NEWEST MODEL'S ROWS (UiHub's class comment). A
+        // NEW LISTING is a new list: its rows handed over whole and the list
+        // scrolled to its lit row, the one thing the listing decides. UNDER
+        // THE LISTING SHOWN the rows are the same rows (a listing is minted
+        // with its rows, AppState::FolderOverlay's `listing`), and a row's
+        // shown text can still move: the native side computes a value's
+        // text at every publish (write_overlay; the beat's word with its
+        // rate on the working panel, settings_value_text), so a changed row
+        // is rebound in place and nothing scrolls.
         if (model.listing != pageListing) {
             pageListing = model.listing;
             pageAdapter.show(model.rows, model.listing);
             if (model.highlight >= 0) pageList.scrollToPosition(model.highlight);
+        } else {
+            pageAdapter.refresh(model.rows);
         }
         if (fresh) page.show();
     }
@@ -479,6 +490,9 @@ final class PickerSettingsSurface implements UiSurface {
     // THE PAGE'S ROWS: one two-line item a row, the listing's id kept with
     // them for the row's tap, which also hands the row's name to `tapped`.
     private static final class PageAdapter extends RecyclerView.Adapter<RowHolder> {
+        // The payload of a row rebound in place (refresh): the default
+        // payload bind runs the whole bind on the holder it is given.
+        private static final Object REWORDED = new Object();
         private final Consumer<String> tapped;
         private List<UiModels.Row> rows = Collections.emptyList();
         private long listing;
@@ -491,6 +505,27 @@ final class PickerSettingsSurface implements UiSurface {
             rows = newRows;
             listing = newListing;
             notifyDataSetChanged();
+        }
+
+        // THE SAME LISTING'S ROWS ANEW (showPage's rule): each row whose
+        // words differ is rebound IN ITS OWN HOLDER — a payload, so the stock
+        // animator reuses the holder and does not cross-fade a new view in,
+        // and a press standing on the row keeps its view and its click. A
+        // model whose rows all match (a change elsewhere in the section, or
+        // the editor's model re-running the apply) rebinds nothing.
+        void refresh(List<UiModels.Row> newRows) {
+            final List<UiModels.Row> before = rows;
+            rows = newRows;
+            for (int i = 0; i < newRows.size(); ++i) {
+                if (!sameWords(before.get(i), newRows.get(i))) {
+                    notifyItemChanged(i, REWORDED);
+                }
+            }
+        }
+
+        private static boolean sameWords(UiModels.Row a, UiModels.Row b) {
+            return a.kind == b.kind && a.name.equals(b.name)
+                    && a.value.equals(b.value) && a.note.equals(b.note);
         }
 
         @NonNull

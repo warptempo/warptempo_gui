@@ -325,8 +325,9 @@ public:
     // owner): the device's `frame_beat` periods of the working panel
     // (beat_unit_ns there), on the 90 Hz panel 33.3 ms at three, the safe
     // beat, 22.2 ms at two, 11.1 ms at one. Computed at every call: the unit
-    // can move at a return to the front, so an asker keeps nothing made from
-    // it. ONE ASKER: the Material chrome's moving sections, which cross at
+    // moves inside a vsync callback (a period first carried, a relearn after
+    // a return to the front, a shorter mode), so an asker keeps nothing made
+    // from it. ONE ASKER: the Material chrome's moving sections, which cross at
     // most once a beat (ui_snapshot_publish).
     static int64_t frame_beat_ns();
     // THE PANEL'S REFRESH PERIOD, ns: the beat's unit (beat_unit_ns,
@@ -340,8 +341,9 @@ public:
     // THE WORKING PANEL'S PERIOD, ns, OR NONE (g_working_panel_period_ns,
     // platform_android.cpp, the rule): the shortest period a vsync callback
     // has carried since the app last came to the front, within the
-    // estimate's noise (the band, there), nullopt until one
-    // has — never the vote's number. ONE ASKER: the settings page's
+    // estimate's noise (the band, there); across a return the period last
+    // learned until a callback relearns it; nullopt from the launch until
+    // one has carried a period — never the vote's number. ONE ASKER: the settings page's
     // `frame_beat` text (settings_value_text, settings_editor.h), which shows
     // a rate only off a period the panel really carried.
     static std::optional<int64_t> working_panel_period_ns();

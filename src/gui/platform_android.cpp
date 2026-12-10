@@ -444,8 +444,9 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 // chrome's moving sections (GuiPlatform::frame_beat_ns) — compute from it
 // and from the unit at every use and keep nothing made from either, so
 // nothing holds a stale beat when the unit moves between two frames (a
-// period first carried, one shorter past the band, the forgetting at a return to the
-// front); the number itself does not move (no live switch is asked). The
+// period first carried, one shorter past the band, the relearn after a
+// return to the front: each only inside a vsync callback, before its own
+// compare); the number itself does not move (no live switch is asked). The
 // vsync callback (AndroidCallbacks::vsync_arrived) counts a vsync as due
 // only when its frame time is at least g_frame_beat · B less
 // kAppFrameToleranceNs past the frame time of the vsync
@@ -578,24 +579,25 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 // 4.33 at 120 (not this panel) — so the frame lands on every N-th vsync:
 // at 90 Hz 90, 45, 30 a second at `1`, `2`, `3`; at 60 Hz 60, 30, 20; at
 // 120 Hz 120, 60, 40.
-// B IS THE SYSTEM'S ESTIMATE, NOT THE PANEL'S EXACT PERIOD P: it may stand up
-// to a fifteenth of P over it (the band, kWorkingPeriodBandDivisor: a
-// period is kept while every one carried is at least B − B / 16, so
-// B ≤ 16 · P / 15; measured, the first estimate kept, 11.111 against a real
-// 11.07) or a few microseconds under it (a later estimate longer than the
-// one kept). Under it the early margin P − 4 loses N times those
-// microseconds and the late side only gains. Over it the due vsync N · P is
-// still taken while N · B − 4 ≤ N · P, that is N · (B − P) ≤ 4 ms, at worst
-// N · P / 15 ≤ 4 ms: at 90 Hz 0.74, 1.48, 2.22 ms at `1`, `2`, `3`; at 60 Hz
-// 1.11, 2.22, 3.33 (the narrowest, 0.67 ms to spare); at 120 Hz 0.56, 1.11,
-// 1.67 — every word on every working panel this tablet or a 120 Hz one runs
-// holds; and the early side only gains. A 30 Hz WORKING panel would fail at
-// `2` and `3` (4.44, 6.67) at the band's edge; plain use never makes it
-// one but at a return whose first callback comes on the idle panel, where B
-// is that panel's own estimate and stands off its period by microseconds.
-// The idle panel's cases below hold at the band's edge too: the narrowest,
-// unit 11.11 at `3` and unit 16.67 at `2`, each a fifteenth over, put the
-// threshold at 31.56, 1.78 under the first idle vsync.
+// B IS AN ESTIMATE THE SYSTEM CARRIED, NOT THE PANEL'S EXACT PERIOD P. THE
+// BAND (kWorkingPeriodBandDivisor) bounds B against the estimates carried
+// after it, not against P: it is what stops the unit from following the
+// estimate's noise (every later estimate at least B − B / 16, so B stands at
+// most a fifteenth over the shortest of them). WHAT THE MARGINS REST ON is
+// the kept estimate standing within the estimator's own error of the real
+// period (measured 2026-12-10: 0.33 % at 90 Hz, 11.111 kept against 11.074;
+// 0.4 % at 60, 16.667 against 16.60), B over P by 0.04 to 0.07 ms: the due
+// vsync N · P is taken while N · B − 4 ≤ N · P, that is N · (B − P) ≤ 4 ms,
+// and those numbers cost N times 0.04 to 0.07 ms of the 4, at most 0.2 ms
+// (60 Hz, `3`); a B a few microseconds under P costs the early margin
+// P − 4 as little. THE BAND'S EDGE IS THE BOUND, NOT A STATE THE TABLET HAS
+// SHOWN: a B a full fifteenth over P would cost N · P / 15 — at 90 Hz 0.74,
+// 1.48, 2.22 ms at `1`, `2`, `3`; at 60 Hz 1.11, 2.22, 3.33, the late
+// margin left at `3` 0.67 ms; at 120 Hz 0.56, 1.11, 1.67; on a 30 Hz
+// working panel 2.22 and then past the 4 at `2` and `3` (4.44, 6.67) — and
+// on the idle panel's cases below the narrowest (unit 11.11 at `3`, unit
+// 16.67 at `2`) would put the threshold at 31.56, 1.78 under the first idle
+// vsync.
 // ON A PANEL SLOWER THAN THE UNIT (the idle 30 Hz panel, 33.33 ms apart; a
 // panel capped while the app stays in front): the frame lands on that
 // panel's first vsync at or past the threshold, never earlier than the beat
@@ -610,15 +612,20 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 //   The narrowest margin on the late side is 4 (unit 11.11 at `3`, unit
 //     16.67 at `2`), on the early side 12.67 (unit 16.67 at `3`); over every
 //     case above the narrowest early side is the 120 Hz working panel's 4.33.
-// BEFORE ANY CALLBACK HAS CARRIED A PERIOD (the frame callback's road, or a
-// callback with no timeline of its own; on the timeline road the first
-// callback that carries one seats it before its own compare) the unit is
-// the vote's 11.11: on a panel at 60 `1` takes every vsync, 60 a second, and
-// `2` and `3` every second, 30 (thresholds 18.22, 1.56 past the first vsync,
-// and 29.33, 12.67 past it, each under the second).
+// BEFORE ANY CALLBACK HAS CARRIED A PERIOD since the launch (callbacks with
+// no timeline of their own; on the timeline road the first callback that
+// carries one seats it before its own compare) the unit is the vote's
+// 11.11: on a panel at 60 `1` takes every vsync, 60 a second, and `2` and
+// `3` every second, 30 (thresholds 18.22, 1.56 past the first vsync, and
+// 29.33, 12.67 past it, each under the second). ON THE FRAME CALLBACK'S
+// ROAD (FrameTimelineApi absent) NO CALLBACK CARRIES A PERIOD FOR THE WHOLE
+// SESSION and the unit is the vote's 11.11 for good: on a 60 Hz panel 1, 2
+// and 2 refreshes a frame at `1`, `2`, `3`; on a 120 Hz panel 1, 3 and 4.
 // A frame time is the vsync's own timestamp (CLOCK_MONOTONIC), its jitter
-// well under a millisecond, so no margin above is within its reach: the
-// beat never takes a vsync early and never skips the one it is due on.
+// well under a millisecond, so with the kept estimate within the
+// estimator's measured error (above) no margin is within its reach: the
+// beat never takes a vsync early and never skips the one it is due on. At
+// the band's edge the 0.67 ms left at 60 Hz, `3`, would be within it.
 // g_frame_beat'S CONSTRUCTION STATE, 3, IS NO FIRST-RUN VALUE: the defaults
 // file's (device_config.h's THE FIRST-RUN VALUES) seats it before the loop
 // runs, and only the loop's thread reads it.
@@ -629,9 +636,12 @@ constexpr int64_t kAppFrameToleranceNs = 4'000'000LL;
 // panel-agnostic; the rule at g_frame_beat): THE SHORTEST REFRESH PERIOD A
 // VSYNC CALLBACK HAS CARRIED SINCE THE APP LAST CAME TO THE FRONT, WITHIN
 // THE ESTIMATE'S NOISE (the callback's P, presentation_stamp_ns's terms),
-// and 0, NONE, until one has. A CARRIED PERIOD IS TAKEN WHERE IT IS THE
-// FIRST SINCE THE RETURN, OR SHORTER THAN THE ONE KNOWN BY MORE THAN A
-// SIXTEENTH OF IT (kWorkingPeriodBandDivisor below). WHY THE BAND: the
+// and 0, NONE, from the launch until one has. A CARRIED PERIOD IS TAKEN IN
+// THREE CASES: (1) none is known (the launch); (2) THE RELEARN stands
+// (g_working_panel_relearn below, raised at a return to the front): it is
+// taken whatever it is and the relearn cleared; (3) it is shorter than the
+// one known by more than a sixteenth of it (kWorkingPeriodBandDivisor
+// below). Every other carried period is not taken. WHY THE BAND: the
 // carried period is the system's running estimate of the panel's period
 // and moves by microseconds from callback to callback (measured 2026-12-10
 // on the tablet: 11.067 to 11.074 ms at 90 Hz, 16.58 to 16.61 at 60, the
@@ -643,10 +653,16 @@ constexpr int64_t kAppFrameToleranceNs = 4'000'000LL;
 // fifteenth over the panel's) is THE TOLERANCE's, above.
 // ITS ONE WRITER is the vsync callback (AndroidCallbacks::vsync_arrived),
 // where a callback hands a period over, before that callback's own gate
-// compare; the frame callback's road carries none and writes nothing. IT IS
-// FORGOTTEN, none again, AT THE RETURN TO THE FRONT (on_app_cmd's
-// APP_CMD_RESUME edge), so a Motion smoothness changed in the system's
-// settings while the app was away is read anew. WHY THE SHORTEST AND NOT
+// compare; the frame callback's road carries none and writes nothing. SO
+// THE UNIT CHANGES ONLY INSIDE A CALLBACK, BEFORE THAT CALLBACK'S OWN
+// COMPARE, and a due vsync's gate and its frame's stamp (present, after the
+// same drain) read one unit. THE RETURN TO THE FRONT RELEARNS, IT DOES NOT
+// FORGET: the resume edge (on_app_cmd's APP_CMD_RESUME) leaves the period
+// standing and raises the relearn, so the first callback after the return
+// that carries a period reads the panel anew (a Motion smoothness changed in
+// the system's settings while the app was away), and until it does the
+// unit, the moving sections' throttle and the settings row keep the panel
+// last learned. WHY THE SHORTEST AND NOT
 // THE NEWEST: the panel idles at 30 Hz at rest under both of the system's
 // settings and climbs back over the first frames (THE PANEL IDLES AT REST,
 // above); a unit that followed the idle period would hold the first frames
@@ -661,10 +677,14 @@ constexpr int64_t kAppFrameToleranceNs = 4'000'000LL;
 // NOT FOLLOW: a panel the system slows while the app stays in front (a
 // power-saving cap from the shade) keeps the faster unit until the next
 // return to the front; the frames then land on that panel's next vsync after
-// the beat, as on any slower panel (THE TOLERANCE's slower panel). Each new
-// value is one stderr line (`working panel period <ns> ns`); the forgetting
-// is silent. The loop thread's alone, as g_frame_beat is.
+// the beat, as on any slower panel (THE TOLERANCE's slower panel). Every
+// period taken is one stderr line (`working panel period <ns> ns`), a
+// relearn that finds the same panel included: the trace of the relearn.
+// The loop thread's alone, as g_frame_beat is.
 int64_t g_working_panel_period_ns = 0;
+// THE RELEARN (the rule above): raised by the resume edge, cleared by the
+// callback that takes the next carried period. The loop thread's alone.
+bool g_working_panel_relearn = false;
 // THE BAND'S DIVISOR: a sixteenth (the rule and its arithmetic above and at
 // THE TOLERANCE).
 constexpr int64_t kWorkingPeriodBandDivisor = 16;
@@ -782,7 +802,11 @@ int64_t monotonic_now_ns() {
 //   THE FRAME SHOWS AT E + (k − 1) · P, the last refresh before the next
 //      frame's own E (the next frame begins k periods on, so its E is
 //      E + k · P) — consecutive frames show exactly the beat apart, whatever
-//      each cost inside its budget.
+//      each cost inside its budget, WHILE THE PANEL KEEPS ITS PERIOD BETWEEN
+//      THE TWO INVITATIONS. Across a change of the carried period (the idle
+//      panel's climb, a relearn after a return) the earlier frame keeps the
+//      slot it was stamped for on its own callback's timeline, and the step
+//      between the two may differ from the beat by a refresh.
 //   THE STAMP IS THAT TIME LESS P / 2: SurfaceFlinger shows a stamped
 //      buffer at its first refresh whose expected time is strictly after
 //      the stamp (it holds the buffer while the stamp is at or after the
@@ -889,9 +913,10 @@ struct AndroidCallbacks {
     // every event the same drain delivers. THE BEAT (the device's
     // `frame_beat`; the rule at g_frame_beat): A CALLBACK THAT CARRIES A
     // PERIOD HANDS IT OVER FIRST (g_working_panel_period_ns, its one writer:
-    // taken where it is the first since the return or shorter than the one
-    // known past the estimate's noise band, the rule there; one stderr
-    // line), so this callback's own compare reads the unit with it; then
+    // taken where none is known, where the relearn stands, or where it is
+    // shorter than the one known past the estimate's noise band, the rule
+    // there; one stderr line), so this callback's own compare reads the unit
+    // with it; then
     // the frame is due only when this frame time is ONE BEAT — g_frame_beat
     // periods of the working panel (beat_unit_ns) — less the tolerance past
     // the last painted vsync's (none yet: due at once); a due vsync's frame
@@ -907,11 +932,12 @@ struct AndroidCallbacks {
         if (!self) return;
         self->vsync_pending_ = false;
         if (timeline &&
-            (g_working_panel_period_ns == 0 ||
+            (g_working_panel_period_ns == 0 || g_working_panel_relearn ||
              period_ns < g_working_panel_period_ns -
                              g_working_panel_period_ns /
                                  kWorkingPeriodBandDivisor)) {
             g_working_panel_period_ns = period_ns;
+            g_working_panel_relearn   = false;
             std::fprintf(stderr,
                          "warptempo_gui: working panel period %lld ns\n",
                          static_cast<long long>(period_ns));
@@ -2227,13 +2253,16 @@ int GuiPlatform::detect_refresh_rate_ms() {
     // damage asks for one, and the tick is the other cadence — it runs
     // whether or not anything paints — so it stays a number of its own.
     //
-    // IT IS UNDER THE PINNED 90 Hz PANEL'S HALF-PERIOD. adopt_window asks
+    // IT IS A CHOICE AGAINST THE VOTE'S 90 Hz HALF-PERIOD. adopt_window asks
     // the window for 90 Hz outright (the ruling and the call are there), so
-    // this loop's cadence is chosen against the panel's rather than guessed
-    // at: 90 Hz is an 11.1 ms period, its half 5.6 ms, and 5 ms is that
-    // rounded down, never raised: the direction below costs nothing. There
-    // is ONE DEVICE and it is
-    // pinned, which is what makes a hard-coded number honest here.
+    // this loop's cadence is chosen against that rate rather than guessed
+    // at: 90 Hz is an 11.1 ms period, its half 5.56 ms, and 5 ms is that
+    // rounded down, never raised: the direction below costs nothing. It
+    // stands under the 60 Hz panel's half-period too (8.33 ms, Motion
+    // smoothness at Standard). ITS OWN LIMIT ON A FASTER PANEL: a 120 Hz
+    // panel's half-period is 4.17 ms, so there this tick stands over half a
+    // refresh (docs/INSTALL.md's "another panel" risk); the number is this
+    // tablet's.
     //
     // THE DIRECTION THAT COSTS NOTHING is downward: the tick only POLLS
     // deadlines (the audition's rests, the cards' clock) and drives
@@ -2616,11 +2645,12 @@ void GuiPlatform::on_app_cmd(int32_t cmd) {
             const bool active = (cmd == APP_CMD_RESUME);
             if (active == window_activated_) break;
             window_activated_ = active;
-            // THE RETURN TO THE FRONT FORGETS THE WORKING PANEL'S PERIOD
-            // (g_working_panel_period_ns, the rule there): none again,
-            // silently, so the next callback that carries a period reads
-            // the panel the system's Motion smoothness now gives.
-            if (active) g_working_panel_period_ns = 0;
+            // THE RETURN TO THE FRONT RELEARNS THE WORKING PANEL'S PERIOD
+            // (g_working_panel_period_ns, the rule there): the period
+            // stands and the relearn is raised, so the next callback that
+            // carries a period reads the panel the system's Motion
+            // smoothness now gives, and the unit moves only inside it.
+            if (active) g_working_panel_relearn = true;
             // What the edge does is the caller's business (main.cpp's
             // activation hook: RELEASE's return watch reads
             // window_activated() — a gain after a loss seen

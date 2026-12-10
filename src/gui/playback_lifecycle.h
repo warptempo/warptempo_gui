@@ -87,8 +87,9 @@ inline constexpr const char* kPlaybackDeviceUnavailableCard =
 // 2026-11-16: "the whole point
 // would be that the scanner would be the one thing that gets the special
 // treatment. And the keep alives are about the scanner, in particular the AB
-// audition and the frantic play press"): the panel kept awake at its pinned
-// rate, the scanner's first frames after the Stop land on the beat
+// audition and the frantic play press"): the panel kept awake at its working
+// rate (90 under Motion smoothness Adaptive, 60 under Standard), the
+// scanner's first frames after the Stop land on the beat
 // (g_frame_beat, platform_android.cpp), not on the idle 30 Hz panel's late
 // first refresh. THE FRAMES IT PRESENTS are the keepers' one cell alone
 // (Viewport::invalidate_keep_alive_cell), small frames, one per
