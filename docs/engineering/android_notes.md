@@ -2192,7 +2192,7 @@ no tablet. Before the port's arc the spike (the activity, the bridge, the
 The first glass of the whole port is the architect's: the launch and the canvas's first frame, the keys, each
 surface, the hover, the editor's row above the system's keyboard (since 2026-12-03 every editor is a dialog, and the row is gone), the fling at the walls.
 
-## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04 / 05 / 07 / 08 / 09)
+## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04 / 05 / 07 / 08 / 09; the profile of §18.7 is of 2026-12-09)
 
 The pan hitched under the architect's pen, and for a day the planner read the cause off the wrong instrument and
 asserted three mechanisms that the next capture refuted (per-event work on the loop thread; the system bars'
@@ -2776,7 +2776,9 @@ twice in the fade band; lit, a slower road where the core's edge crosses; the co
 at the whole piece perhaps a stretched frame at the wall) and its levers (a per-column pre-pass saving 9 to 13
 ms with the same bytes) are INFERRED, NOT MEASURED; its measuring scratch is deferred by his word, and stays so
 (his agreement, 2026-12-09: the review's finding 2 is its narrower form, a per-column pre-pass of the easy
-vertical ranges, still inferred, with the margin now measured, THE FOUR GESTURES below). THE WALL'S COVERAGE CACHE
+vertical ranges, still inferred, with the margin now measured, THE FOUR GESTURES below; SESSION 243 RULED IT BUILT
+NEXT SESSION ("1 yes but not this turn - next session"), and §18.7 is its measured ground: the blend arm's 10 to
+12.7 ms against 3 to 5 for a uniform row). THE WALL'S COVERAGE CACHE
 (the review's finding 1: the rungs' integer coverage counts cached at a parked wall, a 9 MiB target, a key of a
 dozen parts) is RULED NOT BUILT (`closed_questions.md`, Session 242). 60 at a
 canvas short enough for it has not been counted on a clean build. What put the hover runs of §18.5 a refresh
@@ -2823,3 +2825,87 @@ on every gesture. THE PROOF OF THE PICTURE, each step: six captures (the saved p
 zoom's far limit after five pinches out, each lit, dark and in Target view), the canvas (y 140 to 1264 px) byte for
 byte the build before's; the same build captured twice differs only by single pixels in the two key rows (the
 chrome's own Views), never on the canvas. The working gestures now stand at 11 ms of the 22.2 ms beat.
+
+### 18.7 The profile, the GPU's clock and the pen (2026-12-09, session 243; `rounds_log.md`'s SESSION 243)
+
+The tablet measured without a scratch build (the app is debuggable), on `e96e0df5`'s code, then on Tick 01's
+(`7a2808cc`) and Lane 01's (`312d2a51`); piece `550 - 1`, 439 markers, Target view, Magnify lit unless said. The
+external review's round 3 asked for it (its own per-function numbers are source-based estimates; these are the
+sampled ones).
+
+THE INSTRUMENTS, as recipes (scripts tmp/s243/: prof.py, tree.py, rep.sh, gpu.py, levels2.py, one.py, pen.py,
+gest.py). A SAMPLED PROFILE: `adb shell simpleperf record --app com.warptempo.gui -e cpu-clock -f 2000 -g
+--duration N -o /data/local/tmp/x.data`, pulled and reported on the host by the NDK's simpleperf (`report --symdir`
+a folder holding the build's unstripped libwarptempo_gui.so; symbols are matched by build id, so each build's .so is
+kept). Kernel time is not sampled (perf_harden): a syscall's time lands on its user stub. THE GPU'S CLOCK AND LOAD:
+/sys/kernel/gpu/gpu_clock (kHz, 0 when powered down) and gpu_busy (%), readable by the shell; governor
+`conservative`, a table of 102 to 1300 MHz; WORK = load x beat x clock / 1300, the ms of GPU a frame as if at the top
+clock. AN INJECTED S PEN AT ITS OWN RATE: a uinput stylus, a sample every 2 ms, on a 6x finer grid than the screen
+(whole px repeat and the kernel drops repeats); press and drag is a pan, BTN_STYLUS held is the barrel's zoom (a drag
+to the LEFT zooms out, 400 px about one doubling). THE BUTTON MUST BE LET GO IN HOVER RANGE BEFORE THE TOOL LEAVES,
+or the retained anchor's stem stays (`paint_strip_drag_anchor`'s rule). THE TRAP: four injected pinches in from the
+whole piece overshoot the saved page to the zoom's near limit (0.125 s a 240 px), so a pan "at his zoom" measured
+after pinches is not at his zoom: relaunch first.
+
+THE GPU'S JOB BY ZOOM (`e96e0df5`, Target view, slow pans):
+
+| View | clock, MHz | load, % | work, ms |
+|---|---|---|---|
+| the zoom's near limit (the ladder's floor, a uniform row) | 471 | 41 | 3.3 |
+| Center's working zoom (a whole level, a uniform row), lit / dark | 686 / 527 | 43 / 47 | 5.0 / 4.2 |
+| his saved page (in the fade band: two rungs), lit / dark | 1279 / 1005 | 51 / 49 | 11.1 / 8.3 |
+| his saved page, Source view, lit | 1295 | 53 | 11.7 |
+| 1.5x steps out from the saved page, lit (nine steps) | 1190 to 1295 | 46 to 58 | 10.2 to 12.7 |
+| the whole piece, the drag at the walls | 1300 | 74 | 16.4 |
+
+THE READING: THE FRAME'S GPU JOB IS SET BY THE ARM, NOT BY THE ZOOMING. A uniform row (a whole level, the floor)
+costs 3 to 5 ms, the fade band's two-picture blend 10 to 12.7 ms, and the band is the whole doubling, so nearly
+every zoom he rests or moves at is in it. The governor already runs the blend at the top clock. A CORRECTION to
+§18.6: THE FOUR GESTURES timed "work" at the saved page in Source view, Warp, which is in the fade band, so its
+11.0 ms was the blend's number, not a uniform row's.
+
+HIS GESTURES BY THE INJECTED PEN (Tick 01's build; the canvas layer's `post2acquire`, one run each of three strokes):
+
+| Gesture | frames | mean, ms (spread) | at 16 ms or over | GPU clock, load, work |
+|---|---|---|---|---|
+| pen pan at the saved page, 3 x 7 s | 952 | 11.2 (10 to 12) | 0 | 1290 MHz, 55 %, 12.1 ms |
+| barrel zoom out, 3 x 3.6 s | 501 | 11.2 (9 to 13) | 0 | 1266, 53 %, 11.5 |
+| barrel zoom in, 3 x 3.6 s | 497 | 11.1 (9 to 13) | 0 | 1271, 52 %, 11.4 |
+
+THE READING: UNDER THE PEN THE LOOP THREAD'S FRAME IS ABOUT 5 ms (3.5 ms of CPU a painted frame, about 5 with its
+ticks and input; the CPU is clocked up under the pen: `input swipe` measured 6.5 and 8.5 for the same work), so
+THE GPU'S 11.2 ms IS THE BOUND AND THE CPU CUTS DO NOT DECIDE THE FRAME RATE. The Java main thread takes 36 % of the
+app's CPU under the pen (the platform's input dispatch, 480 events a second).
+
+THE LOOP THREAD, ms of CPU a second (Target view, `input swipe` pans):
+
+| | `e96e0df5` rest | `e96e0df5` pan | Tick 01 rest | Tick 01 pan |
+|---|---|---|---|---|
+| whole | 196 | 336 | 101 | 306 |
+| ui_snapshot_publish | 99.5 | 42.1 | 25.8 | 19.3 |
+| the flag cache's check on the tick | 34.7 | 12.9 | 1.5 | |
+| damage_trim_flags | 6.4 | 3.1 | 3.9 | |
+| drain_looper (the timer) | 41.0 | 39.7 | 60.9 | 45.2 |
+| paint_one_frame | | 221 | | 221 |
+
+Source view at rest on `e96e0df5`: 108 (the publish 32.8, the timer 62). The audio thread idle: 71.6, of it the app's
+callback 4.0 (the clip loop 2.6), which is round 3's finding 14 at 0.26 % of a core. A pan's painted frame on `e96e0df5`
+(6.5 ms of loop CPU under `input swipe`): the swap 1.7, the GL submit 1.5 (the list's upload 0.75), the CPU lane 2.1
+(the ruler 1.03, the flag layer's composite 0.81, the overwritten fill 0.14), the flags repainted at the camera step
+1.06, the plate 0.14.
+
+THE THREE STEPS (one Opus coder; each proven by six captures byte for byte on the canvas, tmp/s242/measure.py's
+captures and cmp.py against GPU 04's). TICK 01, `7a2808cc`: the loop thread at rest 196 to 101 ms a second, three
+slow pans 336 to 306; the first and last marker of the piece were not reached on the build, so a walk key greying at
+the store's end was not seen driven. LANE 01, `312d2a51`: on_redraw 70.7 to 59.0 ms a second on the pan (the
+composite 27.3 to 17.0, the fill 3.9 to 0), paint_one_frame 221 to 214. LANE 02, built, measured and not committed
+(tmp/s243/lane02.patch): round_box 14.1 to 11.8 % of the loop thread on the pan but the memo's own bookkeeping 5.1 %
+and paint_one_frame 214 to 215: no gain. Why round_box costs what it does (the coder's count): about 72 ruler dots a
+frame, each 8 px, about 36 arc cells and 70 atan2 a dot; a flag about 340 atan2; every visible flag restamped once a
+camera frame.
+
+WHAT IS NOT KNOWN: the frame rates at 60 and 90 on the injected pen's gestures after the cuts (a 60 beat needs the
+tablet's Motion smoothness at Standard, under Adaptive a touch lifts the panel to 90, `adopt_window`'s comment; a
+90 beat needs `frame_beat` to admit 1 and the blend under about 9 ms); driver back-pressure holding the loop
+without showing in its CPU (round 3's finding 13); the pan's second camera clamp at the pen's event rate (0.05 %
+of the loop thread under `input swipe`).
