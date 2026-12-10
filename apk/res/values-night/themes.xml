@@ -1,28 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE APP'S THEMES, DARK (the system's dark mode): values/themes.xml's twin,
      the same two styles item for item on the DARK readings. That file's head
-     says what every style and item is and who wins where by the device
-     config's `palette` (architect 2026-12-06: `system` the default): under
-     `system`, THE DEFAULT, THE TABLET'S OWN PALETTE through Material dynamic color over the
-     manifest's Theme.Warptempo, here the dark overlay,
+     says what every style and item is and who wins where (architect
+     2026-12-10: the app always wears the tablet's own palette): THE
+     TABLET'S OWN PALETTE through Material dynamic color over the manifest's
+     Theme.Warptempo, here the dark overlay,
      ThemeOverlay.Material3Expressive.DynamicColors.Dark, every role on the
      tablet one of the device's @android:color/system_* colors (the dark ones,
      system_*_dark, and the fixed ones both modes share), the bands' role,
-     the pages' foot rows' ground, the tablet's surface container with it
-     (surface container under every word), the
-     library's dark baseline beneath, whole, wherever the platform has no
-     dynamic color; under
-     `material` the manifest's Theme.Warptempo alone, the library's dark
-     baseline whole. Every style's root is the light twin's, Base.Theme.Warptempo
+     the pages' foot rows' ground, the tablet's surface container with it;
+     the library's dark baseline beneath, whole, the fallback wherever the
+     platform has no dynamic color. Every style's root is the light twin's, Base.Theme.Warptempo
      (values/hover.xml), whose own parent's DayNight name resolves here to the
      dark Material 3 Expressive theme. -->
 <resources>
-    <!-- THE ITEMS EVERY PALETTE WEARS ALIKE (values/themes.xml's head). -->
+    <!-- THE ITEMS THE TABLET'S PALETTE AND THE BASELINE WEAR ALIKE
+         (values/themes.xml's head). -->
     <style name="Base.Theme.Warptempo.Window" parent="Base.Theme.Warptempo">
         <!-- ONE GROUND ON THE MAIN PAGE, SURFACE; THE BANDS THE PAGES' FOOT
              ROWS' (values/themes.xml's twin items say why, what the bands'
-             role resolves to under each word and which window's bars wear
-             which role). -->
+             role resolves to and which window's bars wear which role). -->
         <item name="android:windowBackground">?attr/colorSurface</item>
         <item name="bandColor">?attr/colorSurfaceContainer</item>
         <item name="android:statusBarColor">?attr/colorSurface</item>
@@ -37,6 +34,6 @@
     </style>
 
     <!-- GOOGLE'S OWN DEFAULT SCHEME, DARK (values/themes.xml's head): the
-         manifest's theme. -->
+         manifest's theme, beneath the tablet's palette and the fallback. -->
     <style name="Theme.Warptempo" parent="Base.Theme.Warptempo.Window" />
 </resources>

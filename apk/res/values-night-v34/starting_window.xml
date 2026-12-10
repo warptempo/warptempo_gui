@@ -5,8 +5,8 @@
      1.14.0: ThemeOverlay.Material3.DynamicColors.Dark names
      m3_sys_color_dynamic_dark_surface for colorSurface, res/values-v31,
      and res/values-v34 defines it as the platform's own
-     @android:color/system_surface_dark), the color the page wears under
-     `system`, value for value. -->
+     @android:color/system_surface_dark), the color the page wears, value
+     for value. -->
 <resources>
     <color name="starting_window_background">@color/m3_sys_color_dynamic_dark_surface</color>
 </resources>

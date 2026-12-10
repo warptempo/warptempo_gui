@@ -18,7 +18,7 @@
      WINDOW says why the height is what keeps the status bar hidden). AN
      OVERLAY, NOT A
      THEME: Dialog wraps its context in a ContextThemeWrapper that copies the
-     activity's theme (the device config's palette already laid,
+     activity's theme (the tablet's palette already laid,
      MainActivity.onCreate; values/themes.xml's head) and applies this style
      on top, so every color role stays the activity's and only the items
      below change:

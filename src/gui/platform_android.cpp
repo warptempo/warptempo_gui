@@ -6,7 +6,6 @@
 #include "gui_main.h"
 
 #include <android/asset_manager.h>
-#include <android/asset_manager_jni.h>
 #include <android/choreographer.h>
 #include <android/configuration.h>
 #include <android/input.h>
@@ -1222,11 +1221,10 @@ read_asset_whole(AAssetManager* mgr, const std::string& path) {
 }
 
 // THE SHIPPED DEFAULTS FILE, READ AND JUDGED (2026-11-09; the body of
-// GuiPlatform::device_config_defaults below, and of the palette's read at
-// the launch, nativePalette, which runs before android_main parks the
-// manager): the APK's root asset `device_config_defaults` read whole through
-// `mgr` and parsed by the config's own reader. Its account is the template's,
-// below.
+// GuiPlatform::device_config_defaults below, its one caller, kept apart as
+// the read over a manager in hand): the APK's root asset
+// `device_config_defaults` read whole through `mgr` and parsed by the
+// config's own reader. Its account is the template's, below.
 static std::expected<DeviceConfig, std::string>
 shipped_device_config_defaults(AAssetManager* mgr) {
     static constexpr const char* kAsset = "device_config_defaults";
@@ -1267,58 +1265,6 @@ std::expected<DeviceConfig, std::string> GuiPlatform::device_config_defaults() {
                              : nullptr;
     if (!mgr) return std::unexpected(std::string("no AAssetManager"));
     return shipped_device_config_defaults(mgr);
-}
-
-// THE PALETTE AT THE LAUNCH (architect 2026-12-04; the `palette` key's rule
-// at device_config.h's head; the native's contract at the JNI CONTRACT,
-// android_bridge_glue.cpp's head): MainActivity's `static native int
-// nativePalette(AssetManager assets, String filesDir)`, called from onCreate
-// BEFORE super.onCreate, before every other native and before android_main
-// exists, so the activity's theme can take the palette before its decor is
-// made. ONE GRAMMAR, THE CONFIG'S OWN: the file the loop will load
-// (device_config_path_in under `filesDir`, the very directory android_main
-// points XDG_CONFIG_HOME at, `internalDataPath` being nativeCreate's
-// `filesDir`), judged by the config's own reader whole; and where no file
-// stands yet, A FIRST RUN, the shipped defaults file judged by the same
-// reader (shipped_device_config_defaults above), the very template
-// load_device_config stamps on the same test (std::filesystem::exists), so
-// the first run's answer is the word the first run writes. Reads only, writes
-// nothing (the first run's stamp and the canonical rewrite are the loop's,
-// load_device_config). ANSWERS DevicePalette's number (MainActivity's
-// PALETTE_* constants, the one table by number), or -1 WHEN THE READ REFUSES
-// — a config the launch will refuse (a missing or unknown key, a bad word),
-// or a defaults asset that will not read — and then says nothing: the
-// refusal is the native launch's own, gui_main's one line and no window, and
-// Java takes the theme as it stands (no second error road).
-extern "C" JNIEXPORT jint JNICALL
-Java_com_warptempo_gui_MainActivity_nativePalette(JNIEnv* env,
-                                                  jclass /*clazz*/,
-                                                  jobject assets,
-                                                  jstring files_dir) {
-    std::string home;
-    if (files_dir) {
-        const char* chars = env->GetStringUTFChars(files_dir, nullptr);
-        if (chars) {
-            home = chars;
-            env->ReleaseStringUTFChars(files_dir, chars);
-        }
-    }
-    if (home.empty()) return -1;
-    const std::filesystem::path path = device_config_path_in(home);
-    std::error_code ec;
-    std::expected<DeviceConfig, std::string> cfg =
-        std::unexpected(std::string());
-    if (std::filesystem::exists(path, ec)) {
-        std::string bytes;
-        cfg = read_device_config(path, bytes);
-    } else {
-        AAssetManager* mgr = assets ? AAssetManager_fromJava(env, assets)
-                                    : nullptr;
-        if (!mgr) return -1;
-        cfg = shipped_device_config_defaults(mgr);
-    }
-    if (!cfg) return -1;
-    return static_cast<jint>(cfg->palette);
 }
 
 bool GuiPlatform::init(int width, int height) {

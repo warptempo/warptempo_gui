@@ -68,8 +68,8 @@ import java.util.function.Consumer;
  * (Editor.WHICH_PROJECT_NAME) is opened from no list and keeps no page.
  *
  * <p>THE VALUE LIST (OWNER_VALUE_LIST, the settings page's sub-page for a key
- * with a short list of values; architect 2026-12-06: "if I click palette or
- * frame rate, then the pop-up is appropriate") is A STOCK SINGLE-CHOICE
+ * with a short list of values, the grow's and the beat's; architect
+ * 2026-12-06: such a key's list the pop-up) is A STOCK SINGLE-CHOICE
  * DIALOG (MaterialAlertDialogBuilder.setSingleChoiceItems) WEARING ITS
  * HEADLINE, as Material's basic dialog shows one (architect 2026-11-30:
  * titles where Material's own components carry one): the name of the
@@ -141,7 +141,7 @@ import java.util.function.Consumer;
  * recall, GuiSettingsEditor::open). The rows that can be empty are the free
  * text projects_repo and the
  * disabled bpm (no BPM render); scale, projects_path and the value
- * lists' waveform_grow, palette and frame_beat never are. A disabled row (the BPM key's two) is a
+ * lists' waveform_grow and frame_beat never are. A disabled row (the BPM key's two) is a
  * disabled item and takes no tap. A row's tap is RowTap: the native side
  * opens that key's value list, which stands over the page, or its line
  * editor, which is the editors' surface: THE PAGE STAYS UNDER BOTH (the

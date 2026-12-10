@@ -373,9 +373,6 @@ std::optional<std::string> recall_gui_setting_value(const AppState& app,
     // (format_waveform_grow, device_config.h), the writer's own spelling.
     if (key == "waveform_grow" && app.device_config != nullptr)
         return format_waveform_grow(app.device_config->waveform_grow_quarters);
-    // THE PALETTE (2026-12-04): its word (format_palette, device_config.h).
-    if (key == "palette" && app.device_config != nullptr)
-        return std::string(format_palette(app.device_config->palette));
     // THE BEAT (2026-12-04): its word (format_frame_beat, device_config.h).
     if (key == "frame_beat" && app.device_config != nullptr)
         return std::string(format_frame_beat(app.device_config->frame_beat));

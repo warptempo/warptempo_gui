@@ -32,19 +32,6 @@
 // any view can send). Every native is called ON THE UI THREAD.
 //
 // NATIVES (Java -> C++):
-//   static native int nativePalette(android.content.res.AssetManager assets,
-//                                   String filesDir);
-//       THE PALETTE AT THE LAUNCH (architect 2026-12-04; device_config.h's
-//       `palette` owns the rule): from onCreate ONCE, FIRST, before
-//       super.onCreate and before every other native, `assets` getAssets()
-//       and `filesDir` getFilesDir().getAbsolutePath(), nativeCreate's own.
-//       Touches no bridge and no loop (none exists yet): it reads the device
-//       config by the config's own reader, or the shipped defaults where no
-//       config stands yet, and answers DevicePalette's number
-//       (MainActivity's PALETTE_* constants, one table by number), -1 where
-//       the read refuses (the launch's own refusal follows, at gui_main).
-//       Defined in platform_android.cpp beside the defaults' read, whose
-//       comment holds the road.
 //   static native void nativeCanvasScheme(int[] roles, float hoverOpacity,
 //                                         float pressedOpacity,
 //                                         float draggedOpacity,
@@ -60,8 +47,8 @@
 //                                         float slowEffectsDamping,
 //                                         float slowEffectsStiffness);
 //       THE CANVAS'S COLORS (2026-11-30; gui_theme.h's head owns the rule):
-//       CanvasScheme.send, from onCreate ONCE, after the palette
-//       (nativePalette's word, apk/res/values/themes.xml's head) and
+//       CanvasScheme.send, from onCreate ONCE, after the tablet's palette
+//       (Material dynamic color, apk/res/values/themes.xml's head) and
 //       super.onCreate have made the activity's theme final, and BEFORE
 //       nativeCreate, so
 //       the values are written before the loop thread exists (its creation
@@ -254,8 +241,7 @@
 //       it is legal before the loop's thread runs and after it ends; does
 //       not block. Defined in platform_android.cpp beside the slot.
 //   (Declared beside them: nativeMediaCommand and nativeFileOffer,
-//   platform_android.cpp, where nativePalette and nativePanelTopRate, above,
-//   are defined too.)
+//   platform_android.cpp, where nativePanelTopRate, above, is defined too.)
 //   No START / STOP / FOCUS / CONFIG_CHANGED native exists: on_app_cmd
 //   reads none of them (its arms are INIT_WINDOW, TERM_WINDOW,
 //   WINDOW_RESIZED, RESUME, PAUSE and DESTROY; a configuration's change

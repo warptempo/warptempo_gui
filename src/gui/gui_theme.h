@@ -6,13 +6,10 @@
 #include <cstdint>
 
 // THE CANVAS'S TONES ARE THE THEME'S COLOR ROLES (architect 2026-11-29 /
-// 2026-12-02 / 2026-12-04: the roles are the palette the device config's
-// `palette` names, by default the tablet's own through Material dynamic
-// color (`system`; architect 2026-12-06, `system` the default), else
-// Google's own scheme (`material`, kept for testing), light and dark by the
-// system;
+// 2026-12-02 / 2026-12-10: the tablet's palette where dynamic color stands,
+// the library's baseline where it does not, light and dark by the system;
 // apk/res/values/themes.xml's head says who wins where, MainActivity.onCreate
-// applies the palette). THE CANVAS STANDS ON ONE GROUND, SURFACE
+// lays the tablet's palette over the theme). THE CANVAS STANDS ON ONE GROUND, SURFACE
 // (architect 2026-12-04: "i prefer we just follow material spec
 // agggressively for colors, and note all deviations so that i might
 // overturn them"; his pick of the full-page mocks, the page "that is most
@@ -21,10 +18,10 @@
 // (canvas_tones_from_scheme's lines own the reasons); the rows of keys
 // above and below it stand on the same surface, the system's status bar
 // hidden on the main page and its bottom bar standing over the blank band,
-// on that band's ground, the main page one ground under either palette (architect
+// on that band's ground, the main page one ground (architect
 // 2026-12-07, 2026-12-08; the same file's window items own them). The canvas column (the lane, its ruler and its flags, the waveform)
 // paints in the roles of the activity's theme, read
-// once by Java at the start, after the palette is laid over the theme
+// once by Java at the start, after the tablet's palette is laid over the theme
 // (apk/java/com/warptempo/gui/CanvasScheme.java)
 // and handed down before the loop thread exists (android_bridge_glue.cpp's JNI CONTRACT,
 // nativeCanvasScheme), with Material's state-layer opacities (and, in the

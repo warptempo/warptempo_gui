@@ -6,20 +6,20 @@
      takes the list item card's lift off and sets the motion scheme to
      Material's Standard one (values/hover.xml).
 
-     THE PALETTE IS ONE DEVICE SETTING OF TWO, `system` THE DEFAULT
-     (architect 2026-12-06: "make system the default palette"; `material`
-     keeps its word, "Default implies it's the tablet's default when it's
-     not", and stands for testing, "Material has the problem that the
-     accent has very low contrast with the waveform, so maybe it will just
-     keep it around for testing purposes since it's Google's reference
-     build"): the device config's `palette`
-     (src/gui/device_config.h owns the key and its two words), read at the
-     launch and applied by MainActivity.onCreate before super.onCreate, a
-     change taking effect at the next launch. TWO STYLES OF STOCK PARTS, EACH
-     TWIN'S:
-     - Base.Theme.Warptempo.Window: the items every palette wears alike, the
-       window background, the bars and their icons' lightness, and the
-       starting window's ground (below).
+     THE APP ALWAYS WEARS THE TABLET'S OWN PALETTE (architect 2026-12-10:
+     "we can retire palette - i thought the system theme was materils seed
+     but that is actually the tablet's 'set custom palette from wallpaper'
+     feature. using that, i can set a theme via the wallapper. what we have
+     now is samsun'gs own theme. let's remove the palette option next
+     session."): Material dynamic color, laid by MainActivity.onCreate
+     before super.onCreate, which on the tablet follows One UI's color
+     palette from the wallpaper where he sets one and Samsung's own theme
+     where he sets none. NO SETTING NAMES IT: the device config holds no
+     palette (src/gui/device_config.h's head), and the theme reads nothing
+     of it. TWO STYLES OF STOCK PARTS, EACH TWIN'S:
+     - Base.Theme.Warptempo.Window: the items the tablet's palette and the
+       baseline beneath it wear alike, the window background, the bars and
+       their icons' lightness, and the starting window's ground (below).
      - Theme.Warptempo, the manifest's: GOOGLE'S OWN DEFAULT SCHEME, no role
        block of ours in either twin (architect 2026-12-04: "we should just
        use the default from Google"): the parent's roles and text colors as the library sets them,
@@ -28,8 +28,8 @@
        m3_dark_*), the four on-container roles
        Base.Theme.Material3Expressive.Light's tone-30 palette colors (Material
        Components 1.14.0, res/values, read).
-     WHO WINS WHERE, BY THE WORD:
-     - `system`, THE DEFAULT: THE TABLET'S OWN PALETTE, WHOLE, through
+     WHO WINS WHERE:
+     - THE TABLET'S OWN PALETTE, WHOLE, through
        Material dynamic color over Theme.Warptempo (architect 2026-12-02: "I
        think we can just go back to wearing the palette whole").
        DynamicColors.applyToActivityIfAvailable lays the theme's
@@ -53,19 +53,17 @@
        AppCompat 1.7.0), and none of the baseline's roles stays on screen.
        NOTHING OF OURS IS LAID WITH IT (architect 2026-12-07: "use stock"):
        the bands' role, bandColor, the pages' foot rows' ground, is surface
-       container under every word (Base.Theme.Warptempo.Window's items
-       below), the tablet's own where its palette stands.
-       WHERE DYNAMIC COLOR IS NOT AVAILABLE (DynamicColors
+       container (Base.Theme.Warptempo.Window's items below), the tablet's
+       own.
+     - WHERE DYNAMIC COLOR IS NOT AVAILABLE (DynamicColors
        .isDynamicColorAvailable false: below API 31, which the manifest's
        floor of 30 admits, or 31 and 32 on a maker the library does not
        list; never on the tablet), the call does nothing and the manifest's
-       Theme.Warptempo beneath stands, the fallback, as under `material`:
-       Google's baseline, the bands on its surface container.
-     - `material`: Theme.Warptempo as the manifest sets it;
-       onCreate applies nothing, so the library's baseline stands, every
-       role and text color, in both modes, and none of ours is anywhere.
+       Theme.Warptempo beneath stands, THE FALLBACK, NEVER A CHOICE: Google's
+       baseline, every role and text color, in both modes, the bands on its
+       surface container, and none of ours anywhere.
      - THE STARTING WINDOW, before onCreate runs, wears the manifest's
-       Theme.Warptempo under either word, no overlay yet laid, AND ITS GROUND
+       Theme.Warptempo, no overlay yet laid, AND ITS GROUND
        IS THE TABLET'S OWN SURFACE WHERE THE PLATFORM PUBLISHES IT (architect
        2026-12-06, the transitions' design, agreed): the theme's
        android:windowSplashScreenBackground (Base.Theme.Warptempo.Window's
@@ -79,16 +77,14 @@
          colorSurface (Material Components 1.14.0, res/values-v31), defined
          in its res/values-v34 as the platform's own
          @android:color/system_surface_light / _dark (read): the ground the
-         page wears under `system`, value for value, in either mode.
+         page wears, value for value, in either mode.
        - BELOW 34 (values/ and values-night/starting_window.xml): the
          baseline's surface of the mode, m3_sys_color_light_surface /
          _dark_surface (Base.V14.Theme.Material3.Light / .Dark's
          colorSurface, read), where the library's dynamic names are not the
          platform's roles (ic_launcher.xml's head says why).
-       So under `system`, the default, the launch's screen and the page
-       share one ground; under `material` the launch's ground is the
-       tablet's surface and the page's the baseline's, one small step apart
-       (told to him, accepted). The attribute is the platform's from API 31
+       So on the tablet the launch's screen and the page share one ground.
+       The attribute is the platform's from API 31
        and the manifest's floor is 30; aapt2's link does not version the
        style for it (the built APK, read with aapt2 dump resources: the
        item, 0x0101062c, stands in Base.Theme.Warptempo.Window's unversioned
@@ -103,10 +99,10 @@
        theme (SplashscreenContentDrawer.getWindowAttrs and
        createLayoutParameters, SplashscreenWindowCreator's attach listener,
        AOSP android-15.0.0_r1, read); the activity's own window's bars wear
-       the page's surface too (the window's items below), so under `system`
-       the launch's screen and the main page meet with no step at the bars.
-     - EVERY OTHER ITEM IS Base.Theme.Warptempo.Window's UNDER EVERY WORD, the
-       starting window's ground aside (above): the window background, the
+       the page's surface too (the window's items below), so the launch's
+       screen and the main page meet with no step at the bars.
+     - EVERY OTHER ITEM IS Base.Theme.Warptempo.Window's, the starting
+       window's ground aside (above): the window background, the
        bands' role, the bars and their icons' lightness, and
        Base.Theme.Warptempo's list item card style (values/hover.xml), none
        of which the overlay names. Those that wear a color read a role
@@ -120,8 +116,9 @@
        outside its themes is actionBarPopupTheme
        (ThemeOverlay.Material3.Light), the popup of an action bar's menu,
        which the app never shows. NINE ITEMS OF THE PARENT HOLD FIXED COLORS
-       OF APPCOMPAT'S OWN, no role at all and the same under either word
-       (AppCompat 1.7.0 and the library 1.14.0, read in the resolved theme):
+       OF APPCOMPAT'S OWN, no role at all and the same under the tablet's
+       palette and the baseline alike (AppCompat 1.7.0 and the library
+       1.14.0, read in the resolved theme):
        colorBackgroundFloating, colorButtonNormal, colorControlHighlight,
        colorSwitchThumbNormal, scrimBackground (mtrl_scrim_color),
        AppCompat's textColorAlertDialogListItem, textColorSearchUrl,
@@ -140,7 +137,7 @@
        state-layer opacities (the hover HoverLayer's; the press the stock
        ripple). THE BANDS ARE THE PAGES' FOOT ROWS, each with the
        page's blank band under it: the bands' role, bandColor,
-       colorSurfaceContainer under either word, the docked toolbar's
+       colorSurfaceContainer, the docked toolbar's
        standard container; a foot's key the docked toolbar's icon button (Widget.Warptempo.FootKey), a
        lit one's icon colorOnSecondaryContainer on colorSecondaryContainer. The dialogs and the full-screen pages copy the
        activity's theme, the palette already on it, and add overlays that
@@ -151,16 +148,17 @@
 <resources>
     <!-- THE BANDS' ROLE, an attribute of the app's own (architect
          2026-12-06; 2026-12-07, the bands the pages' foot rows alone, on
-         surface container under either word): the one color every foot row,
+         surface container): the one color every foot row,
          the blank band under it and the page's navigation bar item read,
          set by
          Base.Theme.Warptempo.Window (its items say what it resolves to and
          why). -->
     <attr name="bandColor" format="color" />
 
-    <!-- THE ITEMS EVERY PALETTE WEARS ALIKE (the head): the window, the
-         bands' role, the bars and their icons, read through ?attr against
-         whichever palette stands. -->
+    <!-- THE ITEMS THE TABLET'S PALETTE AND THE BASELINE WEAR ALIKE (the
+         head): the window, the bands' role, the bars and their icons, read
+         through ?attr against the theme as it stands, the tablet's palette
+         laid. -->
     <style name="Base.Theme.Warptempo.Window" parent="Base.Theme.Warptempo">
         <!-- ONE GROUND ON THE MAIN PAGE, SURFACE; THE BANDS THE PAGES' FOOT
              ROWS' (architect 2026-12-07, of the main page's rows and the
@@ -184,7 +182,7 @@
              OVER THE BLANK BAND, the page laid over the whole window
              (architect 2026-12-08 and 2026-12-10; MainActivity's class
              comment), so the main page is one ground from edge to edge,
-             under both palettes, the bottom bar's ground included; the
+             the bottom bar's ground included; the
              window's bar items, these, stay surface (the next paragraph's
              THE MAIN PAGE).
              A PAGE'S FOOT ROW OF KEYS IS A BAND, A TOOLBAR, AND NO APP BAR,
@@ -206,11 +204,10 @@
              read by every page's foot row (layout/page_shell.xml's
              page_shell_foot), by the blank band under it (PageShell) and by
              the page's navigation bar item (values/page_shell.xml's
-             ThemeOverlay.Warptempo.Page.Foot), ONE ROLE UNDER EVERY WORD:
-             surface container, the spec's token and the library's default
-             (his word of it under `material`: "I think this background
-             works"; under `system`, on the tablet's own surface container,
-             architect 2026-12-07: "use stock"). A foot key's resting
+             ThemeOverlay.Warptempo.Page.Foot), ONE ROLE: surface
+             container, the spec's token and the library's default (on the
+             tablet's own surface container, architect 2026-12-07: "use
+             stock"). A foot key's resting
              container is the docked toolbar icon button's own list, which
              names the same role (values/styles.xml's
              Widget.Warptempo.FootKey), so a key shows no container on the
@@ -321,7 +318,8 @@
     </style>
 
     <!-- GOOGLE'S OWN DEFAULT SCHEME (the head): the manifest's theme,
-         `material`'s whole and `system`'s beneath its overlay, the library's
-         roles and text colors as its parent sets them; no item of ours. -->
+         beneath the tablet's palette's overlay, and the fallback where
+         dynamic color is not available; the library's roles and text colors
+         as its parent sets them; no item of ours. -->
     <style name="Theme.Warptempo" parent="Base.Theme.Warptempo.Window" />
 </resources>

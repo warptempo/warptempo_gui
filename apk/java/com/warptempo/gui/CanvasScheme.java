@@ -12,10 +12,10 @@ import com.google.android.material.transition.FadeThroughProvider;
  * src/gui/gui_theme.h's head, the mapping of each role to what the canvas
  * paints is its canvas_tones_from_scheme): the activity's theme roles the
  * canvas paints in, read with the library's own reader once the theme is
- * final (the palette the device config names laid on it, then
- * super.onCreate, MainActivity.onCreate), so they are the palette's the
- * chrome wears: the tablet's own, the default, or Google's
- * (res/values/themes.xml's head),
+ * final (the tablet's palette laid on it, then super.onCreate,
+ * MainActivity.onCreate), so they are the palette's the chrome wears: the
+ * tablet's own where dynamic color stands, Google's baseline where it does
+ * not (res/values/themes.xml's head),
  * the five state opacities the canvas uses (the hover's, the press's and the
  * drag's layers, and the disabled state's container and content, architect
  * 2026-12-03: a marker's flag), the scrim's opacity

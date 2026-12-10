@@ -114,7 +114,7 @@
          m3_standard_toolbar_icon_button_container_color_selector (Material
          Components 1.14.0, res/color, read): at rest and greyed the
          toolbar's container, m3_comp_toolbar_standard_button_container_color,
-         surface container, the role the foot's band wears under every word
+         surface container, the role the foot's band wears
          (values/themes.xml's window items; architect 2026-12-07: "use
          stock"), so a key shows no container on the band; lit (checkable
          and checked) the toolbar's selected button container, secondary

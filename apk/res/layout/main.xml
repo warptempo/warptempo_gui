@@ -273,7 +273,7 @@
      ONE GROUND (architect 2026-12-07: "everything would just be the canvas
      color, the top row and the bottom row"): the status row, the two rows
      and the blank band wear no ground of their own and stand on the
-     window's surface, as the canvas between them does, under both palettes (values/themes.xml's
+     window's surface, as the canvas between them does (values/themes.xml's
      Base.Theme.Warptempo.Window owns the rule and its reasons). The rows
      keep their 40 dp, paddings and seats.
 

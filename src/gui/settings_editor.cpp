@@ -132,7 +132,7 @@ std::string GuiSettingsEditor::setting_value(const std::string& key) const {
 // word of kFrameBeatWords (the recall's format_frame_beat, value_choices'
 // list), so the parse always admits it.
 std::string settings_value_text(std::string_view key, std::string_view value) {
-    if (key != "frame_beat") return std::string(settings_value_name(key, value));
+    if (key != "frame_beat") return std::string(value);
     const std::optional<int64_t> period = GuiPlatform::working_panel_period_ns();
     if (!period) return std::string(value);
     const std::optional<int> refreshes = parse_frame_beat(value);
@@ -143,15 +143,15 @@ std::string settings_value_text(std::string_view key, std::string_view value) {
 }
 
 // THE VALUE LISTS' ROWS (the domains at the declaration). Each arm is
-// its key's own domain owner read whole — the grow's quarters, the
-// palette's words, the beat's words — with every value in the writer's spelling, so
+// its key's own domain owner read whole — the grow's quarters, the beat's
+// words — with every value in the writer's spelling, so
 // the row the tap commits is a value the key's grammar takes byte for byte
 // and the live value's row is found by a byte compare. A
 // row's text carries NO UNIT (architect 2026-10-28 night: "the units are not
 // present in the setup main page, so let's remove it from the lists.
 // consistent with linux unitless values (ffmpeg, etc)"): it is the value as
-// the page's own row shows it, `1.25`, or a word's name, `System`
-// (settings_value_text, settings_editor.h), the unit living in the key's
+// the page's own row shows it, `1.25` (settings_value_text,
+// settings_editor.h), the unit living in the key's
 // name and its grammar alone; the beat's word alone carries its rate beside
 // it, `2 (45 FPS)` (architect 2026-12-10, the row's ruling there).
 std::vector<std::string> GuiSettingsEditor::value_choices(
@@ -160,8 +160,6 @@ std::vector<std::string> GuiSettingsEditor::value_choices(
     if (key == "waveform_grow") {
         for (int n = kWaveformGrowMinQuarters; n <= kWaveformGrowMaxQuarters; ++n)
             out.push_back(format_waveform_grow(n));
-    } else if (key == "palette") {
-        for (const char* word : kPaletteWords) out.push_back(word);
     } else if (key == "frame_beat") {
         for (const FrameBeatWord& w : kFrameBeatWords) out.push_back(w.word);
     } else {
@@ -232,8 +230,7 @@ void GuiSettingsEditor::commit() {
 // project's own name reads as "already open" until a relaunch or a different
 // project is opened first — a rename-by-hand case, accepted.
 // `waveform_grow` (2026-10-31): AT ONCE, live, no card — its arm below.
-// `palette` and `frame_beat` (2026-12-04): AT THE NEXT LAUNCH, no card —
-// their arms below.
+// `frame_beat` (2026-12-04): AT THE NEXT LAUNCH, no card — its arm below.
 // The
 // commit is the line editor's commit for the keys whose row opens it,
 // and a list row's tap for the keys with a value list
@@ -312,29 +309,12 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
         return applied();
     }
 
-    // THE PALETTE (architect 2026-12-04, a permanent key; the head's list in
-    // device_config.h): one of two words under its one grammar owner
-    // (parse_palette), IN FORCE AT THE NEXT LAUNCH, which reads it before the
-    // activity's theme is final (MainActivity.onCreate's nativePalette): the
-    // live struct takes it and the config is written, and nothing else acts
-    // — NO CARD, no restart prompt, no live re-theming (his ruling). The page
-    // opens its VALUE LIST (2 words, kSettingsValueListKeys), its one door
-    // (recall_gui_setting_value the list's seat).
-    if (key == "palette") {
-        const std::optional<DevicePalette> palette = parse_palette(value);
-        if (!palette) return reject(kPaletteGrammarReason);
-        if (*palette == app.device_config->palette) return unchanged();
-        app.device_config->palette = *palette;
-        (void)persist();
-        return applied();
-    }
-
     // THE BEAT (architect 2026-12-04, a permanent key; the head's list in
     // device_config.h): one of three words under its one grammar owner
     // (parse_frame_beat), IN FORCE AT THE NEXT LAUNCH, which seats it before
     // the loop runs (gui_main, GuiPlatform::set_frame_beat): the live struct
-    // takes it and the config is written, and nothing else acts — no card,
-    // the palette's posture. The page opens its VALUE LIST (3 words,
+    // takes it and the config is written, and nothing else acts — NO CARD,
+    // no restart prompt (his ruling). The page opens its VALUE LIST (3 words,
     // kSettingsValueListKeys, each shown with its FPS), its one door
     // (recall_gui_setting_value the list's seat).
     if (key == "frame_beat") {
@@ -346,7 +326,7 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
         return applied();
     }
 
-    // THE TWO TYPED KEYS, the last two of the five (both doors hand a device
+    // THE TWO TYPED KEYS, the last two of the four (both doors hand a device
     // key, the contract at the declaration).
     assert((key == "projects_repo" || key == "projects_path") &&
            "a device key reaches the device body");

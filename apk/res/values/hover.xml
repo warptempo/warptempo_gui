@@ -14,7 +14,7 @@
 
     <!-- THE BASE EVERY STYLE OF BOTH THEME TWINS STANDS ON (values/themes.xml
          and values-night/themes.xml, through their Base.Theme.Warptempo.Window,
-         under every palette): Material 3 Expressive with no action bar,
+         beneath the tablet's palette): Material 3 Expressive with no action bar,
          resolved per mode as its DayNight name is, its motion scheme the
          Standard one (below), and one stock item replaced besides:
          listItemCardViewStyle, the stock Widget.Material3.ListItemCardView
@@ -35,7 +35,8 @@
              styles Base.Theme.Material3Expressive.Light and .Dark set (the
              library's Base.V14.Theme.Material3.Light and .Dark set these same
              six Standard styles). Here, on the root of every theme of both
-             mode twins, so every palette and both modes wear them; no theme
+             mode twins, so the tablet's palette, the baseline and both
+             modes wear them; no theme
              overlay the app or its dialogs and pages name sets a
              spring attribute, so nothing carries the Expressive ones past
              it. WHAT READS THEM: of the library's classes,

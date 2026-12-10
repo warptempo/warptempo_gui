@@ -43,7 +43,7 @@
 
   <!-- android:icon is the launcher and recents icon: an adaptive icon of XML
        drawables, Material Symbols' note in an enabled key's glyph color on
-       `system`'s band, both dark
+       the tablet's palette's slate, both dark
        (res/mipmap-anydpi-v26/ic_launcher.xml holds its geometry, its colors
        and their reasons).
 
@@ -73,13 +73,12 @@
 
          THEME Theme.Warptempo (res/values/themes.xml and values-night/): Material
          3 Expressive with no action bar (the layout carries its own top bar),
-         the colors Google's own default scheme, the device config's
-         palette `material`, over which MainActivity.onCreate lays the
-         tablet's own system palette through Material dynamic color under
-         the palette `system`, the default (the theme's head says who wins where), light
-         and dark following the system. The starting window wears this theme under
-         either palette, its ground the tablet's own surface from API 34 (the
-         theme's head, THE STARTING WINDOW).
+         the colors Google's own default scheme, the fallback, over which
+         MainActivity.onCreate always lays the tablet's own palette through
+         Material dynamic color (the theme's head says who wins where), light
+         and dark following the system. The starting window wears this theme,
+         its ground the tablet's own surface from API 34 (the theme's head,
+         THE STARTING WINDOW).
          THE STATUS BAR IS HIDDEN AND THE BOTTOM BAR SHOWS, ON THE MAIN
          PAGE AND UNDER EVERY PAGE (architect 2026-12-08, 2026-12-09 and
          2026-12-10; PageShell's THE WINDOW), the main page laid over the
