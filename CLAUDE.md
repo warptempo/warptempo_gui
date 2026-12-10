@@ -215,7 +215,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list; THE ASTRA REVIEW last, at his word.
+`docs/engineering/ruled_not_built.md` is the whole list; THE ASTRA ROUND 2 FINDINGS first.
 
 ## Never re-propose without his word
 

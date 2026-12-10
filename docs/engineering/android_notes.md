@@ -2192,7 +2192,7 @@ no tablet. Before the port's arc the spike (the activity, the bridge, the
 The first glass of the whole port is the architect's: the launch and the canvas's first frame, the keys, each
 surface, the hover, the editor's row above the system's keyboard (since 2026-12-03 every editor is a dialog, and the row is gone), the fling at the walls.
 
-## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04 / 05 / 07 / 08)
+## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04 / 05 / 07 / 08 / 09)
 
 The pan hitched under the architect's pen, and for a day the planner read the cause off the wrong instrument and
 asserted three mechanisms that the next capture refuted (per-event work on the loop thread; the system bars'
@@ -2506,7 +2506,7 @@ and, on the planner's captures side by side, close to the picture of the second 
   untouched (render.h's WHY THE CORE IS A SWITCH OF COLOR AND NOT A SECOND BAR DRAWN; gl_canvas.cpp's
   `kListCoreFragmentShader` head, THE COST). By injected swipes (§18.4's captures of 2026-12-07) the lit frame
   is 10.3 to 15.0 ms at the 22.2 ms beat, where the second family read 17.4 and 18.9; NOT YET UNDER HIS PEN
-  then (under it since session 228, at his coarse zoom 18.6 ms: §18.6). Three (30 a second) is the safe beat and
+  then (under it since session 228, at his coarse zoom 18.6 ms: §18.6; the numbers of §18.4 to §18.6 are those of the builds before GPU 01 to 03 of 2026-12-09, today's at the end of §18.6). Three (30 a second) is the safe beat and
   no beat is named the default (architect 2026-12-08: "We don't need to name a default, I guess."); which one a
   device runs is its config's (`g_frame_beat`'s block). Since Magnify 02, `22c1ebe1`, the same
   day, the core's band is grown sideways on the CPU as well as vertically in the shader (gl_canvas.cpp's
@@ -2651,7 +2651,7 @@ and, on the planner's captures side by side, close to the picture of the second 
   was built on it (canvas_scroll.h's THE MAP'S BLEND, ITS COST), and Motion 02 then took the producer out of
   every moving frame but the first (render.h's THE PLATE'S BARS UNDER THE MAP'S BLEND).
 
-### 18.6 The late frames' cause and its cure (2026-12-08, sessions 228, 229 and 231)
+### 18.6 The late frames' cause and its cure (2026-12-08 / 09, sessions 228, 229, 231 and 242)
 
 WHAT WAS SEEN. Once the lit frame fit the 22.2 ms beat (Magnify's core a switch of the one wave's color, Round
 31), about 1 % of the lit frames were still shown a refresh late by injected swipes (§18.4, rows C, E and F),
@@ -2669,7 +2669,8 @@ the task handle's setting off (below): at 45 "feels quite smooth" (11 late of 87
 times); at 60 "very hitchy" (38 % late, the GPU 26 ms).
 
 THE CAUSE (session 229, each frame's own fate, below): the lit frame at his coarse view is ONE GPU JOB OF 18 TO
-20 ms, about 19 of the beat's 22.2. When SurfaceFlinger composes a SYSTEM LAYER ON THE GPU (client composition:
+20 ms, about 19 of the beat's 22.2 (THE NUMBER BEFORE GPU 01 TO 03 OF 2026-12-09; that gesture's number is 15.0
+ms now, and the working gestures' 11, THE FOUR GESTURES AND THE THREE CUTS, below). When SurfaceFlinger composes a SYSTEM LAYER ON THE GPU (client composition:
 the status bar at its redraws, One UI's task handle at every touch), the compositor's small RenderEngine job
 waits behind ours (8 ms mean, 21 at most), that display frame is shown a refresh late, and Samsung's composer
 keeps the following frames one behind: a burst of about seven. The app's own job's tail is not it: frames ready
@@ -2741,12 +2742,16 @@ swipe (`input swipe` of 7 s), its "HWC layers" table, the row whose composition 
 THE LIT PACK'S COST (Round 33's scratch, a pack timer never committed; Magnify lit, the whole piece, about
 10,160 bars): about 126 µs a pack with the box (127.9 and 123.5) and 132 µs with round tops (131.8), 200 packs
 each during pinch zooms. A PAN DOES NOT PACK (no pack in about 8,000 panned frames); a zoom packs every frame,
-about 0.13 ms of the loop thread.
+about 0.13 ms of the loop thread. (Session 242, 2026-12-09, from the owner comment, gl_canvas.cpp's THE COST above
+the lit pack: "A PAN THAT MOVES THE CAMERA PACKS EVERY FRAME, AS A ZOOM DOES", and only a pan frame that moves no
+camera packs nothing. The pan counted here was a parked camera under the walls' stretch, so "a pan does not pack"
+is true of that gesture alone.)
 
 THE COUNT'S SCRIPT, as a recipe. Piece `550 - 1`, Magnify lit, `frame_beat=2`; from his saved page tap Source and
 then Warp on the top row, then four injected pinches out reach the whole piece (a relaunch returns his saved
 page after, the camera being unsaved state); then three slow pans of 7 s a run by `input swipe` (a steady
-drag); THE LATE COUNT off the canvas layer's `--latency` ring polled every 1.3 s through the run (its first two
+drag, WITH THE WHOLE PIECE IN VIEW A PARKED CAMERA UNDER THE WALLS' STRETCH, NOT A PAN THAT MOVES THE CAMERA: it
+measures the drag at the walls, its 18 to 20 ms that gesture's number, 2026-12-09, session 242); THE LATE COUNT off the canvas layer's `--latency` ring polled every 1.3 s through the run (its first two
 columns, the stamp and the showing: shown more than 11.3 ms after the stamp is late, the frames the ring's
 rows), and beside it timestats' per-layer block (§18.2, `post2acquire`) and the global `clientCompositionFrames`
 and missed counts, before and after each run. A HEALTHY BUILD READS 1 TO 9 LATE OF ABOUT 981, MOSTLY 2 OR 3, AND NO
@@ -2769,7 +2774,11 @@ the late frames at all, which I'm guessing I won't." WHAT MAKES THE WHOLE-PIECE 
 read-only study of the lit frame's cost (every waveform pixel redoing its column's work down the canvas's rows,
 twice in the fade band; lit, a slower road where the core's edge crosses; the cost following the height; a pan
 at the whole piece perhaps a stretched frame at the wall) and its levers (a per-column pre-pass saving 9 to 13
-ms with the same bytes) are INFERRED, NOT MEASURED; its measuring scratch is deferred by his word. 60 at a
+ms with the same bytes) are INFERRED, NOT MEASURED; its measuring scratch is deferred by his word, and stays so
+(his agreement, 2026-12-09: the review's finding 2 is its narrower form, a per-column pre-pass of the easy
+vertical ranges, still inferred, with the margin now measured, THE FOUR GESTURES below). THE WALL'S COVERAGE CACHE
+(the review's finding 1: the rungs' integer coverage counts cached at a parked wall, a 9 MiB target, a key of a
+dozen parts) is RULED NOT BUILT (`closed_questions.md`, Session 242). 60 at a
 canvas short enough for it has not been counted on a clean build. What put the hover runs of §18.5 a refresh
 behind throughout was not measured.
 
@@ -2786,3 +2795,31 @@ the count's own bookkeeping, alike at both beats (one or two a swipe); the mid-p
 frame's own GPU job running past the 22.2 ms beat now and then (it has about 3 ms to spare there and 14 ms at
 three), 7 in about 2,945 frames (0.24 %), most of them in one burst of one run; at three, 1 in about 1,970. His
 glass the same day, panning at both: "both seemed smooth. 30 obvsiouly is choppier"
+
+THE FOUR GESTURES AND THE THREE CUTS (2026-12-09, session 242; the external review's round 1, the lit frame's GPU
+job, on `9c3c3839`; `rounds_log.md`'s SESSION 242). THE REVIEW MADE PLAIN that the count's script above times a
+parked camera under the walls' stretch and that a pan which moves the camera packs every frame (the owner comment
+at the lit pack's cost); the working gestures had never been timed apart, so the four are timed apart. THE
+INSTRUMENT, as a recipe (tmp/s242/measure.py over the harness of sessions 229 and 231): piece `550 - 1`, Magnify
+lit, `frame_beat=2`, the app relaunched (his saved page, about 4 s across the canvas), Source then Warp tapped on
+the top row; FOUR GESTURES, each its own timestats run (the canvas layer's `post2acquire`, §18.2) with the
+`--latency` ring polled beside it: WORK, three slow pans of 7 s by `input swipe` at the saved page's zoom (the
+camera moves); ZOOM OUT, four injected pinches out of 300 steps of 12 ms each (3.6 s a pinch) to the whole piece;
+WALL, the count's script's three slow pans with the whole piece in view; ZOOM IN, four such pinches in. THE SAME
+BUILD TIMED TWICE REPEATS TO 0.1 ms (GPU 02's build: 12.7, 13.8, 17.6, 13.1 and 12.7, 13.9, 17.6, 13.1). No frame
+was composed on the GPU in any run. The late frames of every run were the first frames after a rest (the stamp's own
+bookkeeping, §18.3) but for 1 to 4 a run.
+
+| Build | Work | Zoom out | Wall | Zoom in |
+|---|---|---|---|---|
+| before, `9c3c3839`'s tree | 13.6 | 14.9 | 19.0 (12.7 % of frames at 20 ms or over, 0.4 % at 22 or over) | 14.2 |
+| GPU 01, `756a9955` (the blend arm's main row scans NU bars) | 13.0 | 14.0 | 17.9 | 13.3 |
+| GPU 02, `f5d161cb` (the CPU texture outside the clip alone) | 12.7 | 13.8 | 17.6 | 13.1 |
+| GPU 03, `f21d6033` (the clear takes the ground) | 11.0 | 11.6 | 15.0 (0.1 % at 20 ms or over) | 11.1 |
+
+`post2acquire` means, ms. GPU 04, `d218b276` (the slide pass's one shared seam, a correctness fix), was not timed:
+the slide pass alone. THE LARGEST GAIN WAS THE ONE THE REVIEW RANKED SMALLEST: the ground as the clear, about 2 ms
+on every gesture. THE PROOF OF THE PICTURE, each step: six captures (the saved page after Source, Warp, and the
+zoom's far limit after five pinches out, each lit, dark and in Target view), the canvas (y 140 to 1264 px) byte for
+byte the build before's; the same build captured twice differs only by single pixels in the two key rows (the
+chrome's own Views), never on the canvas. The working gestures now stand at 11 ms of the 22.2 ms beat.
