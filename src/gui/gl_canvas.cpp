@@ -145,11 +145,13 @@ constexpr const char* kCanvasFragmentShader =
 //   * THE SPECIALIZATION RULE (2026-10-31): the grow is baked into
 //     the shader's text as `#define GROW <r>` (list_fragment_source: the
 //     literal's one substitution point) and THE PROGRAM IS REBUILT WHEN THE
-//     KEY CHANGES — ensure_programs builds it at the default grow,
+//     GROW DRAWN CHANGES — ensure_programs builds it at the default grow,
 //     present_frame compares the list's plate_grow with the grow the
 //     standing program was compiled for and rebuilds before the draw
-//     (build_list_program), once per commit of the key, tens of ms, no
-//     frame-to-frame cost. WHY: every loop bound below is then a constant
+//     (build_list_program), once per change of the grow drawn, tens of ms,
+//     no frame-to-frame cost: a commit of the key that leaves the grow
+//     drawn where it was rebuilds nothing, and a launch whose grow drawn is
+//     not the default's rebuilds once, at the first plate draw. WHY: every loop bound below is then a constant
 //     expression (GROW, 4, NO = 4 + 2 · GROW, NU, NF), every disc condition a
 //     comparison of constants and every array index a loop variable, so
 //     after unrolling no array is indexed by a runtime value and the masks
@@ -2748,10 +2750,11 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
         // CONSTANT OF THE
         // PROGRAM (kListFragmentShader's specialization rule): a list at
         // a grow the standing program was not compiled for has the
-        // program rebuilt here, once — the sink stamps the key's seat on
-        // every list, so the grow moves only at a commit of the key and
-        // the compare is false at every other frame — and a commit of the
-        // key is then the next frame's picture, presented whatever its
+        // program rebuilt here, once — the sink stamps the grow drawn on
+        // every list, so the grow moves only where the grow drawn does (a
+        // commit of the key that changes it, or a launch whose grow drawn
+        // is not the default's) and the compare is false at every other
+        // frame — and a commit of the key is then the next frame's picture, presented whatever its
         // damage (change_undescribed): the dark plate's with no upload (its
         // tips do not move), the lit plate's with its bounds texture
         // repacked above, the inner words grown by the new grow (the grow
@@ -3190,9 +3193,10 @@ void GuiGlCanvas::forget() {
 // function of the revision alone — the sink copies the live plate's stored bands into
 // them once per revision, and the live plate's bounds change only at a
 // publication, which takes a new revision (GuiPlateColumns::revision,
-// render.h; GuiCanvasSink::plate). A COMMIT OF THE GROW KEY, with Magnify
-// lit, is therefore one pack at the next list's draw (its damage the
-// window's whole, GuiInputHandler::apply_waveform_grow). THE CAPACITY IS NO PART OF THE KEY: it
+// render.h; GuiCanvasSink::plate). A CHANGE OF THE GROW DRAWN, with Magnify
+// lit, is therefore one pack at the next list's draw (a commit of the grow
+// key that leaves the grow drawn where it was packs nothing, its damage the
+// window's whole all the same, GuiInputHandler::apply_waveform_grow). THE CAPACITY IS NO PART OF THE KEY: it
 // never shrinks, and it grows only inside a pack — a row wider than the
 // capacity, or one row more, is a moved span — which rewrites every row, so
 // an unmoved key always finds the texels its pack wrote. THE DRAW TRANSFORM
@@ -3342,7 +3346,7 @@ void GuiGlCanvas::forget() {
 // row its D + 1 lacks (a sqrt each but where the radicand is zero or less) —
 // at rest at most 6 · (W + 6) bars a plate, 13 860 at the tablet's 2304 px,
 // more under the map's blend by its runs; ONLY WHEN THE KEY MOVES, as every
-// pack: each moving frame's new revision and a commit of the grow key, never
+// pack: each moving frame's new revision and a change of the grow drawn, never
 // at rest; A PAN THAT MOVES THE CAMERA PACKS EVERY FRAME, AS A ZOOM DOES
 // (each such frame's synchronous rebuild is a new revision:
 // Viewport::kick_waveform_sync, force_synchronous_waveform_rebuild); ONLY A

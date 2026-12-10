@@ -7519,8 +7519,12 @@ struct AppState {
     // "the ruler"; the BPM form's rows, the settings page's
     // two-line items, wear none, architect 2026-12-01; architect
     // 2026-10-28: a settings page row is
-    // the line the editor opens with, `waveform_grow=1`, and a value list's
-    // rows the value as shown, `1.25`, or a beat word with its rate,
+    // its key's line, `key=value` (the row of a typed key, projects_repo or
+    // projects_path, opens the line editor on the value; the row of a key
+    // with a value list, waveform_grow or frame_beat, opens that list,
+    // settings_page_commit), and a value list's
+    // rows the value as shown, `1.25`, a grow with the grow drawn beside it
+    // where that differs, `1 (0.75 px)`, or a beat word with its rate,
     // `2 (45 FPS)`, settings_value_text, settings_editor.h), and DISABLED the
     // same drawing in its dim print, AND IT IS
     // INERT (architect 2026-10-29, the settings page's `scale` and `bpm`:
@@ -7532,11 +7536,12 @@ struct AppState {
     // THE PRODUCERS: the render player Folder and Wav rows; the project
     // picker and the add score list Folder rows alone, the same listing
     // (build_project_rows); the SETTINGS PAGE Plain and Disabled
-    // rows (its five editable key lines and the two
+    // rows (its four editable key lines, kSettingsEditorKeys, and the two
     // the BPM key writes, build_settings_page_rows);
     // the value list Plain rows (build_value_list_rows), each carrying
-    // in `value` the key's spelling the tap commits, its `name` the same
-    // words; the trim presets list Plain rows alone
+    // in `value` the key's spelling the tap commits, its `name` the shown
+    // text (settings_value_text: the value alone, or with what it gives on
+    // this screen beside it); the trim presets list Plain rows alone
     // (build_trim_presets_rows), row i the overlay's preset i, its text the
     // preset's name alone (architect 2026-10-28 night); the BPM form three
     // Plain rows (build_bpm_form_rows), row f the field f

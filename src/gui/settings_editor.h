@@ -98,10 +98,11 @@ struct GuiInputHandler;
 //    key's grow at this density (device_config.h's waveform_grow_drawn),
 //    the window repainted (GuiInputHandler::apply_waveform_grow), no card
 //    (the waveform is the answer); frame_beat at the next launch, which
-//    seats it before the loop runs (device_config.h's list), no card and
-//    nothing on screen changing before then (architect 2026-12-04: no
-//    notice, no restart prompt), its settings row saying so always (READ AT
-//    THE LAUNCH, at kSettingsEditorKeys).
+//    seats it before the loop runs (device_config.h's list), no card, and
+//    the cadence unchanged until then (the commit returns to the settings
+//    page, whose row shows the committed value at once; architect
+//    2026-12-04: no notice, no restart prompt), its settings row saying so
+//    always (READ AT THE LAUNCH, at kSettingsEditorKeys).
 // NO LOCK REFUSES A COMMIT HERE (architect 2026-09-04: the lock governs the
 // keys, not the surface): read-only protects the piece's authored content,
 // and the device keys belong to no piece, so they commit on a locked tab.

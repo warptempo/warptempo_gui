@@ -2010,7 +2010,12 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // so this one says it, at its open, to be acknowledged. THE
             // LAUNCH'S OWN NOTICE (run_project's `carried_notice`) is said
             // at the same open, timed: no window stood when gui_main found
-            // it.
+            // it. KNOWN AND LEFT: THE SNACKBAR SHOWS THE NEWEST TIMED CARD
+            // ALONE (NoticeSurface.showTimed, which marks every published
+            // card seen), so where the first tick after this load raises a
+            // newer timed card before the first publish (the struck warp
+            // markers', sync_struck_card above), that one shows and this
+            // notice is never seen on screen; its stderr line stands.
             if (!carried_notice.empty()) {
                 notifications.notify(AppState::NotificationClass::Normal,
                                      carried_notice);

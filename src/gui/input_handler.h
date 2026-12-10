@@ -3874,8 +3874,11 @@ private:
     // window — the next frame rebuilds the canvas's draw list, the sink
     // stamps the new grow on it (GuiCanvasDrawList::plate_grow) and the GL
     // canvas rebuilds the plate's program with it as the shader's GROW
-    // constant, once (GuiGlCanvas::present_frame; tens of ms, the key's
-    // commit alone pays it). NO PLATE RE-RENDER,
+    // constant, once (GuiGlCanvas::present_frame; tens of ms, paid only where
+    // the grow DRAWN differs from the one the standing program was made
+    // for: a commit that leaves it where it was — at density 1.5, 0.5 to
+    // 0.75, both two subcells — rebuilds and repacks nothing, the window
+    // still invalidated). NO PLATE RE-RENDER,
     // NO CACHE DROPPED AND NO RELAYOUT: the plate's tips are a function of
     // the audio and the view, not of the grow (render_waveform_columns'
     // head); the grow is the GL canvas's alone — its programs, and with
