@@ -2192,7 +2192,7 @@ no tablet. Before the port's arc the spike (the activity, the bridge, the
 The first glass of the whole port is the architect's: the launch and the canvas's first frame, the keys, each
 surface, the hover, the editor's row above the system's keyboard (since 2026-12-03 every editor is a dialog, and the row is gone), the fling at the walls.
 
-## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04 / 05 / 07 / 08 / 09; the profile of §18.7 is of 2026-12-09)
+## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04 / 05 / 07 / 08 / 09; the profile of §18.7 and the frame rates of §18.8 are of 2026-12-09)
 
 The pan hitched under the architect's pen, and for a day the planner read the cause off the wrong instrument and
 asserted three mechanisms that the next capture refuted (per-event work on the loop thread; the system bars'
@@ -2923,8 +2923,53 @@ near one column differ so much that the rows between their hull and their common
 waveform's height), and the blend draws those twice. No cut of the evaluator's road for the easy pixels can
 bring the blend's 11 ms to a whole level's 5.
 
-WHAT IS NOT KNOWN: the frame rates at 60 and 90 on the injected pen's gestures after the cuts (a 60 beat needs the
+WHAT WAS NOT KNOWN WHEN THIS WAS WRITTEN (the frame rates at 60 and 90 are counted since, §18.8): the frame rates at 60 and 90 on the injected pen's gestures after the cuts (a 60 beat needs the
 tablet's Motion smoothness at Standard, under Adaptive a touch lifts the panel to 90, `adopt_window`'s comment; a
 90 beat needs `frame_beat` to admit 1 and the blend under about 9 ms); driver back-pressure holding the loop
 without showing in its CPU (round 3's finding 13); the pan's second camera clamp at the pen's event rate (0.05 %
 of the loop thread under `input swipe`).
+
+### 18.8 The two frame rates counted on the pen (2026-12-09, session 244; `rounds_log.md`'s SESSION 244)
+
+THE SCRATCH (not committed; tmp/s244/beat1_scratch.patch, the build tmp/s244/scratch_beat1.apk): ONE WORD, `frame_beat`
+admits `1` (`kFrameBeatWords`, device_config.h; its shown name "90", settings_editor.h's `kSettingsValueNames`);
+`kPanelRefreshHz`, the gate's tolerance and the stamp are untouched. ONE BUILD GIVES BOTH RATES: with a beat of 1 the
+gate's due threshold is 11.11 - 4 = 7.11 ms, so every vsync callback is due, 90 a second on the pinned panel under
+Motion smoothness Adaptive, and 60 a second where the system holds the panel at 60 (Motion smoothness Standard,
+`settings put secure refresh_rate_mode 0`, put back to 1 after). The stamp's k is 1 either way (the coder's reading
+of the gate, the stamp and the pump's tail; round 3's finding 12 is the same arithmetic).
+
+THE INSTRUMENT: tmp/s244/rate.py over tmp/s243/pen.py (§18.7's injected pen): a pan of 3 x 7 s, the barrel's zoom out
+and in 3 x 3.6 s each; the canvas layer's timestats (§18.2); a relaunch before each config; "late" is desired2present
+at 12 ms or over. Piece `550 - 1`, Target view, Magnify lit.
+
+| Config | Gesture | frames a second | steps (present2present) | post2acquire | late |
+|---|---|---|---|---|---|
+| beat 2 on the 90 Hz panel (the tablet's own; HEAD) | pan, saved page | 45.3 | 22 ms 97 % | 11.3 ms | 0 of 952 |
+| | barrel out | 46.3 | 22 ms 95 % | 11.5 | 2 of 500 |
+| | barrel in | 46.0 | 22 ms 96 % | 11.3 | 0 of 497 |
+| beat 1, panel at 60 (Standard) | pan, saved page | 60.1, 60.0 (two runs) | 16 ms 99 % | 11.1 | 3 of 1263, 3 of 1261 |
+| | barrel out | 60.7 | 16 ms 97 % | 10.9 | 2 of 656 |
+| | barrel in | 60.6 | 16 ms 97 % | 10.9 | 1 of 655 |
+| | pan, Center's working zoom | 60.1 | 16 ms 99 % | 9.3 | 6 of 1262 |
+| beat 1, panel at 90 (Adaptive) | pan, saved page | 82.8, 82.9 (two runs) | 11 ms 86 %, 85 %; 10 ms 5 %, 6 %; 22 ms 8 %, 8 % | 14.8, 14.9 | 329 of 1738, 325 of 1740 |
+| | barrel out | 85.1 | 11 ms 87 %, 10 ms 5 %, 22 ms 6 % | 12.8 | 131 of 919 |
+| | barrel in | 83.9 | 11 ms 85 %, 10 ms 7 %, 22 ms 7 % | 13.4 | 148 of 906 |
+| | pan, Center's working zoom (a whole level) | 89.7 | 11 ms 94 %, 10 ms 5 % | 8.0 | 5 of 1884 |
+| | barrel out from the working zoom | 86.0 | 11 ms 87 %, 10 ms 6 %, 22 ms 5 % | 12.8 | 106 of 929 |
+
+THE READING. 60 HOLDS ON EVERY GESTURE COUNTED: every step one refresh of the 60 Hz panel, the GPU's job (11 ms)
+inside the 16.7 ms beat with 5 ms to spare, as predicted. 90 HOLDS ON A WHOLE LEVEL ALONE (89.7 a second at Center's
+working zoom, the frame's GPU job 5 ms there, §18.7) AND IN THE FADE BAND RUNS AT 83 TO 85 with 6 to 8 % of its steps
+doubled (about seven steps of 22 ms a second) and 14 to 19 % of its frames shown one refresh after their stamp: the
+blend's 11 ms job does not fit the 11.1 ms beat, as said before the build (§18.7's reading: no cut of the evaluator's road
+brings the blend's 11 ms to a whole level's 5). The planner's earlier "about half of its frames would run past it" was too
+pessimistic: the GPU's job overlaps the next frame's CPU, so a frame queued late is mostly shown one refresh late,
+not dropped. THE SPREAD: the pan repeated to 0.1 frame a second and 4 late frames of 1740 at 90, to 0.1 and 0 at 60.
+The compositor's missed-frame counter rose 8 to 13 a run at beat 2 and at 60, 60 to 157 a run at 90 in the fade band,
+11 at 90 on a whole level.
+
+WHAT 60 COSTS: the tablet's Motion smoothness at Standard, system-wide (under Adaptive a touch lifts the panel to 90
+whatever the window votes, the 90 Hz pin paragraph above), so every other app and the system's own pages run at 60
+too; INSTALL.md's "A new tablet" step 7 says Adaptive today. WHICH RATE IS OPEN WITH HIM
+(`ruled_not_built.md`, section 3's SESSION 241 item); nothing here is a go.
