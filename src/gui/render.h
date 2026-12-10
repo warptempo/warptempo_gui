@@ -2651,7 +2651,9 @@ inline CueKey trim_flag_key(GuiTrimFlag f) {
 // THE LANES' ROWS in the body tone `body_face` on the backbuffer,
 // render_canvas lays the WAVEFORM AREA's `waveform_canvas` (palette()) as
 // the canvas list's first record. on_redraw calls the first over the
-// exposed rect less the canvas's paint area, and the list's build lays the
+// exposed rect less the canvas's paint area and less the lane's rect where
+// the lane's own ground overwrites it (on_redraw's THE ERASE SKIPS WHAT THE
+// LANE'S GROUND OVERWRITES), and the list's build lays the
 // second whole, so the canvas is under exactly the pixels the plate, the
 // playheads and the lines paint on — cold frames (no plate yet)
 // included.

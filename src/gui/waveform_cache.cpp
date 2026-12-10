@@ -1935,6 +1935,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // that moves them.
     if (frame_matches && content_matches) return;
 
+    bool surface_new = false;
     if (!flag_cache.surface ||
         flag_cache.width  != surface_w ||
         flag_cache.height != surface_h) {
@@ -1946,6 +1947,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
             CAIRO_FORMAT_ARGB32, surface_w, surface_h);
         flag_cache.width  = surface_w;
         flag_cache.height = surface_h;
+        surface_new = true;
     }
     flag_cache.origin_y = origin_y;
 
@@ -1962,9 +1964,31 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     const FlagLaneRects flag_lanes{top_marker_row_area(app),
                                    waveform_area(app).x};
 
+    // THE ROWS THE SURFACE CAN HOLD INK IN (FlagCache::ink_row owns the
+    // rule): the flags' strip cut to the surface, in surface rows. THE
+    // CLEAR TAKES THEM ALONE where they are the rows the surface last held
+    // ink in — every row outside is transparent already — and the whole
+    // surface where the surface is new or they moved.
+    const int ink_y0 = std::max(flag_lanes.marker_lane.y, origin_y);
+    const int ink_y1 = std::min(flag_lanes.marker_lane.y +
+                                    flag_lanes.marker_lane.h,
+                                origin_y + surface_h);
+    const int ink_row  = ink_y0 - origin_y;
+    const int ink_rows = std::max(0, ink_y1 - ink_y0);
+    const bool clear_whole = surface_new || flag_cache.ink_row != ink_row ||
+                             flag_cache.ink_rows != ink_rows;
+    flag_cache.ink_row  = ink_row;
+    flag_cache.ink_rows = ink_rows;
+
     cairo_t* ccr = cairo_create(flag_cache.surface);
     cairo_save(ccr);
     cairo_set_operator(ccr, CAIRO_OPERATOR_CLEAR);
+    if (!clear_whole) {
+        cairo_rectangle(ccr, 0.0, static_cast<double>(ink_row),
+                        static_cast<double>(surface_w),
+                        static_cast<double>(ink_rows));
+        cairo_clip(ccr);
+    }
     cairo_paint(ccr);
     cairo_restore(ccr);
     // CLIENT COORDINATES ON THE SURFACE (FlagCache's head): one integral

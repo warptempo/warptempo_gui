@@ -82,6 +82,14 @@ void GuiPaintHandler::paint_flag_annotations(cairo_t* cr,
         cairo_rectangle(cr, top_strip.x, top_strip.y,
                         top_strip.w, top_strip.h);
         cairo_clip(cr);
+        // THE ROWS THE SURFACE CAN HOLD INK IN alone (FlagCache::ink_row,
+        // architect 2026-12-09): every other row of it is transparent, and
+        // an OVER of a transparent pixel leaves the lane under it as it
+        // stood.
+        cairo_rectangle(cr, top_strip.x,
+                        flag_cache.origin_y + flag_cache.ink_row,
+                        top_strip.w, flag_cache.ink_rows);
+        cairo_clip(cr);
         cairo_set_source_surface(cr, flag_cache.surface,
                                  top_strip.x, flag_cache.origin_y);
         cairo_paint(cr);
@@ -2595,14 +2603,35 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     cairo_rectangle(cr, x, y, w, h);
     cairo_clip(cr);
 
+    // THE ERASE SKIPS WHAT THE LANE'S GROUND OVERWRITES (architect
+    // 2026-12-09): a part inside the lane's rect (top_strip_area) is
+    // covered, every pixel of it, by the lane's ground under this same clip
+    // in this same rect — the ruler's pass runs in both branches below
+    // wherever the exposed rect meets the lane, and lays its ground, an
+    // opaque fill on whole pixels, before every early return but the one
+    // for a lane with no ruler strip (`lane_ground_lays`). An opaque OVER on
+    // a whole pixel writes its color whatever stood under it, so the erase
+    // there contributes no byte; every other part is erased as ever.
+    const GuiRect lane_rect = top_strip_area(app);
+    const GuiRect ruler_strip = top_ruler_row_area(app);
+    const bool lane_ground_lays = ruler_strip.w > 0 && ruler_strip.h > 0;
     for_each_part_outside(exposed_rect, canvas_paint,
                           [&](const GuiRect& part) {
+                              if (lane_ground_lays && part.w > 0 &&
+                                  part.h > 0 && part.x >= lane_rect.x &&
+                                  part.y >= lane_rect.y &&
+                                  part.x + part.w <=
+                                      lane_rect.x + lane_rect.w &&
+                                  part.y + part.h <=
+                                      lane_rect.y + lane_rect.h)
+                                  return;
                               render_background(cr, part.x, part.y, part.w,
                                                 part.h);
                           });
-    // THE GROUND SPLIT: the erase above covers the exposed rect less the
-    // canvas's paint area — the lane's rows, repainted by its own painter
-    // below — and the waveform area is the
+    // THE GROUND SPLIT: the erase above, or the lane's ground where it
+    // overwrites the erase, covers the exposed rect less the canvas's paint
+    // area — the lane's rows, repainted by its own painter below — and the
+    // waveform area is the
     // GPU's (the block above): its `waveform_canvas` ground (render_canvas,
     // render.h's THE WAVEFORM block's canvas paragraph) is the list's first
     // record, so a cold frame (loading, no audio, or no plate before the
@@ -2670,7 +2699,8 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         // frame's draw list in this same order, drawn by the GPU
         // (build_canvas_list); the CPU's share leaves that interior alpha 0:
         //   1. render_background — the erase over the exposed rect less the
-        //      canvas's paint area (above, unconditional).
+        //      canvas's paint area and less the lane's rect where step 6's
+        //      ground overwrites it (above, in both branches).
         //   2. render_canvas — the waveform area's ground (no grid lines,
         //      architect 2026-11-29; render.h's THE WAVEFORM block's canvas
         //      paragraph), the whole of the canvas's interior on a frame
@@ -2762,9 +2792,10 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         // the sweep highlight.
 
         if (rects_intersect(exposed, top_strip)) {
-            // THE LANE (step 6): render_background erased every exposed
-            // top-strip pixel above, so the lane's ground repaints under the
-            // outer Cairo damage clip, which bounds the work. The ruler's
+            // THE LANE (step 6): the lane's ground lays every exposed
+            // top-strip pixel under the outer Cairo damage clip, which
+            // bounds the work (the erase above skips the part it covers,
+            // THE ERASE SKIPS WHAT THE LANE'S GROUND OVERWRITES). The ruler's
             // pass paints BEFORE the flags: it lays the lane's ground, which
             // the flag blit's cues stand on.
             paint_ruler_row(cr, /*content=*/true);

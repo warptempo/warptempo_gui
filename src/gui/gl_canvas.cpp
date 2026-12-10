@@ -3555,8 +3555,9 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list,
     // the clear's black stood under the texture, whose every texel there is
     // OPAQUE and so drawn, never discarded (draw_texture draws it on the
     // whole of the viewport less the clip): the backbuffer there is painted
-    // by every damage rect that meets it, render_background's opaque fill
-    // first (cairo_set_source_rgb) and the lane's passes over it, none of
+    // by every damage rect that meets it, an opaque fill first
+    // (cairo_set_source_rgb: render_background's, or the lane's ground
+    // where it overwrites the erase) and the lane's passes over it, none of
     // which clears or writes through it (on_redraw, paint_handler.cpp), a
     // new backbuffer is painted whole by its adoption's full damage
     // (GuiPlatform::adopt_window), and the texture is the backbuffer's

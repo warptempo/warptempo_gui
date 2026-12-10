@@ -272,7 +272,8 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // TONE. What the erase lays is what stands under the lane's rows:
         // on_redraw runs it over the exposed rect less the canvas's paint
         // area, which is the lane's rows, whose own ground (paint_ruler_row)
-        // covers it on every frame class. So no erased pixel shows in the
+        // covers it on every frame class, and skips it there wherever that
+        // ground overwrites it whole. So no erased pixel shows in the
         // waveform's rows, and a lane pixel the erase leaves bare wears the
         // lane's own ground.
         .body_face = lane,

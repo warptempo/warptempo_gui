@@ -300,7 +300,9 @@ struct WaveformCache {
 // and each pass's own clip (clip_to_waveform_columns over those
 // rows) bounds its ink to the surface. The blit
 // (paint_flag_annotations) lands the surface at (top_strip.x, origin_y),
-// clipped to the top strip — AND ONLY WHILE ITS ROWS ARE THE LIVE ROWS
+// clipped to the top strip and to the rows it can hold ink in (FlagCache::
+// ink_row, the flags' strip; the rebuild's clear takes the same rows) —
+// AND ONLY WHILE ITS ROWS ARE THE LIVE ROWS
 // (2026-10-14): origin_y and height equal to the ruler strip's live top and
 // the rows from it through the lane's bottom. An act that moved
 // those rows before the next tick rebuilt the surface (none runs today: the
@@ -353,6 +355,19 @@ struct FlagCache {
     // FIELD, fp_origin_y below, so the ruler's top is keyed directly rather
     // than through whatever would move it.
     int              origin_y = 0;
+    // THE ROWS THE SURFACE CAN HOLD INK IN (architect 2026-12-09): the flags'
+    // strip (top_marker_row_area's rows) cut to the surface, in SURFACE rows
+    // from `ink_row` for `ink_rows`, as the last rebuild found it. Every
+    // writer of the surface is clipped to the strip's rows — the rebuild's
+    // pass (paint_cues' one clip) and the hover's repair
+    // (cue_pass_sync_hover, on the pass's own lane) — and every pixel
+    // outside them is transparent: a rebuild clears the whole surface where
+    // the surface is new or these rows moved, and these rows alone
+    // otherwise. So the rebuild's clear and the blit's OVER
+    // (paint_flag_annotations) take these rows alone: an OVER of a
+    // transparent pixel leaves the pixel under it as it stood.
+    int              ink_row  = 0;
+    int              ink_rows = 0;
 
     int64_t   fp_vp_start            = 0;
     int64_t   fp_vp_end              = 0;
