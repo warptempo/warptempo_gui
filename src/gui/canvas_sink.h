@@ -338,7 +338,13 @@ struct GuiCanvasDrawList {
     // along x, 1 along y; `rect` the canvas column in surface px
     // (canvas_scroll_rect); the two panels' offsets along the axis in
     // surface px, positive rightward or downward, the still's and the live
-    // panel's, real numbers; the grounds the overshoot shows, each
+    // panel's, real numbers, each its own double's float, for its panel's
+    // sampling and its outer end; `seam` THE ONE PLACE THE TWO PANELS MEET
+    // (architect 2026-12-09), the greater of the two offsets in the double
+    // they were rounded from, the second panel's start along the surface's
+    // axis, from which the GL canvas takes the one boundary between the
+    // panels' pixels (kSlideFragmentShader's THE SEAM); the grounds the
+    // overshoot shows, each
     // argb32_opaque_word of its palette tone — the lane's word and the
     // waveform's ground's, along x the lane's over the rows above
     // `lane_end_row` (the waveform's first row, surface px) and the ground's
@@ -359,6 +365,7 @@ struct GuiCanvasDrawList {
         GuiRect  rect{};
         float    still_offset = 0.0f;
         float    live_offset  = 0.0f;
+        double   seam         = 0.0;
         uint32_t lane_word    = 0;
         uint32_t ground_word  = 0;
         int      lane_end_row = 0;

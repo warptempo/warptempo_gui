@@ -1456,8 +1456,15 @@ void GuiInputHandler::step_canvas_slide(int64_t frame_ns) {
     shown.active       = true;
     shown.axis         = s.axis == GuiSlideAxis::Horizontal ? 0 : 1;
     shown.rect         = rect;
-    shown.still_offset = static_cast<float>(-dir * share * length);
-    shown.live_offset  = static_cast<float>(dir * (1.0 - share) * length);
+    // THE TWO OFFSETS AND THE ONE SEAM (GuiCanvasDrawList::Slide's): each
+    // offset its double's float, and the seam the greater double — the
+    // panels stand one length apart, so it is where they meet — taken
+    // before either is rounded.
+    const double still_at = -dir * share * length;
+    const double live_at  = dir * (1.0 - share) * length;
+    shown.still_offset = static_cast<float>(still_at);
+    shown.live_offset  = static_cast<float>(live_at);
+    shown.seam         = std::max(still_at, live_at);
     shown.lane_word    = argb32_opaque_word(palette().lane_face);
     shown.ground_word  = argb32_opaque_word(palette().waveform_canvas);
     shown.lane_end_row = wf.y;

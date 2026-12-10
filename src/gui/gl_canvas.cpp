@@ -1921,9 +1921,11 @@ static_assert(static_cast<int>(GuiCanvasKind::Tint) < 256,
 // up). OUTSIDE THE RECT the live target's own texel is placed, never
 // filtered, so every other row is the frame's bytes. INSIDE IT each pixel is
 // ONE of three things by its place along the axis, measured from the rect's
-// near edge at the pixel's center: THE LIVE PANEL'S TEXEL where the place
-// less the live offset falls in [0, L), else THE STILL'S where the place
-// less the still's falls in [0, L), else THE GROUND'S TONE, written as the
+// near edge at the pixel's center: THE LOWER PANEL'S TEXEL (the lesser GL
+// offset's) where the place less its offset is 0 or more and the pixel
+// stands before THE SEAM, THE UPPER PANEL'S where the place less its
+// offset is under L and the pixel stands at the seam or past it, else THE
+// GROUND'S TONE, written as the
 // list's words are (k / 255 per channel, alpha 1): ALONG X, the tone of the
 // pixel's row, the lane's word over the surface rows above u_lane_end and the
 // waveform's ground's word from it down, the panels' own rows continued
@@ -1934,6 +1936,22 @@ static_assert(static_cast<int>(GuiCanvasKind::Tint) < 256,
 // adjoins a panel's foot, the waveform: the lane's word above, the ground's
 // below (architect 2026-12-03, Source above Target; the gap's rows lie past
 // the panel's end, so its row says nothing of the picture it adjoins).
+// THE SEAM (architect 2026-12-09): u_seam, the index along the axis, from
+// the rect's near edge in GL, of the first pixel whose center stands at or
+// past the place the panels meet — ceil(E − 1/2), E that place in GL's
+// direction, taken in double on the CPU from the list's `seam` (the greater
+// offset's double, before either offset was rounded: GuiCanvasDrawList::
+// Slide; present_frame's THE SLIDE PASS turns it to GL's rows along y). THE
+// TWO PANELS SHARE IT: a pixel before it is the lower panel's or nothing,
+// one at it or past it the upper's or nothing, so a pixel center between
+// the panels' two outer ends — the lower's start and the upper's end, each
+// tested by its own panel's offset as before — is EXACTLY ONE PANEL'S. Two
+// offsets rounded to float apart cannot leave the meeting pixel to neither
+// panel (the ground showing through, a column or a row a frame) nor give
+// it to both; each panel's own offset still places its texels (on_live,
+// on_still), and a center a rounding past its panel's edge reads that
+// edge's texel by the clamp. Which panel is the upper is the offsets' order,
+// a length apart, which a float keeps.
 // A PANEL IS SAMPLED AT ITS EXACT PLACE: in the pixel's
 // own row (or column, along y), clamped into the panel's own texels and
 // LINEAR between the two beside it, the stretch pass's sampling (its
@@ -1949,6 +1967,7 @@ constexpr const char* kSlideFragmentShader =
     "uniform vec4 u_rect;\n"
     "uniform int u_axis;\n"
     "uniform vec2 u_offsets;\n"
+    "uniform int u_seam;\n"
     "uniform int u_height;\n"
     "uniform int u_lane_end;\n"
     "uniform uint u_lane;\n"
@@ -1986,13 +2005,15 @@ constexpr const char* kSlideFragmentShader =
     "    float place = u_axis == 0 ? local.x : local.y;\n"
     "    float len   = u_axis == 0 ? u_rect.z : u_rect.w;\n"
     "    int   first = u_axis == 0 ? int(u_rect.x) : int(u_rect.y);\n"
-    "    float on_live = place - u_offsets.y;\n"
-    "    if (on_live >= 0.0 && on_live < len) {\n"
+    "    float on_live  = place - u_offsets.y;\n"
+    "    float on_still = place - u_offsets.x;\n"
+    "    bool  upper      = int(place) >= u_seam;\n"
+    "    bool  live_upper = u_offsets.y > u_offsets.x;\n"
+    "    if (upper == live_upper && (upper ? on_live < len : on_live >= 0.0)) {\n"
     "        o_color = vec4(panel(u_live, pixel, on_live, len, first), 1.0);\n"
     "        return;\n"
     "    }\n"
-    "    float on_still = place - u_offsets.x;\n"
-    "    if (on_still >= 0.0 && on_still < len) {\n"
+    "    if (upper != live_upper && (upper ? on_still < len : on_still >= 0.0)) {\n"
     "        o_color = vec4(panel(u_still, pixel, on_still, len, first), 1.0);\n"
     "        return;\n"
     "    }\n"
@@ -2290,6 +2311,7 @@ void GuiGlCanvas::ensure_programs() {
         slide_rect_uniform_     = glGetUniformLocation(prog, "u_rect");
         slide_axis_uniform_     = glGetUniformLocation(prog, "u_axis");
         slide_offsets_uniform_  = glGetUniformLocation(prog, "u_offsets");
+        slide_seam_uniform_     = glGetUniformLocation(prog, "u_seam");
         slide_height_uniform_   = glGetUniformLocation(prog, "u_height");
         slide_lane_end_uniform_ = glGetUniformLocation(prog, "u_lane_end");
         slide_lane_uniform_     = glGetUniformLocation(prog, "u_lane");
@@ -2817,11 +2839,19 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
     // window's buffer drawn from the live target and the still's, the rect
     // handed in GL's window px, its row 0 the bottom, and the offsets along
     // the axis in GL's own direction (a surface row down is a GL row less).
+    // THE SEAM (kSlideFragmentShader's head), in double: the panels' meeting
+    // place E in GL's direction — along x the list's `seam` itself; along y,
+    // the rect's height less it, the panel offset O standing at −O in GL
+    // from the rect's foot, so the GL-upper panel is the lesser O, whose
+    // start −O is the height less the greater — and the first pixel
+    // index whose center is at or past E, ceil(E − 1/2).
     if (sliding) {
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         const GuiCanvasDrawList::Slide& sl = list->slide;
         const GuiRect& r = sl.rect;
         const float sign = sl.axis == 0 ? 1.0f : -1.0f;
+        const double seam_gl =
+            sl.axis == 0 ? sl.seam : static_cast<double>(r.h) - sl.seam;
         glUseProgram(slide_program_);
         glUniform4f(slide_rect_uniform_, static_cast<float>(r.x),
                     static_cast<float>(texture_h_ - (r.y + r.h)),
@@ -2829,6 +2859,8 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
         glUniform1i(slide_axis_uniform_, sl.axis);
         glUniform2f(slide_offsets_uniform_, sign * sl.still_offset,
                     sign * sl.live_offset);
+        glUniform1i(slide_seam_uniform_,
+                    static_cast<int>(std::ceil(seam_gl - 0.5)));
         glUniform1i(slide_height_uniform_, texture_h_);
         glUniform1i(slide_lane_end_uniform_, sl.lane_end_row);
         glUniform1ui(slide_lane_uniform_, sl.lane_word);
@@ -3051,6 +3083,7 @@ void GuiGlCanvas::forget() {
     slide_rect_uniform_     = -1;
     slide_axis_uniform_     = -1;
     slide_offsets_uniform_  = -1;
+    slide_seam_uniform_     = -1;
     slide_height_uniform_   = -1;
     slide_lane_end_uniform_ = -1;
     slide_lane_uniform_     = -1;

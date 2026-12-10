@@ -266,6 +266,7 @@ private:
     int          slide_rect_uniform_     = -1;
     int          slide_axis_uniform_     = -1;
     int          slide_offsets_uniform_  = -1;
+    int          slide_seam_uniform_     = -1;
     int          slide_height_uniform_   = -1;
     int          slide_lane_end_uniform_ = -1;
     int          slide_lane_uniform_     = -1;
