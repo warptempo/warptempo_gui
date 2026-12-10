@@ -49,7 +49,9 @@ struct GuiCanvasDrawList;   // canvas_sink.h — the GL canvas's frame
 // and hands the core plain values.
 //
 // THE ONE GLASS HOST is the Galaxy Tab S10 FE (SM-X520): Android 16 / One UI
-// 8.0.5, 2304x1440 at 280 dpi (exactly 1.75x), the panel pinned to its top
+// 8.0.5, 2304x1440, physically 280 dpi and run at the system's display-size
+// override, 320 dpi, density 2.0 (the scale's 200 %, render.h's GUI scale),
+// the panel pinned to its top
 // rate, 90 Hz under Motion smoothness Adaptive (adopt_window, 2026-11-16;
 // 60 under Standard, the vote 60 there too) and the tick 5 ms, under the
 // 90 Hz half-period,
@@ -325,16 +327,19 @@ public:
     // THE BEAT'S LENGTH, ns (g_frame_beat, platform_android.cpp, the one
     // owner): the device's `frame_beat` periods of the working panel
     // (beat_unit_ns there), on the 90 Hz panel 33.3 ms at three, the safe
-    // beat, 22.2 ms at two, 11.1 ms at one. Computed at every call: the unit
-    // moves inside a vsync callback (a period first carried, a relearn after
-    // a return to the front, a shorter mode), so an asker keeps nothing made
-    // from it. ONE ASKER: the Material chrome's moving sections, which cross at
+    // beat, 22.2 ms at two, 11.1 ms at one. Computed at every call: the
+    // learned unit moves inside a vsync callback (a period first carried, a
+    // relearn after a return to the front, a shorter mode) and the vote's
+    // fallback follows the stored rate wherever the loop next reads it
+    // (platform_android.cpp's g_frame_beat, BEFORE ANY CALLBACK HAS CARRIED A
+    // PERIOD), so an asker keeps nothing made from it. ONE ASKER: the Material chrome's moving sections, which cross at
     // most once a beat (ui_snapshot_publish).
     static int64_t frame_beat_ns();
     // THE PANEL'S REFRESH PERIOD, ns: the beat's unit (beat_unit_ns,
     // platform_android.cpp), the working panel's period where a vsync
     // callback has carried one, else the vote's (vote_period_ns, the panel's
-    // top rate's period, 11.1 ms on this tablet);
+    // top rate's period, 11.1 ms under Motion smoothness Adaptive on this
+    // tablet and 16.7 under Standard);
     // computed at every call, as frame_beat_ns is. ONE
     // ASKER: the canvas's fade's commit (GuiInputHandler::tick_canvas_fade),
     // the refresh interval the Choreographer's commit arm reckons its

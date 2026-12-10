@@ -223,11 +223,12 @@
      (MainPageSurface).
 
      THE PAGE IS LAID WHERE THE SYSTEM WOULD LAY IT WITH ITS BARS SHOWING,
-     THE STATUS BAR HIDDEN AND THE BOTTOM BAR SHOWN (architect 2026-12-08,
-     2026-12-10: "we keep the dimensions that we
+     THE STATUS BAR HIDDEN AND THE BOTTOM BAR SHOWN (architect 2026-12-08:
+     "we keep the dimensions that we
      had before we started this whole arc, when we just still allow the top
      status bar and the bottom toolbar to show up"; "let's not have a config
-     key for waveform height"): the root's column is the stock vertical
+     key for waveform height"; the bottom bar shown again, architect
+     2026-12-10, his words at MainActivity's class comment): the root's column is the stock vertical
      LinearLayout, THE STATUS ROW at its top, as tall as the system's status
      bar, and main_page under it, the stock vertical LinearLayout taking the
      rest, top to bottom the top row, 40 dp; the canvas; the bottom row, 40

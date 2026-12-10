@@ -170,7 +170,9 @@ import java.nio.charset.StandardCharsets;
  *   window's own, a page's or a dialog's, whose request is the default,
  *   shown: no page or dialog calls an insets controller; seen on the tablet
  *   2026-12-10 (under Settings, under Projects and the render player, under
- *   the value list over Settings). It stands over the blank band, our
+ *   the value list over Settings, under an editor over the main page with
+ *   the system's keyboard up, the status bar hidden and the system's
+ *   navigation row under the keyboard, and in the history view). It stands over the blank band, our
  *   ground, the main page's or a page's own (layout/page_shell.xml's THE
  *   BLANK BAND), as it does while the soft keyboard shows (the platform
  *   forces it shown then in any case).
@@ -180,8 +182,12 @@ import java.nio.charset.StandardCharsets;
  *   window, the window that had it keeping a fake one (the same file,
  *   updateBarControlTarget and getStatusControlTarget's transient test,
  *   which stands before the rule above; read 2026-12-08) — and the system
- *   hides it again as ever. NOT SEEN ON THE TABLET (adb reaches no dialog
- *   over the main page).
+ *   hides it again as ever. SEEN UNDER A PAGE (2026-12-10, Settings: a swipe
+ *   at the top edge shows the transient status bar over our status row, the
+ *   system hides it again by itself, the bottom bar standing). UNDER A
+ *   FLOATING DIALOG (an editor over the main page) NOT SEEN: an injected
+ *   swipe's lift lands outside the dialog and cancels it, the injected
+ *   gesture's own doing; the platform reading above stands as read.
  *
  * <p>THE PAGE IS SEATED ONCE, BEFORE ITS FIRST LAYOUT (seatPage, from
  * onCreate after the layout is inflated; architect 2026-12-08: "we keep the

@@ -483,10 +483,12 @@ int64_t vote_period_ns() {
 // gate below, the presentation stamp (presentation_stamp_ns) and the
 // chrome's moving sections (GuiPlatform::frame_beat_ns) — compute from it
 // and from the unit at every use and keep nothing made from either, so
-// nothing holds a stale beat when the unit moves between two frames (a
-// period first carried, one shorter past the band, the relearn after a
-// return to the front: each only inside a vsync callback, before its own
-// compare); the number itself does not move (no live switch is asked). The
+// nothing holds a stale beat when the unit moves between two frames (the
+// learned period moves in a vsync callback alone, before its own compare:
+// a period first carried, one shorter past the band, the relearn after a
+// return to the front; the vote's fallback before any is carried follows
+// the stored rate, BEFORE ANY CALLBACK HAS CARRIED A PERIOD below); the
+// number itself does not move (no live switch is asked). The
 // vsync callback (AndroidCallbacks::vsync_arrived) counts a vsync as due
 // only when its frame time is at least g_frame_beat · B less
 // kAppFrameToleranceNs past the frame time of the vsync
@@ -694,15 +696,19 @@ constexpr int64_t kAppFrameToleranceNs = 4'000'000LL;
 // mode's ideal 11.111 / 16.667 right after a return), while two modes of a
 // panel stand a quarter or more apart (120 / 90 / 60 / 30); a sixteenth
 // separates the two, so the working period is one number for as long as the
-// panel keeps its mode and the trace prints only a first period and a real
-// change of mode. What the band costs the gate (the kept period up to a
-// fifteenth over the panel's) is THE TOLERANCE's, above.
+// panel keeps its mode and the trace prints a first period, a real change of
+// mode and each relearn's period, the same value included (below). What the
+// band costs the gate is THE TOLERANCE's, above: it bounds the kept period
+// against the shortest estimate carried after it, not against the panel's
+// own period, and gives the margins measured.
 // ITS ONE WRITER is the vsync callback (AndroidCallbacks::vsync_arrived),
 // where a callback hands a period over, before that callback's own gate
 // compare; the frame callback's road carries none and writes nothing. SO
-// THE UNIT CHANGES ONLY INSIDE A CALLBACK, BEFORE THAT CALLBACK'S OWN
+// THE LEARNED UNIT CHANGES ONLY INSIDE A CALLBACK, BEFORE THAT CALLBACK'S OWN
 // COMPARE, and a due vsync's gate and its frame's stamp (present, after the
-// same drain) read one unit. THE RETURN TO THE FRONT RELEARNS, IT DOES NOT
+// same drain) read one unit; the vote's fallback, in force only before a
+// period is carried, follows the stored rate (BEFORE ANY CALLBACK HAS
+// CARRIED A PERIOD, at g_frame_beat), and no stamp reads it. THE RETURN TO THE FRONT RELEARNS, IT DOES NOT
 // FORGET: the resume edge (on_app_cmd's APP_CMD_RESUME) leaves the period
 // standing and raises the relearn, so the first callback after the return
 // that carries a period reads the panel anew (a Motion smoothness changed in
@@ -723,7 +729,14 @@ constexpr int64_t kAppFrameToleranceNs = 4'000'000LL;
 // NOT FOLLOW: a panel the system slows while the app stays in front (a
 // power-saving cap from the shade) keeps the faster unit until the next
 // return to the front; the frames then land on that panel's next vsync after
-// the beat, as on any slower panel (THE TOLERANCE's slower panel). Every
+// the beat, as on any slower panel (THE TOLERANCE's slower panel). Nor does
+// the relearn follow a return after the system's Motion smoothness was
+// lowered whose first carrying callback still carries the faster panel's
+// period: the relearn is spent on it (taken whatever it is, then cleared)
+// and the faster unit stands until the next return, a later callback taking
+// only a shorter period (read at the source 2026-12-10; not seen on the
+// tablet, where every return driven read the new mode's period on its first
+// carrying callback). Every
 // period taken is one stderr line (`working panel period <ns> ns`), a
 // relearn that finds the same panel included: the trace of the relearn.
 // The loop thread's alone, as g_frame_beat is.
@@ -737,7 +750,8 @@ constexpr int64_t kWorkingPeriodBandDivisor = 16;
 
 // THE BEAT'S UNIT, B (the rule at g_frame_beat): the working panel's period
 // where one is known, else the vote's (vote_period_ns, the panel's top
-// rate's period). Every reader of the unit reads it here, at every use.
+// rate's period as stored now; the fallback's rule at g_frame_beat). Every
+// reader of the unit reads it here, at every use.
 int64_t beat_unit_ns() {
     return g_working_panel_period_ns > 0 ? g_working_panel_period_ns
                                          : vote_period_ns();
@@ -847,12 +861,16 @@ int64_t monotonic_now_ns() {
 //      taking every second idle vsync there).
 //   THE FRAME SHOWS AT E + (k − 1) · P, the last refresh before the next
 //      frame's own E (the next frame begins k periods on, so its E is
-//      E + k · P) — consecutive frames show exactly the beat apart, whatever
-//      each cost inside its budget, WHILE THE PANEL KEEPS ITS PERIOD BETWEEN
-//      THE TWO INVITATIONS. Across a change of the carried period (the idle
-//      panel's climb, a relearn after a return) the earlier frame keeps the
-//      slot it was stamped for on its own callback's timeline, and the step
-//      between the two may differ from the beat by a refresh.
+//      E + k · P) — consecutive frames show k · P apart, whatever each cost
+//      inside its budget, WHILE THE PANEL KEEPS ITS PERIOD BETWEEN THE TWO
+//      INVITATIONS: that is the beat on the working panel (P = B within the
+//      band), and k real periods on a panel slower than the unit (the idle
+//      example above: `3` under the 60 Hz unit on the idle 30 Hz panel, k = 2,
+//      66.67 ms against the beat's 50). Across a change of the carried
+//      period (the idle panel's climb, a relearn after a return) the earlier
+//      frame keeps the slot it was stamped for on its own callback's
+//      timeline, and the step between the two may differ from the beat by a
+//      refresh.
 //   THE STAMP IS THAT TIME LESS P / 2: SurfaceFlinger shows a stamped
 //      buffer at its first refresh whose expected time is strictly after
 //      the stamp (it holds the buffer while the stamp is at or after the

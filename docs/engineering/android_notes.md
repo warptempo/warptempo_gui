@@ -2713,7 +2713,7 @@ like a hack"; with the bars hidden nothing needs them, and they are the fallback
 his pen on the bars-hidden scratch: "looks and feels good" (59 late of 1,465 with 271 system compositions: he
 had swiped the bars in to look; not separable).
 
-THE CURE, RULED AND BUILT: THE SYSTEM'S BARS HIDDEN ON THE MAIN PAGE (architect, session 229's end: "Yes, those
+THE CURE, RULED AND BUILT (the status bar's half stands; the bottom bar shows again since 2026-12-10, §18.11): THE SYSTEM'S BARS HIDDEN ON THE MAIN PAGE (architect, session 229's end: "Yes, those
 were written on the assumption that the system's bars didn't have this kind of impact ... 2 rules reversed.
 Yes, that's approved"; Round 32, `rounds_log.md`; the rule and its measured reason at `MainActivity`'s class
 comment), the beat 45 on his tablet, 60 dropped for this tablet and 90 out; the page takes the system's own two
@@ -3111,7 +3111,7 @@ the activity's resume no longer forgets the period but leaves it standing and ra
 the next callback that carries a period has it taken whatever it is, so a period is taken in three cases (none known, the
 relearn standing, shorter past the band) and the unit changes only inside a callback, before that callback's own compare:
 one frame's gate and stamp read one unit (Beat 01's resume could change the beat between admitting a frame and stamping it),
-and until the relearn the unit, the chrome's throttle and the Settings row keep the panel last learned.
+and until the relearn the unit, the chrome's throttle and the Settings row keep the panel last learned. THE HELD EDGE (Sol's Round 42, finding 1, 2026-12-10; a source reading, not seen on the tablet, held and not built): a return after Motion smoothness was lowered whose first carrying callback still carries the faster panel's period spends the relearn on it and keeps the faster unit until the next return (a standing Settings page would keep "2 (45 FPS)"; at `3` the gate would take every second 60 Hz vsync, 30 a second for 20); every return driven read the new mode's period on its first carrying callback, and it needs a system setting changed while the app is away.
 
 THE INSTRUMENT: tmp/s244/rate.py (§18.8's: 21 s of the injected pen's pan, the canvas layer's timestats, the
 present2present steps), the app relaunched for each config, a config's word and the system's Motion smoothness set
@@ -3248,7 +3248,7 @@ polled and the screen captured every 1.2 s, to catch an event on the screen). TH
 30 FRAMES COMPOSED ON THE GPU IS A STATUS-BAR ANIMATION, not the app's: look for it in `logcat -d -v time | grep
 PrivacyInfo` before reading a count with the status bar shown as the app's.
 
-THE PLANNER'S READING (put to him, his ruling owed, `ruled_not_built.md`; nothing a go): THE BOTTOM BAR CAN SHOW FOR FREE; THE
+THE PLANNER'S READING (put to him, his ruling then owed, RULED THE SAME SESSION AND BUILT IN SESSION 248, THE BUILT STATE below): THE BOTTOM BAR CAN SHOW FOR FREE; THE
 STATUS BAR CANNOT: shown, it costs a hitch of 6 (his zoom) to 13 (the whole piece) late frames whenever it animates inside a
 motion (the location indicator about every five minutes, in and out; any notification's icon), and it needs his task
 handle's setting off for good (on: a hitch at every touch, 55 late of 1,076).
@@ -3272,3 +3272,19 @@ arm re-votes where the rate changed. THE LAUNCH LOG: `ANativeWindow_setFrameRate
 logged the vote re-made at 60 and the working panel period 16666667 ns, the return under Adaptive again 90 and 11111111 ns.
 HIS 45, ONE PAN: 45.3 frames a second, 97 % of steps 22 ms, 5 late of 951. The update tick's 5 ms is unchanged. THE ROW SEEN
 on the tablet: "Refreshes per Frame", "2 (45 FPS)", "Takes effect at the next start"; its list "3 (30 FPS)", "2 (45 FPS)", "1 (90 FPS)".
+
+THE BUILT STATE (Bars 01, `140df6c8`, session 248, 2026-12-10; `rounds_log.md`'s SESSION 248): THE STATUS BAR STAYS HIDDEN AND THE BOTTOM
+BAR SHOWS, the recommendation above as he ruled it ("Yes, the reasoning for removing the status bar. Makes sense, and I agree with it."; the
+taskbar kept on, his own system setting), the scratch's mode 3 made the product: three calls in `MainActivity.seatSystemBars` (the transient
+behavior, hide `statusBars()`, show `navigationBars()`), nothing of the layout moved, the blank band the bottom bar's ground. DRIVEN with his own
+system settings (taskbar on, the task handle's setting on, Motion smoothness Adaptive; his config untouched, cmp'd): the main page, Settings,
+the value list over Settings, Projects and the render player pixel for pixel as the scratch below the status row. THE COUNT, §18.6's wall view
+through tmp/s247/state.py (Magnify lit, Source and Warp, the whole piece, three slow pans a run, 45 frames a second): late 4, 3 and 3 of 1,109,
+1,111 and 1,112 frames; `gpu frames +0`, clientCompositionFrames 0 and clientCompositionReusedFrames 0 in all three; `post2acquire` mean
+15.0 ms (the scratch's row above, the bottom bar alone, read 4, 4, 3). THE COMPOSITOR'S TABLE 0.9 s into a pan: three layers, all the display's
+own planes (Comp Type DEVICE): the taskbar's window, the activity's window and the canvas's SurfaceView; no layer on the GPU. A page's slide in and
+out (Projects), recorded, 107 frames: the taskbar's icons stand still on every frame while the foot row and the band's ground travel and fade with
+the page. A swipe from the top edge, on the bare main page and under the Settings page, brought the transient status bar over our row (its Wi-Fi
+glyph and task handle beside our clock and battery), gone by itself within six seconds, the bottom bar standing throughout; under a floating dialog
+not seen (an injected swipe's lift lands outside the editor's dialog and cancels it). An editor under the system's keyboard: the status bar hidden,
+the system's own navigation row standing under the keyboard. NOT DRIVEN: the blank page (the same window and the same three calls).
