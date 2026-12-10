@@ -43,8 +43,10 @@
        (layout/main.xml): empty, pressing nothing, as tall as the system's
        navigation bar (the taskbar on this tablet), the one number
        MainActivity.seatPage reads for the main page's band and PageShell
-       seats here; its ground the foot row's, the bands' role, on a page
-       with a foot row, so the row and the band read as one, and none of
+       seats here. THE SYSTEM'S BOTTOM BAR STANDS OVER IT ALWAYS (architect
+       2026-12-10), its own ground transparent, so THE BAND IS THE BAR'S
+       GROUND: the foot row's, the bands' role, on a page with a foot row,
+       so the row, the band and the bar's ground read as one, and none of
        its own on a page with none, the window's colorSurface. The page
        takes no inset from the system (PageShell's THE WINDOW), so this band
        is the whole of the room under the page's last row.
@@ -134,7 +136,8 @@
         android:visibility="gone" />
 
     <!-- THE BLANK BAND, empty, its height and its ground seated by
-         PageShell (the head's THE BLANK BAND). -->
+         PageShell, the system's bottom bar standing over it (the head's THE
+         BLANK BAND). -->
     <View
         android:id="@+id/page_shell_band"
         android:layout_width="match_parent"

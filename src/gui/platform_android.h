@@ -599,9 +599,11 @@ private:
     // CanvasView's surface, architect 2026-11-29): width_/height_ are the
     // size ANativeWindow reports, what the GUI is told the window is and
     // what every rect that crosses the seam is measured in. The chrome's
-    // rows stand beside the surface, never over it, and the system's bars
-    // are hidden on the main page, a bar swiped in standing over it for a
-    // moment (res/layout/main.xml; MainActivity's class comment), and
+    // rows stand beside the surface, never over it, and so do the system's
+    // bars: the status bar hidden, our status row in its place (a swiped-in
+    // one standing over that row for a moment), the bottom bar over the
+    // blank band
+    // (res/layout/main.xml; MainActivity's class comment), and
     // CanvasView hands its events down in its own
     // coordinates, so this backend reads no content rect and subtracts no
     // inset — the GUI's coordinates are the surface's.

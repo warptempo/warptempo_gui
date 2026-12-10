@@ -65,74 +65,87 @@ import java.nio.charset.StandardCharsets;
  * filters; takeOffer,
  * from onCreate and onNewIntent, hands its descriptor down).
  *
- * <p>THE SYSTEM'S BARS ARE HIDDEN ON THE MAIN PAGE (architect 2026-12-08,
- * approved): the status bar and the taskbar are hidden on this activity's
- * window (hideSystemBars, at onCreate and again at every focus gain, the
- * window's own request restated). THE MEASURED REASON: with the bars shown,
- * SurfaceFlinger composed a system layer on the GPU behind the canvas's lit
- * frame (19 ms) and frames came late; with the bars hidden the late frames
- * went (2, 2 and 2 late of about 980 frames in the three runs that first
- * measured the bars hidden, before the page was built; the counts are
- * docs/engineering/rounds_log.md's ROUND 32, and
- * docs/engineering/android_notes.md §18 holds the instrument that took
- * them). THE DECOR FITS NO SYSTEM WINDOW (WindowCompat
- * .setDecorFitsSystemWindows(window, false), before setContentView): the
- * page is laid over the whole window whether a bar shows or not, so a bar
- * swiped in moves nothing of the page (res/layout/main.xml's head: the page
- * never relays the canvas); no view of the layout takes an inset, and the
- * page's two system heights are read once (seatPage, below). The window's
- * bar colors stay the theme's own items (res/values/themes.xml's
+ * <p>THE STATUS BAR IS HIDDEN AND THE BOTTOM BAR SHOWS (architect
+ * 2026-12-08 and 2026-12-10, after his own hand on the measurement's four
+ * states: "Yes, the reasoning for removing the status bar. Makes sense, and
+ * I agree with it."; "I do intend to leave the taskbar turned on, meaning
+ * it'll be all the app icons there at the bottom. That'll make all the
+ * other pages feel more coherent. Right now they feel like they all have a
+ * gap. Not so much the main page, but all the other ones."): this
+ * activity's window hides the system's status bar, our own status row
+ * standing in its place, and shows the system's navigation bar (on this
+ * tablet the taskbar, his own system setting, which he keeps on) over the
+ * blank band (seatSystemBars, at onCreate and again at every focus gain,
+ * the window's own request restated). THE MEASURED REASON (2026-12-10;
+ * docs/engineering/android_notes.md §18.11 holds every count and the
+ * instrument): ON THIS TABLET THE STATUS BAR IS THE ONE SYSTEM LAYER THE
+ * COMPOSITOR DRAWS ON THE GPU, behind the canvas's lit frame, whenever it
+ * shows (cached while it stands still, composed afresh when it changes:
+ * the battery's number, the system's location privacy indicator about
+ * every five minutes, a burst of late frames at the whole piece); THE
+ * BOTTOM BAR COMPOSES NOTHING ON THE GPU (taskbar or the three buttons).
+ * Late frames of about 1,110 a run (Magnify lit, the whole piece, 45
+ * frames a second): neither bar shown 5, 5, 3; the bottom bar alone shown
+ * 4, 4, 3; both shown 5, 16, 3, 3, 15, 3, 3. THE DECOR FITS NO SYSTEM
+ * WINDOW (WindowCompat.setDecorFitsSystemWindows(window, false), before
+ * setContentView): the page is laid over the whole window whether a bar
+ * shows or not, so a bar shown or swiped in moves nothing of the page
+ * (res/layout/main.xml's head: the page never relays the canvas); no view
+ * of the layout takes an inset, and the page's two system heights are read
+ * once (seatPage, below). THE BLANK BAND IS THE BOTTOM BAR'S GROUND: the
+ * band is as tall as the bar (seatPage) and the bar stands exactly in its
+ * place, its own ground transparent over the band's, colorSurface on the
+ * main page (seen on the tablet 2026-12-10). The window's bar colors stay
+ * the theme's own items (res/values/themes.xml's
  * Base.Theme.Warptempo.Window, which says which window's bars wear which
- * role); on the main page they are not seen, the decor drawing no strip
- * under a transient bar (THE SWIPE-IN, below). Nothing here names a color:
- * the manifest's theme is Google's own default scheme, the config's palette
- * `material`; onCreate lays the tablet's own over it, by Material dynamic
- * color, where the config's palette is `system`, the default (the theme's
- * head says who wins where). THE BARS STAY HIDDEN UNDER EVERY FULL-SCREEN
- * PAGE TOO (architect 2026-12-09: "I prefer to leave that for only when I
- * ask for it by swiping up from the bottom"): a page is a window of its
- * own laid below the status row (PageShell's THE WINDOW), which asks
- * nothing of the bars, so this window keeps their control and its hidden
- * request stands under it, by the platform's rule THE DIALOGS OVER THE
- * MAIN PAGE AND OVER A PAGE cite below (targetSdk 34; deps/toolchain/00_env.sh owns the
- * number and says why it stays).
+ * role). Nothing here names a color: the manifest's theme is Google's own
+ * default scheme, the config's palette `material`; onCreate lays the
+ * tablet's own over it, by Material dynamic color, where the config's
+ * palette is `system`, the default (the theme's head says who wins where).
+ * THE SAME UNDER EVERY FULL-SCREEN PAGE AND EVERY DIALOG (architect
+ * 2026-12-09 and 2026-12-10): the status bar stays hidden and the bottom
+ * bar stands, over the page's own blank band (PageShell's THE WINDOW), by
+ * the platform's rule THE DIALOGS OVER THE MAIN PAGE AND OVER A PAGE cite
+ * below (targetSdk 34; deps/toolchain/00_env.sh owns the number and says
+ * why it stays).
  *
- * <p>THE SWIPE-IN IS THE PLATFORM'S TRANSIENT BAR (architect 2026-12-08:
- * "make sure there's no transparency"; "if I pull down ... I'm going to
- * have two top bars"; the planner's decision, his to correct, 2026-12-08:
- * THE FRAME OUTRANKS THE STRIP'S OPACITY). The bars' behavior is
- * BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE (hideSystemBars): a swipe at an
- * edge shows both bars for a moment over the page, this window's requested
- * visibility staying hidden, and THE SYSTEM HIDES THEM AGAIN BY ITSELF
- * after a few seconds; no code of ours runs at either edge, and nothing of
- * the page moves. WHAT THE SWIPE SHOWS (seen on the tablet, 2026-12-08):
- * the system's status bar comes in OVER OUR STATUS ROW, ON THE SAME PIXELS
- * (StatusRow's class comment: the row is laid to the real bar's pixels),
- * so THE TWO READ AS ONE BAR, the system's clock, date and battery on ours,
- * its Wi-Fi glyph and its task handle beside them; the taskbar comes in
- * over the blank band. Each bar's strip is the system's own translucent
- * scrim, over our row's seat and over the blank band, both seats holding
- * nothing else, so nothing of the page shows through it. NOT THE
- * CONTROLLER'S DEFAULT BEHAVIOR (BEHAVIOR_DEFAULT, under which a swipe
- * shows the bars for real and the decor draws opaque strips under them):
- * under it One UI shows ITS TASK HANDLE (the layer "Caption of Task", the
- * pill at the screen's top center) AT EVERY TOUCH on the app, and
- * SurfaceFlinger composes that layer on the GPU behind the canvas's 19 ms
- * lit frame, the very composition the bars are hidden to remove. Measured
- * on the same runs (Magnify lit, the whole piece, three slow pans a run, 45
- * frames a second; 2026-12-08):
+ * <p>THE SWIPE-IN IS THE PLATFORM'S TRANSIENT STATUS BAR (architect
+ * 2026-12-08: "make sure there's no transparency"; "if I pull down ... I'm
+ * going to have two top bars"; the planner's decision, his to correct,
+ * 2026-12-08: THE FRAME OUTRANKS THE STRIP'S OPACITY). The bars' behavior
+ * is BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE (seatSystemBars): a swipe at the
+ * top edge shows the status bar for a moment over the page, this window's
+ * requested visibility staying hidden, and THE SYSTEM HIDES IT AGAIN BY
+ * ITSELF after a few seconds; no code of ours runs at either edge, and
+ * nothing of the page moves. The bottom bar is not transient: it stands.
+ * WHAT THE SWIPE SHOWS (seen on the tablet, 2026-12-08): the system's
+ * status bar comes in OVER OUR STATUS ROW, ON THE SAME PIXELS (StatusRow's
+ * class comment: the row is laid to the real bar's pixels), so THE TWO
+ * READ AS ONE BAR, the system's clock, date and battery on ours, its Wi-Fi
+ * glyph and its task handle beside them. Its strip is the system's own
+ * translucent scrim over our row's seat, which holds nothing else, so
+ * nothing of the page shows through it. NOT THE CONTROLLER'S DEFAULT
+ * BEHAVIOR (BEHAVIOR_DEFAULT, under which a swipe shows the bar for real
+ * and the decor draws an opaque strip under it): under it One UI shows ITS
+ * TASK HANDLE (the layer "Caption of Task", the pill at the screen's top
+ * center) AT EVERY TOUCH on the app, and SurfaceFlinger composes that
+ * layer on the GPU behind the canvas's 19 ms lit frame, the very
+ * composition the status bar is hidden to remove. Measured (Magnify lit,
+ * the whole piece, three slow pans a run, 45 frames a second; 2026-12-08):
  * under the default behavior 26 and 34 frames late of about 967, about 118
  * a run composed on the GPU; under the transient behavior 3, 2 and 2 late
- * of about 981 in three runs of the built page, none composed on the GPU.
+ * of about 981 in three runs of the built page, none composed on the GPU;
+ * and again 2026-12-10, both bars shown under the task handle's setting,
+ * 55 late of about 1,110 (android_notes.md §18.11).
  * - THE DIALOGS OVER THE MAIN PAGE AND OVER A PAGE (a question and the
  *   progress page, ModalSurface; an editor, EditorSurface; a failure's
  *   dialog, NoticeSurface; the value list over the settings page,
  *   PickerSettingsSurface) AND THE PAGES THEMSELVES NEED NOTHING: THE
- *   PLATFORM KEEPS THE BARS HIDDEN UNDER THEM, under either behavior, the
- *   rule reading the windows' requested visibility. Read at
- *   AOSP android-15.0.0_r1, InsetsPolicy.getStatusControlTarget and
- *   getNavControlTarget alike: where the focused window cannot be the top
- *   full-screen opaque window (canBeTopFullscreenOpaqueWindow: an
+ *   PLATFORM KEEPS THE STATUS BAR HIDDEN UNDER THEM, under either behavior,
+ *   the rule reading the windows' requested visibility. Read at
+ *   AOSP android-15.0.0_r1 (2026-12-08), InsetsPolicy.getStatusControlTarget
+ *   and getNavControlTarget alike: where the focused window cannot be the
+ *   top full-screen opaque window (canBeTopFullscreenOpaqueWindow: an
  *   application window whose layout is MATCH_PARENT both ways at 0, 0 —
  *   WindowManager.LayoutParams.isFullscreen — not fully transparent, not in
  *   multi-window) and the top full-screen app window hides the bar
@@ -150,25 +163,25 @@ import java.nio.charset.StandardCharsets;
  *   bottom (PageShell's THE WINDOW; architect 2026-12-09), so its layout is
  *   not MATCH_PARENT both ways at 0, 0. So over the main page, under a page
  *   and under a dialog over a page alike, THIS window, the one top
- *   full-screen app window, keeps the control and its hidden bars, and the
- *   transient swipe-in is its behavior (THE SWIPE-IN). ONE EXCEPTION IS THE
- *   PLATFORM'S: while the soft keyboard shows (an editor's), the navigation
- *   bar is forced shown (getNavControlTarget: the permanent control target
- *   while the input method's window is visible, unless the device's
- *   config_hideNavBarForKeyboard), which no window of ours can override;
- *   it stands over the blank band, our ground, the main page's or a
- *   page's own (layout/page_shell.xml's THE BLANK BAND).
- * - A SWIPE WHILE A DIALOG OR A PAGE STANDS shows the transient bars as
- *   over the bare main page, the status bar over our status row and the
- *   taskbar over a page's blank band as over the main page's — a transient
- *   bar's control is the platform's own
- *   transient target's under any focused window, the window that had it
- *   keeping a fake one (the same file, updateBarControlTarget and
- *   getStatusControlTarget's transient test, which stands before the rule
- *   above; read) — and the system hides them again as ever; under an
- *   editor's keyboard the taskbar already stands (the exception above,
- *   which getNavControlTarget tests before the transient one). NOT SEEN ON
- *   THE TABLET (adb reaches no dialog over the main page).
+ *   full-screen app window, keeps the status bar's control and its hidden
+ *   status bar, and the transient swipe-in is its behavior (THE SWIPE-IN).
+ *   THE NAVIGATION BAR, which this window does not hide, fails the same
+ *   rule's condition (topAppHidesSystemBar), so its control is the focused
+ *   window's own, a page's or a dialog's, whose request is the default,
+ *   shown: no page or dialog calls an insets controller; seen on the tablet
+ *   2026-12-10 (under Settings, under Projects and the render player, under
+ *   the value list over Settings). It stands over the blank band, our
+ *   ground, the main page's or a page's own (layout/page_shell.xml's THE
+ *   BLANK BAND), as it does while the soft keyboard shows (the platform
+ *   forces it shown then in any case).
+ * - A SWIPE WHILE A DIALOG OR A PAGE STANDS shows the transient status bar
+ *   as over the bare main page, over our status row — a transient bar's
+ *   control is the platform's own transient target's under any focused
+ *   window, the window that had it keeping a fake one (the same file,
+ *   updateBarControlTarget and getStatusControlTarget's transient test,
+ *   which stands before the rule above; read 2026-12-08) — and the system
+ *   hides it again as ever. NOT SEEN ON THE TABLET (adb reaches no dialog
+ *   over the main page).
  *
  * <p>THE PAGE IS SEATED ONCE, BEFORE ITS FIRST LAYOUT (seatPage, from
  * onCreate after the layout is inflated; architect 2026-12-08: "we keep the
@@ -177,19 +190,19 @@ import java.nio.charset.StandardCharsets;
  * PAGE IS LAID WHERE THE SYSTEM WOULD LAY IT WITH ITS BARS SHOWING, the
  * status row taking the system status bar's height and the blank band at
  * the page's foot the system navigation bar's (the taskbar on this
- * tablet), both read from the platform while the bars are hidden, no
+ * tablet), both read from the platform ignoring the bars' visibility, no
  * number of ours; the canvas takes all the room between the rows
  * (res/layout/main.xml's head, THE PAGE IS LAID WHERE THE SYSTEM WOULD LAY
- * IT, owns the lay). WITH THE TWO HEIGHTS THE SYSTEM'S OWN, A SWIPED-IN
- * STATUS BAR STANDS EXACTLY OVER OUR STATUS ROW AND THE TASKBAR EXACTLY IN
- * THE BLANK BAND, "without laying anything over our app" (architect
+ * IT, owns the lay). WITH THE TWO HEIGHTS THE SYSTEM'S OWN, THE TASKBAR
+ * STANDS EXACTLY IN THE BLANK BAND AND A SWIPED-IN STATUS BAR EXACTLY OVER
+ * OUR STATUS ROW, "without laying anything over our app" (architect
  * 2026-12-08). A change of either height (another navigation mode, another
  * density) is the next launch's, as the density's is: nothing here reads
  * them again, and the canvas is never relaid after its first layout. THE
  * SAME READ SEATS EVERY PAGE (architect 2026-12-09; seatPage): its window
  * below the status row, its blank band the navigation bar's height, so a
- * page's rows stand where they stood with the bars shown and the status
- * row is the one status row under every screen.
+ * page's rows stand where the system would lay them, the bottom bar in its
+ * band, and the status row is the one status row under every screen.
  *
  * <p>THE CLASSES BESIDE THIS ONE: CanvasView, the surface's view, whose head
  * says what it forwards; CanvasScheme, the canvas's colors' one sender; and
@@ -602,15 +615,15 @@ public class MainActivity extends AppCompatActivity {
         // the contract's head).
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        // THE DECOR FITS NO SYSTEM WINDOW (the class comment's THE SYSTEM'S
-        // BARS ARE HIDDEN ON THE MAIN PAGE), asked before the content is
-        // set, so the page is laid over the whole window from its first
+        // THE DECOR FITS NO SYSTEM WINDOW (the class comment's THE STATUS
+        // BAR IS HIDDEN AND THE BOTTOM BAR SHOWS), asked before the content
+        // is set, so the page is laid over the whole window from its first
         // layout.
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         // THE CHROME FIRST, then the loop: the loop's thread may publish at
         // once, and the hub must stand to take it.
         setContentView(R.layout.main);
-        hideSystemBars();
+        seatSystemBars();
         seatPage();
         // THE STATUS ROW (StatusRow's class comment): made once here; its
         // battery receiver is registered at onStart and unregistered at
@@ -949,47 +962,54 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // THE BARS' REQUEST RESTATED AT EVERY FOCUS GAIN (the class comment's
-    // THE SYSTEM'S BARS ARE HIDDEN ON THE MAIN PAGE): the notification shade
-    // or another app takes the focus, and a page or a dialog in front takes
-    // it while asking nothing of the bars, so the main page's window
+    // THE STATUS BAR IS HIDDEN AND THE BOTTOM BAR SHOWS): the notification
+    // shade or another app takes the focus, and a page or a dialog in front
+    // takes it while asking nothing of the bars, so the main page's window
     // restates its request when it has the focus again; restating a
     // standing request changes nothing.
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) hideSystemBars();
+        if (hasFocus) seatSystemBars();
     }
 
-    // THE BARS HIDDEN (the class comment's THE SYSTEM'S BARS ARE HIDDEN ON
-    // THE MAIN PAGE and THE SWIPE-IN): the window's insets controller hides
-    // both, the status bar and the taskbar, its behavior the transient one
-    // (BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE, 2026-12-08): a swipe at an
-    // edge shows them for a moment over the page, the window's request
-    // staying hidden, and the system hides them again by itself. NOT THE
-    // CONTROLLER'S DEFAULT BEHAVIOR: under it One UI shows its task handle
-    // at every touch on the app and composes it on the GPU behind the
-    // canvas's lit frame, the late frames the hide removes (measured
-    // 2026-12-08; the class comment's THE SWIPE-IN). One method, so the
-    // behavior has one seat.
-    private void hideSystemBars() {
+    // THE BARS SEATED (the class comment's THE STATUS BAR IS HIDDEN AND THE
+    // BOTTOM BAR SHOWS and THE SWIPE-IN; architect 2026-12-10): the window's
+    // insets controller hides the status bar, our status row in its place,
+    // and shows the navigation bar (the taskbar on this tablet) over the
+    // blank band: the status bar is the one system layer this tablet
+    // composes on the GPU behind the canvas's lit frame, the bottom bar
+    // composes nothing there (measured 2026-12-10, android_notes.md
+    // §18.11). The behavior is the transient one
+    // (BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE, 2026-12-08): a swipe at the
+    // top edge shows the status bar for a moment over our row, the window's
+    // request staying hidden, and the system hides it again by itself. NOT
+    // THE CONTROLLER'S DEFAULT BEHAVIOR: under it One UI shows its task
+    // handle at every touch on the app and composes it on the GPU behind
+    // the canvas's lit frame (measured 2026-12-08 and 2026-12-10; the class
+    // comment's THE SWIPE-IN). One method, so the bars' request has one
+    // seat.
+    private void seatSystemBars() {
         final WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(
                 getWindow(), getWindow().getDecorView());
         bars.setSystemBarsBehavior(
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        bars.hide(WindowInsetsCompat.Type.systemBars());
+        bars.hide(WindowInsetsCompat.Type.statusBars());
+        bars.show(WindowInsetsCompat.Type.navigationBars());
     }
 
     // THE PAGE SEATED ONCE, BEFORE ITS FIRST LAYOUT (the class comment's
     // THE PAGE IS SEATED ONCE; res/layout/main.xml's head owns the lay):
-    // THE TWO SYSTEM HEIGHTS, read by the platform's own road for a bar that
-    // is hidden: the window's metrics' insets IGNORING VISIBILITY
+    // THE TWO SYSTEM HEIGHTS, read by the platform's own road for a bar
+    // whether it shows or not (the status bar is hidden, the navigation bar
+    // shows): the window's metrics' insets IGNORING VISIBILITY
     // (WindowInsets.getInsetsIgnoringVisibility, API 30, the inset a bar
     // takes whether it shows or not), in px, both from one read:
     // - THE STATUS ROW takes the status bar's (statusBars(), its top), so
-    //   the row stands at the real bar's place and height, shown or hidden;
+    //   the row stands at the real bar's place and height, the bar hidden;
     // - THE BLANK BAND takes the navigation bar's (navigationBars(), its
-    //   bottom; the taskbar on this tablet), so the bottom row stands where
-    //   it stands with the taskbar showing.
+    //   bottom; the taskbar on this tablet), so the taskbar stands exactly
+    //   in the band and the bottom row just above it.
     // The canvas between them takes the rest (its weight). Read once:
     // nothing reseats either.
     // THE PAGES' TWO HEIGHTS COME FROM THE SAME READ (architect 2026-12-09;

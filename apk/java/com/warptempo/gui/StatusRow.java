@@ -24,18 +24,18 @@ import java.util.Locale;
  * the mock that drew the clock and the date at the left and the battery's
  * pill at the right, nothing else; the battery's one job, "I just need to
  * see if the cable is plugged in properly"). It stands where the system's
- * own status bar stands hidden (MainActivity's class comment, THE SYSTEM'S
- * BARS ARE HIDDEN ON THE MAIN PAGE), at that bar's own height, read from
- * the platform while the bar is hidden and seated once (MainActivity
+ * own status bar stands hidden (MainActivity's class comment, THE STATUS
+ * BAR IS HIDDEN AND THE BOTTOM BAR SHOWS), at that bar's own height, read
+ * from the platform while the bar is hidden and seated once (MainActivity
  * .seatPage; res/layout/main.xml's head, THE PAGE IS LAID WHERE THE SYSTEM
  * WOULD LAY IT), so a swiped-in status bar stands exactly over it, "without
  * laying anything over our app" (architect 2026-12-08). It shows no status
  * text, no cover art and no performance readout (architect 2026-12-08).
  * IT IS THE ONE STATUS ROW, UNDER EVERY PAGE TOO (architect 2026-12-09):
- * the system's bars stay hidden under the full-screen pages, each page's
- * window laid below this row (PageShell's THE WINDOW), and the row stands
- * at rest while a page comes and goes, outside the main page's motion
- * (res/layout/main.xml's THE STATUS ROW STANDS OUTSIDE main_page).
+ * the system's status bar stays hidden under the full-screen pages, each
+ * page's window laid below this row (PageShell's THE WINDOW), and the row
+ * stands at rest while a page comes and goes, outside the main page's
+ * motion (res/layout/main.xml's THE STATUS ROW STANDS OUTSIDE main_page).
  *
  * <p>NOTHING OF IT CROSSES THE CONTRACT: it is no UiSurface, reads no
  * section and sends no command; the clock is the platform's, the battery the

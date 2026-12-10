@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE MAIN PAGE (architect 2026-11-29, the port to real Material 3
-     components; "I like layout 2"; 2026-12-08, the system's bars hidden and
-     the page laid where the system lays it with its bars showing): THE
-     STATUS ROW, ONE TOP ROW OF KEYS, CanvasView (the SurfaceView on which
-     the painted canvas stands and takes its touches), ONE BOTTOM ROW and THE
-     BLANK BAND, top to bottom; the system's bars hidden, here and under
-     every page (PageShell's THE WINDOW), a swipe showing
-     them for a moment as the platform's transient bars, the status bar
-     over the status row on the same pixels and the taskbar over the blank
-     band, the system hiding them again by itself (MainActivity's class
-     comment, THE SYSTEM'S BARS ARE HIDDEN and THE SWIPE-IN). No
+     components; "I like layout 2"; 2026-12-08, the page laid where the
+     system lays it with its bars showing; 2026-12-10, the status bar hidden
+     and the bottom bar shown): THE STATUS ROW, ONE TOP ROW OF KEYS,
+     CanvasView (the SurfaceView on which the painted canvas stands and
+     takes its touches), ONE BOTTOM ROW and THE BLANK BAND, top to bottom;
+     here and under every page (PageShell's THE WINDOW) the system's status
+     bar hidden, a swipe at the top showing it for a moment as the
+     platform's transient bar over the status row on the same pixels, the
+     system hiding it again by itself, and the system's bottom bar (the
+     taskbar) standing over the blank band, whose ground is its ground
+     (MainActivity's class comment, THE STATUS BAR IS HIDDEN AND THE BOTTOM
+     BAR SHOWS and THE SWIPE-IN). No
      Toolbar view (each row laid by hand, on the page's one ground: ONE
      GROUND, below; what the spec calls the top row: WHAT THE TOP ROW IS,
      below), no state line, no title bar of the window's; the piece's name
@@ -39,7 +41,7 @@
      at rest above both (PageShell's THE MOTION).
 
      THE STATUS ROW STANDS OUTSIDE main_page (architect 2026-12-09, the
-     system's bars hidden under every page; his ruling of 2026-12-06, "leave
+     system's status bar hidden under every page; his ruling of 2026-12-06, "leave
      the clock ... where [it is]"): every page's window is laid below the
      row (PageShell's THE WINDOW), so the row is THE ONE STATUS ROW, under
      the main page and under every page, and the clock stays where it is
@@ -221,7 +223,8 @@
      (MainPageSurface).
 
      THE PAGE IS LAID WHERE THE SYSTEM WOULD LAY IT WITH ITS BARS SHOWING,
-     THE BARS HIDDEN (architect 2026-12-08: "we keep the dimensions that we
+     THE STATUS BAR HIDDEN AND THE BOTTOM BAR SHOWN (architect 2026-12-08,
+     2026-12-10: "we keep the dimensions that we
      had before we started this whole arc, when we just still allow the top
      status bar and the bottom toolbar to show up"; "let's not have a config
      key for waveform height"): the root's column is the stock vertical
@@ -230,12 +233,12 @@
      rest, top to bottom the top row, 40 dp; the canvas; the bottom row, 40
      dp; and THE BLANK BAND, as tall as the system's navigation bar (the
      taskbar on this tablet). Both heights are THE SYSTEM'S OWN, read through the
-     platform while the bars are hidden and seated once before the first
+     platform ignoring the bars' visibility and seated once before the first
      layout (MainActivity.seatPage), no number of ours; a change of either
      (another navigation mode, another density) is the next launch's, as
-     the density's is. WITH THE TWO HEIGHTS THE SYSTEM'S OWN, A SWIPED-IN
-     STATUS BAR STANDS EXACTLY OVER OUR STATUS ROW AND THE TASKBAR EXACTLY IN
-     THE BLANK BAND, "without laying anything over our app" (architect
+     the density's is. WITH THE TWO HEIGHTS THE SYSTEM'S OWN, THE TASKBAR
+     STANDS EXACTLY IN THE BLANK BAND AND A SWIPED-IN STATUS BAR EXACTLY
+     OVER OUR STATUS ROW, "without laying anything over our app" (architect
      2026-12-08).
 
      THE STATUS ROW (status_row) is one stock LinearLayout at the screen's
@@ -261,7 +264,10 @@
 
      THE BLANK BAND (blank_band) is a plain empty stock View under the
      bottom row, its height the system's navigation bar's (above); it holds
-     nothing, presses nothing and wears no ground of its own.
+     nothing, presses nothing and wears no ground of its own. THE SYSTEM'S
+     BOTTOM BAR STANDS OVER IT ALWAYS (architect 2026-12-10), its own ground
+     transparent, so THE BAND IS THE BAR'S GROUND, the window's colorSurface
+     (ONE GROUND, below).
 
      ONE GROUND (architect 2026-12-07: "everything would just be the canvas
      color, the top row and the bottom row"): the status row, the two rows
@@ -899,8 +905,9 @@
         </LinearLayout>
     </FrameLayout>
 
-    <!-- THE BLANK BAND, empty, its height seated by MainActivity.seatPage
-         (the head's THE BLANK BAND). -->
+    <!-- THE BLANK BAND, empty, its height seated by MainActivity.seatPage,
+         the system's bottom bar standing over it (the head's THE BLANK
+         BAND). -->
     <View
         android:id="@+id/blank_band"
         android:layout_width="match_parent"

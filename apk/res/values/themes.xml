@@ -128,10 +128,10 @@
        tooltipForegroundColor and android:panelBackground.
      - So on screen: ONE GROUND ON THE MAIN PAGE, colorSurface: the window,
        the canvas's lane and its waveform, the status row, both rows of
-       keys and the blank band under the bottom row, the system's two bars
-       hidden there
-       (MainActivity's class comment; the window's items below say why, and
-       which window's bars wear which role); the piece's name and the
+       keys and the blank band under the bottom row, the system's status bar
+       hidden there and its bottom bar standing over the blank band, on the
+       band's ground (MainActivity's class comment; the window's items below
+       say why, and which window's bars wear which role); the piece's name and the
        timestamp colorOnSurface (textColorPrimary); a key of the main page, the standard icon button
        (values/styles.xml's Widget.Warptempo.Key), no container in any
        state, its icon colorOnSurfaceVariant, a lit key's colorPrimary, a
@@ -180,12 +180,13 @@
              own (layout/main.xml's head), their keys the standard icon
              button, whose container is invisible at rest
              (values/styles.xml's Widget.Warptempo.Key), and THE SYSTEM'S
-             TWO BARS ARE HIDDEN ON THE MAIN PAGE, the page laid over the
-             whole window (architect 2026-12-08; MainActivity's class
+             STATUS BAR IS HIDDEN ON THE MAIN PAGE AND ITS BOTTOM BAR STANDS
+             OVER THE BLANK BAND, the page laid over the whole window
+             (architect 2026-12-08 and 2026-12-10; MainActivity's class
              comment), so the main page is one ground from edge to edge,
-             under both palettes; the window's bar items, these, stay
-             surface, and are not seen on it (the next paragraph's THE MAIN
-             PAGE).
+             under both palettes, the bottom bar's ground included; the
+             window's bar items, these, stay surface (the next paragraph's
+             THE MAIN PAGE).
              A PAGE'S FOOT ROW OF KEYS IS A BAND, A TOOLBAR, AND NO APP BAR,
              because an app bar holds one action or two and a row of many is
              the toolbar's (App bars, Guidelines, read: "App bars should only
@@ -196,8 +197,9 @@
              the baseline's light surface container; Material Components
              1.14.0's Base.Widget.Material3.DockedToolbar, read:
              backgroundTint ?attr/colorSurfaceContainer), and THE PAGE'S BLANK
-             BAND UNDER IT, the taskbar's room, WEARS IT WITH IT, the row and
-             the band one band (the same style runs its container under the
+             BAND UNDER IT, the taskbar standing over it, WEARS IT WITH IT, the
+             row, the band and the taskbar's ground one band (the same style
+             runs its container under the
              navigation bar, fitsSystemWindows true; architect 2026-12-09,
              every page keeps its blank band, PageShell's THE BLANK BAND).
              THE BAND'S COLOR IS ONE ATTRIBUTE OF OURS, bandColor, set here,
@@ -214,49 +216,55 @@
              Widget.Warptempo.FootKey), so a key shows no container on the
              band.
              WHICH WINDOW'S BARS WEAR WHICH ROLE, the one statement:
-             - THE MAIN PAGE, the activity's window (these items): both bars
-               hidden (MainActivity's class comment), their items surface,
-               the page's one ground. THESE ITEMS ARE NOT SEEN ON THE MAIN
-               PAGE: its decor draws a bar's strip only while that bar is
-               requested visible or the platform force-consumes it
+             - THE MAIN PAGE, the activity's window (these items): the
+               status bar hidden and the navigation bar shown
+               (MainActivity's class comment), their items surface, the
+               page's one ground. THE STATUS BAR'S ITEM IS NOT SEEN: the
+               decor draws a bar's strip only while that bar is requested
+               visible or the platform force-consumes it
                (DecorView.updateColorViewInt: present where the type is among
                requestedVisibleTypes or the insets' force-consuming types;
                AOSP android-15.0.0_r1, read 2026-12-08), and the main
-               window's request stays hidden; no strip is seen on the tablet
-               under a swiped-in bar (MainActivity's class comment, THE
-               SWIPE-IN, 2026-12-08): a swipe shows the platform's transient
-               bars for a moment on the system's own translucent scrim, the
-               status bar over the status row's seat and the taskbar over the
-               blank band, both seats holding nothing else, so nothing of the
-               page shows through, and the system hides them again by itself. A dialog
-               or a page over the main page leaves the bars hidden (the
-               platform keeps the main window their control target), but for
-               the keyboard: an editor's dialog under the input method shows
-               the navigation bar over the blank band, the main page's or a
-               page's (MainActivity's class comment, THE DIALOGS OVER THE
-               MAIN PAGE AND OVER A PAGE).
+               window's request for it stays hidden; no strip is seen on the
+               tablet under a swiped-in status bar (MainActivity's class
+               comment, THE SWIPE-IN, 2026-12-08): a swipe shows the
+               platform's transient bar for a moment on the system's own
+               translucent scrim over the status row's seat, which holds
+               nothing else, so nothing of the page shows through, and the
+               system hides it again by itself. THE NAVIGATION BAR STANDS
+               OVER THE BLANK BAND, its item surface, the band's own ground,
+               so a strip the decor draws there reads as the band (seen on
+               the tablet 2026-12-10: the bar on the band's ground). A dialog
+               or a page over the main page leaves the status bar hidden
+               (the platform keeps the main window its control target) and
+               the navigation bar standing (MainActivity's class comment,
+               THE DIALOGS OVER THE MAIN PAGE AND OVER A PAGE).
              - EVERY FULL-SCREEN PAGE (values/page_shell.xml's overlay): THE
-               BARS HIDDEN UNDER IT TOO (architect 2026-12-09), the page's
-               window laid below the status row of ours (PageShell's THE
-               WINDOW), so no status bar strip of its own; its navigation
-               bar's item the bands' role on a page with a foot row (the
-               render player's, the score's, the trim presets', the BPM
-               form's, the projects page's; the overlay's child,
-               ThemeOverlay.Warptempo.Page.Foot) and surface, these items'
-               own, on a page with none (the settings page; PageShell's
-               footLayout 0): the ground of the page's
-               blank band either way, so a strip its decor draws there reads
-               as the band (values/page_shell.xml's head says when).
+               STATUS BAR HIDDEN UNDER IT TOO (architect 2026-12-09), the
+               page's window laid below the status row of ours (PageShell's
+               THE WINDOW), so no status bar strip of its own; THE
+               NAVIGATION BAR STANDING UNDER IT (architect 2026-12-10) over
+               the page's blank band; its navigation bar's item the bands'
+               role on a page with a foot row (the render player's, the
+               score's, the trim presets', the BPM form's, the projects
+               page's; the overlay's child, ThemeOverlay.Warptempo.Page.Foot)
+               and surface, these items' own, on a page with none (the
+               settings page; PageShell's footLayout 0): the ground of the
+               page's blank band either way, so a strip its decor draws there
+               reads as the band (values/page_shell.xml's head says why).
              - The alert dialogs and the one-field editors float and draw no
-               bar.
+               bar; the navigation bar stands under them, their dim over its
+               ground.
              WHAT MOVES AS A PAGE COMES AND GOES (PageShell's THE MOTION owns
              the rule; architect 2026-12-06: "leave the clock and the taskbar
              where they are, but move the background since we're the ones
              setting that"): the status row of ours, at the top on the main
              window's surface, stands, the one row under every screen; the
-             page's foot row and its blank band, the page's own views, go
-             with its window's animation as one; the main page's blank band
-             goes with the main page's half.
+             system's taskbar stands still over the bottom; the page's foot
+             row and its blank band, the page's own views, go with its
+             window's animation as one; the main page's blank band goes with
+             the main page's half, so the ground under the taskbar is the
+             band that travels.
              HOW A PAGE'S WINDOW TAKES ITS BARS: Dialog wraps its context in
              a ContextThemeWrapper whose theme is a copy of the activity's,
              the page's overlay applied over it (Dialog's constructor;

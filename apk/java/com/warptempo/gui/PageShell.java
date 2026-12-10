@@ -43,11 +43,11 @@ import java.util.List;
  *   why: not floating, colorSurface, no dim, the window animation THE
  *   MOTION names, nothing moving for the keyboard, the spec's back arrow),
  *   its child ThemeOverlay.Warptempo.Page.Foot on a page with a foot row.
- *   THE SYSTEM'S BARS STAY HIDDEN UNDER EVERY PAGE, AND THE PAGE IS LAID
- *   BELOW THE STATUS ROW OF OURS (architect 2026-12-09: "the One UI status
- *   bar over our own status bar is a little bit jarring, so I prefer to
- *   leave that for only when I ask for it by swiping up from the bottom";
- *   "go ahead with disabling the taskbar on the other pages"):
+ *   THE STATUS BAR STAYS HIDDEN AND THE BOTTOM BAR STANDS UNDER EVERY PAGE,
+ *   AND THE PAGE IS LAID BELOW THE STATUS ROW OF OURS (architect 2026-12-09
+ *   for the status bar and the page's place; architect 2026-12-10 for the
+ *   bottom bar, his words at MainActivity's class comment, THE STATUS BAR
+ *   IS HIDDEN AND THE BOTTOM BAR SHOWS):
  *   <ul>
  *   <li>THE PLACE: the full width, from the status row's bottom edge to
  *     the screen's bottom edge (the window's height the screen's less the
@@ -56,30 +56,33 @@ import java.util.List;
  *     read again here. ITS FRAME IS THE SCREEN'S WHATEVER BAR SHOWS:
  *     fitInsetsTypes 0, which PhoneWindow.generateLayout sets for every
  *     window that does not float (AOSP, recalled, not read on this host),
- *     restated here so that the page's place leans on no recollection: a
- *     bar the platform shows (the keyboard's taskbar, MainActivity's class
- *     comment) never moves the window. So THE STATUS ROW, the main
- *     window's (StatusRow), IS THE ONE STATUS ROW UNDER EVERY PAGE, and the
- *     page's rows stand on the pixels they stood on with the bars shown:
- *     the top bar where the status bar's foot was, the foot row at its 64
- *     dp above the blank band (THE BLANK BAND, below).
+ *     restated here so that the page's place leans on no recollection: the
+ *     navigation bar standing under the page never moves the window. So THE
+ *     STATUS ROW, the main window's (StatusRow), IS THE ONE STATUS ROW UNDER
+ *     EVERY PAGE, and the page's rows stand where the system would lay them
+ *     with its bars showing: the top bar where the status bar's foot would
+ *     be, the foot row at its 64 dp above the blank band, the system's
+ *     bottom bar in the band (THE BLANK BAND, below).
  *   <li>THE BARS: THE PAGE'S WINDOW ASKS NOTHING OF THEM, no insets
- *     controller call; the platform keeps them hidden. Its layout is not
- *     MATCH_PARENT both ways at 0, 0, so it cannot be the top full-screen
- *     opaque window, and the bars' control stays with the top full-screen
- *     app window, the activity's, which hides them, the transient swipe-in
- *     its behavior (MainActivity's class comment, THE DIALOGS OVER THE
- *     MAIN PAGE AND OVER A PAGE: InsetsPolicy.getStatusControlTarget and
- *     getNavControlTarget, AOSP android-15.0.0_r1, read there). The dialogs
- *     over a page are under the same rule.
+ *     controller call. Its layout is not MATCH_PARENT both ways at 0, 0, so
+ *     it cannot be the top full-screen opaque window, and THE STATUS BAR'S
+ *     control stays with the top full-screen app window, the activity's,
+ *     which hides it, the transient swipe-in its behavior (MainActivity's
+ *     class comment, THE DIALOGS OVER THE MAIN PAGE AND OVER A PAGE:
+ *     InsetsPolicy.getStatusControlTarget and getNavControlTarget, AOSP
+ *     android-15.0.0_r1, read there). THE NAVIGATION BAR, which the
+ *     activity's window does not hide, is the page's own to control by the
+ *     same rule's condition, and the page's request is the default, shown:
+ *     the bar stands under the page (seen on the tablet 2026-12-10). The
+ *     dialogs over a page are under the same rule.
  *   <li>THE PAGE TAKES NO INSET FROM THE SYSTEM: the decor fits no system
  *     window (WindowCompat.setDecorFitsSystemWindows(window, false)), as
  *     the activity's own does (MainActivity's class comment). The room the
- *     system's insets gave the page with the bars shown is the two fixed
- *     heights: the window's top below the status row, the blank band at
- *     its foot. The list's own stock padding stands. WITH THE DECOR FITTING
- *     NONE, NO VIEW OF THE PAGE TAKES ONE, a bar the platform shows for real
- *     (the keyboard's taskbar) included: the dialog's content root is
+ *     system's insets would give the page with the bars shown is the two
+ *     fixed heights: the window's top below the status row, the blank band
+ *     at its foot. The list's own stock padding stands. WITH THE DECOR
+ *     FITTING NONE, NO VIEW OF THE PAGE TAKES ONE, the navigation bar that
+ *     stands under the page included: the dialog's content root is
  *     AppCompat's, a FitWindowsLinearLayout with fitsSystemWindows true
  *     (abc_screen_simple.xml, AppCompat 1.7.0, read), which AppCompat makes
  *     an optional fit (AppCompatDelegateImpl.createSubDecor's
@@ -89,9 +92,12 @@ import java.util.List;
  *     recalled, AppCompat's from its sources and AOSP's, not read on this
  *     host); the activity's window stands on the same road.
  *   <li>NOT THE CLOSED QUESTION of a page's window laid between the
- *     system's bars with the main window recoloring them: there the bars
- *     showed and the grounds divided; here no bar shows and the one row
- *     above the page is ours, on the main page's one ground.
+ *     system's bars with the main window recoloring them: there the status
+ *     bar showed and the grounds divided; here the status bar is hidden and
+ *     the one row above the page is ours, on the main page's one ground,
+ *     and the bottom bar stands over the page's own blank band, on the
+ *     page's own ground (THE BLANK BAND, below), which no other window
+ *     recolors.
  *   </ul>
  *   THE SCREEN STAYS ON while a page stands, as under the activity's own
  *   window (MainActivity.onCreate's flag).
@@ -157,10 +163,12 @@ import java.util.List;
  *     that", after a stock Google app on his phone, where "the clock stays
  *     where it is. The background just moves out from under it": his word
  *     of that app, the nearest analog, level 5, not read; said of the
- *     system's clock, and true of ours since the bars are hidden under every
- *     page, architect 2026-12-09). THE TOP BAND IS ONE GROUND UNDER ONE ROW
- *     FOR EVERY SCREEN: the status row of ours, on the main window's
- *     colorSurface, stands at rest above both screens through both halves,
+ *     system's clock and taskbar: true of our clock, the status bar hidden
+ *     under every page, architect 2026-12-09, and of the system's taskbar
+ *     itself, which stands under every screen, architect 2026-12-10). THE
+ *     TOP BAND IS ONE GROUND UNDER ONE ROW FOR EVERY SCREEN: the status
+ *     row of ours, on the main window's colorSurface, stands at rest above
+ *     both screens through both halves,
  *     and no page's window reaches it (THE WINDOW). THE BOTTOM'S CHANGE OF
  *     GROUND, from the main page's blank band, the main window's surface, to
  *     a page's foot row and its blank band, the bands' role, one ground
@@ -172,11 +180,12 @@ import java.util.List;
  *     and one alpha, so the band comes in from the right as the page's
  *     alpha rises from 0 and leaves to the right as it falls to 0, no frame
  *     showing one screen's ground under the other screen's foot, nothing at
- *     the motion's ends but alpha 0 or the page at rest. A swiped-in
- *     taskbar is the system's transient one, over a page's blank band as
- *     over the main page's (MainActivity's class comment, THE SWIPE-IN); the
- *     system's bars are the system's windows above the app's and nothing of
- *     ours touches them.
+ *     the motion's ends but alpha 0 or the page at rest. THE SYSTEM'S BOTTOM
+ *     BAR STANDS STILL THROUGH BOTH HALVES, over the main page's blank band
+ *     and over a page's alike, its own ground transparent, so the ground
+ *     under it is the band that travels: the page's with the page's window,
+ *     the main page's with the main page's half. The system's bars are the
+ *     system's windows above the app's and nothing of ours touches them.
  *   </ul>
  *   THE TWO HALVES SHARE A START. THE FORWARD HALF STARTS AT THE PAGE'S
  *   WINDOW'S FIRST FRAME (ViewTreeObserver.registerFrameCommitCallback on
@@ -251,15 +260,18 @@ import java.util.List;
  *   under the foot row where there is one, as tall as the system's
  *   navigation bar (the taskbar on this tablet), the main page's blank
  *   band's own number (MainActivity.seatPage, pageBandHeightPx), holding
- *   nothing and pressing nothing; its ground the bands' role under a foot
- *   row, so the row and the band read as one, and the window's colorSurface
- *   on a page with none (layout/page_shell.xml's THE BLANK BAND).
+ *   nothing and pressing nothing, THE SYSTEM'S BOTTOM BAR STANDING OVER IT
+ *   ALWAYS (architect 2026-12-10), so THE BAND IS THE BAR'S GROUND, the
+ *   bar's own transparent; its ground the bands' role under a foot row, so
+ *   the row, the band and the bar's ground read as one, and the window's
+ *   colorSurface on a page with none (layout/page_shell.xml's THE BLANK
+ *   BAND).
  * <li>THE HOVER (HoverLayer.seat on the page's window at its show) and THE
  *   NOTICES' ANCHOR (UiHub.inFront: the page is the window in front, its
  *   timed cards above the foot row where there is one, else above the blank
  *   band: the window's content frame reaches the screen's bottom, no inset
- *   holding it above the taskbar's room, and the band keeps a card above
- *   that room). Both read the page's own window.
+ *   holding it above the taskbar, and the band keeps a card above the
+ *   taskbar). Both read the page's own window.
  * </ul>
  */
 final class PageShell {
@@ -339,8 +351,8 @@ final class PageShell {
         }
 
         // THE BLANK BAND (the class comment's THE BLANK BAND): the
-        // navigation bar's height as seatPage keeps it; the foot's ground
-        // under a foot row, else none of its own.
+        // navigation bar's height as seatPage keeps it, the bar standing
+        // over it; the foot's ground under a foot row, else none of its own.
         band = dialog.findViewById(R.id.page_shell_band);
         final ViewGroup.LayoutParams bandParams = band.getLayoutParams();
         bandParams.height = main.pageBandHeightPx();

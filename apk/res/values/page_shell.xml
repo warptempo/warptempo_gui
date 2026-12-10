@@ -13,8 +13,10 @@
      colorSurface (ThemeOverlay.Material3.MaterialCalendar.Fullscreen,
      MaterialDatePicker), and this overlay is that recipe, but for the
      window's height: PageShell lays it below the status row of ours, the
-     system's bars hidden (architect 2026-12-09; PageShell's THE WINDOW
-     says why the height is what keeps them hidden). AN OVERLAY, NOT A
+     system's status bar hidden and its bottom bar standing over the page's
+     blank band (architect 2026-12-09 and 2026-12-10; PageShell's THE
+     WINDOW says why the height is what keeps the status bar hidden). AN
+     OVERLAY, NOT A
      THEME: Dialog wraps its context in a ContextThemeWrapper that copies the
      activity's theme (the device config's palette already laid,
      MainActivity.onCreate; values/themes.xml's head) and applies this style
@@ -23,7 +25,7 @@
      - windowIsFloating false: the dialog's window is not sized to its
        content (PhoneWindow sizes a floating window to its content and any
        other to the parent); PageShell then lays it the full width below
-       the status row of ours, the system's bars hidden under it
+       the status row of ours, the system's status bar hidden under it
        (PageShell's THE WINDOW);
      - windowBackground colorSurface: Material 3's full-screen dialog
        container color (the token md.comp.full-screen-dialog.container.color,
@@ -40,18 +42,19 @@
        screen;
      - THE BARS' ITEMS ARE THE ACTIVITY'S, colorSurface both, and ON A PAGE
        WITH A FOOT ROW THE NAVIGATION BAR'S IS THE BANDS' ROLE (the child
-       overlay below). THE BARS ARE HIDDEN UNDER EVERY PAGE (architect
-       2026-12-09; PageShell's THE WINDOW), but the page's window asks
-       nothing of them, so its own request stays the default, both shown,
-       and its decor may draw the navigation bar's strip at its foot
-       (DecorView.updateColorViewInt: present where the type is among
-       requestedVisibleTypes; AOSP android-15.0.0_r1, read 2026-12-08; its
-       size the bar's inset as the decor reads it, surely where the
-       platform shows the bar for real, the keyboard's taskbar,
-       MainActivity's class comment). That strip lies over the page's blank
-       band, and the item keeps it on the band's own ground, so the band
-       reads the same drawn over or not. No status bar strip: the page's
-       window does not reach the status bar's place
+       overlay below). The page's window asks nothing of the bars, so its
+       own request stays the default, both shown: THE STATUS BAR STAYS
+       HIDDEN UNDER EVERY PAGE all the same, its control the activity's,
+       and THE NAVIGATION BAR STANDS UNDER EVERY PAGE, its control the
+       page's own (architect 2026-12-09 and 2026-12-10; PageShell's THE
+       WINDOW). The bar shown for real, the page's decor may draw the
+       navigation bar's strip at its foot (DecorView.updateColorViewInt:
+       present where the type is among requestedVisibleTypes; AOSP
+       android-15.0.0_r1, read 2026-12-08; its size the bar's inset as the
+       decor reads it). That strip lies over the page's blank band, and the
+       item keeps it on the band's own ground, so the band, the bar's
+       ground, reads the same drawn over or not. No status bar strip: the
+       page's window does not reach the status bar's place
        (values/themes.xml's Base.Theme.Warptempo.Window says which window's
        bars wear which role, and how a dialog's window reads them off this
        overlay over the activity's theme);
@@ -99,7 +102,8 @@
          presets', the BPM form's, the projects page's): its navigation bar's item the bands'
          role, bandColor, the ground of the foot row and of the blank band
          under it (PageShell's THE BLANK BAND), so a strip the decor draws
-         over the band is the band's own ground (the head;
+         over the band, under the standing navigation bar, is the band's
+         own ground (the head;
          values/themes.xml's window items). A page
          with none wears the parent overlay alone, its item the activity's
          surface, its band's ground. -->

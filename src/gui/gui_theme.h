@@ -19,8 +19,9 @@
 // maerial spec"): `colorSurface` is the window's ground behind the canvas
 // (apk/res/values/themes.xml's window items), the lane's and the waveform's
 // (canvas_tones_from_scheme's lines own the reasons); the rows of keys
-// above and below it stand on the same surface, the system's bars hidden on
-// the main page, the main page one ground under either palette (architect
+// above and below it stand on the same surface, the system's status bar
+// hidden on the main page and its bottom bar standing over the blank band,
+// on that band's ground, the main page one ground under either palette (architect
 // 2026-12-07, 2026-12-08; the same file's window items own them). The canvas column (the lane, its ruler and its flags, the waveform)
 // paints in the roles of the activity's theme, read
 // once by Java at the start, after the palette is laid over the theme
