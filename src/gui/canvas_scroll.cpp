@@ -790,13 +790,57 @@ double camera_q_at(const GuiAudio& audio, double level) {
         samples_per_pixel_at(level, audio.working_column()));
 }
 
+// THE PATH'S PIVOT (the rule's 2; THE ONE SITE of the held pivot): for a
+// flight between two cameras that paint at two steps (`zooms`), the fixed
+// point's column c = (start1 − start0) / (q0 − q1), in px from the scrolling
+// rows' left edge (canvas_scroll_rect, the waveform's own columns), and `p`,
+// c held to the rows' span [0, w]. Where c stands off that span (`held`),
+// the zoom runs about p and `rest`, R = (start1 − start0) − p·(q0 − q1), is
+// the travel left to run straight in s. q0 is the painted step of the level
+// `from` shows (a retarget's `from` standing past a limit shows the limit's).
+// The path (camera_at_share), the give's pivot past a limit
+// (flight_give_pivot) and the at-rest test (camera_min_visible_change) all
+// read it, so the point the picture zooms about and the point a limit's give
+// scales about are one by construction. Not `zooms`: one level, or one step
+// — a straight scroll, no pivot.
+struct CameraFlightPivot {
+    bool   zooms = false;
+    bool   held  = false;
+    double q0    = 0.0;
+    double q1    = 0.0;
+    double c     = 0.0;
+    double p     = 0.0;
+    double rest  = 0.0;
+};
+CameraFlightPivot camera_flight_pivot(const AppState& app,
+                                      const GuiAudio& audio,
+                                      const GuiCameraPose& from,
+                                      const GuiCameraPose& to) {
+    CameraFlightPivot v;
+    const double level0 = clamp_zoom_level(app, audio, from.zoom_level);
+    v.q0 = camera_q_at(audio, level0);
+    v.q1 = camera_q_at(audio, to.zoom_level);
+    if (level0 == to.zoom_level || v.q0 == v.q1) return v;
+    v.zooms = true;
+    const double travel =
+        static_cast<double>(to.start) - static_cast<double>(from.start);
+    const double w = static_cast<double>(canvas_scroll_rect(app).w);
+    v.c = travel / (v.q0 - v.q1);
+    v.held = v.c < 0.0 || v.c > w;
+    v.p = std::clamp(v.c, 0.0, w);
+    if (v.held) v.rest = travel - v.p * (v.q0 - v.q1);
+    return v;
+}
+
 // THE PATH AT A SHARE (the rule's 2 and 3): the level linear in s (`asked`,
 // the unclamped camera's), held inside the zoom's two limits
 // (clamp_zoom_level) for the level shown, and the start straight in s at one
-// level, else tied to the painted step of the level shown so the fixed point
-// keeps its place — `from`'s step that of the level it shows, a retarget's
-// `from` standing past a limit showing the limit's. The start is the
-// unclamped camera's: the walls are the chokepoint's.
+// level; else tied to the painted step q of the level shown — where the fixed
+// point stands on the rows, the whole travel, so it keeps its place; where it
+// stands off them, the zoom about the held pivot p and the rest R straight in
+// s (camera_flight_pivot), so past a zoom limit q stands and R·s goes on as a
+// straight scroll's start does. The start is the unclamped camera's: the
+// walls are the chokepoint's.
 struct CameraAtShare {
     double asked = 0.0;
     double level = 0.0;
@@ -810,14 +854,15 @@ CameraAtShare camera_at_share(const AppState& app, const GuiAudio& audio,
     c.asked =
         f.from.zoom_level + (f.to.zoom_level - f.from.zoom_level) * s;
     c.level = clamp_zoom_level(app, audio, c.asked);
-    const double level0 = clamp_zoom_level(app, audio, f.from.zoom_level);
-    const double q0 = camera_q_at(audio, level0);
-    const double q1 = camera_q_at(audio, f.to.zoom_level);
-    if (level0 == f.to.zoom_level || q0 == q1) {
+    const CameraFlightPivot v = camera_flight_pivot(app, audio, f.from, f.to);
+    if (!v.zooms) {
         c.start = start0 + (start1 - start0) * s;
+    } else if (!v.held) {
+        const double q = camera_q_at(audio, c.level);
+        c.start = start0 + (start1 - start0) * (v.q0 - q) / (v.q0 - v.q1);
     } else {
         const double q = camera_q_at(audio, c.level);
-        c.start = start0 + (start1 - start0) * (q0 - q) / (q0 - q1);
+        c.start = start0 + v.p * (v.q0 - q) + v.rest * s;
     }
     return c;
 }
@@ -826,27 +871,33 @@ CameraAtShare camera_at_share(const AppState& app, const GuiAudio& audio,
 // quarter of a device px (the scrim's and Magnify's quarter, the plate's
 // subcell) over the picture's travel for a unit of s near the landing — a
 // scroll's |start1 − start0| / q1 px; a zoom's, the screen point x moving at
-// |x − c| · ln 2 · |level1 − level0| px (q runs as 2^level, the fixed point at
-// column c = (start1 − start0) / (q0 − q1)), greatest at the screen edge
-// farther from c. 0 where nothing travels on screen.
+// |x − p| · ln 2 · |level1 − level0| px (q runs as 2^level, p the path's pivot,
+// camera_flight_pivot), greatest at the screen edge farther from p, plus,
+// where the pivot is held, the rest's straight |R| / q1 px. 0 where nothing
+// travels on screen.
 double camera_min_visible_change(const AppState& app, const GuiAudio& audio,
                                  const GuiCameraPose& from,
                                  const GuiCameraPose& to) {
-    const int w = waveform_area(app).w;
+    const int w = canvas_scroll_rect(app).w;
     if (w <= 0) return 0.0;
-    const double level0 = clamp_zoom_level(app, audio, from.zoom_level);
-    const double q0 = camera_q_at(audio, level0);
-    const double q1 = camera_q_at(audio, to.zoom_level);
+    const CameraFlightPivot v = camera_flight_pivot(app, audio, from, to);
+    const double q0 = v.q0;
+    const double q1 = v.q1;
     if (!(q0 > 0.0) || !(q1 > 0.0)) return 0.0;
     const double travel =
         static_cast<double>(to.start) - static_cast<double>(from.start);
     double px = 0.0;
-    if (level0 == to.zoom_level || q0 == q1) {
+    if (!v.zooms) {
         px = std::fabs(travel) / q1;
-    } else {
-        const double c = travel / (q0 - q1);
+    } else if (!v.held) {
+        const double c = v.c;
         px = std::log(2.0) * std::fabs(to.zoom_level - from.zoom_level) *
              std::max(std::fabs(c), std::fabs(static_cast<double>(w) - c));
+    } else {
+        const double p = v.p;
+        px = std::fabs(v.rest) / q1 +
+             std::log(2.0) * std::fabs(to.zoom_level - from.zoom_level) *
+                 std::max(std::fabs(p), std::fabs(static_cast<double>(w) - p));
     }
     if (!(px > 0.0)) return 0.0;
     return 0.25 / px;
@@ -901,24 +952,18 @@ void feed_flight_edge(GuiEdgeStretch& edge, bool& fed_by_zoom,
 }
 
 // THE GIVE'S PIVOT FOR A KEY'S FLIGHT PAST A ZOOM LIMIT (canvas_scroll.h's
-// THE WALLS; THE CAMERA IN FLIGHT, 2): the flight's fixed point, the column
-// (start1 − start0) / (q0 − q1) from the waveform's left edge at which the one
-// song frame paints under both cameras (q0 the painted step of the level
-// `from` shows, as camera_at_share reads it), HELD TO THE SCROLLING ROWS'
-// SPAN [0, w] (a pivot far off the screen would throw the picture sideways by
-// a share of that distance; the planner's pick, 2026-12-03). A flight whose
-// two cameras paint at one step has no fixed point; its give, reachable only
-// where a retarget's path still stands past a limit, scales about the rows'
-// middle.
+// THE WALLS; THE CAMERA IN FLIGHT, 2 and 3): THE PATH'S OWN PIVOT, p of
+// camera_flight_pivot — the fixed point held to the scrolling rows' span
+// [0, w] (a pivot far off the screen would throw the picture sideways by a
+// share of that distance; the planner's pick, 2026-12-03) — so the give
+// scales about the very point the picture was zooming about. A flight whose
+// two cameras paint at one step has no pivot; its give, reachable only where
+// a retarget's path still stands past a limit, scales about the rows' middle.
 double flight_give_pivot(const AppState& app, const GuiAudio& audio,
                          const GuiCameraFlight& f, double w) {
-    const double level0 = clamp_zoom_level(app, audio, f.from.zoom_level);
-    const double q0 = camera_q_at(audio, level0);
-    const double q1 = camera_q_at(audio, f.to.zoom_level);
-    if (level0 == f.to.zoom_level || q0 == q1) return w / 2.0;
-    const double c = (static_cast<double>(f.to.start) -
-                      static_cast<double>(f.from.start)) / (q0 - q1);
-    return std::clamp(c, 0.0, w);
+    const CameraFlightPivot v = camera_flight_pivot(app, audio, f.from, f.to);
+    if (!v.zooms) return w / 2.0;
+    return v.p;
 }
 
 // THE FRAME'S EXCESS FED TO THE EDGES (the rule's 3), after the frame's
@@ -929,7 +974,7 @@ double flight_give_pivot(const AppState& app, const GuiAudio& audio,
 // stands on, over the painted step (with the whole song in view the camera
 // stands on both, and the side the start ran out tells the wall) —, each edge
 // taking the larger of what falls on it; a zoom's excess gives about the
-// flight's fixed point (flight_give_pivot).
+// path's pivot (flight_give_pivot).
 void feed_flight_edges(AppState& app, const GuiAudio& audio,
                        const CameraAtShare& c) {
     GuiCanvasScroll& cs = app.canvas_scroll;

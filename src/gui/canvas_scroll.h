@@ -133,11 +133,11 @@
 // ANCHOR'S STEM AS PAINTED (the anchor the drag holds and the fling keeps),
 // following it frame by frame while the drag still feeds the edge, and from
 // the lift on (the release's spring, a catch held) the last place it had;
-// for a key's flight past a zoom limit THE FLIGHT'S FIXED POINT (THE CAMERA
-// IN FLIGHT, 2), held to the rows' span. THE CANVAS IS OURS AND THIS IS A
-// BORROWING: the strength curve is Android's, the pivot and the uniform
-// scale ours — EdgeEffect is a scroll's edge, and the platform has no give
-// for a scale's limit (a line of stock_deviations.md).
+// for a key's flight past a zoom limit THE PIVOT ITS PATH ZOOMS ABOUT (THE
+// CAMERA IN FLIGHT, 2: its fixed point held to the rows' span). THE CANVAS IS
+// OURS AND THIS IS A BORROWING: the strength curve is Android's, the pivot
+// and the uniform scale ours — EdgeEffect is a scroll's edge, and the
+// platform has no give for a scale's limit (a line of stock_deviations.md).
 //   * A DRAG PAST A WALL PULLS (pullGlows): the travel the wall refused, as
 //     a fraction of the waveform's width; A ZOOM PAST ITS LIMIT PULLS the
 //     same way, the travel the limit refused (NavZoomStep::over_px);
@@ -323,8 +323,8 @@ struct GuiCanvasScroll {
     // waveform's own left edge), a real number. SEATED WITH THE FEED, where
     // the edge leaves rest beside the zoom's mark (seat_edge_feed,
     // feed_flight_edge, canvas_scroll.cpp): the zoom anchor's stem as painted
-    // for the barrel's drag and its fling, the flight's fixed point held to
-    // the rows' span for a key's flight; HELD UNTIL THE EDGE IS AT REST, read
+    // for the barrel's drag and its fling, the pivot a key's flight zooms
+    // about (THE CAMERA IN FLIGHT, 2); HELD UNTIL THE EDGE IS AT REST, read
     // only while it shows and its zoom mark stands. `*_pivot_follows`: the
     // barrel's drag that seated it still feeds it, so the pivot follows the
     // anchor's painted place frame by frame (step_canvas_scroll), lowered at
@@ -594,24 +594,39 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // 2. THE PATH. One share s runs from 0 to 1 on GuiSpring (spring_physics.h,
 // androidx's SpringAnimation ported) between the camera shown at the act,
 // `from`, and the landing, `to`. A MOVE AT ONE ZOOM IS A STRAIGHT SCROLL, the
-// start linear in s. A MOVE THAT CHANGES THE ZOOM IS A ZOOM ABOUT ONE FIXED
-// POINT: the level linear in s (the barrel zoom's own axis, a constant travel
-// a doubling) and the start tied to the painted step q the level paints at,
-// start(s) = start0 + (start1 − start0)·(q0 − q(s)) / (q0 − q1), so the one
-// song frame that paints at the same place under both cameras, the column
-// (start1 − start0) / (q0 − q1), keeps it on every frame between (it may lie
-// off the screen), and s = 0 and s = 1 are the two cameras exactly (q0 is the
-// step of the level `from` shows: a retarget's `from` may stand past a zoom
-// limit, 3, and shows the limit's). Each
+// start linear in s. A MOVE THAT CHANGES THE ZOOM IS A ZOOM ABOUT ONE POINT:
+// the level linear in s (the barrel zoom's own axis, a constant travel a
+// doubling) and the zoom's share of the start tied to the painted step q the
+// level paints at (the sixteenth-frame grid, painter_quantized_spp). Its
+// point is THE FIXED POINT, the column c = (start1 − start0) / (q0 − q1) from
+// the scrolling rows' left edge at which the one song frame paints under both
+// cameras (q0 the step of the level `from` shows: a retarget's `from` may
+// stand past a zoom limit, 3, and shows the limit's), HELD TO THE ROWS' SPAN
+// [0, w], p = clamp(c, 0, w) (camera_flight_pivot, canvas_scroll.cpp, the one
+// site the path, the give's pivot, 3, and the at-rest test, 4, read):
+//   * WHERE THE FIXED POINT STANDS ON THE ROWS (p = c), THE WHOLE TRAVEL IS
+//     THE ZOOM: start(s) = start0 + (start1 − start0)·(q0 − q(s)) / (q0 − q1),
+//     so that song frame keeps its place on every frame between;
+//   * WHERE IT STANDS OFF THEM, THE ZOOM IS ABOUT p AND THE REST OF THE
+//     TRAVEL RUNS STRAIGHT IN s ON THE SAME SPRING (architect 2026-12-09, the
+//     exception ruled with the rule: "agree to all"): R = (start1 − start0) −
+//     p·(q0 − q1), start(s) = start0 + p·(q0 − q(s)) + R·s. THE REASON: a
+//     fixed point off the screen keeps a place nobody sees, and tying the
+//     whole travel to q's grid moves the picture in as many jumps as the two
+//     steps are sixteenths apart (seen on the tablet: Center about 1 % off
+//     the working zoom, two screens from the playhead, seven jumps of about
+//     396 px); about p a sixteenth is at most a few px at the far edge, the
+//     barrel zoom's own grain, and the pan's share R is continuous.
+// Either way s = 0 and s = 1 are the two cameras exactly. Each
 // frame passes the chokepoint under the exact lattice (ViewportLattice::Exact,
 // the gesture's zoom frames' rule), and the rest is the landing as the act
 // left it, written back whole, lattice and memory included.
 //
 // 3. THE OVERSHOOT IS THE SPRING'S OWN, AND AT A SONG WALL IT SHOWS AS THAT
-// WALL'S STRETCH, AT A ZOOM LIMIT AS THAT LIMIT'S GIVE ABOUT THE FLIGHT'S
-// FIXED POINT (THE WALLS above, A ZOOM'S LIMIT GIVES ABOUT THE STEM, its
-// pivot the fixed point of 2 held to the rows' span, seated where the edge
-// leaves rest and held until it rests) (architect 2026-12-03, on his glass, of the
+// WALL'S STRETCH, AT A ZOOM LIMIT AS THAT LIMIT'S GIVE ABOUT THE PATH'S
+// PIVOT (THE WALLS above, A ZOOM'S LIMIT GIVES ABOUT THE STEM, its pivot p of
+// 2, the point the picture was zooming about, seated where the edge leaves
+// rest and held until it rests) (architect 2026-12-03, on his glass, of the
 // skips at the walls: "They should travel and overshoot. They shouldn't stop
 // first"; one rule "congruent with other rules like stretch and overshoot,
 // which allow untruthful states briefly for purposes of animating"; "yes, 1
@@ -623,9 +638,11 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // CENTER near a wall, a framing against the zoom's limit, an undo's
 // landing, the car's alike —, one rule and no list of keys. EACH FRAME THE PATH GIVES THE
 // UNCLAMPED CAMERA (GuiCameraFlight::path: the level linear in s with no
-// clamp, and the start the path gives at the level the picture shows, so the
-// fixed point keeps its place); the chokepoint clamps it as it clamps every
-// camera, so the camera shown stands on the wall; and THE EXCESS, the
+// clamp, and the start the path gives at the level the picture shows, so
+// past a limit q stands and the zoom about the pivot with it, while a held
+// pivot's R·s goes on as a straight scroll's start does); the chokepoint
+// clamps it as it clamps every camera, so the camera shown stands on the
+// wall; and THE EXCESS, the
 // unclamped camera's distance past the wall in px of the picture as painted —
 // the start's past a song wall over the painted step, the level's past a zoom
 // limit at the barrel's own rate (nav_zoom_px_per_level, the rule that turns
@@ -688,7 +705,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // quarter of a device px (the scrim's and Magnify's) of the picture's travel
 // near the landing for a unit of s: |start1 − start0| / q1 px for a scroll,
 // ln 2 · |level1 − level0| · the farther screen edge's distance from the
-// fixed point for a zoom. It runs with Magnify's spring, the scrim's, a
+// pivot p for a zoom (2), plus the rest's |R| / q1 px where the pivot is
+// held. It runs with Magnify's spring, the scrim's, a
 // flag's corners and every flag motion an earlier act asked, and stops none
 // of them (its own act's flag motions landed at its start, THE LADDER);
 // FOLLOW's scroll is paused while it flies, as under a fling (main.cpp's
