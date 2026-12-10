@@ -92,8 +92,10 @@
 // paint area is CLEARED (CAIRO_OPERATOR_CLEAR, on_redraw; skipped where it is
 // known clear already, 2026-10-14) — the lanes' ground skips it, and no CPU
 // pass writes inside it — so every CPU pixel inside the canvas paint area is
-// ALPHA 0 (the GPU's: the texture shader discards it and the canvas drawn
-// from the list shows). No pass may leave a partial alpha there: the
+// ALPHA 0 (the GPU's: the canvas drawn from the list shows; on a list's
+// frame the texture's draw keeps outside the clip, which this invariant
+// proves the same picture as the whole triangle's discards,
+// GuiGlCanvas::draw_texture). No pass may leave a partial alpha there: the
 // texture's draw is unblended (GuiGlCanvas::present_frame,
 // kCanvasFragmentShader), so a partial texel would show opaque.
 // THE HOLE IS ONE RECT, the canvas paint area: the list's clip, the GL

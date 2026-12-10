@@ -126,7 +126,8 @@ private:
     // and the scrim's two uniforms. The list's instances and its bounds
     // texture stand beside it until the next frame's upload_list, the
     // backbuffer's texture until the next upload walk, so draw_list and
-    // draw_texture over it are that frame's own draw.
+    // draw_texture over it are that frame's own draw (the texture drawn
+    // outside the clip alone where the kept draw is a list's: draw_texture).
     struct FrameDraw {
         enum class Kind : uint8_t { None, Texture, List };
         Kind  kind = Kind::None;
@@ -138,7 +139,7 @@ private:
         float scrim[4]        = {0.0f, 0.0f, 0.0f, 0.0f};
     };
     void draw_list(const FrameDraw& d);
-    void draw_texture();
+    void draw_texture(const FrameDraw& d);
     bool redraw_last_frame(unsigned int fbo);
 
     GuiGlCanvasHost host_{};

@@ -71,8 +71,10 @@ constexpr const char* kCanvasVertexShader =
 // AN ALPHA-0 TEXEL IS DISCARDED (2026-10-13, the canvas sink's transparency
 // invariant, canvas_sink.h): the backbuffer's canvas paint area is cleared
 // to 0 (no CPU pass writes inside it), so the canvas the list drew under it
-// shows there. Every other texel is placed as above, its alpha written 1 — the
-// texture's draw is unblended (present_frame's THE TEXTURE'S DRAW).
+// shows there — on a list's frame the triangle is not drawn there at all, the
+// scissor keeping it outside the clip (draw_texture). Every other texel is
+// placed as above, its alpha written 1 — the texture's draw is unblended
+// (present_frame's THE TEXTURE'S DRAW).
 constexpr const char* kCanvasFragmentShader =
     "#version 300 es\n"
     "precision highp float;\n"
@@ -2419,7 +2421,9 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // triangle over the surface's own viewport, the fragment shader placing
 // each texel at its pixel and DISCARDING an alpha-0 one, so the canvas
 // shows wherever the backbuffer's interior is clear and every other
-// pixel is the backbuffer's (kCanvasFragmentShader), unblended. The frame is
+// pixel is the backbuffer's (kCanvasFragmentShader), unblended — on a
+// list's frame drawn outside the clip alone, where every texel inside
+// would discard (draw_texture, the proof there). The frame is
 // cleared first, opaque black: with discards a pixel neither draw writes
 // would otherwise hold a recycled buffer's bytes, though by the
 // invariant none exists (the list's first record is the canvas's ground,
@@ -2438,7 +2442,8 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // THE WHOLE DRAW (architect 2026-11-16; the platform's half,
 // the plain swap, at GuiPlatform::present): EVERY FRAME IS DRAWN WHOLE —
 // the clear, the list under the clip's scissor, the texture
-// over the whole surface — whatever its damage, so every presented frame
+// over the rest of the surface (the whole of it on a frame with no list;
+// draw_texture) — whatever its damage, so every presented frame
 // is the whole picture of the frame's state and no pixel of the acquired
 // buffer is an earlier frame's. THE DAMAGE NARROWS THE UPLOAD ALONE (the
 // texture is persistent: a texel no damage named is already the
@@ -2743,13 +2748,14 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
         d.kind = FrameDraw::Kind::Texture;
     }
     // THE WHOLE DRAW (the rule at THE WHOLE DRAW above): the clear, the
-    // list under the clip's scissor, the texture over the whole surface.
+    // list under the clip's scissor, the texture over the rest of the
+    // surface (over the whole of it on a frame with no list: draw_texture).
     glViewport(0, 0, surface_w, surface_h);
     // THE CLEAR IS OPAQUE BLACK.
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
     if (d.kind == FrameDraw::Kind::List) draw_list(d);
-    draw_texture();
+    draw_texture(d);
     last_draw_ = d;
     // THE STRETCH PASS'S SECOND HALF (the rule at THE STRETCH PASS above):
     // the window's buffer drawn from the target through the mapping, its
@@ -2887,13 +2893,62 @@ void GuiGlCanvas::draw_list(const FrameDraw& d) {
 // THE TEXTURE'S DRAW (kCanvasFragmentShader): one unblended full-surface
 // triangle, every alpha-0 texel discarded so the canvas drawn under it
 // shows (canvas_sink.h's THE TRANSPARENCY INVARIANT), every other texel
-// written opaque.
-void GuiGlCanvas::draw_texture() {
+// written opaque — `d`'s, this frame's or the last frame's drawn again for
+// a still (redraw_last_frame).
+// ON A LIST'S FRAME, OUTSIDE THE CLIP ALONE (architect 2026-12-09): the
+// triangle is drawn under the scissor of each rect of the viewport less
+// the clip — the rows above it and below it, and beside it on its own rows
+// left and right, an empty rect skipped (on the tablet's page the lane's
+// rows alone: the clip runs the surface's width to its foot). THE PROOF
+// THAT IT IS THE WHOLE TRIANGLE'S PICTURE: every texel inside the clip is
+// alpha 0 — the backbuffer there is the CLEAR's and no CPU pass writes
+// inside it (canvas_sink.h's THE TRANSPARENCY INVARIANT; on_redraw's
+// CLEAR, paint_handler.cpp: the erase skips the area, the lane's passes
+// keep to the lane's rows above it), and the texture there is the
+// backbuffer's (present_frame's upload rule: the whole rect goes up where
+// the clip moved or the texture is new) — so every fragment the whole
+// triangle shaded inside the clip discarded, and the scissor drops only
+// those; a fragment outside it is shaded as before, and the viewport and
+// the GL window's rows are the whole draw's (the clip's rows flipped by
+// the texture's height, as draw_list's scissor flips them). A TEXTURE
+// FRAME (no list, or an empty one) DRAWS THE WHOLE TRIANGLE: its clip, if
+// any, holds no list to show. The scissor test is off again after the
+// draw, the state the clear, the stretch, the slide and the fade passes
+// and the next frame's clear find (bind_fixed_state's; glClear obeys it).
+// THE COST: on the tablet's page the lane's 96 rows of fragments where the
+// surface's 1124 were shaded, the rest each a fetch and a discard.
+void GuiGlCanvas::draw_texture(const FrameDraw& d) {
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, texture_);
     glUseProgram(program_);
     glUniform1i(height_uniform_, texture_h_);
-    glDrawArrays(GL_TRIANGLES, 0, 3);
+    if (d.kind != FrameDraw::Kind::List || d.clip[2] <= 0 || d.clip[3] <= 0) {
+        glDrawArrays(GL_TRIANGLES, 0, 3);
+        return;
+    }
+    // The viewport less the clip, in GL's window px (row 0 the bottom): the
+    // clip's rows [y0, y1) and columns [x0, x1), each clamped to the
+    // viewport, and the four rects around them.
+    const int vw = d.surface_w;
+    const int vh = d.surface_h;
+    const auto clamp_to = [](int v, int hi) { return std::clamp(v, 0, hi); };
+    const int x0 = clamp_to(d.clip[0], vw);
+    const int x1 = clamp_to(d.clip[0] + d.clip[2], vw);
+    const int y0 = clamp_to(texture_h_ - (d.clip[1] + d.clip[3]), vh);
+    const int y1 = clamp_to(texture_h_ - d.clip[1], vh);
+    const int rects[4][4] = {
+        {0, 0, vw, y0},             // below the clip's rows
+        {0, y1, vw, vh - y1},       // above them
+        {0, y0, x0, y1 - y0},       // beside the clip, left
+        {x1, y0, vw - x1, y1 - y0}, // beside it, right
+    };
+    glEnable(GL_SCISSOR_TEST);
+    for (const auto& r : rects) {
+        if (r[2] <= 0 || r[3] <= 0) continue;
+        glScissor(r[0], r[1], r[2], r[3]);
+        glDrawArrays(GL_TRIANGLES, 0, 3);
+    }
+    glDisable(GL_SCISSOR_TEST);
 }
 
 // THE LAST FRAME DRAWN AGAIN, INTO `fbo` (present_frame's THE SLIDE'S STILL;
@@ -2929,7 +2984,7 @@ bool GuiGlCanvas::redraw_last_frame(unsigned int fbo) {
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
     if (last_draw_.kind == FrameDraw::Kind::List) draw_list(last_draw_);
-    draw_texture();
+    draw_texture(last_draw_);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     return true;
 }
