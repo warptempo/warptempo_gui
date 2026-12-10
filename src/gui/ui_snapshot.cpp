@@ -1160,9 +1160,16 @@ void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
         any_pointer_gesture_active(app) || gui.touch_contact_active();
     bool sent = false;
 
-    bytes.clear();
-    write_roster(bytes);
-    sent |= publish_if_changed(gui, kUiSectionRoster, bytes);
+    // THE ROSTER CROSSES ONCE A PROCESS (architect 2026-12-09): its bytes are
+    // the build's constant (write_roster spells roster_key_name for every
+    // key, an exhaustive switch on the enumerator), and the published copy
+    // is never put out, so after its one publish every compare would find
+    // them equal; it is written and compared until that publish alone.
+    if (!g_published[static_cast<size_t>(kUiSectionRoster)].valid) {
+        bytes.clear();
+        write_roster(bytes);
+        sent |= publish_if_changed(gui, kUiSectionRoster, bytes);
+    }
 
     bytes.clear();
     std::array<bool, kRedesignButtonCount> live{};

@@ -687,11 +687,41 @@ void playhead_flags(const AppState& a,
     }
 }
 
-// THE LIVE TAB'S LANDING — contract at the declaration (app_state.h).
+// THE LIVE TAB'S LANDING — contract at the declaration (app_state.h); the
+// memo and its key at AppState::MarkerWalkLandingCache.
 int marker_walk_landing(const AppState& a, const GuiAudio& audio,
                         bool forward) {
-    return marker_walk_landing_from(a, audio, forward, a.last_selected_marker,
-                                    a.playhead_cursor_sample);
+    AppState::MarkerWalkLandingCache& c =
+        a.marker_walk_landing_cache[forward ? 1 : 0];
+    const char      markers_view = a.active_markers_view;
+    const char      audio_view   = a.active_audio_view;
+    const long long warp_gen     = a.warpmarkers.generation();
+    const long long phase_gen    = a.phaseresetmarkers.generation();
+    const double    scale        = a.engine_settings.scale;
+    const int       sample_rate  = audio.sample_rate();
+    const long      total_frames = static_cast<long>(audio.total_frames());
+    const int       focus        = a.last_selected_marker;
+    const int64_t   playhead     = a.playhead_cursor_sample;
+    // The scale compares as the live map's own cache compares it (==), so a
+    // hit here is a hit there.
+    if (c.valid && c.markers_view == markers_view &&
+        c.audio_view == audio_view && c.warp_gen == warp_gen &&
+        c.phase_reset_gen == phase_gen && c.scale == scale &&
+        c.sample_rate == sample_rate && c.total_frames == total_frames &&
+        c.focus == focus && c.playhead == playhead)
+        return c.landing;
+    c.landing = marker_walk_landing_from(a, audio, forward, focus, playhead);
+    c.markers_view    = markers_view;
+    c.audio_view      = audio_view;
+    c.warp_gen        = warp_gen;
+    c.phase_reset_gen = phase_gen;
+    c.scale           = scale;
+    c.sample_rate     = sample_rate;
+    c.total_frames    = total_frames;
+    c.focus           = focus;
+    c.playhead        = playhead;
+    c.valid           = true;
+    return c.landing;
 }
 
 // THE ENTERED TAB'S LANDING — contract and the argument that it is the

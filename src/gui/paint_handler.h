@@ -420,6 +420,32 @@ struct FlagCache {
     // in.
     std::vector<int> fp_playhead_flags;
     std::vector<int> playhead_scratch;
+    // THE CHECK'S LIST, KEPT (architect 2026-12-09): the live lane's answer
+    // of playhead_flags with every input its live arm reads, so a check
+    // whose inputs all stand copies the answer and maps no marker. THE KEY
+    // IS THE WALK'S OWN INPUTS: the column (active_marker_count and
+    // active_marker_time_frame's store), BOTH stores' generations (each
+    // store's "did anything change" token, monotonic in the one AppState,
+    // whose stores are only ever mutated in place), the map the flags are
+    // placed through (null, or its breakpoints' bytes), and the playhead's
+    // place as painted (playhead_shown_sample, the one value the predicate
+    // compares every flag with; its own inputs, the cursor and the map's
+    // blend, are read whole each check). KEPT ONLY WHERE THE LIVE ARM READS
+    // NO MORE: no drag (whose proposal moves the dragged flags) and no `h`
+    // view (whose items this rebuild builds), each of which walks whole and
+    // leaves the kept answer as it stood. Written and read by
+    // maybe_rebuild_flag_cache's check alone.
+    struct PlayheadFlagsKept {
+        bool      valid           = false;
+        char      markers_view    = '\0';
+        long long warp_gen        = -1;
+        long long phase_reset_gen = -1;
+        double    shown           = 0.0;
+        bool      mapped          = false;
+        std::vector<WarpFrameMapSegment> map;
+        std::vector<int>                 under;
+    };
+    PlayheadFlagsKept playhead_kept;
     // THE LANE'S MOTION AS THIS SURFACE PAINTS IT (render.h's
     // FlagWidthMotions, THE COLUMN'S SWITCH; architect 2026-12-04): its
     // share while it runs, -1 at rest — a marker-driven field, the

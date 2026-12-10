@@ -1471,6 +1471,50 @@ uint64_t hash_selection(const std::set<int>& s,
     return h;
 }
 
+// THE FLAGS UNDER THE PLAYHEAD, AS THE CHECK ASKS THEM (FlagCache::
+// playhead_kept owns the key and why it is every input the live arm
+// reads): the kept answer where the key stands, else the walk, kept again
+// where no drag and no `h` view feeds it. The map's identity is its bytes,
+// so two maps equal in every breakpoint's bits are one input.
+static_assert(sizeof(WarpFrameMapSegment) == 2 * sizeof(double),
+              "a breakpoint's bytes are its two doubles, no padding");
+void flags_under_playhead(const AppState& app,
+                          const std::vector<WarpFrameMapSegment>* map,
+                          FlagCache::PlayheadFlagsKept& k,
+                          std::vector<int>& out) {
+    if (app.history_mode.active || app.drag.active) {
+        playhead_flags(app, map, out);
+        return;
+    }
+    const char      view      = app.active_markers_view;
+    const long long warp_gen  = app.warpmarkers.generation();
+    const long long phase_gen = app.phaseresetmarkers.generation();
+    const double    shown     = playhead_shown_sample(app);
+    const bool      mapped    = map != nullptr;
+    const bool map_matches =
+        k.mapped == mapped &&
+        (!mapped ||
+         (k.map.size() == map->size() &&
+          (map->empty() ||
+           std::memcmp(k.map.data(), map->data(),
+                       map->size() * sizeof(WarpFrameMapSegment)) == 0)));
+    if (k.valid && k.markers_view == view && k.warp_gen == warp_gen &&
+        k.phase_reset_gen == phase_gen && k.shown == shown && map_matches) {
+        out = k.under;
+        return;
+    }
+    playhead_flags(app, map, out);
+    k.markers_view    = view;
+    k.warp_gen        = warp_gen;
+    k.phase_reset_gen = phase_gen;
+    k.shown           = shown;
+    k.mapped          = mapped;
+    if (mapped) k.map = *map;
+    else        k.map.clear();
+    k.under = out;
+    k.valid = true;
+}
+
 } // namespace
 
 // -- Flag-rect cache dirty-detect and rebuild ----------------------------
@@ -1731,11 +1775,15 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
         (is_target && !wf_cache.fp_warp_frame_map.empty())
             ? &wf_cache.fp_warp_frame_map : nullptr;
     // THE FLAGS UNDER THE PLAYHEAD (FlagCache::fp_playhead_flags): the one
-    // predicate's walk over the listing as it stands — one mapped place a
-    // marker, the cost of every check, a playhead drag's every frame
-    // included. (The `h` view's items are this rebuild's own product; its
-    // arm below asks again after building them.)
-    playhead_flags(app, tmap_arg, flag_cache.playhead_scratch);
+    // predicate's walk over the listing as it stands, one mapped place a
+    // marker, run where an input it reads moved — the live lane's answer is
+    // kept on every one of them (FlagCache::playhead_kept), so a check whose
+    // cursor, listing, map and painted line all stand (a pan, a zoom, a
+    // tick at rest) maps no marker; a drag and the `h` view walk whole.
+    // (The `h` view's items are this rebuild's own product; its arm below
+    // asks again after building them.)
+    flags_under_playhead(app, tmap_arg, flag_cache.playhead_kept,
+                         flag_cache.playhead_scratch);
     const char      mv         = app.active_markers_view;
     // The flags carry TEXT, and grid iterations change what an
     // eligible flag shows (the two bound cells beside it) ON THE COLUMN THE

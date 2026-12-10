@@ -4593,6 +4593,40 @@ struct AppState {
     };
     mutable ValueSourceMarkerCache value_source_marker_cache;
 
+    // MEMOIZED WALK LANDING — the answer marker_walk_landing last gave in
+    // each direction ([0] backward, [1] forward), with every input its one
+    // body (marker_walk_landing_from) read to give it (architect
+    // 2026-12-09). The walk keys' faces ask it at every tick's KEYS section
+    // (redesign_button_enabled's walk arm), and the body's scans map up to
+    // every marker of the active store through the live map, so the face's
+    // ask is the memo's compare and the scan runs where an input moved. THE
+    // KEY IS THE BODY'S OWN INPUTS: the column (which store, which disabled
+    // bit), BOTH stores' generations (each store's own "did anything
+    // change" token, monotonic in the one AppState, whose stores are only
+    // ever mutated in place: the frames, the count and the disabled bits),
+    // the audio view (identity in 'S', the live map in 'T'), the live map's
+    // own key read whole (target_view_warp_frame_map_cached: the warp
+    // generation above, the scale, the sample rate and the frame count, the
+    // map a deterministic build of them), the focus and the playhead (the
+    // seat). The act reads the same memo through the same function, so the
+    // face and the act are one answer. Mutable and written by
+    // marker_walk_landing alone; invalidated by the key compare, so no
+    // mutator calls anything. Session-only, never serialized.
+    struct MarkerWalkLandingCache {
+        bool      valid             = false;
+        char      markers_view      = '\0';
+        char      audio_view        = '\0';
+        long long warp_gen          = -1;
+        long long phase_reset_gen   = -1;
+        double    scale             = 0.0;
+        int       sample_rate       = 0;
+        long      total_frames      = -1;
+        int       focus             = -1;
+        int64_t   playhead          = 0;
+        int       landing           = -1;
+    };
+    mutable std::array<MarkerWalkLandingCache, 2> marker_walk_landing_cache{};
+
 
     // The warp_frame_map the LAST COMMITTED frame's target-view item pixels
     // (flags; the live trim and playhead passes read it directly per frame)
@@ -11791,8 +11825,10 @@ inline int64_t active_marker_time_frame(const AppState& a, int idx) {
 // all-disabled store or "nothing ahead in this direction" greys exactly where
 // the step refuses. THE LIVE TAB'S SPELLING of marker_walk_landing_from
 // below: the seat is the live focus and the live playhead.
-// IT IS AN O(n) SCAN PER TICK PER BUTTON in the face's hands, accepted under
-// the truthful-buttons rule, the stores being tens of markers.
+// MEMOIZED ON EVERY INPUT THE BODY READS (AppState::MarkerWalkLandingCache,
+// architect 2026-12-09): the face asks it at every tick, and the body's
+// O(n) scan through the live map runs only where one of them moved; the act
+// reads the same memo, so face and act stay one answer.
 int marker_walk_landing(const AppState& a, const GuiAudio& audio,
                         bool forward);
 
@@ -11947,8 +11983,9 @@ inline const FlagWidthMotions::Move* playhead_rides_move(const AppState& a) {
 // several items paint on the cursor's frame: a coincident stack, or
 // distinct authored frames whose images round to one target frame. Every
 // item is put to the predicate, so the rule turns there alone, at one
-// mapped place an item (the flag cache's fingerprint reads this at every
-// check, GuiPaintHandler::maybe_rebuild_flag_cache).
+// mapped place an item (the flag cache's fingerprint reads it at every
+// check, GuiPaintHandler::maybe_rebuild_flag_cache, through the live lane's
+// answer kept on every input this walk reads, FlagCache::playhead_kept).
 void playhead_flags(const AppState& a,
                     const std::vector<WarpFrameMapSegment>* displayed_map,
                     std::vector<int>& out);
