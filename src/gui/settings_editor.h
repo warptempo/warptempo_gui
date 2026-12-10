@@ -226,7 +226,7 @@ static_assert(settings_page_piece_keys_disabled());
 // architect 2026-10-28). Every other editable page row opens the line
 // editor; a disabled piece row takes no tap (kSettingsPagePieceKeys). Each
 // is a device key with a short domain the list can show whole: the grow's
-// 9 quarters, the palette's 2 words, the beat's 2. A LIST IS FLAT, its rows the values alone, no title row
+// 9 quarters, the palette's 2 words, the beat's 3. A LIST IS FLAT, its rows the values alone, no title row
 // (architect 2026-11-22: "the user is expected to have expert
 // knowledge"). THE LIST IS THE KEY'S ONE DOOR: its
 // row never opens the line editor (settings_page_commit), so its value
@@ -261,7 +261,7 @@ inline constexpr SettingsKeyName kSettingsKeyNames[] = {
     {"projects_path", "Projects Path"},
     {"waveform_grow", "Waveform Grow"},
     {"palette", "Palette"},
-    {"frame_beat", "Frame Rate"},
+    {"frame_beat", "Refreshes a Frame"},
 };
 // THE ROW NAME of `key`, empty for a key the page does not list.
 inline constexpr std::string_view settings_key_name(std::string_view key) {
@@ -279,16 +279,15 @@ consteval bool settings_key_names_cover() {
 static_assert(settings_key_names_cover());
 
 // THE VALUES' NAMES — ONE TABLE (architect 2026-12-04: names Title Case,
-// "System", "Material" (2026-12-05); the beat's values as the frames a second
-// he reads, "30" and "45", where the key holds the refreshes a frame the
-// gate counts): a value whose spelling in the config is not what the user
-// reads is SHOWN by its name, as the settings page's row shows a key
-// by its name (kSettingsKeyNames), on the page's row's value line (the
-// snapshot's OVERLAY section, ui_snapshot.cpp's write_overlay) and on the
-// value list's rows (GuiInputHandler::build_value_list_rows), the two readers;
-// the config, the recall and the commit keep the word. A value with no line
-// here is shown as it is spelled (the grow's `1.25`, a path). The assert
-// below fails the build for a palette or beat word with no name.
+// "System", "Material" (2026-12-05)): a value whose spelling in the config
+// is not what the user reads is SHOWN by its name, as the settings page's
+// row shows a key by its name (kSettingsKeyNames), through
+// settings_value_text below, the two readers' one function; the config, the
+// recall and the commit keep the word. A value with no line here is shown
+// as it is spelled (the grow's `1.25`, a path). THE BEAT'S WORDS HAVE NO
+// LINE HERE: their shown text is computed, by settings_value_text, off the
+// working panel's period. The assert below fails the build for a palette
+// word with no name.
 struct SettingsValueName {
     const char* key;
     const char* value;
@@ -297,10 +296,8 @@ struct SettingsValueName {
 inline constexpr SettingsValueName kSettingsValueNames[] = {
     {"palette", "system", "System"},
     {"palette", "material", "Material"},
-    {"frame_beat", "3", "30"},
-    {"frame_beat", "2", "45"},
 };
-// THE SHOWN TEXT of `key`'s value `value`: its name, or the value itself.
+// THE NAME of `key`'s value `value`: its line's name, or the value itself.
 inline constexpr std::string_view settings_value_name(std::string_view key,
                                                       std::string_view value) {
     for (const SettingsValueName& n : kSettingsValueNames)
@@ -311,13 +308,26 @@ consteval bool settings_value_names_cover() {
     for (const char* w : kPaletteWords)
         if (settings_value_name("palette", w) == std::string_view(w))
             return false;
-    for (const FrameBeatWord& w : kFrameBeatWords)
-        if (settings_value_name("frame_beat", w.word) ==
-            std::string_view(w.word))
-            return false;
     return true;
 }
 static_assert(settings_value_names_cover());
+
+// THE SHOWN TEXT of `key`'s value `value` — ONE FUNCTION, THE TWO READERS'
+// (the page's row's value line, the snapshot's OVERLAY section,
+// ui_snapshot.cpp's write_overlay, at every publish; the value list's rows,
+// GuiInputHandler::build_value_list_rows, at the list's open). A
+// `frame_beat` word is shown as `N (R a second)` (architect 2026-12-10: the
+// key's own word, the refreshes a frame, with the rate it gives on the
+// panel as it runs said beside it; THE SYSTEM'S MOTION SMOOTHNESS CHOOSES
+// THE PANEL, THE ROW THE REFRESHES A FRAME), R the whole number nearest
+// 1 s / (N · W), W the working panel's period
+// (GuiPlatform::working_panel_period_ns): "1 (90 a second)", "2 (45 a
+// second)", "3 (30 a second)" on the panel at 90, "1 (60 a second)",
+// "2 (30 a second)", "3 (20 a second)" at 60; WHERE NO PERIOD IS KNOWN YET,
+// THE WORD ALONE ("2"): the row never shows a rate off the voted number.
+// Every other value is its name (settings_value_name). Defined in
+// settings_editor.cpp.
+std::string settings_value_text(std::string_view key, std::string_view value);
 
 struct GuiSettingsEditor {
     AppState&             app;
@@ -379,11 +389,11 @@ struct GuiSettingsEditor {
     // row shows, unitless, and its tap commits — the list's rows, one per
     // value (GuiInputHandler::build_value_list_rows): `waveform_grow` 0 up
     // to 2 in quarters (2026-10-31), `palette` its two words in
-    // kPaletteWords' order and `frame_beat` its two in kFrameBeatWords'
-    // (2026-12-04). Every value is the key's writer spelling
+    // kPaletteWords' order and `frame_beat` its three in kFrameBeatWords'
+    // (2026-12-04; `1` 2026-12-10). Every value is the key's writer spelling
     // (format_waveform_grow, format_palette, format_frame_beat), so the seat compares
-    // it with setting_value byte for byte; a row SHOWS the value's name
-    // (settings_value_name). Listed afresh
+    // it with setting_value byte for byte; a row SHOWS the value's text
+    // (settings_value_text). Listed afresh
     // at each call; nothing is cached.
     std::vector<std::string> value_choices(const std::string& key) const;
     void exit_no_commit();

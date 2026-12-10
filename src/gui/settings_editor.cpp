@@ -2,11 +2,13 @@
 
 #include "input_handler.h"
 #include "device_config.h"
+#include "platform.h"      // GuiPlatform::working_panel_period_ns
 #include "settings_io.h"
 #include "text_editor.h"
 
 #include <cassert>
 #include <cctype>
+#include <cstdint>
 #include <cstdio>
 #include <optional>
 #include <string>
@@ -125,6 +127,21 @@ std::string GuiSettingsEditor::setting_value(const std::string& key) const {
     return *value;
 }
 
+// THE SHOWN TEXT (the rule at the declaration, settings_editor.h). R rounds
+// half up in whole ns arithmetic; every `frame_beat` value handed here is a
+// word of kFrameBeatWords (the recall's format_frame_beat, value_choices'
+// list), so the parse always admits it.
+std::string settings_value_text(std::string_view key, std::string_view value) {
+    if (key != "frame_beat") return std::string(settings_value_name(key, value));
+    const std::optional<int64_t> period = GuiPlatform::working_panel_period_ns();
+    if (!period) return std::string(value);
+    const std::optional<int> refreshes = parse_frame_beat(value);
+    assert(refreshes && "a frame_beat value off its grammar");
+    const int64_t frame_ns = static_cast<int64_t>(*refreshes) * *period;
+    const int64_t rate = (1'000'000'000LL + frame_ns / 2) / frame_ns;
+    return std::string(value) + " (" + std::to_string(rate) + " a second)";
+}
+
 // THE VALUE LISTS' ROWS (the domains at the declaration). Each arm is
 // its key's own domain owner read whole — the grow's quarters, the
 // palette's words, the beat's words — with every value in the writer's spelling, so
@@ -134,8 +151,9 @@ std::string GuiSettingsEditor::setting_value(const std::string& key) const {
 // present in the setup main page, so let's remove it from the lists.
 // consistent with linux unitless values (ffmpeg, etc)"): it is the value as
 // the page's own row shows it, `1.25`, or a word's name, `System`
-// (settings_value_name, settings_editor.h), the unit living in the key's
-// name and its grammar alone.
+// (settings_value_text, settings_editor.h), the unit living in the key's
+// name and its grammar alone; the beat's word alone carries its rate beside
+// it, `2 (45 a second)` (architect 2026-12-10, the row's ruling there).
 std::vector<std::string> GuiSettingsEditor::value_choices(
         const std::string& key) const {
     std::vector<std::string> out;

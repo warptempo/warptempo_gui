@@ -50,7 +50,8 @@ struct GuiCanvasDrawList;   // canvas_sink.h — the GL canvas's frame
 //
 // THE ONE GLASS HOST is the Galaxy Tab S10 FE (SM-X520): Android 16 / One UI
 // 8.0.5, 2304x1440 at 280 dpi (exactly 1.75x), the panel pinned to 90 Hz
-// (adopt_window, 2026-11-16) and the tick 5 ms, under its half-period,
+// under Motion smoothness Adaptive (adopt_window, 2026-11-16; 60 under
+// Standard, whatever the vote) and the tick 5 ms, under its half-period,
 // PAGE_SIZE 4096 (the APK's 16 KB alignment is headroom), `/storage` 0711
 // (traversable, never listable), one USB-C port (cable and any OTG device
 // exclusive; wireless adb for the rest), and `block_usb_lock` blocking USB
@@ -321,16 +322,29 @@ public:
         return painting_due_vsync_ ? due_vsync_frame_ns_ : 0;
     }
     // THE BEAT'S LENGTH, ns (g_frame_beat, platform_android.cpp, the one
-    // owner): the device's `frame_beat` periods of the pinned panel, 33.3 ms
-    // at three, the safe beat, 22.2 ms at two. ONE ASKER: the Material chrome's
-    // moving sections, which cross at most once a beat (ui_snapshot_publish).
+    // owner): the device's `frame_beat` periods of the working panel
+    // (beat_unit_ns there), on the 90 Hz panel 33.3 ms at three, the safe
+    // beat, 22.2 ms at two, 11.1 ms at one. Computed at every call: the unit
+    // can move at a return to the front, so an asker keeps nothing made from
+    // it. ONE ASKER: the Material chrome's moving sections, which cross at
+    // most once a beat (ui_snapshot_publish).
     static int64_t frame_beat_ns();
-    // THE PANEL'S REFRESH PERIOD, ns (kPanelPeriodNs, platform_android.cpp,
-    // the number's one statement: the pinned 90 Hz panel's 11.1 ms). ONE
+    // THE PANEL'S REFRESH PERIOD, ns: the beat's unit (beat_unit_ns,
+    // platform_android.cpp), the working panel's period where a vsync
+    // callback has carried one, else the vote's (kPanelPeriodNs, 11.1 ms);
+    // computed at every call, as frame_beat_ns is. ONE
     // ASKER: the canvas's fade's commit (GuiInputHandler::tick_canvas_fade),
     // the refresh interval the Choreographer's commit arm reckons its
     // lateness in (canvas_scroll.h's THE FADE, ITS FIRST FRAME).
     static int64_t panel_period_ns();
+    // THE WORKING PANEL'S PERIOD, ns, OR NONE (g_working_panel_period_ns,
+    // platform_android.cpp, the rule): the shortest period a vsync callback
+    // has carried since the app last came to the front, within the
+    // estimate's noise (the band, there), nullopt until one
+    // has — never the vote's number. ONE ASKER: the settings page's
+    // `frame_beat` text (settings_value_text, settings_editor.h), which shows
+    // a rate only off a period the panel really carried.
+    static std::optional<int64_t> working_panel_period_ns();
     // THE BEAT'S ONE SEAT (architect 2026-12-04; the rule at g_frame_beat):
     // gui_main hands the device config's `frame_beat` here ONCE, before the
     // loop runs, the parsed word's refreshes (parse_frame_beat,

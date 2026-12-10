@@ -86,16 +86,21 @@
 //                            launch and nothing on screen changes before
 //                            then; PERMANENT and REQUIRED; the first-run
 //                            value the defaults file's (`system` there)
-//   frame_beat=<refreshes>   THE BEAT, the refreshes of the pinned 90 Hz
-//                            panel that follow every frame (architect
+//   frame_beat=<refreshes>   THE BEAT, the refreshes of THE WORKING PANEL
+//                            (the panel as the system's Motion smoothness
+//                            runs it: 90 Hz under Adaptive, 60 under
+//                            Standard) that follow every frame (architect
 //                            2026-12-04, "Yes on the beat key": "so I could
 //                            tune it ... certain things are okay enough at
 //                            45 ... I may get a new tablet with better
-//                            performance"): one of two words
-//                            (parse_frame_beat below) — `3`, 30 frames a
-//                            second, and `2`, 45; the rule, the gate and
-//                            the measured reason for three are
-//                            g_frame_beat's block (platform_android.cpp).
+//                            performance"): one of three words
+//                            (parse_frame_beat below) — `3`, `2` and `1`,
+//                            on the 90 Hz panel 30, 45 and 90 frames a
+//                            second, on the 60 Hz panel 20, 30 and 60 (`1`
+//                            for a later tablet, architect 2026-12-10); the
+//                            rule, the gate and the measured reason for
+//                            three are g_frame_beat's block
+//                            (platform_android.cpp).
 //                            SEATED ONCE, AT THE LAUNCH, before the loop runs
 //                            (gui_main, GuiPlatform::set_frame_beat), so the
 //                            settings page's value list writes it for the
@@ -306,7 +311,7 @@ struct DeviceConfig {
     // THE PALETTE (2026-12-04, the head's list): required; the construction
     // state is `system`, the default's word.
     DevicePalette palette = DevicePalette::System;
-    // THE BEAT in refreshes of the pinned panel (2026-12-04, the head's
+    // THE BEAT in refreshes of the working panel (2026-12-04, the head's
     // list): required; the construction state is 3.
     int         frame_beat = 3;
     // THE STICKY LAMPS STANDING LIT (2026-11-24, the head's list): required;
@@ -473,17 +478,18 @@ inline std::optional<DevicePalette> parse_palette(std::string_view v) {
 // owner the reader, the writer, the settings editor's commit and its recall
 // read, and the settings page's value list (format_frame_beat,
 // parse_frame_beat): THE VOCABULARY IS kFrameBeatWords, each word the
-// refreshes a frame it names, `3` first (the safe beat) and `2`, the list's
-// order too; the reader admits exactly the two words, anything else the
-// launch's hard fail as every key's off-spelling is.
+// refreshes of the working panel a frame it names, `3` first (the safe
+// beat), `2`, then `1` (for a later tablet, architect 2026-12-10), the
+// list's order too; the reader admits exactly the three words, anything
+// else the launch's hard fail as every key's off-spelling is.
 struct FrameBeatWord {
     int         refreshes;
     const char* word;
 };
 inline constexpr FrameBeatWord kFrameBeatWords[] = {
-    {3, "3"}, {2, "2"},
+    {3, "3"}, {2, "2"}, {1, "1"},
 };
-inline constexpr const char* kFrameBeatGrammarReason = "must be 3 or 2";
+inline constexpr const char* kFrameBeatGrammarReason = "must be 3, 2 or 1";
 // The word of `refreshes`, one of the vocabulary's by the reader's own
 // admission (every value the struct holds came through parse_frame_beat or
 // is the construction state).

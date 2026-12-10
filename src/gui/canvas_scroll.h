@@ -71,10 +71,11 @@
 // curve's travel over the spacing of two vsyncs exactly, whatever ran ahead
 // of the hook. While either lives the tick declares the scrolling lanes'
 // damage, which is what invites each frame (tick_canvas_scroll). THE BEAT:
-// the canvas presents one beat of the device's refreshes of the 90 Hz
+// the canvas presents one beat of the device's refreshes of the working
 // panel (g_frame_beat, platform_android.cpp, the rule and its reason;
-// three, the safe beat), so the fling and the stretch run at 30 frames a
-// second, or 45 at two, where a stock list runs at the panel's 90; accepted
+// three, the safe beat), so on the 90 Hz panel the fling and the stretch
+// run at 30 frames a second, or 45 at two, where a stock list runs at the
+// panel's own rate; accepted
 // (architect 2026-11-29, the fling on the canvas's one beat; that beat the
 // device's `frame_beat`, architect 2026-12-04).
 //
@@ -1213,14 +1214,17 @@ void land_canvas_slide(Viewport& viewport);
 // records the time, its CPU walk, upload, draw and swap run inside the same
 // paint call, and the tick runs at the next pass's head, ahead of the next
 // frame's step), with the interval the panel's refresh period
-// (GuiPlatform::panel_period_ns, 11.1 ms) and now the frames' own clock
+// (GuiPlatform::panel_period_ns, the beat's unit, read at the commit: the
+// working panel's period, 11.1 ms on the 90 Hz panel) and now the frames'
+// own clock
 // (scroll_now_ns, CLOCK_MONOTONIC as the vsync times are), the spring's
 // recorded time moves to the commit's frame time where the jitter is two
 // intervals or more, and stays where it is under that (fade_commit_frame_ns;
 // GuiSpring::commit_first_frame, forward only, while nothing has moved).
-// So a commit under 22.2 ms after the first frame's vsync changes nothing,
-// and a first frame drawn in 60 or 100 ms (its commit at the draw's end)
-// leaves a step of 22.2 ms to the next frame's vsync at the beat of three refreshes (the safe beat),
+// So on the 90 Hz panel a commit under 22.2 ms after the first frame's
+// vsync changes nothing, and a first frame drawn in 60 or 100 ms (its
+// commit at the draw's end) leaves a step of 22.2 ms to the next frame's
+// vsync at the beat of three refreshes (the safe beat),
 // where it would otherwise be 67 or 111 ms. A tick that comes
 // only after the second frame finds the spring moved and commits nothing.
 // THE SLIDES AND EVERY OTHER SPRING OF THE CANVAS TIME THEIR FIRST FRAME
@@ -1237,7 +1241,7 @@ void land_canvas_slide(Viewport& viewport);
 // (1 − threshold) · 0.5 / 255 of s, 0.00127 at 0.35 (its value threshold
 // 0.75 times that, the incoming alpha within 0.375 of a step of 1, and its
 // velocity threshold 62.5 times the value's); the landed frame is the plain
-// frame, drawn into the window's own buffer. AT THE BEAT OF THREE REFRESHES (33.3 ms, the safe beat),
+// frame, drawn into the window's own buffer. AT THE BEAT OF THREE REFRESHES OF THE 90 Hz PANEL (33.3 ms, the safe beat),
 // computed on the pair CanvasScheme.send states: an open's incoming alpha
 // 0, 0.24, 0.56, 0.77, 0.89, 0.95, 0.98, 0.99, 1.00, 1.00 over the release's
 // frame and the nine after it, landing on the tenth, 333 ms in. The test is

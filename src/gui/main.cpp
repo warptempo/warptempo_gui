@@ -2292,7 +2292,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // damages THE KEEPERS' ONE CELL, so a frame is presented through the
         // rest at every due vsync — that cell alone repainted (the GPU draws
         // every frame whole, GuiPlatform::present), one a beat (g_frame_beat,
-        // platform_android.cpp: the device's refreshes of the pinned 90 Hz
+        // platform_android.cpp: the device's refreshes of the working
         // panel, three, the safe beat).
         // THE DISPLAY HAS AN IDLE
         // TIMER: the tablet's SurfaceFlinger drops the panel from its pinned
@@ -2377,7 +2377,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // the pre-paint hook (when the predictor advances past
             // app.playhead_scanner_sample), never by the tick — the tick
             // (5 ms) fires about six times per painted frame (the one
-            // beat, 33.3 ms at three, the safe beat), so declaring the advance there too is wasted
+            // beat, 33.3 ms at three on the 90 Hz panel, the safe beat), so declaring the advance there too is wasted
             // on_redraw work.
             // PLATE basis, not live: the scanner's pixels are plate-registered
             // (paint_scanner), so its damage resolves there too — the rule and

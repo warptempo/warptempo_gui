@@ -594,8 +594,9 @@ OverlayButtonId overlay_button_id(const AppState& app,
 //                    (settings_key_name, settings_editor.h: "Waveform Grow")
 //     str value      a value list's row: the value its tap commits; a
 //                    settings page row: its key's value as shown, the
-//                    page's line's value through settings_value_name
-//                    (settings_editor.h: "System"); empty elsewhere
+//                    page's line's value through settings_value_text
+//                    (settings_editor.h: "System", "2 (45 a second)");
+//                    empty elsewhere
 //     str note       a settings page row of a key READ AT THE LAUNCH
 //                    (settings_key_read_at_launch, the table's field at
 //                    kSettingsEditorKeys; architect 2026-12-04):
@@ -656,16 +657,20 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
                 // `key=value` line (build_settings_page_rows) split at the
                 // first `=`, as the row's open reads its key
                 // (settings_page_commit): the key's name, then the value as
-                // shown (settings_value_name: a palette or beat word's name, any
-                // other value as spelled; architect 2026-12-04), and the
-                // next start's note on a key read at the launch alone.
+                // shown (settings_value_text: a palette word's name, a beat
+                // word with its rate on the working panel, any other value
+                // as spelled; architect 2026-12-04, 2026-12-10), and the
+                // next start's note on a key read at the launch alone. THE
+                // TEXT IS COMPUTED AT EVERY PUBLISH, so a working panel's
+                // period first carried, or shortened, under the standing
+                // page reaches the row by the section's own compare.
                 const std::string_view line = row.name;
                 const size_t eq = line.find('=');
                 const std::string_view key = line.substr(0, eq);
                 put_str(out, settings_key_name(key));
                 put_str(out, eq == std::string_view::npos
-                                 ? std::string_view{}
-                                 : settings_value_name(key,
+                                 ? std::string{}
+                                 : settings_value_text(key,
                                                        line.substr(eq + 1)));
                 put_str(out, settings_key_read_at_launch(key)
                                  ? std::string_view(kSettingsNextStartNote)
