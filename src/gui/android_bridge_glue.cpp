@@ -121,6 +121,19 @@
 //       set_display_density as its whole percent; gui_main applies it at
 //       its start. Nothing is sent later (a density change is the next
 //       launch's: `density` is in the manifest's configChanges).
+//   static native void nativePanelTopRate(float hz);
+//       THE PANEL'S TOP RATE (architect 2026-12-10; platform_android.cpp's
+//       g_panel_top_rate_hz owns the rule): from onCreate, beside
+//       nativeDisplayDensity and BEFORE nativeCreate (the same
+//       happens-before), and AGAIN AT EVERY onResume, BEFORE that resume's
+//       nativeActivityResumed (the rate follows the system's Motion
+//       smoothness, so a return to the front may bring a new one, which the
+//       loop's RESUME arm re-votes); `hz` the highest refresh rate of the
+//       activity's display's supported modes at the current mode's physical
+//       size (MainActivity.panelTopRate), the number adopt_window's
+//       frame-rate vote asks. A rate not finite or not over 0 is a hard
+//       fail. Stored as sent, a relaxed atomic store; does not block.
+//       Defined in platform_android.cpp, beside the rate's store.
 //   static native void nativeViewConfiguration(int touchSlopPx,
 //                                              int doubleTapSlopPx,
 //                                              int doubleTapTimeoutMs,
@@ -140,8 +153,8 @@
 //                                    String filesDir);
 //       INSTANCE method (its `this` becomes ANativeActivity::clazz, a global
 //       ref). Called ONCE, from onCreate, after nativeCanvasScheme,
-//       nativeDisplayDensity and nativeViewConfiguration and before
-//       every native below. `assets` is
+//       nativeDisplayDensity, nativePanelTopRate and nativeViewConfiguration
+//       and before every native below. `assets` is
 //       getAssets(); `filesDir` is getFilesDir().getAbsolutePath() — what
 //       NativeActivity handed as internalDataPath, so the device config, the
 //       render cache and the git clone stay where they are. Starts the loop
@@ -241,7 +254,8 @@
 //       it is legal before the loop's thread runs and after it ends; does
 //       not block. Defined in platform_android.cpp beside the slot.
 //   (Declared beside them: nativeMediaCommand and nativeFileOffer,
-//   platform_android.cpp, where nativePalette, above, is defined too.)
+//   platform_android.cpp, where nativePalette and nativePanelTopRate, above,
+//   are defined too.)
 //   No START / STOP / FOCUS / CONFIG_CHANGED native exists: on_app_cmd
 //   reads none of them (its arms are INIT_WINDOW, TERM_WINDOW,
 //   WINDOW_RESIZED, RESUME, PAUSE and DESTROY; a configuration's change

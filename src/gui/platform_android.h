@@ -49,9 +49,10 @@ struct GuiCanvasDrawList;   // canvas_sink.h — the GL canvas's frame
 // and hands the core plain values.
 //
 // THE ONE GLASS HOST is the Galaxy Tab S10 FE (SM-X520): Android 16 / One UI
-// 8.0.5, 2304x1440 at 280 dpi (exactly 1.75x), the panel pinned to 90 Hz
-// under Motion smoothness Adaptive (adopt_window, 2026-11-16; 60 under
-// Standard, whatever the vote) and the tick 5 ms, under its half-period,
+// 8.0.5, 2304x1440 at 280 dpi (exactly 1.75x), the panel pinned to its top
+// rate, 90 Hz under Motion smoothness Adaptive (adopt_window, 2026-11-16;
+// 60 under Standard, the vote 60 there too) and the tick 5 ms, under the
+// 90 Hz half-period,
 // PAGE_SIZE 4096 (the APK's 16 KB alignment is headroom), `/storage` 0711
 // (traversable, never listable), one USB-C port (cable and any OTG device
 // exclusive; wireless adb for the rest), and `block_usb_lock` blocking USB
@@ -332,7 +333,8 @@ public:
     static int64_t frame_beat_ns();
     // THE PANEL'S REFRESH PERIOD, ns: the beat's unit (beat_unit_ns,
     // platform_android.cpp), the working panel's period where a vsync
-    // callback has carried one, else the vote's (kPanelPeriodNs, 11.1 ms);
+    // callback has carried one, else the vote's (vote_period_ns, the panel's
+    // top rate's period, 11.1 ms on this tablet);
     // computed at every call, as frame_beat_ns is. ONE
     // ASKER: the canvas's fade's commit (GuiInputHandler::tick_canvas_fade),
     // the refresh interval the Choreographer's commit arm reckons its
@@ -525,6 +527,11 @@ private:
     // means painting is suspended.
     struct android_app*   app_    = nullptr;
     struct ANativeWindow* window_ = nullptr;
+    // THE RATE LAST VOTED (vote_panel_rate, its one writer), Hz, 0 before
+    // the first vote: the resume's arm re-votes where the panel's top rate
+    // now differs from it (g_panel_top_rate_hz, platform_android.cpp, the
+    // rule). The loop thread's alone.
+    float voted_rate_hz_ = 0.0f;
 
     // -- Damage accumulator --
     // Set by invalidate_region() at any time; consumed by the next paint pass
@@ -867,6 +874,13 @@ private:
     // true for the WINDOW_RESIZED arm's alone, whose adoption re-makes a kept
     // surface (adopt_window's THE FRAME AFTER A RESIZE).
     void adopt_window(bool fire_resize, bool resize_callback);
+    // THE WINDOW'S FRAME-RATE VOTE, ITS ONE SEAT (the vote's rule at
+    // adopt_window's PIN THE PANEL TO ITS TOP RATE): asks window_ for the
+    // panel's top rate as stored now, logs the call's line and remembers the
+    // rate in voted_rate_hz_. Called by adopt_window and by the resume's arm
+    // (on_app_cmd's APP_CMD_RESUME) where that rate changed; window_ stands
+    // at every call.
+    void vote_panel_rate();
     void ensure_backbuffer(int w, int h);
     void destroy_backbuffer();
     // `held_frame` is the open's hold's one frame (present_held_frame), the

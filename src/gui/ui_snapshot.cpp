@@ -595,7 +595,7 @@ OverlayButtonId overlay_button_id(const AppState& app,
 //     str value      a value list's row: the value its tap commits; a
 //                    settings page row: its key's value as shown, the
 //                    page's line's value through settings_value_text
-//                    (settings_editor.h: "System", "2 (45 a second)");
+//                    (settings_editor.h: "System", "2 (45 FPS)");
 //                    empty elsewhere
 //     str note       a settings page row of a key READ AT THE LAUNCH
 //                    (settings_key_read_at_launch, the table's field at

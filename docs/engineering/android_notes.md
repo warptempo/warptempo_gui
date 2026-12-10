@@ -831,6 +831,10 @@ ANativeWindow_setFrameRate(window, 90.0f,
                            ANATIVEWINDOW_FRAME_RATE_COMPATIBILITY_FIXED_SOURCE);
 ```
 
+(Since 2026-12-10 `kPanelRefreshHz` is gone: the rate is the panel's top rate read from the platform and re-read at every
+return to the front, `g_panel_top_rate_hz`, 90 under Adaptive and 60 under Standard on this tablet, §18.11; the call above
+is the 2026-11-16 one.)
+
 90 Hz again on his word of 2026-11-16 ("I would say let's move to 90 Hz, and
 let's also create a second category"). It was given up 2026-11-14 (his "Agree
 to all") because the plate shader's lit cost under the whole-doubling fade does
@@ -2192,7 +2196,7 @@ no tablet. Before the port's arc the spike (the activity, the bridge, the
 The first glass of the whole port is the architect's: the launch and the canvas's first frame, the keys, each
 surface, the hover, the editor's row above the system's keyboard (since 2026-12-03 every editor is a dialog, and the row is gone), the fling at the walls.
 
-## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04 / 05 / 07 / 08 / 09 / 10; the profile of §18.7 and the frame rates of §18.8 are of 2026-12-09, the frame rate settled of §18.9 and the beat counted in the working panel's refreshes of §18.10 of 2026-12-10)
+## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04 / 05 / 07 / 08 / 09 / 10; the profile of §18.7 and the frame rates of §18.8 are of 2026-12-09, the frame rate settled of §18.9 and the beat counted in the working panel's refreshes of §18.10 and the system's bars counted again of §18.11 of 2026-12-10)
 
 The pan hitched under the architect's pen, and for a day the planner read the cause off the wrong instrument and
 asserted three mechanisms that the next capture refuted (per-event work on the loop thread; the system bars'
@@ -2673,7 +2677,8 @@ THE CAUSE (session 229, each frame's own fate, below): the lit frame at his coar
 ms now, and the working gestures' 11, THE FOUR GESTURES AND THE THREE CUTS, below). When SurfaceFlinger composes a SYSTEM LAYER ON THE GPU (client composition:
 the status bar at its redraws, One UI's task handle at every touch), the compositor's small RenderEngine job
 waits behind ours (8 ms mean, 21 at most), that display frame is shown a refresh late, and Samsung's composer
-keeps the following frames one behind: a burst of about seven. The app's own job's tail is not it: frames ready
+keeps the following frames one behind: a burst of about seven (WHICH SYSTEM LAYER IS THE GPU'S, counted state by state in
+session 247: THE STATUS BAR, NOT THE BOTTOM BAR; §18.11). The app's own job's tail is not it: frames ready
 1 ms before the glass were on time. Session 228's study had pointed there from the dumps and AOSP (level 3; its
 leading explanation, INFERRED until the trace): in the late runs the task's decoration layer took 7 to 26 ms
 from post to fence for its tiny draw and RenderEngine 4 to 21 ms (0 to 1 and 1 to 2 in the clean runs), and lateness followed the app's GPU job, clean at
@@ -3168,3 +3173,92 @@ Adaptive) 45.3 frames a second, 97 % of steps 22 ms, 0 late of 952; the row's li
 
 WHAT IS NOT MEASURED: a panel other than the tablet's two (a 120 Hz panel's cases are arithmetic, in the tolerance's proof,
 not counts), and his own hand on the Beat 01 or Beat 02 build (the counts above are the injected pen's).
+
+WHAT STANDS NOW, AFTER SESSION 247 (§18.11): the window's vote is no longer the constant 90 this section's build left it,
+and the row reads "Refreshes per Frame" and "2 (45 FPS)", not the words captured above; the vote takes the panel's top rate
+from the platform, re-read at every return to the front. The record above stays as it was measured.
+
+### 18.11 The system's bars counted again: the status bar is the GPU's, the bottom bar is free (2026-12-10, session 247; `rounds_log.md`'s SESSION 247)
+
+WHY IT WAS COUNTED. HIS IDEA (session 246's end, a question and no go): switch the taskbar proper off and show the system's
+bars again on our pages, our status row and the blank band gone, if 45 can afford it (`ruled_not_built.md`, section 3).
+§18.6's count of session 229 had shown the bars at 36, 28 and 41 late with the task handle on and 4 with its setting off, on
+a frame whose GPU job was 19 ms of the 22.2; the job is 11 to 15 ms now, and the question was which bar costs what. THE
+SCRATCHES, never committed (tmp/s247/scratch_bars_shown.patch, tmp/s247/scratch2_method.txt): the main window's bars request
+changed, nothing else (the decor still fits no system window, the canvas at its exact size, our status row and blank band
+still drawn under the system's bars: the picture is not judged here, the frames are counted). The first scratch showed both
+bars; the second chose the state at the launch by an intent extra: both hidden (HEAD, the base), both shown, the status bar
+alone, the bottom bar alone.
+
+THE COUNT, §18.6's recipe (tmp/s231/count.py through tmp/s247/state.py: Magnify lit, Source + Warp, the whole piece, three slow
+7 s pans a run, 45 frames a second; "late" a frame shown more than 11.3 ms after its stamp by the canvas layer's `--latency`
+ring, about 1,110 frames a run in the ring; `post2acquire` 15.0 ms in every state; the first frame after each rest counts
+late, about three of each run's count):
+
+| State | Late, a run | Frames composed on the GPU, a run |
+|---|---|---|
+| Both hidden, HEAD's build (the base) | 5, 5, 3 | 0, 0, 0; nothing cached either |
+| Both shown, task handle's setting off, taskbar on | 5, 16, 3 then 3, 15, 3, 3 | 0, 33, 0 then 0, 30, 3, 0; the status bar a CACHED GPU layer every frame (`clientCompositionReusedFrames` = every frame) |
+| Both shown, handle off, taskbar proper off (the three buttons) | 5, 3, 4 | 0, 3, 0; cached as above |
+| The status bar alone shown, handle off | 6, 4, 3, 3 | 0, 0, 3, 0; cached as above |
+| The bottom bar alone shown (status bar hidden, our row kept), handle off / handle ON / handle on and taskbar proper off | 4, 4, 3 / 6, 3 / 4, 3 | 0 in all seven, nothing cached |
+| Both shown, task handle's setting ON (the known bad reference) | 55 (seven bursts of 5 to 9) | 125 |
+
+WHAT THE COMPOSITOR'S TABLE SAYS (`dumpsys SurfaceFlinger` 0.9 s into a pan, tmp/s247/sf_*.txt, §18.6's road): with the
+status bar shown its layer, `StatusBar`, is composition type CLIENT (the GPU) in every state, four layers or three; the
+taskbar's layer (`TaskbarWindow`), the three buttons' (`NavigationBar0`), the app's window and the canvas's SurfaceView are
+DEVICE. IT IS NOT THE LAYER COUNT (the planner's first reading, refuted by the status-bar-alone state): this compositor keeps
+the status bar as a cached GPU composition while it stands still and composes it afresh on the GPU when it changes, and the
+frames composed afresh are the ones the app's job waits behind (§18.6, THE CAUSE). THE BOTTOM BAR COSTS NOTHING, taskbar or
+three buttons, the task handle's setting on or off (under the transient behavior with the status bar hidden no handle
+shows).
+
+WHAT ONE STATUS-BAR CHANGE COSTS INSIDE A MOTION (forced, both bars shown, handle off; tmp/s247/tick.py, wz.py):
+- THE CLOCK'S MINUTE (a pan timed across hh:mm:00, three times): 3 frames composed on the GPU, late 3, 2, 3: as the base.
+  FREE.
+- THE BATTERY'S NUMBER (changed 3 s into each pan by `dumpsys battery set level`, reset after): about 4 composed frames a
+  change, 0 to 2 late frames each.
+- THE 30-FRAME EVENT IS THE SYSTEM'S LOCATION PRIVACY INDICATOR: each of the three bursts of the count (04:15:04, 04:22:35,
+  04:32:35: 12, 13 and 9 late frames, 30 to 42 frames composed) sits on a change of the status bar's privacy indicator in the
+  system's log (`AppOpsPrivacyItemMonitor`, `PrivacyInfo`, `SamsungChipsController`: the tablet's own location services, Find
+  My Device among them, taking a fix); the indicator animates in and, 5 s later, out. Its times that hour: 04:02:32,
+  04:12:34, 04:15:04, 04:22:35, 04:28:04, 04:32:35, 04:40:44, 04:52:35 (every ten minutes at :x2:35, others between: about
+  every five minutes). At rest for 200 s the status bar redrew only at each minute, one frame (tmp/s247/sbwatch.py).
+- AT HIS WORKING ZOOM (Center's zoom, the injected pen of tmp/s243/pen.py, `post2acquire` 9.8 ms): the indicator's arrival at
+  04:52:35 cost a burst of 6 late frames, its leaving at 04:52:40 2.
+
+NOT MEASURED: his own hand (the plan's last step, not run; the bottom-bar-alone state composes nothing on the GPU, so
+nothing of the system's can wait behind his frames there, by the mechanism of §18.6); a notification's icon arriving
+(expected like the indicator, an animation of the status bar; not forced).
+
+THE ROADS, in tmp/s247/ (not committed): state.py (the launch in a chosen bars state, the count of §18.6 through it), tick.py
+(a forced battery or minute change inside a pan), wz.py (the indicator's event at the working zoom, by the clock), sbwatch.py
+(the status bar layer's own `--latency` ring at rest, its clusters), catch.py (the wall view's pans with the status bar's ring
+polled and the screen captured every 1.2 s, to catch an event on the screen). THE INSTRUMENT'S NEW TRAP: A BURST WITH ABOUT
+30 FRAMES COMPOSED ON THE GPU IS A STATUS-BAR ANIMATION, not the app's: look for it in `logcat -d -v time | grep
+PrivacyInfo` before reading a count with the status bar shown as the app's.
+
+THE PLANNER'S READING (put to him, his ruling owed, `ruled_not_built.md`; nothing a go): THE BOTTOM BAR CAN SHOW FOR FREE; THE
+STATUS BAR CANNOT: shown, it costs a hitch of 6 (his zoom) to 13 (the whole piece) late frames whenever it animates inside a
+motion (the location indicator about every five minutes, in and out; any notification's icon), and it needs his task
+handle's setting off for good (on: a hitch at every touch, 55 late of 1,076).
+
+BEAT 03'S MEASURED NUMBERS (the same session; the build is the row's words, the vote the panel's top rate and the launcher's
+note at 44 dp, `rounds_log.md`). A FINDING, LEVEL 4, THIS TABLET'S BUILD, SEEN, NOT A DOCUMENTED PLATFORM RULE: THE MODE LIST
+AN APP SEES FOLLOWS THE SYSTEM'S MOTION SMOOTHNESS: the top rate of the display's modes at the current resolution is 90 under
+Adaptive and 60 under Standard. The first build read it once, at onCreate, and voted 60 for the whole session when launched
+under Standard; a switch to Adaptive while the app ran would have left the vote at 60 (two rates, 60 at rest, 90 under a
+touch), so the build re-reads it at every onResume, sent before that resume's `nativeActivityResumed`, and the loop's resume
+arm re-votes where the rate changed. THE LAUNCH LOG: `ANativeWindow_setFrameRate(90, FIXED_SOURCE) -> 0` under Adaptive and
+`(60, ...) -> 0` under Standard. THE SIX CONFIGS counted by the injected pen's pan (tmp/s246/cfg.sh with tmp/s244/rate.py,
+§18.10's instrument), frames a second:
+
+| Motion smoothness | word 1 | word 2 | word 3 |
+|---|---|---|---|
+| Adaptive | 83.0 | 45.3 | 30.4 |
+| Standard | 60.0 | 30.3 | 20.5 |
+
+(§18.10's table of session 246: 82.8, 45.3, 30.4 and 60.0, 30.4, 20.5.) A RETURN under Standard after a launch under Adaptive
+logged the vote re-made at 60 and the working panel period 16666667 ns, the return under Adaptive again 90 and 11111111 ns.
+HIS 45, ONE PAN: 45.3 frames a second, 97 % of steps 22 ms, 5 late of 951. The update tick's 5 ms is unchanged. THE ROW SEEN
+on the tablet: "Refreshes per Frame", "2 (45 FPS)", "Takes effect at the next start"; its list "3 (30 FPS)", "2 (45 FPS)", "1 (90 FPS)".

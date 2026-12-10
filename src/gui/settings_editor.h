@@ -261,7 +261,7 @@ inline constexpr SettingsKeyName kSettingsKeyNames[] = {
     {"projects_path", "Projects Path"},
     {"waveform_grow", "Waveform Grow"},
     {"palette", "Palette"},
-    {"frame_beat", "Refreshes a Frame"},
+    {"frame_beat", "Refreshes per Frame"},
 };
 // THE ROW NAME of `key`, empty for a key the page does not list.
 inline constexpr std::string_view settings_key_name(std::string_view key) {
@@ -316,15 +316,19 @@ static_assert(settings_value_names_cover());
 // (the page's row's value line, the snapshot's OVERLAY section,
 // ui_snapshot.cpp's write_overlay, at every publish; the value list's rows,
 // GuiInputHandler::build_value_list_rows, at the list's open). A
-// `frame_beat` word is shown as `N (R a second)` (architect 2026-12-10: the
-// key's own word, the refreshes a frame, with the rate it gives on the
+// `frame_beat` word is shown as `N (R FPS)` (architect 2026-12-10: the
+// key's own word, the refreshes per frame, with the rate it gives on the
 // panel as it runs said beside it; THE SYSTEM'S MOTION SMOOTHNESS CHOOSES
-// THE PANEL, THE ROW THE REFRESHES A FRAME), R the whole number nearest
+// THE PANEL, THE ROW THE REFRESHES PER FRAME; and the row's words, his of
+// the same day: "I would change the language from refreshes a frame to
+// refreshes per frame. Since this is the inverse of FPS and I would put in
+// parentheses 45 FPS instead of a second."), R the whole number nearest
 // 1 s / (N · W), W the working panel's period
-// (GuiPlatform::working_panel_period_ns): "1 (90 a second)", "2 (45 a
-// second)", "3 (30 a second)" on the panel at 90, "1 (60 a second)",
-// "2 (30 a second)", "3 (20 a second)" at 60; WHERE NO PERIOD IS KNOWN YET,
-// THE WORD ALONE ("2"): the row never shows a rate off the voted number.
+// (GuiPlatform::working_panel_period_ns): "1 (90 FPS)", "2 (45 FPS)",
+// "3 (30 FPS)" on the panel at 90, "1 (60 FPS)", "2 (30 FPS)",
+// "3 (20 FPS)" at 60; WHERE NO PERIOD IS KNOWN YET, THE WORD ALONE ("2"):
+// the row never shows a rate off the vote's number, the panel's top rate
+// the window asks (adopt_window), but only off a period the panel carried.
 // Every other value is its name (settings_value_name). Defined in
 // settings_editor.cpp.
 std::string settings_value_text(std::string_view key, std::string_view value);

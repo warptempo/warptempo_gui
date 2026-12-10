@@ -37,6 +37,7 @@
 #include <cassert>
 #include <cerrno>
 #include <clocale>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -401,16 +402,53 @@ void append_utf16(std::vector<jchar>& out, std::string_view s) {
 // The panel's rate and the vsync callback's sink
 // ---------------------------------------------------------------------------
 
-// THE VOTE'S RATE, AND THE BEAT'S UNIT UNTIL A CALLBACK CARRIES A PERIOD:
-// the number adopt_window's setFrameRate vote asks of the panel (the vote
-// and its ruling are there), THIS TABLET'S PANEL'S TOP RATE, a constant (a
-// panel with another top rate is docs/INSTALL.md's "another panel" risk);
-// and its period is THE BEAT's unit (beat_unit_ns below) while no vsync
-// callback has carried the working panel's own period
+// THE VOTE'S RATE, AND THE BEAT'S UNIT UNTIL A CALLBACK CARRIES A PERIOD
+// (architect 2026-12-10: "Number 1, agree to build it"): THE PANEL'S TOP
+// RATE, READ FROM THE PLATFORM, no constant of this tablet — the highest
+// refresh rate of the activity's display's modes at the current mode's
+// resolution, Hz, as the platform states it (MainActivity.panelTopRate);
+// 0 until it is sent. IT FOLLOWS THE SYSTEM'S MOTION SMOOTHNESS as the
+// platform shows the display's modes to an app: on this tablet 90 under
+// Adaptive and 60 under Standard (measured 2026-12-10, the launch's vote
+// logged at each; LEVEL 4, the tablet's own build, seen, not a documented
+// platform rule). SO IT IS RE-READ AT EVERY RETURN TO THE FRONT AND THE VOTE
+// RE-MADE WHEN IT CHANGED: the JNI contract's nativePanelTopRate hands it
+// down on the UI thread from onCreate, before nativeCreate creates the
+// loop's thread, and again at every onResume, before that resume's own
+// nativeActivityResumed, so the loop finds the new number when it handles
+// the resume (on_app_cmd's APP_CMD_RESUME, which re-votes where it differs
+// from the rate last voted, GuiPlatform::voted_rate_hz_). ONE NUMBER, NO
+// INVARIANT WITH ANOTHER: a relaxed atomic, written on the UI thread while
+// the loop's thread reads it. It is the number adopt_window's setFrameRate
+// vote asks of the panel (the vote and its ruling are there), and its period
+// (vote_period_ns below) is THE BEAT's unit (beat_unit_ns below) while no
+// vsync callback has carried the working panel's own period
 // (g_working_panel_period_ns below). detect_refresh_rate_ms's 5-ms tick is
-// a choice made against this rate and says so there; it reads no number.
-constexpr int     kPanelRefreshHz = 90;
-constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
+// a choice made against this tablet's 90 and says so there; it reads no
+// number.
+std::atomic<float> g_panel_top_rate_hz{0.0f};
+
+// THE RATE'S ONE READ (the rule above), every reader's, on the loop's
+// thread: a start whose rate was never sent is a program bug, and this is
+// its one tripwire, a FATAL line written to logcat directly and abort (the
+// fatal lines' road above; render.cpp's display_density_percent is the
+// density's twin).
+float panel_top_rate_hz() {
+    const float hz = g_panel_top_rate_hz.load(std::memory_order_relaxed);
+    if (!(hz > 0.0f)) {
+        __android_log_write(ANDROID_LOG_FATAL, kLogTag,
+                            "the start: the panel's top rate was never sent "
+                            "(nativePanelTopRate)");
+        abort();
+    }
+    return hz;
+}
+
+// THE VOTE'S PERIOD, ns: 1 s over the rate as stored now, rounded to whole
+// ns (11111111 at 90 Hz, 16666667 at 60, this tablet's).
+int64_t vote_period_ns() {
+    return std::llround(1e9 / static_cast<double>(panel_top_rate_hz()));
+}
 
 // THE BEAT, ONE NUMBER FOR EVERY FRAME, AND THE NUMBER IS THE DEVICE'S
 // (ONE number for every frame is his of 2026-11-16: "If the scanner is going
@@ -432,9 +470,11 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 // ONE, 11.1 ms, 90 (`1`); on the 60 Hz panel 50, 33.3 and 16.7 ms, 20, 30
 // and 60 — the scanner, a drag under the pen, a pan, a pinch, FOLLOW's
 // scroll, a fling, a spring, a landing and a marker's fade alike. THE
-// SYSTEM'S MOTION SMOOTHNESS CHOOSES THE PANEL, THE KEY THE REFRESHES A
+// SYSTEM'S MOTION SMOOTHNESS CHOOSES THE PANEL, THE KEY THE REFRESHES PER
 // FRAME (architect 2026-12-10): under Adaptive the panel runs at 90, held
-// there by adopt_window's vote; under Standard at 60, whatever the vote.
+// there by adopt_window's vote, the panel's top rate (g_panel_top_rate_hz,
+// on this tablet 90 there); under Standard at 60, the vote 60 too, the top
+// rate the platform shows under it.
 // THE BEAT IS NO PANEL MODE: the panel runs at its rate and this gate makes
 // the frames' rate; ONE BEAT, never one rate for a costly frame and another
 // for a cheap one, at any word. THE NUMBER IS SEATED ONCE, AT THE LAUNCH,
@@ -615,12 +655,18 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 // BEFORE ANY CALLBACK HAS CARRIED A PERIOD since the launch (callbacks with
 // no timeline of their own; on the timeline road the first callback that
 // carries one seats it before its own compare) the unit is the vote's
-// 11.11: on a panel at 60 `1` takes every vsync, 60 a second, and `2` and
+// period, the panel's top rate's as stored now (vote_period_ns): on this
+// tablet 11.11 under Adaptive and 16.67 under Standard, each the period of
+// the panel that setting runs, so the frame lands on every N-th vsync as on
+// the working panel. ON A PANEL BELOW THE VOTE'S RATE (a 60 Hz panel under
+// the unit 11.11) `1` takes every vsync, 60 a second, and `2` and
 // `3` every second, 30 (thresholds 18.22, 1.56 past the first vsync, and
 // 29.33, 12.67 past it, each under the second). ON THE FRAME CALLBACK'S
 // ROAD (FrameTimelineApi absent) NO CALLBACK CARRIES A PERIOD FOR THE WHOLE
-// SESSION and the unit is the vote's 11.11 for good: on a 60 Hz panel 1, 2
-// and 2 refreshes a frame at `1`, `2`, `3`; on a 120 Hz panel 1, 3 and 4.
+// SESSION and the unit is the vote's period throughout, following the rate
+// as re-read at each return to the front: on the panel at its top rate 1,
+// 2 and 3 refreshes a frame at `1`, `2`, `3`; on a 60 Hz panel under the
+// unit 11.11, 1, 2 and 2.
 // A frame time is the vsync's own timestamp (CLOCK_MONOTONIC), its jitter
 // well under a millisecond, so with the kept estimate within the
 // estimator's measured error (above) no margin is within its reach: the
@@ -690,11 +736,11 @@ bool g_working_panel_relearn = false;
 constexpr int64_t kWorkingPeriodBandDivisor = 16;
 
 // THE BEAT'S UNIT, B (the rule at g_frame_beat): the working panel's period
-// where one is known, else the vote's (kPanelPeriodNs). Every reader of the
-// unit reads it here, at every use.
+// where one is known, else the vote's (vote_period_ns, the panel's top
+// rate's period). Every reader of the unit reads it here, at every use.
 int64_t beat_unit_ns() {
     return g_working_panel_period_ns > 0 ? g_working_panel_period_ns
-                                         : kPanelPeriodNs;
+                                         : vote_period_ns();
 }
 
 // THE FRAME TIMELINE'S ENTRY POINTS, RESOLVED BY NAME (architect 2026-11-16,
@@ -857,6 +903,27 @@ int64_t platform_monotonic_ms() {
 GuiPlatform* g_vsync_sink = nullptr;
 
 } // namespace
+
+// THE JNI ENTRY OF THE PANEL'S TOP RATE (name-based resolution, no
+// JNI_OnLoad; the contract's nativePanelTopRate, android_bridge_glue.cpp's
+// head; the rule at g_panel_top_rate_hz): MainActivity's `static native void
+// nativePanelTopRate(float hz)`, called on the UI thread from onCreate,
+// before nativeCreate creates the loop's thread, and again at every
+// onResume, before that resume's nativeActivityResumed: the rate's one
+// writer, a relaxed store. A rate not finite or not over 0 is no rate a
+// display states: a hard fail, a FATAL line and abort.
+extern "C" JNIEXPORT void JNICALL
+Java_com_warptempo_gui_MainActivity_nativePanelTopRate(JNIEnv* /*env*/,
+                                                       jclass /*clazz*/,
+                                                       jfloat hz) {
+    if (!std::isfinite(hz) || !(hz > 0.0f)) {
+        __android_log_print(ANDROID_LOG_FATAL, kLogTag,
+                            "nativePanelTopRate: the panel's top rate %f is "
+                            "not a rate", static_cast<double>(hz));
+        abort();
+    }
+    g_panel_top_rate_hz.store(hz, std::memory_order_relaxed);
+}
 
 // THE BEAT'S LENGTH for an asker off the vsync gate (the declaration's).
 int64_t GuiPlatform::frame_beat_ns() { return g_frame_beat * beat_unit_ns(); }
@@ -1426,6 +1493,20 @@ bool GuiPlatform::init(int width, int height) {
 // The window
 // ---------------------------------------------------------------------------
 
+// THE VOTE'S ONE SEAT (the declaration's; the rule at adopt_window's PIN
+// THE PANEL TO ITS TOP RATE).
+void GuiPlatform::vote_panel_rate() {
+    const float   rate_hz = panel_top_rate_hz();
+    const int32_t rate_rc = ANativeWindow_setFrameRate(
+        window_, rate_hz, ANATIVEWINDOW_FRAME_RATE_COMPATIBILITY_FIXED_SOURCE);
+    std::fprintf(stderr,
+                 "warptempo_gui: ANativeWindow_setFrameRate(%d, "
+                 "FIXED_SOURCE) -> %d\n",
+                 static_cast<int>(std::lround(rate_hz)),
+                 static_cast<int>(rate_rc));
+    voted_rate_hz_ = rate_hz;
+}
+
 void GuiPlatform::adopt_window(bool fire_resize, bool resize_callback) {
     window_ = app_->window;
     if (!window_) return;
@@ -1441,9 +1522,15 @@ void GuiPlatform::adopt_window(bool fire_resize, bool resize_callback) {
     const bool surface_kept = (egl_surface_ && egl_window_ == window_);
     ensure_gl_surface();
 
-    // PIN THE PANEL TO 90 Hz (architect 2026-11-16; kPanelRefreshHz, the
-    // number's owner: THIS TABLET'S PANEL'S TOP RATE, a constant — a panel
-    // with another top rate is docs/INSTALL.md's "another panel" risk). THE
+    // PIN THE PANEL TO ITS TOP RATE (architect 2026-11-16, the pin; architect
+    // 2026-12-10, the number the panel's top rate read from the platform,
+    // "Number 1, agree to build it"; g_panel_top_rate_hz, the number's owner,
+    // on this tablet 90 Hz under Adaptive and 60 under Standard, the rates
+    // and the measurements below this tablet's). THE TOP RATE FOLLOWS THE
+    // SYSTEM'S MOTION SMOOTHNESS (the rule at g_panel_top_rate_hz), so the
+    // vote is made at every adoption AND RE-MADE AT A RETURN TO THE FRONT
+    // WHERE THE RATE CHANGED (on_app_cmd's APP_CMD_RESUME); both call
+    // vote_panel_rate, the call's and its log line's one seat. THE
     // VOTE HOLDS THE PANEL; THE GATE COUNTS ITS REFRESHES: every frame is
     // followed by one beat of the device's refreshes of the panel as it
     // runs (g_frame_beat, the rule and its measurements; the unit the
@@ -1452,14 +1539,17 @@ void GuiPlatform::adopt_window(bool fire_resize, bool resize_callback) {
     // it on whatever panel stands. THE SYSTEM'S RANGE IS THE TABLET'S
     // SETTING, Motion smoothness, and the vote is honored only inside it
     // (THE SYSTEM'S MOTION SMOOTHNESS CHOOSES THE PANEL, THE KEY THE
-    // REFRESHES A FRAME, architect 2026-12-10). UNDER ADAPTIVE (range 30 to
+    // REFRESHES PER FRAME, architect 2026-12-10). UNDER ADAPTIVE (range 30 to
     // 90) THE VOTE IS WHAT HOLDS THE PANEL AT 90, touch or no touch: the Tab
     // S10 FE's panel is variable-refresh and the system otherwise picks a
     // rate from what it sees the app doing, which for a program that paints
     // only on damage reads as "hardly ever" — without the vote the panel sits
     // at 60 and a touch lifts it to 90, two rates. UNDER STANDARD
     // (`refresh_rate_mode 0`) the range tops at 60 and the panel runs at 60
-    // whatever this vote, and the beat is counted in that panel's refreshes
+    // whatever this vote, and the vote itself is 60 there, the top rate the
+    // platform shows under that setting (measured 2026-12-10: the launch
+    // logs `ANativeWindow_setFrameRate(60, FIXED_SOURCE) -> 0`), and the
+    // beat is counted in that panel's refreshes
     // (the runbook, docs/INSTALL.md). The scanner and the waveform under a
     // drag are the surfaces that show the rate.
     // UNDER A TOUCH THE VOTE DOES NOT DECIDE:
@@ -1482,15 +1572,12 @@ void GuiPlatform::adopt_window(bool fire_resize, bool resize_callback) {
     // and no fallback, exactly as the buffers-geometry refusal above has none.
     // API 30 is minSdk, and this symbol landed in 30, so no availability guard
     // is owed.
-    {
-        const int32_t rate_rc = ANativeWindow_setFrameRate(
-            window_, static_cast<float>(kPanelRefreshHz),
-            ANATIVEWINDOW_FRAME_RATE_COMPATIBILITY_FIXED_SOURCE);
-        std::fprintf(stderr,
-                     "warptempo_gui: ANativeWindow_setFrameRate(%d, "
-                     "FIXED_SOURCE) -> %d\n", kPanelRefreshHz,
-                     static_cast<int>(rate_rc));
-    }
+    //
+    // THE RATE IS ASKED AS THE PLATFORM STATED IT, its own float unchanged (a
+    // 59.94 or a 90.0003 passes as it is); THE LOG LINE PRINTS IT ROUNDED TO
+    // THE NEAREST WHOLE Hz, on this tablet `ANativeWindow_setFrameRate(90,
+    // FIXED_SOURCE) -> 0` under Adaptive, the trace of each rate voted.
+    vote_panel_rate();
 
     // THE SURFACE IS THE WINDOW (the rule is at width_, platform_android.h):
     // CanvasView's surface is the GUI's whole geometry, so the GUI is told
@@ -2253,16 +2340,17 @@ int GuiPlatform::detect_refresh_rate_ms() {
     // damage asks for one, and the tick is the other cadence — it runs
     // whether or not anything paints — so it stays a number of its own.
     //
-    // IT IS A CHOICE AGAINST THE VOTE'S 90 Hz HALF-PERIOD. adopt_window asks
-    // the window for 90 Hz outright (the ruling and the call are there), so
-    // this loop's cadence is chosen against that rate rather than guessed
-    // at: 90 Hz is an 11.1 ms period, its half 5.56 ms, and 5 ms is that
-    // rounded down, never raised: the direction below costs nothing. It
-    // stands under the 60 Hz panel's half-period too (8.33 ms, Motion
-    // smoothness at Standard). ITS OWN LIMIT ON A FASTER PANEL: a 120 Hz
-    // panel's half-period is 4.17 ms, so there this tick stands over half a
-    // refresh (docs/INSTALL.md's "another panel" risk); the number is this
-    // tablet's.
+    // IT IS A CHOICE AGAINST THE VOTE'S HALF-PERIOD ON THIS TABLET.
+    // adopt_window asks the window for the panel's top rate outright, on this
+    // tablet 90 Hz (the ruling and the call are there), so this loop's
+    // cadence is chosen against that rate rather than guessed at: 90 Hz is
+    // an 11.1 ms period, its half 5.56 ms, and 5 ms is that rounded down,
+    // never raised: the direction below costs nothing. It stands under the
+    // 60 Hz panel's half-period too (8.33 ms, Motion smoothness at
+    // Standard). ITS OWN LIMIT ON A FASTER PANEL: a 120 Hz panel's
+    // half-period is 4.17 ms, so there this tick stands over half a refresh
+    // (docs/INSTALL.md's "another panel" risk); the number is this tablet's
+    // and reads no rate.
     //
     // THE DIRECTION THAT COSTS NOTHING is downward: the tick only POLLS
     // deadlines (the audition's rests, the cards' clock) and drives
@@ -2651,6 +2739,14 @@ void GuiPlatform::on_app_cmd(int32_t cmd) {
             // carries a period reads the panel the system's Motion
             // smoothness now gives, and the unit moves only inside it.
             if (active) g_working_panel_relearn = true;
+            // AND THE VOTE IS RE-MADE WHERE THE PANEL'S TOP RATE CHANGED
+            // (g_panel_top_rate_hz, the rule there: the activity's onResume
+            // sent the rate it reads now before this command): with a window
+            // standing, a rate other than the one last voted is voted here
+            // (vote_panel_rate, the vote's one seat); with none, the next
+            // adopt_window votes it by itself.
+            if (active && window_ && panel_top_rate_hz() != voted_rate_hz_)
+                vote_panel_rate();
             // What the edge does is the caller's business (main.cpp's
             // activation hook: RELEASE's return watch reads
             // window_activated() — a gain after a loss seen

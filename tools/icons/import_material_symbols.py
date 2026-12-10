@@ -218,16 +218,14 @@ def fetch(source):
 # (developer.android.com, develop/ui/views/launch/icon_design_adaptive): every
 # layer 108 x 108 dp, its outer 18 dp a side reserved for the mask and the
 # launcher's motion, so the inner 66 x 66 dp is the part no mask clips; a
-# logo "at least 48x48 dp" that "must not exceed 66x66 dp". THE LOGO IS THE
-# DOCUMENTATION'S MINIMUM, 48 dp on the ink's longer side (the port takes
-# Android's own numbers, architect 2026-11-29: "let's take the default for
-# all"; the page gives a range and no default, and its floor is the value
-# inside it nearest the size he set for the note, about 40 dp of ink,
-# architect 2026-11-22: "take the launcher's icon size down a little"), THE
-# INK CENTERED on the canvas; the run fails where the ink's box would reach
-# past the 66 dp circle.
+# logo "at least 48x48 dp" that "must not exceed 66x66 dp". THE NOTE STANDS
+# AT 44 dp ON THE INK'S LONGER SIDE, BY HIS PICK (architect 2026-12-10:
+# "icon 44dp.", on three full-frame pictures at 48, 44 and 40 dp), 4 dp
+# under the page's documented minimum: a knowing departure, its line in
+# docs/engineering/stock_deviations.md. THE INK CENTERED on the canvas; the
+# run fails where the ink's box would reach past the 66 dp circle.
 LAYER_DP = 108
-LOGO_DP = 48
+LOGO_DP = 44
 SAFE_DP = 66
 SOURCE_BOX = 960
 # THE NOTE'S INK, a color resource of the app by name (ic_launcher.xml's head

@@ -139,7 +139,7 @@ std::string settings_value_text(std::string_view key, std::string_view value) {
     assert(refreshes && "a frame_beat value off its grammar");
     const int64_t frame_ns = static_cast<int64_t>(*refreshes) * *period;
     const int64_t rate = (1'000'000'000LL + frame_ns / 2) / frame_ns;
-    return std::string(value) + " (" + std::to_string(rate) + " a second)";
+    return std::string(value) + " (" + std::to_string(rate) + " FPS)";
 }
 
 // THE VALUE LISTS' ROWS (the domains at the declaration). Each arm is
@@ -153,7 +153,7 @@ std::string settings_value_text(std::string_view key, std::string_view value) {
 // the page's own row shows it, `1.25`, or a word's name, `System`
 // (settings_value_text, settings_editor.h), the unit living in the key's
 // name and its grammar alone; the beat's word alone carries its rate beside
-// it, `2 (45 a second)` (architect 2026-12-10, the row's ruling there).
+// it, `2 (45 FPS)` (architect 2026-12-10, the row's ruling there).
 std::vector<std::string> GuiSettingsEditor::value_choices(
         const std::string& key) const {
     std::vector<std::string> out;
@@ -330,12 +330,12 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
     }
 
     // THE BEAT (architect 2026-12-04, a permanent key; the head's list in
-    // device_config.h): one of two words under its one grammar owner
+    // device_config.h): one of three words under its one grammar owner
     // (parse_frame_beat), IN FORCE AT THE NEXT LAUNCH, which seats it before
     // the loop runs (gui_main, GuiPlatform::set_frame_beat): the live struct
     // takes it and the config is written, and nothing else acts — no card,
-    // the palette's posture. The page opens its VALUE LIST (2 words,
-    // kSettingsValueListKeys, shown as frames a second), its one door
+    // the palette's posture. The page opens its VALUE LIST (3 words,
+    // kSettingsValueListKeys, each shown with its FPS), its one door
     // (recall_gui_setting_value the list's seat).
     if (key == "frame_beat") {
         const std::optional<int> beat = parse_frame_beat(value);

@@ -12,7 +12,10 @@
      effects, so the inner 66 x 66 dp is the safe zone no mask clips; a logo
      at least 48 x 48 dp and never past 66 x 66 dp. THE FOREGROUND is
      Material Symbols' music_note, ../drawable/ic_launcher_foreground.xml,
-     its ink 48 dp tall (the documented minimum on its longer side) and
+     its ink 44 dp tall on its longer side, 4 dp under the documented
+     minimum, BY HIS PICK (architect 2026-12-10: "icon 44dp.", on three
+     full-frame pictures at 48, 44 and 40 dp; a knowing departure, its line
+     in docs/engineering/stock_deviations.md), and
      centered, well inside the safe zone: that file's head holds its
      numbers, and tools/icons/import_material_symbols.py, which writes it
      from its list's launcher line, the rule (LOGO_DP).

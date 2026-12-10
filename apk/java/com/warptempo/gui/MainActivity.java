@@ -344,6 +344,13 @@ public class MainActivity extends AppCompatActivity {
     // display's density, device px per dp; one dp is the canvas's unit
     // (src/gui/render.h's GUI scale block, the rule's owner).
     static native void nativeDisplayDensity(float density);
+    // THE PANEL'S TOP RATE (from onCreate, before nativeCreate, and again at
+    // every onResume, before nativeActivityResumed): the
+    // highest refresh rate of the display's modes at the current mode's
+    // resolution, Hz, the number the window's frame-rate vote asks
+    // (panelTopRate below; src/gui/platform_android.cpp's g_panel_top_rate_hz,
+    // the rule's owner).
+    static native void nativePanelTopRate(float hz);
     // THE CANVAS'S GESTURE NUMBERS (from onCreate ONCE, before nativeCreate):
     // the activity's touch slop and double-tap slop in device px as the
     // platform scaled them, the double-tap timeout in ms, the minimum
@@ -354,8 +361,9 @@ public class MainActivity extends AppCompatActivity {
                                                int doubleTapTimeoutMs,
                                                int minScalingSpanPx,
                                                int longPressTimeoutMs);
-    // ONCE, from onCreate, after nativeCanvasScheme, nativeDisplayDensity
-    // and nativeViewConfiguration and before every native below: `this`
+    // ONCE, from onCreate, after nativeCanvasScheme, nativeDisplayDensity,
+    // nativePanelTopRate and nativeViewConfiguration and before every native
+    // below: `this`
     // becomes the native side's activity reference, the assets its asset manager, the files
     // directory its internal data path (where the device config, the render
     // cache and the git clone have always lived). Starts the loop's thread.
@@ -621,6 +629,12 @@ public class MainActivity extends AppCompatActivity {
         // a later change is the next launch's (`density` is in the
         // manifest's configChanges, so nothing recreates this activity).
         nativeDisplayDensity(getResources().getDisplayMetrics().density);
+        // THE PANEL'S TOP RATE CROSSES THE SAME WAY (the contract's
+        // nativePanelTopRate; architect 2026-12-10, the vote takes the
+        // panel's top rate): read here, before the loop's thread exists, and
+        // again at every onResume (the rate follows the system's Motion
+        // smoothness; panelTopRate says so).
+        nativePanelTopRate(panelTopRate());
         // THE CANVAS'S GESTURE NUMBERS CROSS THE SAME WAY (the contract's
         // nativeViewConfiguration; architect 2026-11-30, the canvas's
         // gestures take the platform's numbers): this activity's
@@ -633,7 +647,8 @@ public class MainActivity extends AppCompatActivity {
                                 ViewConfiguration.getLongPressTimeout());
 
         // THE LOOP'S THREAD STARTS HERE (the contract: once, from onCreate,
-        // after the scheme, the density and the gesture numbers and before every
+        // after the scheme, the density, the panel's top rate and the gesture
+        // numbers and before every
         // other native). The media session
         // and the focus machine below are built after it, which is why that
         // block takes the lock and why mediaState asks whether the focus
@@ -720,6 +735,35 @@ public class MainActivity extends AppCompatActivity {
                 .build();
     }
 
+    // THE PANEL'S TOP RATE (architect 2026-12-10: "Number 1, agree to build
+    // it"; the vote's rule at src/gui/platform_android.cpp's adopt_window):
+    // of this activity's display's supported modes (Display.getSupportedModes),
+    // those whose physical width and height are the current mode's
+    // (Display.getMode), the highest Display.Mode.getRefreshRate, in Hz, as
+    // the platform states it; the search starts from the current mode's own
+    // rate, so the answer is never below it. LEVEL 3, THE ANDROID PLATFORM AS
+    // GOOGLE WRITES IT: the methods' signatures read in the SDK's own
+    // android-35 stubs on this host (platforms/android-35's
+    // android-stubs-src.jar, which carries no javadoc); their meaning recalled,
+    // not read on this host. THE ANSWER FOLLOWS THE SYSTEM'S MOTION
+    // SMOOTHNESS: the modes the platform shows this app are the setting's, 90
+    // under Adaptive and 60 under Standard on this tablet (measured
+    // 2026-12-10; LEVEL 4, the tablet's own build, seen, not a documented
+    // platform rule), so it is read at onCreate and again at every onResume.
+    private float panelTopRate() {
+        final Display display = getDisplay();
+        final Display.Mode current = display.getMode();
+        float top = current.getRefreshRate();
+        for (Display.Mode mode : display.getSupportedModes()) {
+            if (mode.getPhysicalWidth() == current.getPhysicalWidth()
+                    && mode.getPhysicalHeight() == current.getPhysicalHeight()
+                    && mode.getRefreshRate() > top) {
+                top = mode.getRefreshRate();
+            }
+        }
+        return top;
+    }
+
     // THE APP'S ACTIVATION IS THIS ACTIVITY'S RESUMED STATE (architect
     // 2026-11-29: "Accept."; the contract's nativeActivityResumed, the rule
     // at GuiPlatform::set_activation_changed_hook): onResume and onPause
@@ -734,10 +778,15 @@ public class MainActivity extends AppCompatActivity {
     // the rule at src/gui/scroll_physics.h's gui_set_animators_enabled): the
     // setting is changed in the system's Settings, another screen, so the
     // return here is where it can have moved.
+    // AND THE PANEL'S TOP RATE, FOR THE SAME REASON (the contract's
+    // nativePanelTopRate; panelTopRate: it follows the system's Motion
+    // smoothness), sent BEFORE nativeActivityResumed, so the loop finds the
+    // new number when it handles this resume and re-votes where it changed.
     @Override
     protected void onResume() {
         super.onResume();
         nativeAnimatorsEnabled(ValueAnimator.areAnimatorsEnabled());
+        nativePanelTopRate(panelTopRate());
         nativeActivityResumed(true);
     }
 
