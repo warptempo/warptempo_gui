@@ -3227,9 +3227,19 @@ WHAT ONE STATUS-BAR CHANGE COSTS INSIDE A MOTION (forced, both bars shown, handl
 - AT HIS WORKING ZOOM (Center's zoom, the injected pen of tmp/s243/pen.py, `post2acquire` 9.8 ms): the indicator's arrival at
   04:52:35 cost a burst of 6 late frames, its leaving at 04:52:40 2.
 
-NOT MEASURED: his own hand (the plan's last step, not run; the bottom-bar-alone state composes nothing on the GPU, so
-nothing of the system's can wait behind his frames there, by the mechanism of §18.6); a notification's icon arriving
-(expected like the indicator, an animation of the status bar; not forced).
+HIS OWN HAND, CAPTURED AT HIS WORD THE SAME SESSION ("Okay, tell me when to go and what to do."; 05:27 to 05:33, 70 s a
+state on scratch 2, his usual work with the pen at 45, tmp/s245/hand.py; the tablet's files tmp/s245/*hand_s247_m3, _m1,
+_m2, _m0): THE BOTTOM BAR ALONE 2,312 frames, 96.7 % of steps one beat, 5 late, none composed on the GPU, `post2acquire`
+11.1 ms; BOTH SHOWN, the handle's setting off, 2,577, 96.1 %, 2 late, 3 composed (the clock's minute; no indicator's event
+fell in the minute, one having ended four seconds before it), 11.2 ms; THE STATUS BAR ALONE 2,386, 97.9 %, 22 LATE, 17 OF
+THEM ONE STRETCH, 36 composed, 12.6 ms: the location indicator came in at 05:30:40 and again by 05:30:52, inside the minute;
+BOTH HIDDEN 2,658, 98.3 %, 2 late, none composed, 12.3 ms. HIS NOTE: "I only did wall stretches on the last two, so number 3
+and number 4. But I don't believe they would have made that much of a difference. As you see from number 4." HIS GLASS: "I
+didn't see a big difference, but I wasn't looking super closely ... I trust the numbers. They sound reasonable." So his hand
+agrees with the injected counts: the bottom bar alone reads as the bars hidden, and the status bar's hitch is the
+indicator's.
+
+NOT MEASURED: a notification's icon arriving (expected like the indicator, an animation of the status bar; not forced).
 
 THE ROADS, in tmp/s247/ (not committed): state.py (the launch in a chosen bars state, the count of §18.6 through it), tick.py
 (a forced battery or minute change inside a pan), wz.py (the indicator's event at the working zoom, by the clock), sbwatch.py
