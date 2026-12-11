@@ -64,4 +64,5 @@ NOTHING.
 - A new source's first open derives the gain curve on the load path (about 0.2 s), no progress pump (Cache 01).
 - Sub-pixel differences after a page's slide; the KEYS section's `present` / `seated` hold one bit twice, each with its reader.
 - A few comment lines stand some characters over their file's width (input_handler.h, app_state.h, platform_android.cpp, platform_android.h, MainActivity.java, main.xml).
+- THE TICK'S RE-ARM, on a panel other than this tablet's (Sol's Round 47, 2026-12-11; never reached here, where the tick is 5 ms in every mode and never re-arms): a re-arm clears an unread expiry, so one deadline sample shifts at the transition; a panel whose period sits on a whole-millisecond threshold (100 Hz) could step the tick between two lengths across returns to the front. And the launch's line `tick 5 ms` of Tick 02's build was not read on the tablet at its install (the app was not started over his other app).
 - A cancelled single cell of a batch leaves its batch folder under `tmp/`, empty where the folder was fresh (a final render allocates none; a cancelled sweep keeps its folder by the standing ruling; `tmp/` is transient).

@@ -524,9 +524,8 @@
 //   * NO CARD, LABEL OR HOVER NAME NAMES A KEY (architect 2026-10-30; the
 //     hover name's rule at redesign_button_tooltip's head, app_state.h): a
 //     hover name names the act and, on its second line, the glass gesture
-//     that reaches a twin ("Hold to …"), naming the twin as its own key's
-//     first line would, no article or possessive (the rule at
-//     redesign_button_tooltip's head, architect 2026-12-11). A button's
+//     that reaches a twin ("Hold to …"); the second line's wording has its
+//     rule at redesign_button_tooltip's head (app_state.h). A button's
 //     word is a plain word, no letter underlined and never a bracket
 //     (architect 2026-10-30: an access key has no producer).
 //   * ACRONYMS KEEP THEIR CAPS wherever they fall, in either case ("BPM

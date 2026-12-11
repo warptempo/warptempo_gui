@@ -16096,9 +16096,9 @@ inline bool redesign_button_hold_published(const AppState& a,
 // of its own would wear, in line 2's own case — NO ARTICLE AND NO POSSESSIVE
 // THAT THE SENTENCE BROUGHT IN ("Hold to reset trim", "Hold to go to piece
 // start", "Hold for A/B audition"). The rule binds every hold line of the
-// product: this table, the render player's and the score viewer's
-// (render_player_button_shift_hint, media_skip_hold_hint,
-// score_viewer_button_shift_hint).
+// product: this table, the render player's, the score viewer's and the trim
+// presets page's (render_player_button_shift_hint, media_skip_hold_hint,
+// score_viewer_button_shift_hint, trim_presets_button_shift_hint).
 //
 // A LAMP BUTTON'S TEXT NAMES THE TOGGLE (architect 2026-09-01: "use
 // toggle-based wording so it's always accurate"): "Toggle <Mode>",

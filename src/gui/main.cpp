@@ -1761,9 +1761,12 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // and starting the next around the chosen source (gui_main's loop), so
     // there is nothing to wire here.
 
-    // Tick: runs once per event-loop iteration. During playback, re-declares
-    // the scanner's line where the pre-paint hook last placed it (the
-    // heartbeat below), so the paint clock keeps running. Also
+    // Tick: runs on a pass of the event loop only when the timer's bit
+    // stands (GuiPlatform::pump's `if (timer_fired_) ... on_tick_()`, once
+    // per timer period, tick_length_ms); a pass woken by input, a worker's
+    // completion or a vsync callback alone runs no tick. During playback,
+    // re-declares the scanner's line where the pre-paint hook last placed it
+    // (the heartbeat below), so the paint clock keeps running. Also
     // detects natural end-of-playback via the session word's playing bit.
     gui.set_on_tick([&]() {
         // THE NOTIFICATION CARDS' CLOCK, THE TICK'S FIRST TENANT — the one

@@ -438,7 +438,7 @@ because `FT_New_Memory_Face` does not copy.
 
 **Run loop: research §3.4 Model 1, no `AChoreographer`.** The first
 `ALooper_pollOnce` of an iteration blocks for one tick period (5 ms since
-2026-08-27, 8 ms when this was written) and the rest drain with a 0 timeout,
+2026-08-27, 8 ms when this was written; derived since 2026-12-11, below) and the rest drain with a 0 timeout,
 so a busy event source can never starve the repaint; `unlockAndPost`'s blocking on
 buffer availability is the real pacer. *(SUPERSEDED 2026-10-14: the paint's
 gate is AChoreographer's frame callback, one paint per vsync, beside the tick —
@@ -810,7 +810,7 @@ link of a complete object set. `cmake --build build -j$(nproc)` is green.
 | Device | SM-X520 (Galaxy Tab S10 FE), Android 16; the app's GL is ANGLE on Vulkan 1.3.279 over the Samsung Xclipse 540 (the log's GL line, read 2026-12-08). THE AOSP SOURCES THESE NOTES CITE ARE TAGGED `android-15.0.0_r1`, A VERSION BEHIND THE TABLET: the late-frames study of 2026-12-08 found five of its saved tag-15 files byte-identical to a fresh fetch and re-read every function it relied on at `android-16.0.0_r1`; any AOSP reading here is level 3, Samsung's build being closed |
 | Window handed to the activity | **2304 x 1440**, landscape, 1:1 with the panel (the SURFACE is always this, at every setting tried; from 2026-08-27 the WINDOW was the content rect the framework reports, which on an AWAKE panel EXCLUDED BOTH BARS — 60 px status bar, 96 px taskbar — LESS the 14 px of air added under the bar that evening, so **2304x1270 at (0,74)** under the architect's Screen zoom (override density 320); since 2026-10-01 the activity is full screen and the window is the whole surface again, §12.7) |
 | Panel refresh (active mode) | **90 Hz** at most (60 and 30 also supported); the app pins **90 Hz** since 2026-11-16 (from 2026-08-27; 60 from 2026-11-14 to 2026-11-16); 280 dpi bucket / 248.8 real dpi |
-| Backend tick | **5 ms** since 2026-08-27 (was 8 ms; see below) |
+| Backend tick | **5 ms** on this tablet since 2026-08-27 (was 8 ms; see below); DERIVED since 2026-12-11 (Tick 02, `bf7e0038`): half the working panel's period in whole ms, never over 5 (`tick_length_ms`) |
 | Presented frame cadence during a continuous one-finger pan | **median 11.09 ms = 90.2 fps**, p10 11.06, p90 22.14 (≈1 frame in 10 doubles) — measured under the 90 Hz pin |
 | Presented frame cadence under flat 45 (2026-11-16; 12 s a state, Motion smoothness Adaptive, the panel pinned at 90) | play at fine and at coarse zoom and FOLLOW play, MAGNIFY dark / lit: **45.5 fps**, every step 21-22 ms, none late (FOLLOW GPU p50 / max 10 / 12 ms dark, 11 / 14 lit); a pan at a landing **43.7 / 43.5 fps** (dark / lit), between levels **43.6 / 43.7**, 22 ms steps with one or two of 33 ms per 12 s (GPU p50 / max 11 / 14 dark and 11 / 13 lit at the landing, 15 / 16 and 20 / 21 between levels); an oscillating pinch **41.0 / 41.1 fps**, 22 ms steps with about twenty of 33 ms per 12 s, dark and lit alike (the dark pinch's GPU 15 ms, so not GPU-bound; he zooms with the pen's barrel and does not feel them) |
 | WAV load (101 MB, 25.4 M frames) + 14-level peaks pyramid | 479 ms cold, **235–247 ms** with the peaks cache warm |
@@ -823,7 +823,14 @@ link of a complete object set. `cmake --build build -j$(nproc)` is green.
 2026-11-14, then 60 Hz to 2026-11-16).** The Wayland rule is "half the refresh
 period": 90 Hz's half-period is 5.6 ms and the 5 ms tick is it rounded down,
 kept through the 60 Hz pin, so the number stands (a faster tick only polls
-deadlines and drives the scanner, never a wrong frame).
+deadlines and drives the scanner, never a wrong frame). SINCE 2026-12-11 (Tick 02,
+`bf7e0038`; architect: "How can I make it so that next tablet, or that it's more
+adaptive to the tablet's needs?") THE RULE IS THE CODE'S: `tick_length_ms` takes
+half the beat's unit (the working panel's period where a vsync callback carried
+one, else the vote's), rounds it down to a whole ms and caps it at 5, and
+`retune_playback_timer` re-arms the timerfd where the unit moves, one line
+`tick <n> ms` when the length changes: 5 on this tablet at 60 and at 90 Hz, 4 on a
+120 Hz panel, 3 on 144 Hz, the faster arms never run on this panel.
 `adopt_window` asks the window for the rate outright (`kPanelRefreshHz`):
 
 ```c

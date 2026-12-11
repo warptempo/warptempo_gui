@@ -992,9 +992,10 @@ struct AndroidCallbacks {
     }
     // THE VSYNC CALLBACK, ONE BODY AND TWO ENTRIES (posted at pump's tail,
     // where the gate's rule is). It runs on the loop thread inside
-    // drain_looper's ALooper_pollOnce, and its whole body is the two bits:
-    // the post is spent (vsync_pending_) and a frame is due (vsync_due_) —
-    // the paint itself waits for the pass's tail, so the frame carries
+    // drain_looper's ALooper_pollOnce, and what it leaves for the pass's
+    // tail is two bits: the post is spent (vsync_pending_) and a frame is
+    // due (vsync_due_), after the period's hand-over below — the paint
+    // itself waits for the tail, so the frame carries
     // every event the same drain delivers. THE BEAT (the device's
     // `frame_beat`; the rule at g_frame_beat): A CALLBACK THAT CARRIES A
     // PERIOD HANDS IT OVER FIRST (g_working_panel_period_ns, its one writer:
@@ -2632,7 +2633,10 @@ void GuiPlatform::run() {
     // the periodic timerfd, so the blocking poll never waits longer than one
     // tick period for the tick's work (its deadlines), and the
     // vsync callback, posted while damage
-    // waits, so declared damage paints at the next vsync. The stop bit is this
+    // waits, so declared damage paints at the next DUE vsync (the callback
+    // whose frame time the gate in vsync_arrived finds one beat past the
+    // last painted one; pump's tail posts the next callback while damage
+    // still waits). The stop bit is this
     // run's alone (platform.h): cleared here, set by the reopen, never by an
     // exit — which sets should_exit_ and is never cleared.
     run_stop_requested_ = false;
