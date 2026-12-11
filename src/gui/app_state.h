@@ -515,7 +515,7 @@ struct DragState {
 // 2026-10-11 — value_drag_armed and value_drag_posture, below, where the
 // posture's whole contract lives)
 // a plain flag press-and-drag steps a value VERTICALLY — one step per
-// kValueDragPxPerStep authored pixels of travel, UP = INCREASE, measured from
+// value_drag_px_per_step() device px of travel, UP = INCREASE, measured from
 // the y where the drag gate was crossed (2026-09-29) — and THE HORIZONTAL
 // MARKER DRAG IS OFF ON EVERY FLAG (the
 // architect: "we never allow multi-axis dragging; flags move up and down or
@@ -567,7 +567,7 @@ struct ValueDragState {
     // Window px: THE TRAVEL IS MEASURED FROM HERE, and here is the y of the
     // motion event that crossed the drag gate, not the press's (architect
     // 2026-09-29) — the gate's own travel buys no step, so the first step
-    // lands one full kValueDragPxPerStep past the crossing.
+    // lands one full value_drag_px_per_step() past the crossing.
     // THE POINTER'S REAL y (architect 2026-11-15, the no-grid arc): the
     // travel is real, so a step is crossed where the pen crosses it.
     double     origin_y = 0.0;
@@ -588,7 +588,7 @@ struct ValueDragState {
     std::optional<double> start_scale;
     // The step count the last applied motion landed on. The motion arm returns
     // early when the count has not moved, so a hand wandering inside one step's
-    // kValueDragPxPerStep writes nothing and damages nothing.
+    // value_drag_px_per_step() writes nothing and damages nothing.
     int64_t    last_steps  = 0;
     // The undo payload of the TEMPO arm, captured at the begin and pushed by
     // the commit iff the field netted a change — the tempo's
@@ -597,30 +597,6 @@ struct ValueDragState {
     // construction — that arm pushes nothing.
     std::vector<GuiWarpMarker> pre_drag_snapshot;
 };
-
-// HOW FAR THE HAND TRAVELS PER STEP — one authored 100%-scale length, ONE
-// number, and a retune is this line (architect 2026-09-10). It is a LENGTH and
-// so it SCALES: the drag reads it through scaled_px, because a hand's 4 U at
-// a density of 2 (8 device px) is not the same gesture as at 1 (4). Durations
-// never scale; this is not one. NO PLATFORM VALUE IS ITS TWIN (architect
-// 2026-11-30, stock where Android has a value): ViewConfiguration has no
-// distance per step of a value, so the step stays ours. The same
-// travel buys a cent, a bound cent and a hop alike — the
-// step is one step whatever the cell's domain is, which is what makes the
-// gesture read the same on every cell of every flag.
-//
-// 4 U, 8 device px on the tablet, BY THE DRAG GATE'S PROPORTION (architect
-// 2026-11-30: "if andoird stock is smaller than our previous, these shuold
-// follow so they are not disproportional"): the step was ruled at half the
-// drag gate it stood beside, 9 U beside 18 U, and the gate is now Android's
-// touch slop, 8 dp (ViewConfiguration's constructor reads
-// config_viewConfigurationTouchSlop, 8dp in the platform's config.xml), so
-// the step is 9 x 8 / 18 = 4 U. It does not shape the first step: the
-// travel is counted from the CROSSING of the drag gate (the platform's touch
-// slop, drag_moved_threshold_px; 2026-09-29, ValueDragState::origin_y), so
-// the gate's own travel buys nothing and the first step always lands one
-// full step past it.
-inline constexpr double kValueDragPxPerStep = 4.0;
 
 // Drag-time position overlay. Paint sites consult this when a marker
 // index appears in `indices` to read the proposed new time from
@@ -2538,6 +2514,32 @@ inline int64_t long_press_timeout_ms() {
 // ValueDragState::origin_y).
 inline int drag_moved_threshold_px() {
     return platform_gestures().touch_slop_px;
+}
+
+// THE VALUE DRAG'S STEP: HOW FAR THE HAND TRAVELS PER STEP, in device px
+// (ValueDragState above, the gesture) — ONE number for every cell (architect
+// 2026-09-10): the same travel buys a cent, a bound cent and a hop alike —
+// the step is one step whatever the cell's domain is, which is what makes
+// the gesture read the same on every cell of every flag. NO PLATFORM VALUE
+// IS ITS TWIN (architect 2026-11-30, stock where Android has a value):
+// ViewConfiguration has no distance per step of a value, so the step stays
+// ours, and it is ruled against the one platform value beside it.
+// HALF THE DRAG GATE IT STANDS BESIDE (the half architect 2026-09-10, kept
+// to the gate's proportion architect 2026-11-30: "if andoird stock is
+// smaller than our previous, these shuold follow so they are not
+// disproportional"; read from the gate architect 2026-12-11): half of
+// drag_moved_threshold_px(), the platform's touch slop as the app received
+// it, already in device px at the display's density (the platform scaled
+// it; platform_gestures.h), so nothing scales it again — 16 device px of
+// slop and 8 of step on this tablet, the two in proportion on any other.
+// It does not shape the first step: the travel is counted from the CROSSING
+// of the drag gate (2026-09-29, ValueDragState::origin_y), so the gate's own
+// travel buys nothing and the first step always lands one full step past
+// it. ASKED ONLY BY A VALUE DRAG, which no press can begin before the start
+// has the platform's numbers (announce_platform_gestures, the start's
+// tripwire, refuses a start without them).
+inline double value_drag_px_per_step() {
+    return static_cast<double>(drag_moved_threshold_px()) / 2.0;
 }
 
 
@@ -11636,13 +11638,13 @@ inline bool value_drag_armed(const AppState& a) {
 //     PendingMarkerPress, and whose indices belong to a different list (the
 //     button is greyed there, its chord off the mode's allowlist).
 // WHAT THE POSTURE DOES, and the whole of it: while it is true a PLAIN flag
-// press-and-drag is the VALUE DRAG — one step per kValueDragPxPerStep authored
-// pixels of vertical travel, up increasing — and the horizontal marker drag is
-// OFF on every flag ("we never allow multi-axis dragging; flags move up and
-// down or not at all"). THE PRESS ITSELF IS UNTOUCHED, lit or dark: it still
-// stops playback, selects, lands the playhead and addresses the cell at the
-// press (run_marker_click_act), and the barrel press acts at the press and arms
-// nothing, so it cannot become a drag. The posture says
+// press-and-drag is the VALUE DRAG — one step per value_drag_px_per_step()
+// device px of vertical travel, up increasing — and the horizontal marker
+// drag is OFF on every flag ("we never allow multi-axis dragging; flags move
+// up and down or not at all"). THE PRESS ITSELF IS UNTOUCHED, lit or dark: it
+// still stops playback, selects, lands the playhead and addresses the cell at
+// the press (run_marker_click_act), and the barrel press acts at the press
+// and arms nothing, so it cannot become a drag. The posture says
 // WHETHER the gesture is armed; value_drag_target below says ON WHAT, and a
 // press on a non-target — a label ref, a phase reset's payload — is the
 // silent non-event. THE DRAG STEPS THE ONE PRESSED MARKER: a multi-selection

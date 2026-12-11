@@ -41,8 +41,7 @@
 //     tap_coalesce_ms, undo.h).
 // The canvas's other thresholds, and why no platform value is their twin,
 // are stated at their own owners (the zoom's rate, kNavZoomPxPerLevel; the
-// value drag's step, kValueDragPxPerStep, its length the touch slop's
-// proportion).
+// value drag's step, value_drag_px_per_step, half the touch slop).
 struct GuiPlatformGestures {
     int  touch_slop_px         = 0;
     int  double_tap_slop_px    = 0;

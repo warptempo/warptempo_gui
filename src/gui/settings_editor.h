@@ -283,8 +283,9 @@ static_assert(settings_key_names_cover());
 // parentheses 45 FPS instead of a second."), R the whole number nearest
 // 1 s / (N · W), W the working panel's period
 // (GuiPlatform::working_panel_period_ns): "1 (90 FPS)", "2 (45 FPS)",
-// "3 (30 FPS)" on the panel at 90, "1 (60 FPS)", "2 (30 FPS)",
-// "3 (20 FPS)" at 60; WHERE NO PERIOD IS KNOWN YET, THE WORD ALONE ("2"):
+// "3 (30 FPS)", "4 (23 FPS)" on the panel at 90, "1 (60 FPS)",
+// "2 (30 FPS)", "3 (20 FPS)", "4 (15 FPS)" at 60, "4 (30 FPS)" at 120;
+// WHERE NO PERIOD IS KNOWN YET, THE WORD ALONE ("2"):
 // the row never shows a rate off the vote's number, the panel's top rate
 // the window asks (adopt_window), but only off a period the panel carried.
 // EVERY OTHER VALUE IS SHOWN AS IT IS SPELLED (a path):
@@ -346,8 +347,9 @@ struct GuiSettingsEditor {
     // THE VALUE LIST'S VALUES for `key`, one of kSettingsValueListKeys, in
     // the list's order, each value in the key's own spelling, which its
     // tap commits — the list's rows, one per
-    // value (GuiInputHandler::build_value_list_rows): `frame_beat` its three
-    // words in kFrameBeatWords' order (2026-12-04; `1` 2026-12-10). Every
+    // value (GuiInputHandler::build_value_list_rows): `frame_beat` its four
+    // words in kFrameBeatWords' order (2026-12-04; `1` 2026-12-10; `4`
+    // 2026-12-11). Every
     // value is the key's writer spelling
     // (format_frame_beat), so the seat compares
     // it with setting_value byte for byte; a row SHOWS the value's text

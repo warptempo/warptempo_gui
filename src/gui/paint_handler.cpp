@@ -32,8 +32,6 @@
 #include <utility>
 #include <vector>
 
-#include <sys/system_properties.h>   // no reader in this file
-
 // On-screen paint handler: on_redraw and its per-strip paint passes, and
 // on_resize. The waveform plate's column bounds (the draw list's) and the
 // flag-rect cache's off-screen surface (these passes blit it) are produced in

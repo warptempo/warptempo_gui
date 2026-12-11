@@ -8,8 +8,13 @@
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <memory>
+#include <string>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -38,37 +43,62 @@ constexpr int kServerTimeoutMs = 30000;
 constexpr const char* kDeployKeyName       = "deploy_key";
 constexpr const char* kDeployKeyPublicName = "deploy_key.pub";
 
-// GITHUB'S HOST KEYS, PINNED (architect 2026-09-27): the three keys GitHub
-// publishes ("GitHub's SSH key fingerprints", docs.github.com), each checked
-// against that page and the laptop's ~/.ssh/known_hosts on the day, in
-// OpenSSH's SHA256 fingerprint spelling. ALL THREE, KEYED BY TYPE, because the
-// key the server presents is a negotiation this program cannot steer: libgit2
-// orders libssh2's host-key preference from $HOME/.ssh/known_hosts, so a home
-// that lists GitHub's ed25519 key negotiates ed25519 and an empty one (the
+// GITHUB'S HOST KEYS, PINNED FROM A FILE BESIDE THE DEPLOY KEY (architect
+// 2026-09-27; the file architect 2026-12-11): `github_host_keys`, in the
+// deploy key's folder, the keys GitHub's server may present, one line a key,
+// `<TYPE> <fingerprint>` — TYPE the word `ssh-keygen -l` prints in its
+// parentheses (`ED25519`, `ECDSA` or `RSA`), the fingerprint OpenSSH's SHA256
+// spelling without its `SHA256:` prefix (43 characters of base64, unpadded,
+// what base64_unpadded makes of a presented key's hash); blank lines and
+// nothing else beside them (read_github_host_keys, the grammar's one reader).
+// WHOSE TRUST IT IS: THE LAPTOP'S. scripts/warptempo_setup makes the file
+// from the laptop's own OpenSSH known hosts (`$HOME/.ssh/known_hosts`, the
+// keys its ssh accepted for `github.com` and `[ssh.github.com]:443`) and
+// carries it to the tablet as it carries the deploy key, so the tablet
+// trusts exactly what the laptop's ssh trusts. THE DAY GITHUB REPLACES A KEY,
+// the laptop's ssh meets it first and asks to accept it; once accepted, one
+// setup run carries the new line, and no build is needed.
+// EVERY TYPE THE FILE HOLDS, KEYED BY TYPE, because the key the server
+// presents is a negotiation this program cannot steer: libgit2 orders
+// libssh2's host-key preference from $HOME/.ssh/known_hosts, so a home that
+// lists GitHub's ed25519 key negotiates ed25519 and an empty one (the
 // tablet's) negotiates ECDSA. LIBGIT2'S OWN VALIDITY VERDICT — that same
-// known_hosts file — IS IGNORED, so the file can neither widen nor narrow the
-// pin and the answer is the same on every device.
+// known_hosts file — IS IGNORED, so the tablet's home can neither widen nor
+// narrow the pin and the answer is the file's alone.
 //
 // TWO HOST NAMES, ONE SERVER (architect 2026-09-27): `github.com` on port 22,
 // and `ssh.github.com`, GitHub's SSH over port 443 — the same service with the
-// same three keys and the same deploy keys, published for networks that block
+// same keys and the same deploy keys, published for networks that block
 // port 22 (docs.github.com, "Using SSH over the HTTPS port"), which is the
-// remote both clones name (ssh://git@ssh.github.com:443/...). Measured on the
-// day: `ssh-keyscan -p 443 ssh.github.com` presents exactly the three
-// fingerprints below. The name is libgit2's parsed host, without the port.
-struct PinnedHostKey {
-    git_cert_ssh_raw_type_t type;
-    const char*             sha256;  // base64, unpadded
-};
-constexpr PinnedHostKey kGitHubHostKeys[] = {
-    {GIT_CERT_SSH_RAW_TYPE_KEY_ED25519,
-     "+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU"},
-    {GIT_CERT_SSH_RAW_TYPE_KEY_ECDSA_256,
-     "p2QAMXNIC1TJYWeIOttrVc98/R1BUFWu3/LiyKgUfQM"},
-    {GIT_CERT_SSH_RAW_TYPE_RSA,
-     "uNiVztksCsDhcc0u9e8BujQXVUpKZIDTMczCvj3tD2s"},
-};
+// remote both clones name (ssh://git@ssh.github.com:443/...). The file is
+// the union of both names' keys, and setup refuses where the two names give
+// one type different fingerprints, so one list serves both. The name is
+// libgit2's parsed host, without the port; the two names stay here, in the
+// program.
+constexpr const char* kGitHubHostKeysName = "github_host_keys";
 constexpr std::string_view kGitHubHosts[] = {"github.com", "ssh.github.com"};
+
+// A KEY OF THE FILE: its TYPE word's family and its fingerprint. ECDSA is
+// one word for the three curves (ssh-keygen -l prints `ECDSA` for each).
+enum class HostKeyFamily { Ed25519, Ecdsa, Rsa };
+struct PinnedHostKey {
+    HostKeyFamily family;
+    std::string   sha256;  // base64, unpadded
+};
+
+bool family_presents(HostKeyFamily family, git_cert_ssh_raw_type_t raw) {
+    switch (family) {
+    case HostKeyFamily::Ed25519:
+        return raw == GIT_CERT_SSH_RAW_TYPE_KEY_ED25519;
+    case HostKeyFamily::Ecdsa:
+        return raw == GIT_CERT_SSH_RAW_TYPE_KEY_ECDSA_256 ||
+               raw == GIT_CERT_SSH_RAW_TYPE_KEY_ECDSA_384 ||
+               raw == GIT_CERT_SSH_RAW_TYPE_KEY_ECDSA_521;
+    case HostKeyFamily::Rsa:
+        return raw == GIT_CERT_SSH_RAW_TYPE_RSA;
+    }
+    return false;
+}
 
 // ---------------------------------------------------------------------------
 // ownership
@@ -200,11 +230,13 @@ bool per_parent_accepted_paths(git_repository* repo, const git_commit* commit,
 // ---------------------------------------------------------------------------
 
 // ONE REMOTE SESSION'S STATE, shared by the fetch and the push: the deploy
-// key's two paths, what the callbacks learned about a failure, and the
-// caller's cancel token (a fetch's alone; a push is never cancelled).
+// key's two paths, GitHub's host keys as the file beside it holds them, what
+// the callbacks learned about a failure, and the caller's cancel token (a
+// fetch's alone; a push is never cancelled).
 struct RemoteState {
     std::string public_key;
     std::string private_key;
+    std::vector<PinnedHostKey> host_keys;
     int         credential_asks = 0;
     bool        credential_refused = false;
     bool        key_not_offered    = false;  // the server takes no SSH key
@@ -224,9 +256,13 @@ struct RemoteState {
     }
 };
 
+// OpenSSH's fingerprint alphabet, standard base64 (its writer below, the
+// host keys file's reader, read_github_host_keys).
+constexpr std::string_view kBase64Alphabet =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
 std::string base64_unpadded(const unsigned char* bytes, std::size_t n) {
-    static constexpr char kAlphabet[] =
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    constexpr std::string_view kAlphabet = kBase64Alphabet;
     std::string out;
     for (std::size_t i = 0; i < n; i += 3) {
         const unsigned int b0 = bytes[i];
@@ -267,9 +303,9 @@ int remote_credentials(git_credential** out, const char* /*url*/,
 }
 
 // THE HOST-KEY PIN: the server must be GitHub — one of kGitHubHosts —
-// presenting the published key of the type it negotiated, compared by SHA-256
-// fingerprint. `valid` (libgit2's known_hosts verdict) is never read —
-// kGitHubHostKeys owns why.
+// presenting a key of the file's (RemoteState::host_keys) of the type it
+// negotiated, compared by SHA-256 fingerprint. `valid` (libgit2's known_hosts
+// verdict) is never read — kGitHubHostKeysName owns why.
 bool is_github_host(const char* host) {
     if (host == nullptr) return false;
     for (std::string_view h : kGitHubHosts) {
@@ -290,8 +326,10 @@ int remote_certificate_check(git_cert* cert, int /*valid*/, const char* host,
             (hk->type & GIT_CERT_SSH_RAW) != 0) {
             const std::string seen =
                 base64_unpadded(hk->hash_sha256, sizeof(hk->hash_sha256));
-            for (const PinnedHostKey& k : kGitHubHostKeys) {
-                if (k.type == hk->raw_type && seen == k.sha256) match = true;
+            for (const PinnedHostKey& k : state.host_keys) {
+                if (family_presents(k.family, hk->raw_type) &&
+                    seen == k.sha256)
+                    match = true;
             }
         }
     }
@@ -333,6 +371,68 @@ int fetch_update_refs(const char* /*refname*/, const git_oid* /*a*/,
     return static_cast<RemoteState*>(payload)->cancelled() ? GIT_EUSER : 0;
 }
 
+// THE HOST KEYS FILE'S ONE READER (the file and its grammar at
+// kGitHubHostKeysName): every line `<TYPE> <fingerprint>`, one space
+// between, TYPE one of the three words, the fingerprint 43 characters of the
+// base64 alphabet (an unpadded SHA-256); a line empty is skipped. NO FILE
+// refuses (`no GitHub host keys at <path>`, the deploy key's own refusal);
+// so does a file that will not read, a line off the grammar (the first, its
+// number named) and a file with no key line. A refusal is before any
+// connection, as the deploy key's is (prepare_remote_session).
+bool read_github_host_keys(const std::string& path,
+                           std::vector<PinnedHostKey>& out, std::string& diag) {
+    out.clear();
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(path, ec)) {
+        diag = "no GitHub host keys at " + path;
+        return false;
+    }
+    std::ifstream in(path, std::ios::binary);
+    const std::string text((std::istreambuf_iterator<char>(in)),
+                           std::istreambuf_iterator<char>());
+    if (!in && !in.eof()) {
+        diag = "could not read the GitHub host keys at " + path;
+        return false;
+    }
+    // An unpadded SHA-256: 32 bytes, 43 characters.
+    constexpr std::size_t kFingerprintChars = 43;
+    std::size_t line_no = 0;
+    std::size_t start   = 0;
+    while (start < text.size()) {
+        std::size_t end = text.find('\n', start);
+        if (end == std::string::npos) end = text.size();
+        const std::string_view line(text.data() + start, end - start);
+        start = end + 1;
+        ++line_no;
+        if (line.empty()) continue;
+        const std::size_t space = line.find(' ');
+        const std::string_view word = line.substr(0, space);
+        const std::string_view fp =
+            space == std::string_view::npos ? std::string_view{}
+                                            : line.substr(space + 1);
+        const bool fp_ok =
+            fp.size() == kFingerprintChars &&
+            fp.find_first_not_of(kBase64Alphabet) == std::string_view::npos;
+        HostKeyFamily family = HostKeyFamily::Ed25519;
+        bool          word_ok = true;
+        if (word == "ED25519")    family = HostKeyFamily::Ed25519;
+        else if (word == "ECDSA") family = HostKeyFamily::Ecdsa;
+        else if (word == "RSA")   family = HostKeyFamily::Rsa;
+        else                      word_ok = false;
+        if (!word_ok || !fp_ok) {
+            diag = "bad GitHub host keys at " + path + ", line " +
+                   std::to_string(line_no);
+            return false;
+        }
+        out.push_back({family, std::string(fp)});
+    }
+    if (out.empty()) {
+        diag = "no GitHub host key in " + path;
+        return false;
+    }
+    return true;
+}
+
 // THE SESSION'S PRELUDE, the fetch's and the push's alike: SSH ONLY
 // (architect 2026-09-27) — the deploy key is the one credential this program
 // holds and the host-key pin the one proof of the server, and neither exists on
@@ -345,8 +445,9 @@ int fetch_update_refs(const char* /*refname*/, const git_oid* /*a*/,
 // the last point before libgit2 chooses a transport from the spelling (the
 // guard compares identities only). NO KEY IS A REFUSAL BEFORE ANY CONNECTION,
 // never a crash,
-// the path going to `diag`. Fills the key paths into `state`; false with
-// `diag` set.
+// the path going to `diag`; so is no GitHub host keys file beside it, or one
+// off its grammar (read_github_host_keys). Fills the key paths and the host
+// keys into `state`; false with `diag` set.
 bool prepare_remote_session(const std::string& url, RemoteState& state,
                             std::string& diag) {
     if (!gui_git_is_ssh_url(url)) {
@@ -370,14 +471,15 @@ bool prepare_remote_session(const std::string& url, RemoteState& state,
         diag = "no deploy key at " + state.public_key;
         return false;
     }
-    return true;
+    return read_github_host_keys((dir / kGitHubHostKeysName).string(),
+                                 state.host_keys, diag);
 }
 
 // The callbacks' account of a failed session, in the push's long-standing
 // words.
 std::string remote_failure(const RemoteState& state, const char* fallback) {
     if (state.host_key_refused) {
-        return "GitHub's host key did not match the pinned key";
+        return "GitHub's host key did not match the keys setup placed";
     }
     if (state.key_not_offered) {
         return "the remote offers no SSH key authentication";

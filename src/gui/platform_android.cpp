@@ -26,12 +26,14 @@
 
 #include <pthread.h>
 #include <sys/eventfd.h>
+#include <sys/system_properties.h>
 #include <sys/timerfd.h>
 #include <time.h>
 #include <unistd.h>
 
 #include <algorithm>
 #include <atomic>
+#include <charconv>
 #include <chrono>
 #include <cassert>
 #include <cerrno>
@@ -464,9 +466,12 @@ int64_t vote_period_ns() {
 // already Samsung Galaxy tabs at 120 Hertz. Presumably those also have
 // better performance. And I may be able to squeeze more out of them. Let's
 // go ahead and do the frame base rate, or the frame skip rate."): on the
-// 90 Hz panel THREE, 33.3 ms, 30 a second (`3`), TWO, 22.2 ms, 45 (`2`), or
-// ONE, 11.1 ms, 90 (`1`); on the 60 Hz panel 50, 33.3 and 16.7 ms, 20, 30
-// and 60 — the scanner, a drag under the pen, a pan, a pinch, FOLLOW's
+// 90 Hz panel FOUR, 44.4 ms, 22.5 a second (`4`), THREE, 33.3 ms, 30 (`3`),
+// TWO, 22.2 ms, 45 (`2`), or ONE, 11.1 ms, 90 (`1`); on the 60 Hz panel
+// 66.7, 50, 33.3 and 16.7 ms, 15, 20, 30 and 60; on a 120 Hz panel 33.3,
+// 25, 16.7 and 8.3 ms, 30, 40, 60 and 120 (`4` IS FOR SUCH A PANEL, where
+// `3` gives 40 and no other word about 30, architect 2026-12-11: "Agree to
+// all.") — the scanner, a drag under the pen, a pan, a pinch, FOLLOW's
 // scroll, a fling, a spring, a landing and a marker's fade alike. THE
 // SYSTEM'S MOTION SMOOTHNESS CHOOSES THE PANEL, THE KEY THE REFRESHES PER
 // FRAME (architect 2026-12-10): under Adaptive the panel runs at 90, held
@@ -592,10 +597,11 @@ int64_t vote_period_ns() {
 // scanner is about to run (architect 2026-11-16) — the brief window after a
 // fast Stop, one frame of the keepers' one cell
 // (Viewport::invalidate_keep_alive_cell) per
-// GuiPlatform::kDisplayKeepAliveMs, and the A/B audition's rests, that cell
-// at every tick (main.cpp's tick) — and the third while the pen or a
+// GuiPlatform::display_keep_alive_ms(), and the A/B audition's rests, that
+// cell at every tick (main.cpp's tick) — and the third while the pen or a
 // contact is at the canvas (architect 2026-12-01), that cell per
-// kDisplayKeepAliveMs as in the window — frames on the beat like any other.
+// display_keep_alive_ms() as in the window — frames on the beat like any
+// other.
 // Everywhere else at rest nothing presents and the late first frame is
 // accepted. THE UNIT ON THE IDLE PANEL: the working period is the shortest
 // a callback has carried, within the estimate's noise
@@ -603,10 +609,12 @@ int64_t vote_period_ns() {
 // the idle panel's slower vsyncs leave the beat counted in the working
 // panel's period, and the frame lands on the idle panel's first vsync at or
 // past the threshold (THE TOLERANCE's cases below: every idle vsync, 30 a
-// second, but at `3` on the 60 Hz panel's unit, every second, 15 a second,
-// until the panel climbs). The three roads above are what keep the panel
-// off idle where it matters; none of their numbers is reckoned in a
-// refresh period (they are ms against the system's 250 ms idle timer).
+// second, but at `3` and `4` on the 60 Hz panel's unit and at `4` on the
+// 90 Hz panel's, every second, 15 a second, until the panel climbs). The
+// three roads above are what keep the panel off idle where it matters;
+// none of their numbers is reckoned in a refresh period (they are ms
+// against the system's idle timer, 250 ms on this tablet;
+// read_display_keep_alive_ms).
 //
 // THE TOLERANCE, 4 ms, ONE NUMBER FOR EVERY PANEL RATE AND EVERY WORD: the
 // threshold g_frame_beat · B − 4 ms (B the beat's unit, beat_unit_ns) must
@@ -617,8 +625,8 @@ int64_t vote_period_ns() {
 // every period over 4 ms, at every word N: the due vsync 4 ms past the
 // threshold, the one before it B − 4 under it — 7.11 at 90 Hz, 12.67 at 60,
 // 4.33 at 120 (not this panel) — so the frame lands on every N-th vsync:
-// at 90 Hz 90, 45, 30 a second at `1`, `2`, `3`; at 60 Hz 60, 30, 20; at
-// 120 Hz 120, 60, 40.
+// at 90 Hz 90, 45, 30, 22.5 a second at `1`, `2`, `3`, `4`; at 60 Hz 60,
+// 30, 20, 15; at 120 Hz 120, 60, 40, 30.
 // B IS AN ESTIMATE THE SYSTEM CARRIED, NOT THE PANEL'S EXACT PERIOD P. THE
 // BAND (kWorkingPeriodBandDivisor) bounds B against the estimates carried
 // after it, not against P: it is what stops the unit from following the
@@ -628,30 +636,36 @@ int64_t vote_period_ns() {
 // period (measured 2026-12-10: 0.33 % at 90 Hz, 11.111 kept against 11.074;
 // 0.4 % at 60, 16.667 against 16.60), B over P by 0.04 to 0.07 ms: the due
 // vsync N · P is taken while N · B − 4 ≤ N · P, that is N · (B − P) ≤ 4 ms,
-// and those numbers cost N times 0.04 to 0.07 ms of the 4, at most 0.2 ms
-// (60 Hz, `3`); a B a few microseconds under P costs the early margin
+// and those numbers cost N times 0.04 to 0.07 ms of the 4, at most 0.27 ms
+// (60 Hz, `4`); a B a few microseconds under P costs the early margin
 // P − 4 as little. THE BAND'S EDGE IS THE BOUND, NOT A STATE THE TABLET HAS
 // SHOWN: a B a full fifteenth over P would cost N · P / 15 — at 90 Hz 0.74,
-// 1.48, 2.22 ms at `1`, `2`, `3`; at 60 Hz 1.11, 2.22, 3.33, the late
-// margin left at `3` 0.67 ms; at 120 Hz 0.56, 1.11, 1.67; on a 30 Hz
-// working panel 2.22 and then past the 4 at `2` and `3` (4.44, 6.67) — and
-// on the idle panel's cases below the narrowest (unit 11.11 at `3`, unit
-// 16.67 at `2`) would put the threshold at 31.56, 1.78 under the first idle
-// vsync.
+// 1.48, 2.22, 2.96 ms at `1`, `2`, `3`, `4`, the late margin left at `4`
+// 1.04 ms; at 60 Hz 1.11, 2.22, 3.33, the late margin left at `3` 0.67 ms,
+// and past the 4 at `4` (4.44); at 120 Hz 0.56, 1.11, 1.67, 2.22; on a
+// 30 Hz working panel 2.22 and then past the 4 at `2`, `3` and `4` (4.44,
+// 6.67, 8.89) — and on the idle panel's cases below the narrowest (unit
+// 11.11 at `3`, unit 16.67 at `2`) would put the threshold at 31.56, 1.78
+// under the first idle vsync, and unit 16.67 at `4` at 67.11, 0.44 past
+// the second (a frame one idle vsync late).
 // ON A PANEL SLOWER THAN THE UNIT (the idle 30 Hz panel, 33.33 ms apart; a
 // panel capped while the app stays in front): the frame lands on that
 // panel's first vsync at or past the threshold, never earlier than the beat
 // less the tolerance. This tablet's cases, on the idle panel:
 //   UNIT 11.11 (the 90 Hz panel): at `1` the threshold 7.11, 26.22 under the
 //     first idle vsync; at `2` 18.22, 15.11 under it; at `3` 29.33, 4 under
-//     it: every idle vsync, 30.
+//     it: every idle vsync, 30; at `4` 40.44, 7.11 past the first (33.33)
+//     and 26.22 under the second (66.67): every second idle vsync, 15 a
+//     second until the panel climbs.
 //   UNIT 16.67 (the 60 Hz panel): at `1` the threshold 12.67, 20.67 under
 //     the first idle vsync; at `2` 29.33, 4 under it: every idle vsync, 30;
 //     at `3` 46.0, 12.67 past the first (33.33) and 20.67 under the second
-//     (66.67): every second idle vsync, 15 a second until the panel climbs.
+//     (66.67); at `4` 62.67, 29.33 past the first and 4 under the second:
+//     at both every second idle vsync, 15 a second until the panel climbs.
 //   The narrowest margin on the late side is 4 (unit 11.11 at `3`, unit
-//     16.67 at `2`), on the early side 12.67 (unit 16.67 at `3`); over every
-//     case above the narrowest early side is the 120 Hz working panel's 4.33.
+//     16.67 at `2` and at `4`), on the early side 7.11 (unit 11.11 at `4`);
+//     over every case above the narrowest early side is the 120 Hz working
+//     panel's 4.33.
 // BEFORE ANY CALLBACK HAS CARRIED A PERIOD since the launch (callbacks with
 // no timeline of their own; on the timeline road the first callback that
 // carries one seats it before its own compare) the unit is the vote's
@@ -659,19 +673,23 @@ int64_t vote_period_ns() {
 // tablet 11.11 under Adaptive and 16.67 under Standard, each the period of
 // the panel that setting runs, so the frame lands on every N-th vsync as on
 // the working panel. ON A PANEL BELOW THE VOTE'S RATE (a 60 Hz panel under
-// the unit 11.11) `1` takes every vsync, 60 a second, and `2` and
+// the unit 11.11) `1` takes every vsync, 60 a second, `2` and
 // `3` every second, 30 (thresholds 18.22, 1.56 past the first vsync, and
-// 29.33, 12.67 past it, each under the second). ON THE FRAME CALLBACK'S
-// ROAD (FrameTimelineApi absent) NO CALLBACK CARRIES A PERIOD FOR THE WHOLE
-// SESSION and the unit is the vote's period throughout, following the rate
-// as re-read at each return to the front: on the panel at its top rate 1,
-// 2 and 3 refreshes a frame at `1`, `2`, `3`; on a 60 Hz panel under the
-// unit 11.11, 1, 2 and 2.
+// 29.33, 12.67 past it, each under the second), and `4` every third, 20
+// (threshold 40.44, 7.11 past the second and 9.56 under the third). ON THE
+// FRAME CALLBACK'S ROAD (FrameTimelineApi absent) NO CALLBACK CARRIES A
+// PERIOD FOR THE WHOLE SESSION and the unit is the vote's period
+// throughout, following the rate as re-read at each return to the front:
+// on the panel at its top rate 1, 2, 3 and 4 refreshes a frame at `1`,
+// `2`, `3`, `4`; on a 60 Hz panel under the unit 11.11, 1, 2, 2 and 3.
 // A frame time is the vsync's own timestamp (CLOCK_MONOTONIC), its jitter
 // well under a millisecond, so with the kept estimate within the
 // estimator's measured error (above) no margin is within its reach: the
 // beat never takes a vsync early and never skips the one it is due on. At
-// the band's edge the 0.67 ms left at 60 Hz, `3`, would be within it.
+// the band's edge the 0.67 ms left at 60 Hz, `3`, would be within it, and
+// at 60 Hz, `4`, the band's edge alone is past the tolerance (4.44 ms of
+// the 4, above): at the band's edge the margins hold through `3` at 60 Hz
+// and through `4` at 90 and 120 Hz.
 // g_frame_beat'S CONSTRUCTION STATE, 3, IS NO FIRST-RUN VALUE: the defaults
 // file's (device_config.h's THE FIRST-RUN VALUES) seats it before the loop
 // runs, and only the loop's thread reads it.
@@ -851,14 +869,17 @@ int64_t monotonic_now_ns() {
 //      the gate's own threshold (AndroidCallbacks::vsync_arrived) counted in
 //      the panel's real periods. ON THE WORKING PANEL ITSELF (P = B within
 //      the band; THE TOLERANCE's inequality N · (B − P) ≤ 4 ms is this k's
-//      too) k IS THE BEAT: on the 90 Hz panel at `3` (29.33 / 11.11 rounds up to 3)
+//      too) k IS THE BEAT: on the 90 Hz panel at `4` (40.44 / 11.11 rounds
+//      up to 4) the frame shows at E + 3 · P, the stamp E + 5 · P / 2; at
+//      `3` (29.33 / 11.11 rounds up to 3)
 //      the frame shows at E + 2 · P, the stamp E + 3 · P / 2; at `2` (18.22 /
 //      11.11 rounds up to 2) at E + P, the stamp E + P / 2; at `1` at E, the
 //      stamp E − P / 2; on the 60 Hz panel the same k's. ON THE IDLE 30 Hz
-//      PANEL it is counted in idle periods: k = 1 (at E) at every word under
-//      the 90 Hz unit and at `1` and `2` under the 60 Hz unit; k = 2 at `3`
-//      under the 60 Hz unit (46.0 / 33.33 rounds up to 2: E + P, the gate
-//      taking every second idle vsync there).
+//      PANEL it is counted in idle periods: k = 1 (at E) at `1`, `2` and `3`
+//      under the 90 Hz unit and at `1` and `2` under the 60 Hz unit; k = 2
+//      at `4` under the 90 Hz unit (40.44 / 33.33 rounds up to 2) and at `3`
+//      and `4` under the 60 Hz unit (46.0 and 62.67 / 33.33 round up to 2:
+//      E + P, the gate taking every second idle vsync there).
 //   THE FRAME SHOWS AT E + (k − 1) · P, the last refresh before the next
 //      frame's own E (the next frame begins k periods on, so its E is
 //      E + k · P) — consecutive frames show k · P apart, whatever each cost
@@ -902,7 +923,7 @@ int64_t presentation_stamp_ns(int64_t expected_ns, int64_t period_ns) {
 // THE DISPLAY KEEP-ALIVE'S CLOCK (architect 2026-11-13): the
 // steady clock in ms, present()'s stamp and display_keep_alive_due's now —
 // the platform's two readings compare only with each other (the period,
-// GuiPlatform::kDisplayKeepAliveMs; the facts and the ruling at
+// GuiPlatform::display_keep_alive_ms; the facts and the ruling at
 // kDisplayKeepAliveFastStopMs, playback_lifecycle.h).
 int64_t platform_monotonic_ms() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -956,7 +977,7 @@ std::optional<int64_t> GuiPlatform::working_panel_period_ns() {
 }
 
 // THE BEAT'S ONE SEAT (the declaration's; the rule at g_frame_beat): the
-// device config's `frame_beat`, the reader's own word, so a 1, a 2 or a 3.
+// device config's `frame_beat`, the reader's own word, so a 1, 2, 3 or 4.
 void GuiPlatform::set_frame_beat(int refreshes) { g_frame_beat = refreshes; }
 
 // ---------------------------------------------------------------------------
@@ -1271,6 +1292,50 @@ std::expected<DeviceConfig, std::string> GuiPlatform::device_config_defaults() {
     return shipped_device_config_defaults(mgr);
 }
 
+// THE DISPLAY KEEP-ALIVE'S PERIOD, ms (architect 2026-12-11; the period's
+// contract at GuiPlatform::display_keep_alive_ms, the keep-alive's facts and
+// ruling at kDisplayKeepAliveFastStopMs, playback_lifecycle.h): FOUR FIFTHS
+// OF THE PANEL'S IDLE TIMER, so a window kept awake presents again with a
+// fifth of the timer to spare, on any panel whose build states its timer.
+// THE TIMER IS READ FROM THE SYSTEM PROPERTY
+// `ro.surface_flinger.set_idle_timer_ms`, a build property of Android's
+// compositor as this tablet's build states it — not a public API (the order
+// of authority's level 3 / 4: the platform as the build carries it, not a
+// documented contract) — read on this tablet as 250 (2026-12-11, readable
+// under the app's identity through `run-as`), agreeing with the two
+// measurements recorded at kDisplayKeepAliveFastStopMs (250 ms 2026-11-13,
+// about 245 ms 2026-12-01): 250 gives 200. A WHOLE NUMBER ABOVE 0 gives
+// `timer * 4 / 5` in whole ms, never under 1; THE PROPERTY ABSENT, EMPTY,
+// NOT A WHOLE NUMBER, OR 0 (a build that states no timer) keeps 200, the
+// measured fallback: four fifths of the 250 ms measured on this tablet's
+// panel. Read once, at init, and held for the process; its one launch line
+// names the period and where it came from.
+static int64_t read_display_keep_alive_ms() {
+    constexpr int64_t kMeasuredFallbackMs = 200;
+    char value[PROP_VALUE_MAX] = {};
+    const int len =
+        __system_property_get("ro.surface_flinger.set_idle_timer_ms", value);
+    int64_t timer_ms = 0;
+    if (len > 0) {
+        const auto [end, ec] = std::from_chars(value, value + len, timer_ms);
+        if (ec != std::errc{} || end != value + len) timer_ms = 0;
+    }
+    if (timer_ms <= 0) {
+        std::fprintf(stderr,
+                     "warptempo_gui: keep-alive %lld ms (no idle timer "
+                     "stated)\n",
+                     static_cast<long long>(kMeasuredFallbackMs));
+        return kMeasuredFallbackMs;
+    }
+    const int64_t period_ms = std::max<int64_t>(1, timer_ms * 4 / 5);
+    std::fprintf(stderr,
+                 "warptempo_gui: keep-alive %lld ms (the panel's idle timer "
+                 "%lld ms)\n",
+                 static_cast<long long>(period_ms),
+                 static_cast<long long>(timer_ms));
+    return period_ms;
+}
+
 bool GuiPlatform::init(int width, int height) {
     app_ = g_android_app;
     if (!app_) {
@@ -1303,6 +1368,9 @@ bool GuiPlatform::init(int width, int height) {
     }
     if (!arm_playback_timer()) return false;
     watch_fd(timerfd_, kIdentTimer);
+    // THE DISPLAY KEEP-ALIVE'S PERIOD, read once for the process, its
+    // launch line written (read_display_keep_alive_ms).
+    display_keep_alive_ms_ = read_display_keep_alive_ms();
 
     // THE LOOP'S SECOND WAKE SOURCE, THE VSYNC CALLBACK (2026-10-14; the
     // gate's rule at pump's tail). AChoreographer_getInstance answers THIS
@@ -1712,9 +1780,14 @@ void GuiPlatform::ensure_gl_context() {
         EGL_DEPTH_SIZE, 0, EGL_STENCIL_SIZE, 0,
         EGL_NONE,
     };
-    EGLConfig configs[64];
+    // THE WHOLE LIST, its length asked first (architect 2026-12-11): a
+    // driver listing more matching configs than a fixed array holds, deeper
+    // ones first, could leave the 8/8/8/8 one past its end.
     EGLint n = 0;
-    if (!eglChooseConfig(dpy, want, configs, 64, &n))
+    if (!eglChooseConfig(dpy, want, nullptr, 0, &n))
+        gl_fatal("eglChooseConfig failed", eglGetError());
+    std::vector<EGLConfig> configs(static_cast<std::size_t>(n));
+    if (n > 0 && !eglChooseConfig(dpy, want, configs.data(), n, &n))
         gl_fatal("eglChooseConfig failed", eglGetError());
     EGLConfig chosen = nullptr;
     for (EGLint i = 0; i < n && !chosen; ++i) {
@@ -2253,7 +2326,7 @@ GuiPlatform::PresentOutcome GuiPlatform::present() {
 bool GuiPlatform::display_keep_alive_due() const {
     if (!window_ || !window_activated_ || !has_initial_configure_) return false;
     if (presentation_held_ || !damage_.empty()) return false;
-    return platform_monotonic_ms() - last_present_ms_ >= kDisplayKeepAliveMs;
+    return platform_monotonic_ms() - last_present_ms_ >= display_keep_alive_ms_;
 }
 
 // THE OPEN'S HOLD'S ONE FRAME (the rule at platform.h's head): painted and

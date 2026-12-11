@@ -596,8 +596,8 @@ struct Viewport {
     // never fires inside the act) and the display keep-alive's two timed
     // roads, the brief window after a fast Stop and the pen or a contact at
     // the canvas (the tick's head, one damage per
-    // GuiPlatform::kDisplayKeepAliveMs). (The timestamp is the chrome's, the
-    // TIMESTAMP section, ui_snapshot.cpp: it owes the canvas no damage.)
+    // GuiPlatform::display_keep_alive_ms()). (The timestamp is the chrome's,
+    // the TIMESTAMP section, ui_snapshot.cpp: it owes the canvas no damage.)
     void invalidate_keep_alive_cell();
     // Narrow PLAYHEAD damage: the union (or the pair) of the two given
     // COLUMNS' rects (playhead_invalidate_rect; playhead_pixel_x's

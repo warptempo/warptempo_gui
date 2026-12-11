@@ -5557,7 +5557,7 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
             // THE TRAVEL COUNTS FROM THE CROSSING, NOT THE PRESS (architect
             // 2026-09-29): the origin handed to begin is THIS EVENT'S y, so
             // the drag gate's own travel is not spent on steps and the first
-            // step lands one full kValueDragPxPerStep (scaled) past the
+            // step lands one full value_drag_px_per_step() past the
             // crossing. The begin is still
             // followed by this event's own apply, the marker drag's
             // fall-through said as a call, and that apply now lands on step

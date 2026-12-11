@@ -307,9 +307,10 @@ public:
     // ref `refs/remotes/origin/<branch>` to what the server accepted. Never
     // forced: a remote that has moved is refused as non-fast-forward. SSH ONLY
     // (scp-style or ssh://, port 22 or GitHub's port 443), with the DEPLOY KEY
-    // beside the device config and GitHub's three published host keys pinned
-    // (git_repo.cpp owns all three rules). False with `diag` for every
-    // failure, a server-side rejection included. NO HOOK RUNS.
+    // beside the device config and GitHub's host keys pinned from the file
+    // setup places beside it (git_repo.cpp owns all three rules). False with
+    // `diag` for every failure, a server-side rejection included. NO HOOK
+    // RUNS.
     bool push_branch(const std::string& branch,
                      const std::string& destination_url,
                      std::string&       diag);

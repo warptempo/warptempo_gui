@@ -26,15 +26,24 @@ HARFBUZZ_SHA256=9dae9538aae2ffdf70cec31f2c27bf68e2aaeeae3112688467697d5faf6194f7
 
 PIXMAN_VER=0.46.4
 PIXMAN_TAR=pixman-$PIXMAN_VER.tar.gz
-# cairographics.org is unreachable from this host (connect timeout, IPv4, DNS
-# resolves) -- the debian pool copy is the pristine upstream .orig tarball and
-# its sha256 is published in pixman_0.46.4-1.dsc. See android_notes.md.
-PIXMAN_URL=http://deb.debian.org/debian/pool/main/p/pixman/pixman_${PIXMAN_VER}.orig.tar.gz
+# PIXMAN AND CAIRO COME FROM DEBIAN'S PERMANENT ARCHIVE, snapshot.debian.org
+# (architect 2026-12-11): cairographics.org did not answer from this host
+# (connect timeout, IPv4, DNS resolves), and Debian's .orig tarball is the
+# pristine upstream one, its sha256 published in the package's .dsc
+# (pixman_0.46.4-1.dsc, cairo_1.18.4-3.dsc; android_notes.md). The SNAPSHOT
+# ARCHIVE, not Debian's package pool: the pool drops a version once no suite
+# carries it, the snapshot archive keeps every file it ever held, for good.
+# Each URL is the archive's content address, `/file/<sha1>/<name>`, the long
+# hex being the archive's own name for the file (its sha1), so it cannot
+# follow $PIXMAN_VER / $CAIRO_VER: A VERSION CHANGE REPLACES THE WHOLE URL
+# (and the sha256 beside it). The cached file keeps the name in *_TAR
+# (wt_src names the cache, not the URL).
+PIXMAN_URL=https://snapshot.debian.org/file/e1bd7d0406cafdf0f969510b19f3325945f0c541/pixman_0.46.4.orig.tar.gz
 PIXMAN_SHA256=d09c44ebc3bd5bee7021c79f922fe8fb2fb57f7320f55e97ff9914d2346a591c
 
 CAIRO_VER=1.18.4
 CAIRO_TAR=cairo-$CAIRO_VER.tar.xz
-CAIRO_URL=http://deb.debian.org/debian/pool/main/c/cairo/cairo_${CAIRO_VER}.orig.tar.xz
+CAIRO_URL=https://snapshot.debian.org/file/0331eaa0ec3b0dfe859b6d966e572dfaac7d1d90/cairo_1.18.4.orig.tar.xz
 CAIRO_SHA256=445ed8208a6e4823de1226a74ca319d3600e83f6369f99b14265006599c32ccb
 
 # The history view's git (src/gui/git_repo.cpp): OpenSSL -> libssh2 -> libgit2,

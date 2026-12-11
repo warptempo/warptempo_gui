@@ -287,11 +287,11 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
     };
 
     // THE BEAT (architect 2026-12-04, a permanent key; the head's list in
-    // device_config.h): one of three words under its one grammar owner
+    // device_config.h): one of four words under its one grammar owner
     // (parse_frame_beat), IN FORCE AT THE NEXT LAUNCH, which seats it before
     // the loop runs (gui_main, GuiPlatform::set_frame_beat): the live struct
     // takes it and the config is written, and nothing else acts — NO CARD,
-    // no restart prompt (his ruling). The page opens its VALUE LIST (3 words,
+    // no restart prompt (his ruling). The page opens its VALUE LIST (4 words,
     // kSettingsValueListKeys, each shown with its FPS), its one door
     // (recall_gui_setting_value the list's seat).
     if (key == "frame_beat") {

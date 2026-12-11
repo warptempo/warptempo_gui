@@ -2211,6 +2211,17 @@ void GuiGlCanvas::bind_fixed_state() {
 // THE SIX PROGRAMS, built at the first make current and kept with the
 // context.
 void GuiGlCanvas::ensure_programs() {
+    // THE GPU'S TEXTURE LIMIT (architect 2026-12-11), asked once, here,
+    // where the context's canvas state is first made, ahead of every
+    // allocation (this function runs before the first ensure_texture), and
+    // held with the context (forget clears it). ES 3.0 guarantees 2048
+    // alone; the two textures that grow with the surface are checked
+    // against it at their allocations (check_texture_size).
+    if (max_texture_size_ <= 0) {
+        GLint limit = 0;
+        glGetIntegerv(GL_MAX_TEXTURE_SIZE, &limit);
+        max_texture_size_ = limit;
+    }
     if (!program_) {
         const GLuint prog =
             link_canvas_program(host_, kCanvasVertexShader,
@@ -2387,6 +2398,26 @@ void GuiGlCanvas::ensure_frame_target(int which) {
     else                       still_id_ = 0;
 }
 
+// A TEXTURE PAST THE GPU'S LIMIT IS FATAL (architect 2026-12-11; the limit
+// at ensure_programs): asked at the two allocations that grow with the
+// surface — the backbuffer's texture (ensure_texture) and the plate's bounds
+// texture, as wide as its widest row of bars (up to 2 x (W + 6), W the
+// plate's width in device px) rounded up to its capacity step (upload_list;
+// 5120 on this tablet) — before the allocation. A texture
+// over the limit would fail with a GL error nothing reads and leave the
+// canvas empty, so a program that cannot draw refuses with its reason: one
+// line naming the need and the limit, the init tripwires' class (no clamp,
+// no fallback).
+void GuiGlCanvas::check_texture_size(const char* what, int w, int h) const {
+    if (w <= max_texture_size_ && h <= max_texture_size_) return;
+    char line[256];
+    std::snprintf(line, sizeof(line),
+                  "the GL canvas: %s needs %d x %d texels, past the GPU's "
+                  "limit of %d (GL_MAX_TEXTURE_SIZE)",
+                  what, w, h, max_texture_size_);
+    canvas_fatal(host_, line);
+}
+
 // THE CANVAS TEXTURE FOLLOWS THE BACKBUFFER: one GL_RGBA8 texture of its
 // size, immutable storage, one level, NEAREST both ways (texelFetch reads no
 // filter; the parameters keep the texture plainly complete), remade when the
@@ -2398,6 +2429,7 @@ void GuiGlCanvas::ensure_frame_target(int which) {
 void GuiGlCanvas::ensure_texture(int w, int h) {
     if (texture_ && texture_w_ == w && texture_h_ == h)
         return;
+    check_texture_size("the backbuffer's texture", w, h);
     if (texture_) glDeleteTextures(1, &texture_);
     glGenTextures(1, &texture_);
     glBindTexture(GL_TEXTURE_2D, texture_);
@@ -3056,6 +3088,7 @@ bool GuiGlCanvas::redraw_last_frame(unsigned int fbo) {
 // object made in it with it; the names are forgotten so a later context
 // would build its own.
 void GuiGlCanvas::forget() {
+    max_texture_size_ = 0;
     program_   = 0;
     height_uniform_ = -1;
     texture_   = 0;
@@ -3650,6 +3683,8 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list,
                 kColumnsCapacityStep;
             columns_w_ = std::max(columns_w_, grown_w);
             columns_h_ = std::max(columns_h_, rows);
+            check_texture_size("the plate's bounds texture", columns_w_,
+                               columns_h_);
             glTexImage2D(GL_TEXTURE_2D, 0, core ? GL_RGBA16I : GL_RG16I,
                          columns_w_, columns_h_, 0,
                          core ? GL_RGBA_INTEGER : GL_RG_INTEGER, GL_SHORT,

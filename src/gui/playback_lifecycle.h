@@ -75,7 +75,7 @@ inline constexpr const char* kPlaybackDeviceUnavailableCard =
 // under 0.15 s; calm use never showed one.
 // THE FORMS NOT TAKEN: a keep-alive at every vsync cost ~46 % app / ~53 %
 // SurfaceFlinger (the panel pinned at 90 Hz); a permanent
-// sparse keep-alive (one frame after GuiPlatform::kDisplayKeepAliveMs
+// sparse keep-alive (one frame after GuiPlatform::display_keep_alive_ms()
 // without a present, about five a second at rest) held 90 Hz but cost about
 // 11 % battery.
 // THE RULING: the sparse keep-alive, ARMED ONLY BRIEFLY — A STOP LANDING
@@ -93,7 +93,9 @@ inline constexpr const char* kPlaybackDeviceUnavailableCard =
 // (g_frame_beat, platform_android.cpp), not on the idle 30 Hz panel's late
 // first refresh. THE FRAMES IT PRESENTS are the keepers' one cell alone
 // (Viewport::invalidate_keep_alive_cell), small frames, one per
-// GuiPlatform::kDisplayKeepAliveMs inside the window. TWO CONSTEXPRS, NO
+// GuiPlatform::display_keep_alive_ms() inside the window (four fifths of
+// the panel's idle timer as the build states it, 200 ms on this tablet;
+// read_display_keep_alive_ms, platform_android.cpp). TWO CONSTEXPRS, NO
 // DEVICE KEY ("I'm not going to be able to test this reliably": he
 // recompiles with either raised). The arming is GuiPlaybackLifecycle's (the
 // stamp at the user's launch entries, the window at the one stop body's
@@ -121,7 +123,7 @@ inline constexpr const char* kPlaybackDeviceUnavailableCard =
 // OVER IT (the platform's hover, HOVER_ENTER to HOVER_EXIT, the pointer's
 // in-window bit the canvas's hover gate reads, AppState::pointer_in_window),
 // the tick head asks the same question and damages the same cell: one small
-// frame per GuiPlatform::kDisplayKeepAliveMs only where nothing else
+// frame per GuiPlatform::display_keep_alive_ms() only where nothing else
 // presented, on the beat like any frame. IT ENDS WITH ITS CONDITION — the
 // last contact's lift with the pen out of range, the hover's exit, the
 // activity's pause (a hard end for touch and hover) — WITH NO TAIL WINDOW

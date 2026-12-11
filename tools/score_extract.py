@@ -8,7 +8,7 @@
 # numpy and Pillow (PIL); for a video ffmpeg and ffprobe on PATH, for a PDF poppler's pdftoppm and pdfinfo (a PDF
 # without them is refused in one line).
 #
-#   score_extract.py <video or PDF> <outdir> [--fit W:H] [--rate R] [--url LINK]
+#   score_extract.py <video or PDF> <outdir> --fit W:H [--rate R] [--url LINK]
 #   score_extract.py --zip <score folder> <out.zip>
 #
 # THE SCORE ZIP (--zip; architect 2026-12-08: "the scores, I'd like to be able to drop it as a zip. So it would be
@@ -51,17 +51,24 @@
 # name, every page<NNN>.png in the folder (the spelling this tool no longer writes) and every page<NNN>.jpg numbered
 # past the new count or misspelled (stale_pages). A refusal (one line, exit 1) writes nothing. Nothing about the pages
 # is the user's to set: what a page is and where its range runs are read off the video (WHAT A PAGE IS).
-#   --fit W:H   THE VIEWER'S BOX in device px (default PAGE_FIT, whose comment says whose box): each page is scaled, down or up, to
-#               fit inside it keeping the video's aspect (fit_size), always exactly the viewer's fit size: 2073x1166
-#               from any 16:9 video at the default (k = min(2304/1920, 1166/1080) = 1.0796); a PDF's slice is the box's height and its page's width at THE
-#               DOCUMENT SCALE. THE FILE IS THAT PICTURE PADDED TO THE BOX'S PARITY (center_pad; architect 2026-11-15:
-#               the viewer shows a page at 100 % on whole pixels, centered): where the side that does not fill the box
-#               leaves an odd number of pixels, the page gains one column on its right (or one row at its bottom), its
-#               own edge column repeated, so the leftover halves evenly — one column from a 16:9 video at the default
+#   --fit W:H   THE VIEWER'S BOX in device px, REQUIRED (architect 2026-12-11: no default box, since a default would be
+#               some tablet's number under some layout; option_fit refuses a run without it). WHOSE BOX: the score
+#               page's picture on the tablet (apk/java/com/warptempo/gui/ScoreSurface.java: the content of the page's
+#               window, the panel's width, under the page's top bar and above its foot row), which the Material chrome
+#               and the system's bars size; no tool recomputes it, and the page logs it when it is laid out
+#               (ScoreSurface.takeBox, logcat tag warptempo, `score page box WxH`): that pair, as W:H, is what --fit
+#               takes, for this tablet or any other screen or density. The viewer fits a page to its live box whatever
+#               box the pages on file were fitted to (ScoreSurface.java's THE PICTURE'S ROAD), so a page fitted to
+#               another box is shown scaled, and a rerun at the logged pair re-fits the folder to the box.
+#               Each page is scaled, down or up, to fit inside the box keeping the video's aspect (fit_size), always
+#               exactly the viewer's fit size: 2073x1166 from any 16:9 video at a 2304x1166 box (k = min(2304/1920,
+#               1166/1080) = 1.0796); a PDF's slice is the box's height and its page's width at THE DOCUMENT SCALE.
+#               THE FILE IS THAT PICTURE PADDED TO THE BOX'S PARITY (center_pad; architect 2026-11-15: the viewer shows
+#               a page at 100 % on whole pixels, centered): where the side that does not fill the box leaves an odd
+#               number of pixels, the page gains one column on its right (or one row at its bottom), its own edge
+#               column repeated, so the leftover halves evenly — one column from a 16:9 video at a 2304x1166 box
 #               (2304 - 2073 = 231 is odd: the file 2074x1166), 2102x1182 from one at a 2256x1182 box (2256 - 2101 =
-#               155 is odd), none from one at a 2304x1170 box (2080x1170, 2304 - 2080 = 224 is even). The viewer prints its box at its open, `warptempo_gui: score page box WxH` (the
-#               laptop's terminal, the tablet's logcat warptempo:I): that pair, as W:H, pre-sizes the pages for
-#               another screen or density.
+#               155 is odd), none from one at a 2304x1170 box (2080x1170, 2304 - 2080 = 224 is even).
 #   --rate R    the unit of pages.txt's frames (default the video's audio sample_rate; required when the video has no
 #               audio stream, which then writes no audio.wav and removes a previous one). REFUSED WITH A PDF: a PDF's
 #               frames are its pages, at rate 1.
@@ -115,7 +122,7 @@
 #   (mean 254.0, no bar lines), the 6-frame fill of page 071 before it. Its run: 141 pages, page 001 the
 #   first page of music (Molto Allegro, bars 1-5) from frame 0, page 045 the Andante's first at 6:00.333, page 141 the
 #   finale's last (bars 303-308) to the video's end, 1381.033 s (the soundtrack runs 8 ms longer); bar lines 4 to 13 a
-#   page; audio.wav 265 MB. Its pages at the default fit then (the 2026-10 box, 1111 rows) were 1975x1111.
+#   page; audio.wav 265 MB. Its pages at the fit box then (the 2026-10 box, 1111 rows) were 1975x1111.
 # - THE JUPITER RIP, youtube gAmw8ATln68, "Wolfgang Amadeus Mozart: Symphony No. 41 in C major "Jupiter" K. 551
 #   (1788) [gAmw8ATln68].webm": 1920x1080 VP9 at 25/1 fps, opus 48000 Hz stereo, 2384.4 s, 183 MB, the score
 #   pillarboxed (217 px of black either side). The scan finds 199 cuts, one crossfade (one frame, 38:34.200), and
@@ -130,7 +137,7 @@
 #   page 194 not at all, so it is 195's. Its run: 200 pages, page 001 the first page of music from frame 0
 #   (the cover and both its fades its fill), page 173 the 1.8 s volta page (35:38.440), page 200 the finale's last to
 #   the video's end, 2384.360 s (the soundtrack runs 16 ms longer); bar lines 4 to 16 a page; audio.wav 458 MB.
-#   Its pages at the default fit then (the 2026-10 box, 1111 rows) were 1975x1111, enlarged about 3 %.
+#   Its pages at the fit box then (the 2026-10 box, 1111 rows) were 1975x1111, enlarged about 3 %.
 #
 # THE MEASURED COSTS on this laptop, 2026-10-26 night, the grabs then PNG at 2304 px wide. The Jupiter rip: 2 min 54 s wall from nothing, of which the
 # 1080p scan is about 1 min 27 s; 1 min 28 s on its cached scan (the page test's 204 midpoint decodes with their
@@ -243,11 +250,12 @@
 #   gray at PDF_SUPERSAMPLE times the size wanted and Pillow box-averages it down, so both the analysis render and the
 #   slice's are area-scaled as the video road's frames are.
 #
-# THE PDF ROAD'S INSTANCES (measured 2026-10-27 at the default box then, the 2026-10 box of 1111 rows, so every
-# "x 1111" slice height below is that box's, not today's 1166; PAD 26, the staff test, the extent, the rise and the
-# average rows; "rows" are canonical, "systems" the rule's sure ones, "slices" the pages written; "sure", "average" and
-# "dropped" count the PDF pages by outcome). K.550 is the one the rule was ruled on; the ten others are the test set of
-# tmp/research/mozart_pdfs/, and where their rule's systems are not the printed ones is listed below.
+# THE PDF ROAD'S INSTANCES (measured 2026-10-27 at the fit box then, the 2026-10 box of 1111 rows, so every
+# "x 1111" slice height below is that box's, not the score page's box as it stands; PAD 26, the staff test, the
+# extent, the rise and the average rows; "rows" are canonical, "systems" the rule's sure ones, "slices" the pages
+# written; "sure", "average" and "dropped" count the PDF pages by outcome). K.550 is the one the rule was ruled on;
+# the ten others are the test set of tmp/research/mozart_pdfs/, and where their rule's systems are not the printed
+# ones is listed below.
 # - K.550, IMSLP #00072 (Breitkopf, 1-bit CCITT at 320 dpi, 595 x 792 pt, every page): 49 pages, all sure, 2 systems
 #   each, the tallest 451 rows (PDF page 7); scale 3.012 px/pt (216.9 dpi); slices 1792 x 1111, 98 of them, one system
 #   each; 13.8 s.
@@ -353,15 +361,6 @@ FADE_FLOOR = 16.0
 # THE SCAN'S THUMBNAIL, the size the motion thresholds were measured at. `flags=area` is the box average a downscale
 # this deep wants, and it is the cheap scaler: bicubic adds 2.3 s per 60 s of 4K video at 30 fps, area 0.7 s.
 DIFF_W, DIFF_H = 480, 270
-# THE DEFAULT FIT BOX (--fit's default): the score viewer's fit box on the Galaxy Tab S10 FE (2304 x 1440 px at its
-# density 2.0) as the viewer printed it under the tablet's earlier, painted layout. THE TABLET'S BOX AS IT STANDS is the
-# score page's picture (apk/java/com/warptempo/gui/ScoreSurface.java: the content of the page's window, the panel's
-# width, under the page's top bar and above its foot row), which the Material chrome and the system's bars size; no
-# tool recomputes it, and the page logs it when it is laid out (ScoreSurface.takeBox, logcat tag warptempo, `score
-# page box WxH`), the pair --fit takes. The viewer fits a page to its live box whatever box the pages on file were
-# fitted to (ScoreSurface.java's THE PICTURE'S ROAD), so a page fitted at this default is shown scaled, and a rerun at
-# the logged pair re-fits the folder to the box.
-PAGE_FIT = (2304, 1166)
 # THE PAGE FILE: GRAYSCALE JPEG at this quality, Huffman-optimized (architect 2026-10-26: "grayscale ok", quality 92).
 # A score page is black ink on paper, so one channel loses nothing a reader sees; ffmpeg's mjpeg encoder writes no
 # gray JPEG (its pixel formats are yuvj420p, 422p and 444p alone), so the grab pipes ffmpeg's gray rawvideo to Pillow,
@@ -598,9 +597,11 @@ def option_int(claimed, flag, default, low):
 
 
 def option_fit(claimed):
-    """--fit W:H as (W, H), two whole numbers of at least 1 joined by one colon; PAGE_FIT without it."""
+    """--fit W:H as (W, H), two whole numbers of at least 1 joined by one colon; REQUIRED (the head's --fit: no
+    default box), a run without it refused."""
     if "--fit" not in claimed:
-        return PAGE_FIT
+        raise OptionError("--fit W:H is required: the score page's box, which the app logs when the page is laid out "
+                          "(`score page box WxH`, logcat tag warptempo)")
     (raw,) = claimed["--fit"]
     w, sep, h = raw.partition(":")
     if not (sep and w.isdigit() and h.isdigit() and w.isascii() and h.isascii()):
@@ -1763,7 +1764,7 @@ def main():
             return 1
         return zip_main(sys.argv[2], sys.argv[3])
     if len(sys.argv) < 3:
-        print("REFUSE: usage: score_extract.py <video or PDF> <outdir> [--fit W:H] [--rate R] [--url LINK]")
+        print("REFUSE: usage: score_extract.py <video or PDF> <outdir> --fit W:H [--rate R] [--url LINK]")
         return 1
     video, outdir = sys.argv[1], sys.argv[2]
     try:

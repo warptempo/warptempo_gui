@@ -1,19 +1,18 @@
 #!/usr/bin/env bash
-# apksigner, d8 and keytool are Java programs. This host has NO system JDK
-# (checked: no java/javac/keytool on PATH), so install a private Temurin JDK
-# under $WT_ANDROID_ROOT/jdk rather than touching the system. If a system JDK
-# ever appears, delete $WT_ANDROID_ROOT/jdk and this script no-ops around it.
-# Idempotent.
+# apksigner, d8 and keytool are Java programs, and javac builds the Java half.
+# THE PINNED PRIVATE JDK IS INSTALLED WHATEVER THE HOST HAS (architect
+# 2026-12-11): a Temurin JDK at the version and sha256 00_env.sh pins, under
+# $WT_ANDROID_ROOT/jdk, never touching the system's. A system JDK on the host
+# changes nothing here, because the build names the private one BY PATH
+# ($WT_JDK/bin/javac and jar in apk/package_java.sh, $WT_JDK/bin/keytool in
+# apk/build_apk.sh) and a pinned JDK is the same on every host and in every
+# year, where a system one is whatever the host's package manager carries.
+# Idempotent: a JDK already unpacked there is kept.
 set -euo pipefail
 . "$(dirname -- "${BASH_SOURCE[0]}")/00_env.sh"
 
-if [ -x "$WT_JDK/bin/keytool" ]; then
+if [ -x "$WT_JDK/bin/keytool" ] && [ -x "$WT_JDK/bin/javac" ]; then
     wt_say "private JDK already installed: $("$WT_JDK/bin/java" -version 2>&1 | head -1)"
-    exit 0
-fi
-
-if command -v keytool >/dev/null 2>&1 && command -v java >/dev/null 2>&1; then
-    wt_say "system JDK present ($(java -version 2>&1 | head -1)) -- not installing a private one"
     exit 0
 fi
 

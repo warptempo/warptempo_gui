@@ -141,20 +141,22 @@ public:
     void present_held_frame();
     void release_presentation();
 
-    // THE DISPLAY KEEP-ALIVE'S PERIOD (architect 2026-11-13;
-    // the facts and the ruling — the brief window after a fast Stop, and the
-    // pointer at the canvas — at kDisplayKeepAliveFastStopMs,
-    // playback_lifecycle.h): 200 ms, under THIS PANEL'S IDLE TIMER (250 ms
-    // measured 2026-11-13, about 245 ms 2026-12-01), so a window kept awake
-    // presents one frame after this long without a present and the panel
-    // never drops to 30 Hz.
-    static constexpr int64_t kDisplayKeepAliveMs = 200;
+    // THE DISPLAY KEEP-ALIVE'S PERIOD, ms (architect 2026-11-13; the
+    // derivation architect 2026-12-11; the facts and the ruling — the brief
+    // window after a fast Stop, and the pointer at the canvas — at
+    // kDisplayKeepAliveFastStopMs, playback_lifecycle.h): UNDER THE PANEL'S
+    // IDLE TIMER, so a window kept awake presents one frame after this long
+    // without a present and the panel never drops to its idle rate. FOUR
+    // FIFTHS OF THE IDLE TIMER THE BUILD STATES, else the measured 200; read
+    // once at init (read_display_keep_alive_ms, platform_android.cpp, the
+    // whole rule) and held for the process.
+    int64_t display_keep_alive_ms() const { return display_keep_alive_ms_; }
 
     // IS A KEEP-ALIVE FRAME DUE NOW (architect 2026-11-13):
     // true when the window stands in front — adopted, the activity resumed
     // (window_activated_) and its first configure done — no hold withholds
     // the paint, no damage already waits for its frame, and no frame has
-    // presented for kDisplayKeepAliveMs. The platform answers WHEN; the GUI
+    // presented for display_keep_alive_ms(). The platform answers WHEN; the GUI
     // decides WHETHER a keep-alive is wanted (it asks only inside the brief
     // window, GuiPlaybackLifecycle::display_keep_alive_wanted, or while the
     // pen or a contact is at the canvas, main.cpp's tick head) and owns WHAT
@@ -803,6 +805,9 @@ private:
     // record arm_playback_timer() alone writes.
     int  playback_tick_ms_ = 5;
     int  timerfd_ = -1;
+    // THE DISPLAY KEEP-ALIVE'S PERIOD (display_keep_alive_ms), written once
+    // by init() from read_display_keep_alive_ms; the measured 200 until then.
+    int64_t display_keep_alive_ms_ = 200;
 
     // -- THE PAINT'S GATE, THE VSYNC CALLBACK --
     // The loop thread's AChoreographer, taken once in init(); the two bits

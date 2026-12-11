@@ -116,6 +116,9 @@ private:
     // them once at the default grow; present_frame rebuilds them — the old
     // programs deleted — before a draw whose list carries another grow.
     void build_list_program(int grow);
+    // A TEXTURE PAST THE GPU'S LIMIT IS FATAL (the definition): `what`, at
+    // w x h texels, against max_texture_size_; returns only where it fits.
+    void check_texture_size(const char* what, int w, int h) const;
     void upload_list(const GuiCanvasDrawList& list, const int clip[4]);
     static void frame_clip(const GuiCanvasDrawList* list, int clip[4]);
     // THE FRAME'S DRAW, KEPT (present_frame's THE SLIDE'S STILL): what the
@@ -146,6 +149,10 @@ private:
     bool redraw_last_frame(unsigned int fbo);
 
     GuiGlCanvasHost host_{};
+    // THE GPU'S TEXTURE LIMIT, GL_MAX_TEXTURE_SIZE (architect 2026-12-11):
+    // asked once by ensure_programs, ahead of every allocation, 0 until then
+    // and after forget; check_texture_size reads it.
+    int max_texture_size_ = 0;
     // The texture triangle's program and its one uniform (the height,
     // kCanvasFragmentShader), and THE BACKBUFFER'S TEXTURE with its size
     // (ensure_texture).

@@ -100,12 +100,11 @@ bool ValueDragOps::begin(int marker, MarkerCell cell, double origin_y) {
 
 void ValueDragOps::apply_motion(double mouse_y) {
     if (!app.value_drag.active) return;
-    // ONE STEP PER kValueDragPxPerStep U (4 U, the touch slop's proportion,
-    // the reason at the constant), through the product's
-    // one scale conversion — a press-road LENGTH scales, so the gesture asks
-    // the hand for the same travel at every density. Floored at 1: a
-    // degenerate factor must never make the step zero pixels wide.
-    const int per_step = scaled_px(kValueDragPxPerStep, 1);
+    // ONE STEP PER value_drag_px_per_step() DEVICE PX (half the platform's
+    // touch slop, the reason at its owner, app_state.h): the slop arrives in
+    // device px at the display's density, so the step asks the hand for the
+    // same travel at every density and nothing here scales it again.
+    const double per_step = value_drag_px_per_step();
     // TRAVEL IS MEASURED FROM THE ORIGIN AND UP IS POSITIVE: the origin is
     // the y where the drag gate was crossed (ValueDragState::origin_y, never
     // the press), window y grows downward, so `origin_y - mouse_y` is "how
@@ -121,7 +120,7 @@ void ValueDragOps::apply_motion(double mouse_y) {
     // direction. Flooring instead would make the downward half fire a step
     // just below the origin.
     const int64_t steps =
-        static_cast<int64_t>(std::trunc(travel / static_cast<double>(per_step)));
+        static_cast<int64_t>(std::trunc(travel / per_step));
     if (steps == app.value_drag.last_steps) return;
     app.value_drag.last_steps = steps;
     // THE TARGET IS ABSOLUTE AGAINST THE ORIGIN, never an accumulation of
@@ -247,7 +246,7 @@ void ValueDragOps::apply_motion(double mouse_y) {
     // the write above lands in the LIVE store, so the target
     // map's hash moves with it and the per-tick dirty-detect would dispatch a
     // full waveform render — and publish its map and rebuild the flags — every
-    // step of travel (kValueDragPxPerStep). The gesture is a member of displayed_basis_frozen
+    // step of travel (value_drag_px_per_step). The gesture is a member of displayed_basis_frozen
     // (app_state.h), which shuts the worker's dispatch AND its publication for
     // the drag's life, and the tick's live-total backstop (main.cpp) is gated
     // on the same bit, so no clamp can page the viewport sideways under a hand

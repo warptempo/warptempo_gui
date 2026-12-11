@@ -41,11 +41,13 @@
 //                            2026-12-04, "Yes on the beat key": "so I could
 //                            tune it ... certain things are okay enough at
 //                            45 ... I may get a new tablet with better
-//                            performance"): one of three words
-//                            (parse_frame_beat below) — `3`, `2` and `1`,
-//                            on the 90 Hz panel 30, 45 and 90 frames a
-//                            second, on the 60 Hz panel 20, 30 and 60 (`1`
-//                            for a later tablet, architect 2026-12-10); the
+//                            performance"): one of four words
+//                            (parse_frame_beat below) — `4`, `3`, `2` and
+//                            `1`, on the 90 Hz panel 22.5, 30, 45 and 90
+//                            frames a second, on the 60 Hz panel 15, 20, 30
+//                            and 60 (`1` for a later tablet, architect
+//                            2026-12-10; `4` for a panel of 120 Hz or more,
+//                            30 a second at 120, architect 2026-12-11); the
 //                            rule, the gate and the measured reason for
 //                            three are g_frame_beat's block
 //                            (platform_android.cpp).
@@ -390,18 +392,22 @@ inline std::optional<DeviceLitLamps> parse_lit_lamps(std::string_view v) {
 // owner the reader, the writer, the settings editor's commit and its recall
 // read, and the settings page's value list (format_frame_beat,
 // parse_frame_beat): THE VOCABULARY IS kFrameBeatWords, each word the
-// refreshes of the working panel a frame it names, `3` first (the safe
-// beat), `2`, then `1` (for a later tablet, architect 2026-12-10), the
-// list's order too; the reader admits exactly the three words, anything
-// else the launch's hard fail as every key's off-spelling is.
+// refreshes of the working panel a frame it names, `4` first (for a panel
+// of 120 Hz or more, where `3` gives 40 a second and no other word about
+// 30: `4` gives 30 at 120, architect 2026-12-11), `3` (the safe beat on
+// this tablet's 90 Hz panel), `2`, then `1` (for a later tablet, architect
+// 2026-12-10), the list's order too; the reader admits exactly the four
+// words, anything else the launch's hard fail as every key's off-spelling
+// is.
 struct FrameBeatWord {
     int         refreshes;
     const char* word;
 };
 inline constexpr FrameBeatWord kFrameBeatWords[] = {
-    {3, "3"}, {2, "2"}, {1, "1"},
+    {4, "4"}, {3, "3"}, {2, "2"}, {1, "1"},
 };
-inline constexpr const char* kFrameBeatGrammarReason = "must be 3, 2 or 1";
+inline constexpr const char* kFrameBeatGrammarReason =
+    "must be 4, 3, 2 or 1";
 // The word of `refreshes`, one of the vocabulary's by the reader's own
 // admission (every value the struct holds came through parse_frame_beat or
 // is the construction state).

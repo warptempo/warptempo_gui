@@ -1130,7 +1130,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
                      "one frame after %lld ms without a present\n",
                      static_cast<long long>(kDisplayKeepAliveFastStopMs),
                      static_cast<long long>(kDisplayKeepAliveWindowMs),
-                     static_cast<long long>(GuiPlatform::kDisplayKeepAliveMs));
+                     static_cast<long long>(gui.display_keep_alive_ms()));
     }
 
     // -- Viewport + invalidation helpers ------------------------------------
@@ -1868,11 +1868,11 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // (AppState::pointer_in_window, the hover gate's own bit) — is the
         // platform asked whether a frame is due
         // (GuiPlatform::display_keep_alive_due: focused, no hold, no damage
-        // waiting, kDisplayKeepAliveMs since the last present), and a yes
+        // waiting, display_keep_alive_ms() since the last present), and a yes
         // damages THE KEEPERS' ONE CELL (Viewport::invalidate_keep_alive_cell,
         // the audition rest's own road below, "A REST KEEPS THE PAINT CLOCK
         // RUNNING", its reasoning): a cell whose repaint changes no pixel —
-        // one per kDisplayKeepAliveMs. Its frame is the standing picture
+        // one per display_keep_alive_ms(). Its frame is the standing picture
         // drawn again, so under a contact it moves no gesture: a gesture's
         // own change declares its own damage, and damage waiting answers no.
         // Past the window, with the pointer away, nothing is asked and nothing
@@ -2310,8 +2310,11 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // THE DISPLAY HAS AN IDLE
         // TIMER: the tablet's SurfaceFlinger drops the panel from its pinned
         // rate (90 Hz) to 30 Hz once no layer has presented
-        // for 250 ms, and the first frame presented after that brings the
-        // pinned rate back only a frame or two later — the app's explicit
+        // for 250 ms (this tablet's idle timer as its build states it; the
+        // number's one reader read_display_keep_alive_ms,
+        // platform_android.cpp), and the first frame presented after that
+        // brings the pinned rate back only a frame or two later — the app's
+        // explicit
         // frame-rate vote does not outrank the idle timer (observed
         // 2026-10-18).
         // Inside the act a rest is the one silent gap, and the one the app can
