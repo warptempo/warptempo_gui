@@ -94,8 +94,9 @@ inline constexpr const char* kPlaybackDeviceUnavailableCard =
 // first refresh. THE FRAMES IT PRESENTS are the keepers' one cell alone
 // (Viewport::invalidate_keep_alive_cell), small frames, one per
 // GuiPlatform::display_keep_alive_ms() inside the window (four fifths of
-// the panel's idle timer as the build states it, 200 ms on this tablet;
-// read_display_keep_alive_ms, platform_android.cpp). TWO CONSTEXPRS, NO
+// the idle timer the build states as its default, not necessarily the
+// timer in force, 200 ms on this tablet; read_display_keep_alive_ms,
+// platform_android.cpp). TWO CONSTEXPRS, NO
 // DEVICE KEY ("I'm not going to be able to test this reliably": he
 // recompiles with either raised). The arming is GuiPlaybackLifecycle's (the
 // stamp at the user's launch entries, the window at the one stop body's

@@ -6,10 +6,10 @@
 #include <git2.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
-#include <iterator>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -376,8 +376,12 @@ int fetch_update_refs(const char* /*refname*/, const git_oid* /*a*/,
 // between, TYPE one of the three words, the fingerprint 43 characters of the
 // base64 alphabet (an unpadded SHA-256); a line empty is skipped. NO FILE
 // refuses (`no GitHub host keys at <path>`, the deploy key's own refusal);
-// so does a file that will not read, a line off the grammar (the first, its
-// number named) and a file with no key line. A refusal is before any
+// so does a line off the grammar (the first, its number named) and a file
+// with no key line. THE READ IS WHOLE OR REFUSED (architect 2026-12-11): the
+// file is read by its size, one read of exactly that many bytes, and a size
+// that cannot be asked, an open that fails or a read that ends short or in
+// error refuses (`could not read the GitHub host keys at <path>`), so no
+// prefix of the file is ever parsed as the whole. A refusal is before any
 // connection, as the deploy key's is (prepare_remote_session).
 bool read_github_host_keys(const std::string& path,
                            std::vector<PinnedHostKey>& out, std::string& diag) {
@@ -387,10 +391,17 @@ bool read_github_host_keys(const std::string& path,
         diag = "no GitHub host keys at " + path;
         return false;
     }
-    std::ifstream in(path, std::ios::binary);
-    const std::string text((std::istreambuf_iterator<char>(in)),
-                           std::istreambuf_iterator<char>());
-    if (!in && !in.eof()) {
+    const std::uintmax_t size = std::filesystem::file_size(path, ec);
+    std::string text;
+    bool whole = !ec;
+    if (whole) {
+        text.resize(static_cast<std::size_t>(size));
+        std::ifstream in(path, std::ios::binary);
+        in.read(text.data(), static_cast<std::streamsize>(text.size()));
+        whole = in.good() &&
+                static_cast<std::uintmax_t>(in.gcount()) == size;
+    }
+    if (!whole) {
         diag = "could not read the GitHub host keys at " + path;
         return false;
     }

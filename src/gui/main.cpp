@@ -2310,13 +2310,12 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // THE DISPLAY HAS AN IDLE
         // TIMER: the tablet's SurfaceFlinger drops the panel from its pinned
         // rate (90 Hz) to 30 Hz once no layer has presented
-        // for 250 ms (this tablet's idle timer as its build states it; the
-        // number's one reader read_display_keep_alive_ms,
-        // platform_android.cpp), and the first frame presented after that
-        // brings the pinned rate back only a frame or two later — the app's
-        // explicit
-        // frame-rate vote does not outrank the idle timer (observed
-        // 2026-10-18).
+        // for 250 ms (this tablet's idle timer, as measured and as its build
+        // states its default; the number's one reader
+        // read_display_keep_alive_ms, platform_android.cpp), and the first
+        // frame presented after that brings the pinned rate back only a
+        // frame or two later — the app's explicit frame-rate vote does not
+        // outrank the idle timer (observed 2026-10-18).
         // Inside the act a rest is the one silent gap, and the one the app can
         // keep awake itself: nothing is damaged during it (the scanner is
         // down), so nothing would be painted. The pair rest is under the

@@ -145,11 +145,13 @@ public:
     // derivation architect 2026-12-11; the facts and the ruling — the brief
     // window after a fast Stop, and the pointer at the canvas — at
     // kDisplayKeepAliveFastStopMs, playback_lifecycle.h): UNDER THE PANEL'S
-    // IDLE TIMER, so a window kept awake presents one frame after this long
-    // without a present and the panel never drops to its idle rate. FOUR
-    // FIFTHS OF THE IDLE TIMER THE BUILD STATES, else the measured 200; read
-    // once at init (read_display_keep_alive_ms, platform_android.cpp, the
-    // whole rule) and held for the process.
+    // IDLE TIMER, so a window kept awake ASKS one frame after this long
+    // without a present (display_keep_alive_due), the tick and the beat
+    // deciding when it presents, and the panel never drops to its idle rate.
+    // FOUR FIFTHS OF THE IDLE TIMER THE BUILD STATES AS ITS DEFAULT (not
+    // necessarily the timer in force: the reader's comment), else the
+    // measured 200; read once at init (read_display_keep_alive_ms,
+    // platform_android.cpp, the whole rule) and held for the process.
     int64_t display_keep_alive_ms() const { return display_keep_alive_ms_; }
 
     // IS A KEEP-ALIVE FRAME DUE NOW (architect 2026-11-13):

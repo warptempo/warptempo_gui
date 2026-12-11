@@ -94,7 +94,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 ### Hover
 
 - HOVER SHOWS EVERYWHERE MATERIAL SPECIFIES ONE, DRAWN BY THE APP AS ANDROID'S OWN FADE (the one custom component; `HoverLayer.java`'s head, `HoverLayer.seat`).
-- A LIST ROW HAS NO LIFT AND ITS STOCK RIPPLE NEVER SEES THE HOVER (`Widget.Warptempo.ListItemCardView`, `apk/res/values/hover.xml`; `HoverLayer.listItemCard`).
+- A LIST ROW HAS NO LIFT; NO STOCK RIPPLE SEES THE HOVER (`Widget.Warptempo.ListItemCardView`, `apk/res/values/hover.xml`; `HoverLayer`'s THE STRIKE).
 - THE HOVER NAMES ARE THE SYSTEM'S TOOLTIPS: the act's name, plus "Hold to ..." where the hold acts (`redesign_button_tooltip`; `UiKeys`). No TIPS key.
 
 ### Surfaces: questions, notices, lists, the player, the editors

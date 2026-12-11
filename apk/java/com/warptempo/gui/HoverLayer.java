@@ -46,8 +46,9 @@ import com.google.android.material.listitem.ListItemCardView;
  * The tablet's framework is closed, so why is not known. So every control's
  * hover is drawn here, AS AOSP'S RippleDrawable DRAWS IT (android-15.0.0_r1,
  * the patterned style it forces, FORCE_PATTERNED_STYLE), and the stock ripple
- * keeps the press, its wave and its focus. EVERY STOCK RIPPLE THE LAYER
- * STANDS BESIDE IS KEPT FROM state_hovered (architect 2026-12-11), SO THE
+ * keeps the press, its wave and its focus. EVERY STOCK RIPPLE OF A CONTROL
+ * THE LAYER IS SEATED ON (a button, the back arrow, the list item card) IS
+ * KEPT FROM state_hovered (architect 2026-12-11), SO ON THOSE CONTROLS THE
  * LAYER IS THE ONE HOVER ON ANY FRAMEWORK: this tablet's drawing none where
  * the ripple is a background is a fact of its build and not the rule, and a
  * framework that draws a background ripple's hover as AOSP does would
@@ -72,7 +73,13 @@ import com.google.android.material.listitem.ListItemCardView;
  * draw; not hovered runs exitPatternedBackgroundAnimation, which sets the
  * target to 0 and marks the same; at the draw the animator runs from 0 to 0
  * and drawPatternedBackground returns at an opacity of 0. So a hover struck
- * out before the draw paints nothing, entry or exit. Where the real state
+ * out before the draw paints nothing, entry or exit. That is the unfocused
+ * case: AOSP enters the patterned background for focus OR hover when not
+ * pressed (the target 0.6 focused in a focused window, 0.2 otherwise), so a
+ * focused control's ripple keeps its focus background after the strike,
+ * which is stock's focus and no second hover (a hardware keyboard, the road
+ * to focus, is closed for good here, KEYBOARD FOCUS IS NOT PORTED below).
+ * Where the real state
  * holds no state_hovered the strike hands the ripple the state it already
  * holds, and Drawable.setState does nothing: a touch's press, and a pen's
  * (THE PEN MEETS THE EXIT, below), reach the stock ripple exactly as before,

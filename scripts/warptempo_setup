@@ -90,8 +90,10 @@ IFS=$(echo -en "\n\b")
 #   the terminal: only y or Y goes on; anything else (Enter alone, another word,
 #   end of input) prints "nothing was changed" and exits. On a y the steps run in
 #   order, each saying what it does as it does it. The file lists are the plan's;
-#   the deploy key, GitHub's host keys and the settings file are read again
-#   once the app is stopped, so a last_project the app wrote meanwhile is kept:
+#   THE TABLET'S SIDE of the deploy key, GitHub's host keys and the settings
+#   file is read again once the app is stopped, so a last_project the app
+#   wrote meanwhile is kept (the laptop's known hosts are read once, before
+#   the plan, and what the plan printed is what is placed):
 #   1. the app is stopped, and setup stops unless the stop succeeds and the
 #      app's process is then gone. If Android has not yet made the app's
 #      folder, or the app has not yet written its settings file, the app is
@@ -127,13 +129,18 @@ IFS=$(echo -en "\n\b")
 #      one `<TYPE> <fingerprint>` line a key (TYPE the word in its
 #      parentheses, the fingerprint without its `SHA256:`), the union of
 #      both names, sorted, each once (the grammar's owner:
-#      src/gui/git_repo.cpp's kGitHubHostKeysName). The
+#      src/gui/git_repo.cpp's kGitHubHostKeysName), less every key the
+#      laptop's known hosts mark `@revoked` (a revoked key never travels;
+#      a `@cert-authority` line gives none). The
 #      tablet trusts what the laptop's ssh trusts: the day GitHub replaces a
 #      key, the laptop's ssh asks to accept the new one, and one run of setup
 #      carries it, with no build. Setup stops before the plan when the laptop
 #      holds no key for either name (connect to GitHub once from it first:
 #      ssh -T -p 443 git@ssh.github.com), or when the two names give one type
-#      different fingerprints.
+#      different fingerprints. It also asks GitHub (ssh-keyscan, port 443)
+#      which keys it presents today and stops unless the laptop trusts every
+#      one, since the tablet cannot choose the type it is offered; the scan's
+#      keys are never written, the file is the laptop's trusted keys alone.
 #   5. the tablet's settings file (files/warptempo_gui/config): the projects_repo
 #      line is made to read github.com/warptempo/warptempo_projects, and --
 #      every key is required since 2026-10-14; a line already there is
@@ -662,17 +669,44 @@ printf '\n'
 # with no key: nothing, or its complaint on stderr) gives no pair. A TYPE is
 # taken only where the app's grammar has its word (ED25519, ECDSA, RSA): a key
 # of any other type is one the app would refuse the whole file for.
+# A REVOKED KEY NEVER TRAVELS (architect 2026-12-11): `ssh-keygen -F` also
+# prints a name's marker lines, `@revoked <host> <type> <key>` and
+# `@cert-authority <host> <type> <key>`, and `ssh-keygen -l` gives no
+# fingerprint for a marked line. The `@revoked` lines are stripped of their
+# marker and fingerprinted through the same parse, and every pair they give,
+# under either name (one server), is REMOVED from the trusted pairs, as
+# OpenSSH itself gives a revocation precedence over an ordinary line of the
+# same key. A `@cert-authority` line gives no pair: it trusts a CA's signature,
+# not a key the app can pin. Nothing left after the removal is the same death
+# as no key at all.
 KNOWN_HOSTS="$HOME/.ssh/known_hosts"
 HOST_KEYS="$scratch/github_host_keys"
+GITHUB_NAMES=('github.com' '[ssh.github.com]:443')
+FP_LINE='^[0-9]+ SHA256:([A-Za-z0-9+/]+) .*\((ED25519|ECDSA|RSA)\)$'
 command -v ssh-keygen >/dev/null 2>&1 || die "no ssh-keygen on this laptop: GitHub's host keys are read with it"
-declare -A host_key_fps=()                # "<name> <TYPE>" -> its fingerprints, one a line
-host_key_pairs=()
-for name in 'github.com' '[ssh.github.com]:443'; do
+command -v ssh-keyscan >/dev/null 2>&1 || die "no ssh-keyscan on this laptop: GitHub's presented host keys are asked with it"
+declare -A host_key_found=()              # <name> -> its `ssh-keygen -F` lines
+declare -A host_key_revoked=()            # "<TYPE> <fp>" -> 1, a key the laptop's ssh revokes
+for name in "${GITHUB_NAMES[@]}"; do
+    host_key_found["$name"]="$(ssh-keygen -F "$name" -f "$KNOWN_HOSTS" 2>/dev/null)"
     while IFS= read -r line; do
-        [[ "$line" =~ ^[0-9]+\ SHA256:([A-Za-z0-9+/]+)\ .*\((ED25519|ECDSA|RSA)\)$ ]] || continue
-        host_key_pairs+=( "${BASH_REMATCH[2]} ${BASH_REMATCH[1]}" )
+        [[ "$line" =~ $FP_LINE ]] && host_key_revoked["${BASH_REMATCH[2]} ${BASH_REMATCH[1]}"]=1
+    done < <(sed -n 's/^@revoked //p' <<< "${host_key_found[$name]}" | ssh-keygen -l -E sha256 -f - 2>/dev/null)
+done
+declare -A host_key_fps=()                # "<name> <TYPE>" -> its fingerprints, one a line
+declare -A host_key_trusted=()            # "<TYPE> <fp>" -> 1, the union of both names
+declare -A host_key_types=()              # <TYPE> -> 1, a type the laptop trusts some key of
+host_key_pairs=()
+for name in "${GITHUB_NAMES[@]}"; do
+    while IFS= read -r line; do
+        [[ "$line" =~ $FP_LINE ]] || continue
+        pair="${BASH_REMATCH[2]} ${BASH_REMATCH[1]}"
+        [[ -n "${host_key_revoked[$pair]:-}" ]] && continue
+        host_key_pairs+=( "$pair" )
+        host_key_trusted["$pair"]=1
+        host_key_types["${BASH_REMATCH[2]}"]=1
         host_key_fps["$name ${BASH_REMATCH[2]}"]+="${BASH_REMATCH[1]}"$'\n'
-    done < <(ssh-keygen -F "$name" -f "$KNOWN_HOSTS" 2>/dev/null | ssh-keygen -l -E sha256 -f - 2>/dev/null)
+    done < <(grep -v '^@' <<< "${host_key_found[$name]}" | ssh-keygen -l -E sha256 -f - 2>/dev/null)
 done
 [[ "${#host_key_pairs[@]}" -gt 0 ]] || \
     die "no GitHub host key in $KNOWN_HOSTS: connect to GitHub once from this laptop first: ssh -T -p 443 git@ssh.github.com"
@@ -682,6 +716,27 @@ for type in ED25519 ECDSA RSA; do
     [[ -z "$fps_22" || -z "$fps_443" || "$fps_22" == "$fps_443" ]] || \
         die "$KNOWN_HOSTS gives github.com and [ssh.github.com]:443 different $type keys: settle them with ssh first"
 done
+# EVERY KEY GITHUB PRESENTS TODAY MUST BE ONE THE LAPTOP'S SSH TRUSTS (architect
+# 2026-12-11): the tablet cannot steer which type it is offered (its own known
+# hosts are empty, so its library's default order decides: git_repo.cpp's
+# kGitHubHostKeysName), so a laptop that has learned only one type would pass
+# here and the tablet would then refuse GitHub. `ssh-keyscan` asks GitHub's
+# port 443, through the same parse, for the PRESENTED pairs (a type outside the
+# app's three words gives none); each must be a trusted pair. It reads the
+# network and the laptop alone, so it runs in the dry run too. THE SCAN'S KEYS
+# ARE NEVER WRITTEN ANYWHERE: the file is the laptop's trusted pairs alone; the
+# scan only names what they must cover.
+presented=0
+while IFS= read -r line; do
+    [[ "$line" =~ $FP_LINE ]] || continue
+    presented=1
+    type="${BASH_REMATCH[2]}"
+    [[ -n "${host_key_types[$type]:-}" ]] || \
+        die "this laptop's ssh has not yet learned GitHub's $type key, which the tablet may be offered: connect once with a key GitHub knows (ssh -T -p 443 git@ssh.github.com) so ssh learns every key, then run setup again"
+    [[ -n "${host_key_trusted["$type ${BASH_REMATCH[1]}"]:-}" ]] || \
+        die "GitHub presents a $type key this laptop's ssh has not accepted (SHA256:${BASH_REMATCH[1]}): settle it with ssh first, against GitHub's published fingerprints"
+done < <(ssh-keyscan -T 10 -p 443 ssh.github.com 2>/dev/null | ssh-keygen -l -E sha256 -f - 2>/dev/null)
+(( presented )) || die "could not ask GitHub which host keys it presents (ssh.github.com:443): is the laptop online?"
 printf '%s\n' "${host_key_pairs[@]}" | LC_ALL=C sort -u > "$HOST_KEYS" || die "could not write GitHub's host keys in the scratch folder"
 
 # ---- THE PLAN (the head's paragraph). READ-ONLY ON THE TABLET but for the
@@ -795,9 +850,11 @@ printf '\n'
 # ---- THE RUN, as one body taken twice: first with `dry` set, which PRINTS THE
 # PLAN (every run() makes nothing and every head_step says "would"), then, on a y, with
 # `dry` clear, which DOES it and narrates as it goes. Each pass reads what it
-# needs of the tablet for itself, so the real pass reads the settings file, the
-# deploy key and GitHub's host keys again after the app is stopped: a
-# last_project the app wrote since the plan is kept.
+# needs of the tablet for itself, so the real pass reads the tablet's settings
+# file, deploy key and GitHub's host keys file again after the app is stopped:
+# a last_project the app wrote since the plan is kept. The laptop's side is
+# not read again: its known hosts were read once, before the plan (HOST_KEYS),
+# and what the plan printed is what is placed.
 
 apply_setup() {
     local d f k src key_same root cfg i

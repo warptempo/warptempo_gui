@@ -2215,8 +2215,10 @@ void GuiGlCanvas::ensure_programs() {
     // where the context's canvas state is first made, ahead of every
     // allocation (this function runs before the first ensure_texture), and
     // held with the context (forget clears it). ES 3.0 guarantees 2048
-    // alone; the two textures that grow with the surface are checked
-    // against it at their allocations (check_texture_size).
+    // alone; the two textures whose size is decided here are checked
+    // against it at their allocations (check_texture_size), and the
+    // offscreen frames' targets, which follow the surface at the
+    // backbuffer's already checked size, are covered by that check.
     if (max_texture_size_ <= 0) {
         GLint limit = 0;
         glGetIntegerv(GL_MAX_TEXTURE_SIZE, &limit);
@@ -2403,11 +2405,13 @@ void GuiGlCanvas::ensure_frame_target(int which) {
 // surface — the backbuffer's texture (ensure_texture) and the plate's bounds
 // texture, as wide as its widest row of bars (up to 2 x (W + 6), W the
 // plate's width in device px) rounded up to its capacity step (upload_list;
-// 5120 on this tablet) — before the allocation. A texture
-// over the limit would fail with a GL error nothing reads and leave the
-// canvas empty, so a program that cannot draw refuses with its reason: one
-// line naming the need and the limit, the init tripwires' class (no clamp,
-// no fallback).
+// 5120 on this tablet) — before the allocation. The live and still frame
+// targets (ensure_frame_target) follow the surface too, but at the
+// backbuffer's texture's own size (texture_w_ x texture_h_), already checked
+// here, so this check covers their extents. A texture over the limit would
+// fail with a GL error nothing reads and leave the canvas empty, so a
+// program that cannot draw refuses with its reason: one line naming the
+// need and the limit, the init tripwires' class (no clamp, no fallback).
 void GuiGlCanvas::check_texture_size(const char* what, int w, int h) const {
     if (w <= max_texture_size_ && h <= max_texture_size_) return;
     char line[256];

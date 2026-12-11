@@ -618,8 +618,11 @@ int64_t vote_period_ns() {
 //
 // THE TOLERANCE, 4 ms, ONE NUMBER FOR EVERY PANEL RATE AND EVERY WORD: the
 // threshold g_frame_beat · B − 4 ms (B the beat's unit, beat_unit_ns) must
-// fall strictly between the vsync that is too early and the one that is
-// due.
+// stand STRICTLY PAST the vsync that is too early and AT OR BEFORE the one
+// that is due: the gate (AndroidCallbacks::vsync_arrived) takes a vsync
+// whose distance from the last painted one is at least the threshold, so a
+// threshold exactly on the due vsync still takes it, and the strict side is
+// the early one.
 // ON THE WORKING PANEL ITSELF (the callback's vsyncs B apart): N · B − 4
 // stands strictly between the vsync (N − 1) · B and the vsync N · B for
 // every period over 4 ms, at every word N: the due vsync 4 ms past the
@@ -1295,16 +1298,23 @@ std::expected<DeviceConfig, std::string> GuiPlatform::device_config_defaults() {
 // THE DISPLAY KEEP-ALIVE'S PERIOD, ms (architect 2026-12-11; the period's
 // contract at GuiPlatform::display_keep_alive_ms, the keep-alive's facts and
 // ruling at kDisplayKeepAliveFastStopMs, playback_lifecycle.h): FOUR FIFTHS
-// OF THE PANEL'S IDLE TIMER, so a window kept awake presents again with a
-// fifth of the timer to spare, on any panel whose build states its timer.
+// OF THE BUILD'S IDLE TIMER, the time after which a keep-alive frame is
+// ASKED (display_keep_alive_due), a fifth of the timer left for the tick
+// that asks it and the beat that presents it, on any panel whose build
+// states its timer.
 // THE TIMER IS READ FROM THE SYSTEM PROPERTY
-// `ro.surface_flinger.set_idle_timer_ms`, a build property of Android's
-// compositor as this tablet's build states it — not a public API (the order
-// of authority's level 3 / 4: the platform as the build carries it, not a
-// documented contract) — read on this tablet as 250 (2026-12-11, readable
-// under the app's identity through `run-as`), agreeing with the two
-// measurements recorded at kDisplayKeepAliveFastStopMs (250 ms 2026-11-13,
-// about 245 ms 2026-12-01): 250 gives 200. A WHOLE NUMBER ABOVE 0 gives
+// `ro.surface_flinger.set_idle_timer_ms`, THE BUILD'S STATED DEFAULT, NOT
+// NECESSARILY THE TIMER IN FORCE: SurfaceFlinger's lookup takes a
+// per-display override and then a global override ahead of this read-only
+// property, and the property is in Android's platform sysprop schema
+// (SurfaceFlingerProperties.sysprop) while outside the public app SDK (the
+// outside review's reading of AOSP android-15.0.0_r1 and android-16.0.0_r1,
+// 2026-12-11; the order of authority's level 3 / 4: the platform as the
+// build carries it, not a documented app contract). Read on this tablet as
+// 250 (2026-12-11, readable under the app's identity through `run-as`), it
+// agrees with the two measurements on this tablet recorded at
+// kDisplayKeepAliveFastStopMs (250 ms 2026-11-13, about 245 ms
+// 2026-12-01): 250 gives 200. A WHOLE NUMBER ABOVE 0 gives
 // `timer * 4 / 5` in whole ms, never under 1; THE PROPERTY ABSENT, EMPTY,
 // NOT A WHOLE NUMBER, OR 0 (a build that states no timer) keeps 200, the
 // measured fallback: four fifths of the 250 ms measured on this tablet's
@@ -1329,7 +1339,7 @@ static int64_t read_display_keep_alive_ms() {
     }
     const int64_t period_ms = std::max<int64_t>(1, timer_ms * 4 / 5);
     std::fprintf(stderr,
-                 "warptempo_gui: keep-alive %lld ms (the panel's idle timer "
+                 "warptempo_gui: keep-alive %lld ms (the build's idle timer "
                  "%lld ms)\n",
                  static_cast<long long>(period_ms),
                  static_cast<long long>(timer_ms));
