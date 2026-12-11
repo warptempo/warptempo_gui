@@ -83,12 +83,10 @@ struct GuiUiCommand {
 
     // KeyTap's and OverlayAct's flag bit.
     static constexpr uint32_t kHeld   = 1u << 0;
-    // Scrub's `flags`: the knob taken, moved, dropped, and the gesture lost
-    // (a cancel commits nothing).
+    // Scrub's `flags`: the knob taken, moved, dropped.
     static constexpr uint32_t kScrubBegin  = 0;
     static constexpr uint32_t kScrubMove   = 1;
     static constexpr uint32_t kScrubEnd    = 2;
-    static constexpr uint32_t kScrubCancel = 3;
 };
 inline constexpr int32_t kGuiUiCommandKindCount = 9;
 

@@ -49,10 +49,11 @@ HOW TO READ THEM NOW.
   on the glass, inside the spec's 280 to 560 dp); its "Open with the architect" item (the canvas's marks
   as dots) went with the rebuild.
 - THE SEED. Section 1 of the foundations and `ledger/roles/` describe a palette computed from a seed color of the
-  app's own. The port wears the tablet's own palette, whole, through the library's dynamic color, always, and no
-  setting names a palette (architect 2026-12-10; a seed's scheme stood on the glass for one evening of 2026-12-02
-  and left; `apk/res/values/themes.xml`'s head). No seed's scheme is in the theme and no generator of one is in
-  the tree, and `ledger/roles/` stays the dark
+  app's own. The port wears the tablet's own palette, whole, through the library's dynamic color wherever the
+  platform gives one (the library's baseline the fallback beneath it), and no setting names a palette (architect
+  2026-12-10; a seed's scheme stood on the glass for one evening of 2026-12-02 and left;
+  `apk/res/values/themes.xml`'s head). No seed's scheme is in the theme and the app's own seed generator is gone
+  (`ledger/roles/GenRoles.java` writes this ledger's two tables and nothing of the app), and `ledger/roles/` stays the dark
   reference its table was checked against, a reference for the seed's roles and no description of what the
   tablet wears (`docs/engineering/tablet_palette.md` is that).
 - KNOWN WRONG OR STALE: a table that stands on the library's tokens where the page was not yet in hand (the

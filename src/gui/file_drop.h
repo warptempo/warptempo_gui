@@ -105,7 +105,8 @@
 
 // THE KINDS A FILE CROSSES AS, SHARED WITH THE JAVA SIDE BY NUMBER: these are
 // MainActivity's FILE_KIND_* constants, in this order, 0-based, and
-// kGuiFileOfferKindCount is its FILE_KIND_COUNT. THE TWO TABLES ARE ONE LIST
+// kGuiFileOfferKindCount is this side's alone (the JNI entry's gate; the
+// Java table carries no count). THE TWO TABLES ARE ONE LIST
 // AND ARE EDITED IN ONE ACT (the media command table's rule, gui_media.h,
 // for its reason: the Java half compiles against no C++ header); the numbers
 // are an in-build identity and nothing persists them. THE KIND CROSSES BY

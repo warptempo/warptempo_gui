@@ -236,10 +236,9 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
     // End seeking to the dropped position and a transport the gesture paused
     // playing on from it, never through the play key's end rule; A KNOB
     // DROPPED WHERE IT WAS TAKEN SEEKS NOTHING (an End with no Move before
-    // it: the paused transport plays on from its pause); a Cancel commits
-    // nothing and leaves a paused transport paused. `a` is the SCRUB
+    // it: the paused transport plays on from its pause). `a` is the SCRUB
     // section's position, clamped into its length. A gesture stands between
-    // its Begin and its End or Cancel (ui_scrub_). ONE BEGIN TAKES THE KNOB: a
+    // its Begin and its End (ui_scrub_). ONE BEGIN TAKES THE KNOB: a
     // Begin of the session whose gesture already stands changes nothing
     // (the chrome sends one a touch, and the door does not let a second one
     // reset the pause it records). WHILE A DRAG HOLDS THE KNOB THE SECTION
@@ -279,19 +278,13 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
                         AppState::ScoreViewer::Transport::Live;
                 if (ui_scrub_.was_live) score_viewer->pause();
                 // The page the knob's taking found, after the pause (which
-                // shows the page holding the paused cursor): a cancel's
-                // return and the page road's commit read it.
+                // shows the page holding the paused cursor): the page road's
+                // commit reads it.
                 ui_scrub_.press_page = app.score_viewer.page;
             }
             return;
         }
         if (!ui_scrub_.active || ui_scrub_.session != cmd.session) return;
-        if (phase == GuiUiCommand::kScrubCancel) {
-            const UiScrub ended = ui_scrub_;
-            ui_scrub_ = UiScrub{};
-            if (score) score_viewer->display_page(ended.press_page);
-            return;
-        }
         if (phase != GuiUiCommand::kScrubMove &&
             phase != GuiUiCommand::kScrubEnd)
             return;

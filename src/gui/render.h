@@ -240,18 +240,18 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 // set_palette_source, for the lanes — every word and mark, and every
 // surface. It hands the authored sRGB color over as it stands. THE ONE
 // OTHER SOURCE IS A MIXED STAMP TONE (StampTone, materials.h — the marker's
-// hover fade): the stamp's two source setters,
-// set_stamp_tone_source and CoverageStampPass::set_tone_source
-// (cool_edit_paint.cpp), send a plain tone through set_palette_source and
-// set a mix as its word's own bytes, the word StampTone's rule makes (each
-// color's word, weighed, rounded once), already the window's (a byte n set
-// as n / 255 is the byte cairo's fill stores, color_word's arithmetic). No
-// other site calls cairo_set_source_rgb(a) itself (none outside
-// render.cpp's bodies and those two). The plate's own
+// hover fade) on the stamp's cairo road: its one source setter,
+// CoverageStampPass::set_tone_source (cool_edit_paint.cpp), sends a plain
+// tone through set_palette_source and sets a mix as its word's own bytes,
+// the word StampTone's rule makes (each color's word, weighed, rounded
+// once), already the window's (a byte n set as n / 255 is the byte cairo's
+// fill stores, color_word's arithmetic). No other site calls
+// cairo_set_source_rgb(a) itself (none outside render.cpp's bodies and that
+// one). The plate's own
 // pixels are written as words (argb32_opaque_word), not through cairo. TEXT
-// takes its ink from the source these set: no glyph road sets a color of its
+// takes its ink from the source this sets: no glyph road sets a color of its
 // own (text_shape.cpp draws in the current source), and every text road
-// sets its ink through set_palette_source or the stamp's tone, never a
+// sets its ink, one plain color, through set_palette_source, never a
 // surface's.
 void set_palette_source(cairo_t* cr, GuiColor c);
 
@@ -4059,22 +4059,23 @@ void mix_magnified_rows(const std::vector<WaveformColumnRows>& raw,
 // THE BARS' GEOMETRY AND THE DRAW TRANSFORM RIDE THE SLOT (architect
 // 2026-11-14; THE PLATE'S BARS above owns every number): a band's
 // row is the global bars first_bar .. first_bar + n − 1, n its
-// `columns.cols.size()` (both bands' alike), each `bar_frames` display-domain
-// frames wide on the frame-0 lattice, and texel j's centre stands at
+// `columns.cols.size()` (both bands' alike), each the main rung's width
+// (waveform_bar_frames) in display-domain frames on the frame-0 lattice,
+// and texel j's centre stands at
 // bar_x0 + j · bar_pitch device px from the plate's left edge — written by
 // the one producer (render_waveform_to_plate_columns) from the same job
 // inputs as the columns, so they swap and publish with them and a plate is
 // always drawn by the transform of the viewport it was rendered for.
 // THE WEIGHT TELLS WHETHER THE PLATE STANDS IN THE FADE BAND (architect
 // 2026-11-14; THE FADE BAND, waveform_fade_band above): `first_bar`,
-// `bar_frames`, `bar_x0` and `bar_pitch` are ALWAYS THE MAIN RUNG'S, as the
+// `bar_x0` and `bar_pitch` are ALWAYS THE MAIN RUNG'S, as the
 // sentence above has them; `bar_weight` == 1 is A UNIFORM PLATE, each band
 // its main row alone; `bar_weight` < 1 is THE FADE BAND (architect
 // 2026-11-15, the two-picture blend), the weight the float the
 // draw takes (WaveformFadeBand::wf, never 1 in the band), and each band
 // holds beside its main row `fine`, THE FINE RUNG'S OWN UNIFORM ROW as the
 // producer gave it: the global bars fine_first_bar .. fine_first_bar + n_f
-// − 1, n_f its `cols.size()`, each half `bar_frames` wide, texel j's centre
+// − 1, n_f its `cols.size()`, each half the main rung's width, texel j's centre
 // at fine_x0 + j · fine_pitch device px from the plate's left edge — rung
 // b's own geometry (waveform_bar_geometry at b), fine_pitch == bar_pitch /
 // 2 to the bit — and the band `stored` only where both its rows came back
@@ -4121,7 +4122,6 @@ struct GuiPlateColumns {
     int      height = 0;
     uint64_t revision = 0;
     long long first_bar  = 0;
-    double    bar_frames = 0.0;
     double    bar_x0     = 0.0;
     double    bar_pitch  = 0.0;
     float     bar_weight = 1.0f;

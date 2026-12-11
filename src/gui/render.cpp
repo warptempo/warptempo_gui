@@ -1383,7 +1383,8 @@ struct CueSegment {
 };
 
 // THE FLAG LABEL'S ONE TEXT PAINTER: the segment's shown part in `ink` — its
-// look's text (resolve_flag_face) — at its exact pen on the flag's baseline,
+// look's text (resolve_flag_face), one plain color through the palette's
+// chokepoint (set_palette_source) — at its exact pen on the flag's baseline,
 // NO SHADOW (architect 2026-11-02, "no shadow anywhere"): the run's first
 // `shown_glyphs` glyphs (text_shape::show_shaped_run_prefix) and, after a
 // cut, the truncation marker's own run right after them. THE TEXT STANDS
@@ -1396,9 +1397,9 @@ struct CueSegment {
 // text's ink, an exact rect through a coverage stamp.
 static void show_flag_label(cairo_t* cr, const CueSegment& s,
                             const GuiFont& font, double baseline,
-                            const StampTone& ink) {
+                            GuiColor ink) {
     if (!s.shows()) return;
-    set_stamp_tone_source(cr, ink);
+    set_palette_source(cr, ink);
     text_shape::show_shaped_run_prefix(cr, *s.run, s.shown_glyphs, s.pen,
                                        baseline);
     if (s.ellipsized) {
@@ -2002,8 +2003,7 @@ static void paint_flag_ink(cairo_t* cr, const GuiRect& lane, int n, At&& at,
         }
         for (const CueSegment& s : c.seg)
             show_flag_label(cr, s, font, base,
-                            StampTone(s.inert ? c.face.inert_ink
-                                              : c.face.ink));
+                            s.inert ? c.face.inert_ink : c.face.ink);
         if (clipped) cairo_restore(cr);
     }
 }
@@ -2673,7 +2673,7 @@ void paint_trim_flags(cairo_t* cr, const TrimFlagsLayout& layout,
         s.ellipsized   = f.ellipsized;
         s.shown_w      = f.shown_w;
         s.pen          = f.pen;
-        show_flag_label(cr, s, font, base, StampTone(f.ink));
+        show_flag_label(cr, s, font, base, f.ink);
     }
     cairo_restore(cr);
 }

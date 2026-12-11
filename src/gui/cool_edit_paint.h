@@ -77,15 +77,10 @@
 // (A STAMP'S TONE, StampTone — an authored color or the mix of several as
 // painted — is materials.h's.)
 
-// THE INK OF A TONE OFF THE STAMP (architect 2026-11-20; materials.h's
-// StampTone): the word
-// StampTone's rule makes of `tone` — each color's word (color_word),
-// weighed, rounded once — and the context's source set to it: a plain tone
-// through the palette's chokepoint as ever (set_palette_source, byte for
-// byte every unmixed print), a mix as its word's own bytes. The text road masks the source with its coverage
-// (text_raster.h), so a mixed print costs nothing more than a plain one.
+// THE WORD OF A TONE OFF THE STAMP (architect 2026-11-20; materials.h's
+// StampTone): the word StampTone's rule makes of `tone` — each color's word
+// (color_word), weighed, rounded once.
 uint32_t stamp_tone_word(const StampTone& tone);
-void set_stamp_tone_source(cairo_t* cr, const StampTone& tone);
 
 class CoverageStampPass {
 public:

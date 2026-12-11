@@ -51,7 +51,6 @@
 
 #include <atomic>
 #include <cstddef>
-#include <cstdint>
 #include <optional>
 #include <functional>
 #include <string>
@@ -139,15 +138,9 @@ inline bool gui_git_is_ssh_url(std::string_view url) {
 // fixed names, compared whole) is the only one ever handed in.
 using GuiGitPathFilter = std::function<bool(std::string_view repo_path)>;
 
-// ONE COMMIT THE WALK KEPT (GuiGitRepo::walk_head): its full 40-hex name and
-// its COMMITTER TIME as git records it, seconds since the Unix epoch in UTC
-// (libgit2's git_commit_time; the offset the commit carries is not read;
-// architect 2026-11-25). It rides into the prefetch store's members
-// (GuiHistoryCommitSidecars::commit_time, history_diff.h), which no surface
-// reads.
+// ONE COMMIT THE WALK KEPT (GuiGitRepo::walk_head): its full 40-hex name.
 struct GuiGitWalkCommit {
-    std::string  sha;
-    std::int64_t time = 0;
+    std::string sha;
 };
 
 // WHAT THE WORKING TREE SAYS ABOUT A SET OF PATHS against the checked-out
@@ -243,10 +236,7 @@ public:
     // walked (the history is linear by construction — nothing this product
     // does creates a merge — and this is the reader's defence should one
     // arrive). No rename detection. False with `diag` when the walk cannot be
-    // read; an empty list is an answer. Each commit comes back with ITS
-    // COMMITTER TIME (GuiGitWalkCommit), read off the commit the walk already
-    // has open to diff (architect 2026-11-25; its reader set at
-    // GuiHistoryCommitSidecars::commit_time, history_diff.h).
+    // read; an empty list is an answer.
     bool walk_head(const GuiGitPathFilter& accept,
                    std::vector<GuiGitWalkCommit>& commits,
                    std::string& diag) const;

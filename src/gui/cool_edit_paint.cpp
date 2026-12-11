@@ -114,22 +114,10 @@ uint32_t stamp_tone_word(const StampTone& tone) {
     return mixed_word(tone, [](GuiColor c) { return color_word(c); });
 }
 
-// THE INK'S SOURCE (the declaration): a plain tone through the palette's
-// chokepoint; a mix its word's own bytes, already the window's (a byte n set
-// as n / 255 is the byte cairo's fill stores, color_word's arithmetic).
-void set_stamp_tone_source(cairo_t* cr, const StampTone& tone) {
-    if (tone.plain()) {
-        set_palette_source(cr, tone.first());
-        return;
-    }
-    const uint32_t w = stamp_tone_word(tone);
-    cairo_set_source_rgb(cr,
-                         static_cast<double>((w >> 16) & 0xFFu) / 255.0,
-                         static_cast<double>((w >> 8) & 0xFFu) / 255.0,
-                         static_cast<double>(w & 0xFFu) / 255.0);
-}
-
-// THE CAIRO ROAD'S SOURCE for a tone: the ink's, from the pass's kept words.
+// THE CAIRO ROAD'S SOURCE for a tone, from the pass's kept words: a plain
+// tone through the palette's chokepoint; a mix its word's own bytes, already
+// the window's (a byte n set as n / 255 is the byte cairo's fill stores,
+// color_word's arithmetic).
 void CoverageStampPass::set_tone_source(const StampTone& tone) {
     if (tone.plain()) {
         set_palette_source(cr_, tone.first());

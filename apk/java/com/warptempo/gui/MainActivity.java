@@ -421,9 +421,10 @@ public class MainActivity extends AppCompatActivity {
 
     // THE COMMAND TABLE, SHARED WITH THE NATIVE SIDE BY NUMBER: these are
     // GuiMediaCommand::Kind's enumerator values (src/gui/gui_media.h), in that
-    // order, 0-based, and MEDIA_KIND_COUNT is its kGuiMediaCommandKindCount.
-    // THE TWO TABLES ARE ONE LIST AND ARE EDITED IN ONE ACT -- the numbers are
-    // an in-build identity and nothing persists them. THERE IS A PLAY_PAUSE
+    // order, 0-based; the count is the native side's alone
+    // (kGuiMediaCommandKindCount, its JNI entry's gate). THE TWO TABLES ARE
+    // ONE LIST AND ARE EDITED IN ONE ACT -- the numbers are an in-build
+    // identity and nothing persists them. THERE IS A PLAY_PAUSE
     // ROW because onMediaButtonEvent below maps the keycodes itself: the
     // undivided toggle key goes down as its own kind and the native side
     // answers it with its own toggle, rather than the framework guessing a
@@ -442,7 +443,6 @@ public class MainActivity extends AppCompatActivity {
     private static final int MEDIA_FOCUS_LOST           = 9;
     private static final int MEDIA_FOCUS_LOST_TRANSIENT = 10;
     private static final int MEDIA_FOCUS_GAINED         = 11;
-    private static final int MEDIA_KIND_COUNT           = 12;
 
     // A FILE OPENED WITH, OR SENT TO, THE APP (architect 2026-12-08; the
     // contract's nativeFileOffer, src/gui/android_bridge_glue.cpp's head;
@@ -459,13 +459,12 @@ public class MainActivity extends AppCompatActivity {
     // would not open (takeOffer).
     private static final int FILE_NO_FD = -1;
     // THE KIND TABLE, SHARED WITH THE NATIVE SIDE BY NUMBER: GuiFileOfferKind's
-    // enumerator values (src/gui/file_drop.h), in that order, 0-based, and
-    // FILE_KIND_COUNT is its kGuiFileOfferKindCount. THE TWO TABLES ARE ONE
-    // LIST AND ARE EDITED IN ONE ACT (the media table's rule, below); nothing
-    // persists the numbers.
+    // enumerator values (src/gui/file_drop.h), in that order, 0-based; the
+    // count is the native side's alone (kGuiFileOfferKindCount, its JNI
+    // entry's gate). THE TWO TABLES ARE ONE LIST AND ARE EDITED IN ONE ACT
+    // (the media table's rule, below); nothing persists the numbers.
     private static final int FILE_KIND_WAV       = 0;
     private static final int FILE_KIND_SCORE_ZIP = 1;
-    private static final int FILE_KIND_COUNT     = 2;
 
     // THE ONE ROAD DOWN (Java_com_warptempo_gui_MainActivity_nativeMediaCommand,
     // src/gui/platform_android.cpp): lock, push, wake. Called on the UI thread

@@ -729,12 +729,11 @@ GuiHistoryCommitPaths resolve_commit_paths(
 // rather than a lookup. It must name a COMMIT in this clone; anything else
 // refuses as naming none.
 //
-// THE COMMIT IS READ AT THE PIECE'S THREE PATHS (architect 2026-12-09: the
-// piece is its folder): `project_directory` is the session's own
-// (GuiHistoryWalkHeader::project_directory), and each sidecar is the blob the
-// commit's tree carries at `<project_directory>/<its fixed name>`
-// (resolve_commit_paths above); no other folder of the tree is
-// looked at and nothing is matched by name.
+// WHICH PATHS are resolve_commit_paths' above (the rule is there):
+// `project_directory` is the session's own
+// (GuiHistoryWalkHeader::project_directory). The commit's tree is listed
+// whole and filtered (GuiGitRepo::tree_paths); only the blobs at the
+// accepted paths are read.
 //
 // A resolved commit that carries none of the three is NOT a failure here — every
 // blob comes back with an empty path and the CALLER decides what a missing
@@ -749,8 +748,8 @@ GuiHistoryCommitPaths resolve_commit_paths(
 //
 // False with `failure` set when the name is not a commit in the clone, or
 // when a blob could not be read.
-// Nothing here writes anything: this is the commit's tree listing over the
-// three paths and three blob reads.
+// Nothing here writes anything: this is the commit's tree listing and at
+// most three blob reads.
 //
 // `repo` is the clone to read in and `repo_root` names it on a card — the
 // session's own derived root (GuiHistoryWalkHeader::repo_root), never a
@@ -1463,10 +1462,6 @@ void scan_history_walk(
     // nothing: one candidate is one tree listing, three blob reads
     // and three strict loads of tiny files, so a supersede or a quit waits out
     // at most that.
-    //
-    // EACH MEMBER CARRIES ITS COMMIT'S TIME (architect 2026-11-25), the one
-    // the walk read off the commit it had open: the gate's read is by the
-    // commit's name and reads no time.
     int hidden = 0;
     for (const GuiGitWalkCommit& candidate : candidates) {
         if (abandoned()) break;
@@ -1477,7 +1472,6 @@ void scan_history_walk(
             ++hidden;
             continue;
         }
-        load.sidecars.commit_time = candidate.time;
         on_member(std::move(load.sidecars));
     }
     GuiHistoryScanResult done;

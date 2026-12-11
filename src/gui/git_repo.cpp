@@ -587,9 +587,7 @@ bool GuiGitRepo::walk_head(const GuiGitPathFilter&        accept,
             if (paths.empty()) differs_from_every_parent = false;
         }
         if (differs_from_every_parent) {
-            commits.push_back(GuiGitWalkCommit{
-                oid_hex(oid),
-                static_cast<std::int64_t>(git_commit_time(commit.get()))});
+            commits.push_back(GuiGitWalkCommit{oid_hex(oid)});
         }
     }
     if (rc != GIT_ITEROVER) {

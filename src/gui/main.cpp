@@ -291,8 +291,8 @@ GuiRect waveform_area(const AppState& a) {
 // ACROSS, EVERY STRIP SPANS THE SURFACE (architect 2026-10-21). Every
 // damage rect and painter reads its strip here, and every hit rect its rows:
 // the two strips are pressed on the waveform area's columns alone (their
-// press rects, below top_marker_row_area) — the surface's whole width
-// (2026-11-19, edge to edge).
+// press rects, below top_marker_row_area) — THE WELL'S COLUMNS
+// (waveform_area above).
 //
 // Paint/hit agreement invariant: the RULER'S STRIP is lane 0 and the FLAGS'
 // STRIP lane 1, and every painter and every press rect reaches its strip

@@ -56,7 +56,6 @@ final class UiCommands {
     private static final int SCRUB_BEGIN  = 0;
     private static final int SCRUB_MOVE   = 1;
     private static final int SCRUB_END    = 2;
-    private static final int SCRUB_CANCEL = 3;
 
     // THE ONE ROAD DOWN (Java_com_warptempo_gui_UiCommands_nativeCommand,
     // src/gui/android_bridge_glue.cpp, bound by name: MainActivity's static
@@ -123,8 +122,8 @@ final class UiCommands {
 
     /**
      * A SCRUB'S GESTURE: Begin when the knob is taken, Move with each
-     * position it is carried to, End with the position it is dropped at,
-     * Cancel when the gesture is lost. `session` is UiModels.Scrub.session
+     * position it is carried to, End with the position it is dropped at.
+     * `session` is UiModels.Scrub.session
      * and a position is in that model's units. The sound pauses while the
      * knob is held and the drop commits; a knob dropped with no Move sent
      * seeks nothing.
@@ -139,10 +138,6 @@ final class UiCommands {
 
     static void scrubEnd(long session, long position) {
         nativeCommand(KIND_SCRUB, session, position, 0L, SCRUB_END, null);
-    }
-
-    static void scrubCancel(long session) {
-        nativeCommand(KIND_SCRUB, session, 0L, 0L, SCRUB_CANCEL, null);
     }
 
     // TEXT CROSSES AS UTF-8 BYTES, never a jstring (the rule recorded at

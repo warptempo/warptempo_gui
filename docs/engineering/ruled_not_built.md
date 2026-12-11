@@ -22,8 +22,6 @@ NOTHING.
 
 ## 4. Owed by the planner
 
-- NEVER DRIVEN, because adb cannot reach it without his repository or a fault (the record, section 4, the never-driven list): the history view's REMOTE walk (a rename there, a Load in Place); a notice that arrives on its own while a dialog stands (a checkpoint's or a pull's ending); the failures only a fault raises (a removal or a rename the storage refuses, Score 03's re-read after a failed swap, the launch's ask for the external files folder on a fresh tablet, a rename during a publishing checkpoint).
-- THE BLANK PAGE'S NOTICE AT AN INEXACT SCREEN ZOOM: not driven (session 249).
 - A FRESH LAPTOP: the host's fftw package left the packages lists on his word (2026-12-09) and no build on a host without it has been run; if an APK build on a fresh host stops at fftw / FFTW3, look at `CMakeLists.txt`'s `pkg_check_modules` and `apk/configure.sh`'s `FFTW3_THREADS_LIB` first.
 
 ## 5. Held by the planner: review findings left as they are, nothing asked of him
@@ -51,15 +49,16 @@ HIS WORD ON SMALL GAINS (2026-12-09; `closed_questions.md`, Session 243): chase 
 ## 8. Let be, by his word
 
 - A TAP ON HISTORY LOST ONCE AFTER A PULL THAT LEFT THE PIECE UNCHANGED (2026-12-09: the tablet pushes, it is not supposed to pull).
-- THE THREE THAT CANNOT BE REACHED WITHOUT A CUSTOM COMPONENT: the hover names' 14 sp, the slider's value label as the library draws it, the menus' look; each keeps its line in `stock_deviations.md`.
+- THE THREE THAT CANNOT BE REACHED WITHOUT A CUSTOM COMPONENT: the hover names at the spec's 12 sp (the platform's tooltip, which the app wears, is 14 sp), the slider's value label as the spec draws it, the spec's Expressive menus; each keeps its line in `stock_deviations.md`.
+- WHAT ADB COULD NOT REACH OF THE NEVER-DRIVEN LIST, never driven and CLOSED BY HIS WORD (2026-12-09: "All else looks good, and I think we can consider it closed."; `closed_questions.md`, his words after the never-driven list was driven): the history view's REMOTE walk (a rename there, a Load in Place; both driven in its local walk); a notice that arrives on its own while a dialog stands; the failures only a fault raises; a first checkpoint of a dropped project.
 - THE NULL DEFAULTS IN THE FROZEN DIRECTORIES with no passer since the CLI left (`run_warptempo_engine`'s cancel flag and progress pointer, `finish_render`'s cancel flag and sink failure, the two parse functions' path-free reason): left by his word (Laptop 01, 2026-12-09; `closed_questions.md`).
 - `Viewport::trim_end_sample` has no caller and stays: the twin of the live `trim_begin_sample`, the pair kept whole (the dead-code sweep of 2026-12-10, `rounds_log.md`'s SESSION 251).
 
 ## 9. Residue, small and still true
 
-- A probe folder `.incoming-probe-*` in the projects folder would be a kill's leftover between two syscalls (`storage_takes_file_name`): not listed as a project, harmless; the open piece's rename's probe (an empty folder at the new name) is the same class.
-- The Rename's prefill assumes the folder's name fits the field (128 bytes, the incoming filter's alphabet): a folder made outside the app with a longer or odder name would open the field cut or empty.
+- A probe folder `.incoming-probe-*` in the projects folder would be a kill's leftover between two syscalls, or a removal the storage refused (logged, and the act goes on; `storage_takes_file_name`): not listed as a project, harmless; the open piece's rename's probe (an empty folder at the new name) is the same class.
+- The Rename's prefill assumes the folder's name fits the field (128 bytes, the incoming filter's alphabet): a folder made outside the app with a name over the cap opens the field empty (refused whole), and one with bytes outside the alphabet opens it without them.
 - A new source's first open derives the gain curve on the load path (about 0.2 s), no progress pump (Cache 01).
-- The seven-value list stands 4 dp taller than its room; sub-pixel differences after a page's slide; the KEYS section's `present` / `seated` hold one bit twice.
+- Sub-pixel differences after a page's slide; the KEYS section's `present` / `seated` hold one bit twice, each with its reader.
 - A few comment lines stand some characters over their file's width (input_handler.h, app_state.h, platform_android.cpp, platform_android.h, MainActivity.java, main.xml).
-- A cancelled single render leaves its empty batch folder under `tmp/` (a cancelled sweep keeps its folder by the standing ruling; `tmp/` is transient).
+- A cancelled single cell of a batch leaves its batch folder under `tmp/`, empty where the folder was fresh (a final render allocates none; a cancelled sweep keeps its folder by the standing ruling; `tmp/` is transient).

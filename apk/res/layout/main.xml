@@ -314,7 +314,6 @@
         android:orientation="horizontal">
 
         <TextClock
-            android:id="@+id/status_clock"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="21dp"
@@ -394,7 +393,6 @@
       android:splitMotionEvents="false">
 
     <LinearLayout
-        android:id="@+id/top_row"
         android:layout_width="match_parent"
         android:layout_height="40dp"
         android:gravity="center_vertical"
@@ -616,7 +614,6 @@
             app:toggleCheckedStateOnClick="false" />
 
         <com.google.android.material.button.MaterialButtonGroup
-            android:id="@+id/pair_audio"
             style="@style/Widget.Material3Expressive.MaterialButtonGroup.Connected"
             android:layout_width="wrap_content"
             android:layout_height="40dp"
@@ -642,7 +639,6 @@
         </com.google.android.material.button.MaterialButtonGroup>
 
         <com.google.android.material.button.MaterialButtonGroup
-            android:id="@+id/pair_markers"
             style="@style/Widget.Material3Expressive.MaterialButtonGroup.Connected"
             android:layout_width="wrap_content"
             android:layout_height="40dp"
@@ -668,7 +664,6 @@
         </com.google.android.material.button.MaterialButtonGroup>
 
         <com.google.android.material.button.MaterialButtonGroup
-            android:id="@+id/pair_tab"
             style="@style/Widget.Material3Expressive.MaterialButtonGroup.Connected"
             android:layout_width="wrap_content"
             android:layout_height="40dp"

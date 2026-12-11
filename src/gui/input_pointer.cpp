@@ -5348,11 +5348,9 @@ void GuiInputHandler::apply_region_drag_motion(const GuiPointerPlace& at) {
 // tows it by construction).
 void GuiInputHandler::on_motion(const GuiPointerPlace& at,
                                 GuiInputState mods) {
-    const int mouse_x = at.x;
     const int mouse_y = at.y;
     // Record the latest pointer coords so viewport mutators can re-evaluate
     // hover at the pointer's last position.
-    app.last_mouse_x = mouse_x;
     app.last_mouse_y = mouse_y;
     app.last_mouse_rx = at.rx;
     app.last_mouse_ry = at.ry;

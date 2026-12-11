@@ -430,7 +430,6 @@ void render_waveform_to_plate_columns(
     dest.width    = area_w;
     dest.height   = area_h;
     dest.first_bar  = 0;
-    dest.bar_frames = 0.0;
     dest.bar_x0     = 0.0;
     dest.bar_pitch  = 0.0;
     dest.bar_weight = 1.0f;
@@ -530,7 +529,6 @@ void render_waveform_to_plate_columns(
                                              painter_spp, area_w, bars.b * 0.5)
                      : WaveformBarGeometry{};
     dest.first_bar  = bars.k_first;
-    dest.bar_frames = bars.b;
     dest.bar_x0     = bars.x0;
     dest.bar_pitch  = bars.p;
     if (fade.in_band) {

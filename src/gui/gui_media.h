@@ -73,8 +73,9 @@ struct GuiMediaCommand {
     int64_t position_ms = 0;
 };
 
-// THE COUNT THE JAVA TABLE MUST MATCH (MainActivity.java's MEDIA_KIND_COUNT).
-// The JNI entry drops any integer outside [0, count) rather than casting it.
+// THE COUNT OF THE KINDS, this side's alone (the Java table,
+// MainActivity.java's MEDIA_* constants, carries none). The JNI entry drops
+// any integer outside [0, count) rather than casting it.
 inline constexpr int kGuiMediaCommandKindCount = 12;
 static_assert(static_cast<int>(GuiMediaCommand::Kind::FocusGained) + 1 ==
                   kGuiMediaCommandKindCount,

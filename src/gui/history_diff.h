@@ -440,13 +440,6 @@ struct GuiHistorySidecarBlob {
 struct GuiHistoryCommitSidecars {
     // The commit's full 40-char SHA.
     std::string sha;
-    // THE COMMIT'S COMMITTER TIME, UTC seconds (GuiGitWalkCommit, git_repo.h)
-    // — THE WALK'S, set by scan_history_walk from walk_head's answer, so every
-    // member of the prefetch store carries it (architect 2026-11-25). NO
-    // SURFACE READS IT: the walk line that worded it is not published
-    // (architect 2026-11-29; ui_snapshot.h's head). The `'` load's own read
-    // (read_commit_sidecars_in, history_diff.cpp) leaves it 0.
-    std::int64_t commit_time = 0;
     GuiHistorySidecarBlob warpmarkers;
     GuiHistorySidecarBlob phaseresetmarkers;
     GuiHistorySidecarBlob settings;
@@ -480,8 +473,8 @@ struct GuiHistoryCommitLoad {
 //
 // The sequence is the `'` act's own validation, whole: read_commit_sidecars_in
 // (history_diff.cpp) resolves the spelling and reads the three blobs out of
-// that commit's own tree, at the piece's three paths under
-// `project_directory`; a commit
+// that commit's own tree (which paths: resolve_commit_paths,
+// history_diff.cpp); a commit
 // missing ANY of the three refuses (a
 // partial checkpoint can neither be loaded in place nor walked to), while any
 // other file beside them is never read (the eligibility paragraph at the head

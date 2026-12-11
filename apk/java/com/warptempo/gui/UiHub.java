@@ -61,7 +61,7 @@ import java.util.List;
  * <p>THE WAY BACK is UiCommands, one static typed method per command, called
  * on the UI thread: keyTap, answer, overlayAct, rowTap, cardDismiss,
  * progressCancel, editorCommit, editorCancel, scrubBegin /
- * scrubMove / scrubEnd / scrubCancel. EVERY COMMAND OF A PAGE CARRIES THE
+ * scrubMove / scrubEnd. EVERY COMMAND OF A PAGE CARRIES THE
  * SESSION OF THE MODEL THE VIEW WAS BUILT FROM (UiCommands' class comment
  * says which field); the native side drops a command sent from a page that
  * has since changed, so a surface needs no guard of its own against a stale

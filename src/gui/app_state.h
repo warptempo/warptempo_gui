@@ -6600,11 +6600,10 @@ struct AppState {
     // ahead of every frame, since the picture can move under a stationary
     // pointer; and the hover line's paint (GuiPaintHandler::hover_line_x).
     // THE REAL PLACE RIDES BESIDE ITS PIXEL (architect 2026-11-15, the
-    // no-grid arc; GuiPointerPlace's invariant, input_core.h: the ints are
-    // the reals' containing pixel, written together at on_motion's top and
+    // no-grid arc; GuiPointerPlace's invariant, input_core.h: the int row is
+    // the real y's containing pixel, written together at on_motion's top and
     // nowhere else), so the re-walk asks the fractional boxes — a marker's
     // flag — with the place the pointer really has.
-    int               last_mouse_x = -1;
     int               last_mouse_y = -1;
     double            last_mouse_rx = -1.0;
     double            last_mouse_ry = -1.0;
@@ -6612,9 +6611,9 @@ struct AppState {
         return GuiPointerPlace::at(last_mouse_rx, last_mouse_ry);
     }
 
-    // Is the pointer INSIDE the window? last_mouse_{x,y} keep the last position
-    // the pointer was seen at, which is a point INSIDE the window even after it
-    // has left — so anything that re-resolves from those coordinates without this
+    // Is the pointer INSIDE the window? the last_mouse_* fields keep the
+    // last position the pointer was seen at, which is a point INSIDE the
+    // window even after it has left — so anything that re-resolves from those coordinates without this
     // flag would answer for a pointer that is gone (a hover the leave took
     // down, back on the next tick). The hovers' gate carries it inside its OWN
     // body rather than at the walk's wiring (pen_hovers,
