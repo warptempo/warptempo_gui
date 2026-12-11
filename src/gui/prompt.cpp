@@ -284,8 +284,9 @@ void GuiPrompt::activate_response(char k) {
     // architect 2026-12-10; SCORE_DELETE_CONFIRM):
     // Delete (`d`, its dispatch char) runs the act through the viewer
     // (GuiScoreViewer::confirm_delete, which closes it and removes the
-    // project's score), Cancel leaves everything as it stood, the viewer
-    // standing. The prompt closes first either way.
+    // project's score), Cancel leaves the score and the viewer as they stood
+    // (a soundtrack the question paused staying paused). The prompt closes
+    // first either way.
     if (trigger == DialogTrigger::SCORE_DELETE_CONFIRM) {
         if (k == 'd') {
             app.prompt.active = false;

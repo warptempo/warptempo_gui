@@ -167,7 +167,10 @@
 // render player (the model for standing), PAUSING a live soundtrack as the
 // render player's Delete question pauses its transport, and only the
 // question's own Clear resets (a destructive act with no undo behind it; the
-// buttons are a prompt's one road, architect 2026-10-30). The three are
+// buttons are a prompt's one road, architect 2026-10-30). EITHER QUESTION'S
+// CANCEL only takes the prompt down: the range, the score and the cursor
+// stand as they did, and a soundtrack the question paused STAYS PAUSED (Play
+// resumes it). The three are
 // AUTHORING and refused on a
 // read-only tab and under grid iterations (score_viewer_range_locked): START
 // and END grey there, and CLEAR RANGE's plain press does nothing there, its
@@ -208,8 +211,8 @@
 // THE REMEMBERED POSITION — ViewState::score_position, the active tab's — is
 // the playhead's class, written through to the score viewer's file at once: on
 // the page road EVERY PAGE CHANGE writes the new page's `begin` (show_page)
-// but a held scrub's, whose page is written at the drop (write_page_position;
-// a cancelled scrub writes nothing); under the soundtrack it IS THE CURSOR'S FRAME
+// but a held scrub's, whose page is written at the drop (write_page_position);
+// under the soundtrack it IS THE CURSOR'S FRAME
 // (architect: "it remembers based on frames. The pages are themselves aliases
 // to frames: begin is an alias to the first frame of a page, end to the
 // last"), written at every seek, pause, natural end and close and at a page
@@ -404,8 +407,10 @@ inline bool score_viewer_skip_actionable(const AppState& a,
 
 // WOULD THE RANGE'S RESET ACT (CLEAR RANGE's plain press, the head's THE
 // VIEWING RANGE): the viewer standing with a score, the range not under the
-// lock and not already every page. The reset's raise asks it, the key's face
-// asks it beside the hold's form (score_viewer_button_enabled).
+// lock and not already every page. Only the reset's raise asks it
+// (GuiScoreViewer::raise_reset); the key's face does not, the hold's delete
+// already making the key live wherever the page stands with a score
+// (score_viewer_button_enabled's arm).
 inline bool score_viewer_range_reset_actionable(const AppState& a) {
     if (!a.score_viewer.active || !a.score) return false;
     const ScoreViewerRange r = score_viewer_range(a);

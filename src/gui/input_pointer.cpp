@@ -3004,14 +3004,13 @@ void GuiInputHandler::on_window_close() {
 //    2026-10-26 ~23:55: "it stops dead where it is"), never the Play
 //    button's replay from the start; a thumb dropped where it was taken (an
 //    End with no Move) plays on from the pause's cursor, nothing seeked, a
-//    no-op in effect. A CANCEL COMMITS NOTHING on either face: the page the
-//    Begin found is shown again, nothing written, seeked or played. NOTHING
-//    ELSE MOVES THE PAGE UNDER A HELD SCRUB: the tick's page follow runs only
-//    while LIVE, which the Begin ended. THE SOUND'S RULE IS EVERY SCRUB'S
-//    (architect 2026-10-26 ~23:15, the render player's scrub taking it: "we
-//    should make them both the same"): the render player's Slider keeps it
-//    through the same door, its drop resuming at the dropped frame
-//    (GuiRenderPlayer::resume_at); the picture is the score's own. --
+//    no-op in effect. NOTHING ELSE MOVES THE PAGE UNDER A HELD SCRUB: the
+//    tick's page follow runs only while LIVE, which the Begin ended. THE
+//    SOUND'S RULE IS EVERY SCRUB'S (architect 2026-10-26 ~23:15, the render
+//    player's scrub taking it: "we should make them both the same"): the
+//    render player's Slider keeps it through the same door, its drop
+//    resuming at the dropped frame (GuiRenderPlayer::resume_at); the picture
+//    is the score's own. --
 
 
 void GuiInputHandler::on_button_press(const GuiPointerPlace& at,

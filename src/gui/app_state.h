@@ -2617,8 +2617,9 @@ enum class DialogTrigger {
     // GuiScoreViewer::raise_delete), STANDING OVER THE VIEWER as the range
     // reset's does and pausing a live soundtrack as the range reset's raise
     // does. Delete closes the viewer and removes the project's `score/`
-    // whole (GuiScoreViewer::confirm_delete); Cancel leaves everything as it
-    // stood. Nothing takes the act back, so only Delete's own press acts.
+    // whole (GuiScoreViewer::confirm_delete); Cancel leaves the score and the
+    // viewer as they stood, a soundtrack the question paused staying paused.
+    // Nothing takes the act back, so only Delete's own press acts.
     SCORE_DELETE_CONFIRM,
     // THE TRIM PRESETS LIST'S TWO CONFIRMATIONS (architect 2026-10-28,
     // the render player's delete's shape): "Delete '<name>'?" with Cancel /
@@ -5341,9 +5342,10 @@ struct AppState {
         // THE MODIFIER LINE, empty on every button that admits no modified
         // press — the roster hover name's `line2` over this surface (2026-08-28).
         // Its producers are the player's shift-admitting buttons
-        // (render_player_button_shift_hint), the score viewer's two skips
-        // (score_viewer_button_shift_hint) and the trim presets list's Render
-        // (trim_presets_button_shift_hint, architect 2026-11-25), and it says
+        // (render_player_button_shift_hint), the score viewer's two skips and
+        // its Clear Range (score_viewer_button_shift_hint) and the trim
+        // presets list's Render (trim_presets_button_shift_hint, architect
+        // 2026-11-25), and it says
         // what their long press does, standing wherever the hold does
         // something the plain press does not (each producer's own test);
         // a button with a hold line sends its long click as the held act.
