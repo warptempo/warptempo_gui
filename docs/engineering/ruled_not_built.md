@@ -42,6 +42,8 @@ Each needs something that is not plain use of the pen (two keys or two fingers i
 
 HIS WORD ON SMALL GAINS (2026-12-09; `closed_questions.md`, Session 243): chase the large gains, drop what adds complexity for little benefit. The loop thread's small costs, each with its measured ms a second, are listed in the record (section 3, session 241's item) and in `android_notes.md` §18.7: the rest of the KEYS section's publish at rest, the trim flags re-laid every tick, the flags repainted at a camera step, the glyph mask for text outside the clip, Save's settings text on moving ticks, the list's upload, the Java main thread's road of an unbuffered MOVE, the map's copy a tick, and THE 5 ms TIMER AT REST, its own arc. 45 IS HIS RATE; 60 AND 90 ARE CLOSED ON THIS TABLET.
 
+LEFT BY THE DEAD-CODE SWEEP (session 251, Sol's Round 45; the planner's calls, his to overrule): three section fields no Java surface reads, SCORE PAGE's `session`, OVERLAY's `covered` and SCRUB's `playing` (a section crosses when its bytes change, so removing a field can change when a surface is told again: not a pure dead cut); the unread members of value sets stated whole (`UiModels`' enumerations, the letters and digits of `GuiKeys`); `StampTone`'s eight slots, two used; `program_spec.h`, a header of comments alone that other files cite as an owner.
+
 ## 7. Deferred by his word
 
 - DRAWINGS OF OUR OWN for the keys Material Symbols serves only by a nearest glyph (`tools/icons/material_symbols.txt` marks them): later, lowest priority (architect 2026-11-29).
