@@ -10,19 +10,16 @@ NOTHING.
 
 ## 2. Open with him: his to raise, none a go
 
-- THE LINK WHEN THE SAME SCORE ZIP IS DROPPED TWICE: his maybe, never ruled, nothing built (2026-12-09; the record, section 3, session 238). Today the same zip is dropped on each project, and the score page's Delete removes one.
-- OUR STATUS ROW FADING OR SLIDING AWAY AS THE SYSTEM'S BAR COMES: his idea, raised and not ruled; the planner's answer was to let it be (the platform tells an app nothing when a transient bar comes or goes), and the ten-minute logging test that would decide it was not run, by his word (2026-12-08; the record, section 3, session 231).
-- THE DEPARTURES FROM STOCK HE HAS NOT YET JUDGED: each is marked in `stock_deviations.md`; by his rule each is his to keep or to bring to stock's, and none is re-argued before he has seen it.
-- THE PLANNER'S PICKS AND THE CODER'S READINGS, "his to correct": they stand as built and are listed in each round's entry of `rounds_log.md`.
+- TO BE PRESENTED TO HIM AT THE NEXT SESSION'S OPEN (his word, 2026-12-10, session 251: "Present them to me next session, along with [your picks marked his to correct]"; the bracketed words the planner's reading of a dictation): THE DEPARTURES FROM STOCK HE HAS NOT YET JUDGED, each marked in `stock_deviations.md` (by his rule each is his to keep or to bring to stock's), AND THE PLANNER'S PICKS AND THE CODER'S READINGS "his to correct", which stand as built and are listed in each round's entry of `rounds_log.md`.
 - THE SNAPSHOT IDEA for the canvas under a page's motion (his, session 221): not built and not needed as built; kept as the way back should the canvas's own fade ever fail (the record, section 3, the pages' motion).
 
 ## 3. Owed to his glass, his to try when he wants; not checks the planner chases
 
-- THE SHARE SHEET'S SEND INTO THE APP (adb cannot grant it); A REAL SCORE'S ZIP, 265 to 460 MB, under the progress page (2026-12-09: "will try Send and zip later").
+- THE SHARE SHEET'S SEND INTO THE APP (adb cannot grant it); A REAL SCORE'S ZIP, 265 to 460 MB, under the progress page (2026-12-09: "will try Send and zip later"; 2026-12-10: "I'll get to these eventually in real use").
 
 ## 4. Owed by the planner
 
-- A FRESH LAPTOP: the host's fftw package left the packages lists on his word (2026-12-09) and no build on a host without it has been run; if an APK build on a fresh host stops at fftw / FFTW3, look at `CMakeLists.txt`'s `pkg_check_modules` and `apk/configure.sh`'s `FFTW3_THREADS_LIB` first.
+NOTHING. DEAD 02 (`e2036d2b`) has not been read outside and rides the next Sol round, by his word (2026-12-10: "leave it for now"); none is armed for it.
 
 ## 5. Held by the planner: review findings left as they are, nothing asked of him
 
@@ -46,10 +43,11 @@ LEFT BY THE DEAD-CODE SWEEP (session 251, Sol's Round 45; the planner's calls, h
 
 ## 7. Deferred by his word
 
-- DRAWINGS OF OUR OWN for the keys Material Symbols serves only by a nearest glyph (`tools/icons/material_symbols.txt` marks them): later, lowest priority (architect 2026-11-29).
+NOTHING.
 
 ## 8. Let be, by his word
 
+- CLOSED BY HIS WORD AT SESSION 251'S END (2026-12-10; lines of `closed_questions.md`): THE LINK WHEN THE SAME SCORE ZIP IS DROPPED TWICE ("No link."; the same zip is dropped on each project, the score page's Delete removes one); OUR STATUS ROW FADING OR SLIDING AWAY AS THE SYSTEM'S BAR COMES ("Let the status bar be"); DRAWINGS OF OUR OWN for the keys Material Symbols serves by a nearest glyph ("none of the [glyphs] bother me", the bracketed word the planner's reading of a dictation); A BUILD ON A HOST WITHOUT THE fftw PACKAGE ("Pretty much any install is guaranteed to have it": on his host pipewire-audio, alsa-utils, imagemagick, libvips and rubberband require it; and the APK's build never reads the host's, every fftw path of a build from an empty folder resolving under `deps/prebuilt/`, the toolchain's pkg-config wrapper seeing nothing else).
 - A TAP ON HISTORY LOST ONCE AFTER A PULL THAT LEFT THE PIECE UNCHANGED (2026-12-09: the tablet pushes, it is not supposed to pull).
 - THE THREE THAT CANNOT BE REACHED WITHOUT A CUSTOM COMPONENT: the hover names at the spec's 12 sp (the platform's tooltip, which the app wears, is 14 sp), the slider's value label as the spec draws it, the spec's Expressive menus; each keeps its line in `stock_deviations.md`.
 - WHAT ADB COULD NOT REACH OF THE NEVER-DRIVEN LIST, never driven and CLOSED BY HIS WORD (2026-12-09: "All else looks good, and I think we can consider it closed."; `closed_questions.md`, his words after the never-driven list was driven): the history view's REMOTE walk (a rename there, a Load in Place; both driven in its local walk); a notice that arrives on its own while a dialog stands; the failures only a fault raises; a first checkpoint of a dropped project.
