@@ -3288,3 +3288,21 @@ the page. A swipe from the top edge, on the bare main page and under the Setting
 glyph and task handle beside our clock and battery), gone by itself within six seconds, the bottom bar standing throughout; under a floating dialog
 not seen (an injected swipe's lift lands outside the editor's dialog and cancels it). An editor under the system's keyboard: the status bar hidden,
 the system's own navigation row standing under the keyboard. NOT DRIVEN: the blank page (the same window and the same three calls).
+
+### 18.12 The taskbar's drift at a density change, and its cure (2026-12-10, session 251; `rounds_log.md`'s SESSION 251)
+
+WHAT HE SAW, sessions before: the taskbar's icons standing off their place by some dp, cured only by a reboot, the cause not known. WHAT WAS
+MEASURED (screencaps at 2304 x 1440, the band y 1350 to 1440, two captures cross-correlated; a rigid move reads as a shift with error 0):
+- A `wm density` ROUND TRIP (320 to 280 and back, the planner's road to another Screen zoom) LEAVES ONE UI'S TASKBAR ICONS 1 DEVICE PX LEFT AND
+  1 PX UP of where they stood, and they stay there. The app drawer's dots move with them (1 px left); the left handle does not move.
+- IT ADDS UP. Against the first capture of session 247 the icons and the navigation keys stood 2 px left later in that session and in session
+  248, 6 px left before session 249's flips, 9 px left and 1 px up after them, and 10 px left and 2 px up after session 251's one flip (5 dp
+  and 1 dp). Captures of sessions 238 and 246 read 9 and 7 px left of the same place. Not every step has a density flip before it (sessions 247
+  and 248 toggled the taskbar and the bars by `settings put`): the flip is a proven cause and not the only one.
+- OUR APP'S PIXELS DO NOT MOVE: the main page was byte for byte the same before and after the flip, and before and after the cure.
+
+THE CURE, PROVEN: `adb shell am force-stop com.sec.android.app.launcher` (One UI Home, the process that draws the taskbar; found by
+`cmd package resolve-activity` for the HOME category). It restarts by itself (a new pid within 8 s) and lays the taskbar out afresh: the icons
+and the navigation keys came back EXACTLY to session 247's first capture (shift 0, 0, error 0.0). The app in front stayed in front, its process
+untouched; wireless adb kept answering; nothing was rebooted. ITS ONE VISIBLE COST: the three recent apps at the taskbar's right end start
+over. THE RULE FOR THE PLANNER: no `wm density` flip unless a check needs another Screen zoom; after one, compare the band and run the cure.

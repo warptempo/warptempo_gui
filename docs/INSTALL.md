@@ -372,6 +372,16 @@ Wireless stopped answering: the tablet rebooted. Plug in the cable and redo Wire
 
 Screenshots are black, or taps do nothing: the cover is closed, which turns off the screen and the touch panel. Open it.
 
+The taskbar's icons sit a little off their place (a few dp left, a dp up) after the Screen zoom was changed, by Settings or by `adb shell wm density`: One UI's taskbar does not land where it stood, and each change adds to it. Restart One UI Home, which draws it:
+
+```bash
+adb shell am force-stop com.sec.android.app.launcher
+# it comes back by itself within a few seconds, the taskbar laid out afresh; the app in front stays in
+# front and wireless adb keeps answering. The recent apps at the taskbar's right end start over.
+```
+
+A reboot does the same and costs wireless adb (above).
+
 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, or signatures do not match: the APK was signed with another keystore. Restore it (The signing key) and rebuild. Do not uninstall the app: that deletes everything it holds on the tablet, the commits GitHub has not got and the renders included.
 
 The app closes at launch:
