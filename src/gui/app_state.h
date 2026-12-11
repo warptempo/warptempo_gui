@@ -8355,14 +8355,19 @@ PlayerPlayFace render_player_play_face(const AppState& a);
 // (score_viewer_skip_landing, score_viewer.h), the render player's item
 // (render_player_skip_landing, below). THE SAME ACT WEARS THE SAME WORDS ON
 // BOTH PAGES: the name (media_skip_hint) and the hold line
-// (kMediaSkipHoldHint), read by score_viewer_button_hint /
-// _shift_hint and render_player_button_hint / _shift_hint.
+// (media_skip_hold_hint), read by score_viewer_button_hint /
+// _shift_hint and render_player_button_hint / _shift_hint. The hold line
+// names its direction as the key's first line does ("Skip Back 3 s",
+// "Hold to skip back 10 s"; the rule at redesign_button_tooltip's head,
+// architect 2026-12-11).
 inline constexpr int kMediaSkipSeconds     = 3;
 inline constexpr int kMediaSkipLongSeconds = 10;
 inline constexpr const char* media_skip_hint(bool forward) {
     return forward ? "Skip Forward 3 s" : "Skip Back 3 s";
 }
-inline constexpr const char* kMediaSkipHoldHint = "Hold to skip 10 s";
+inline constexpr const char* media_skip_hold_hint(bool forward) {
+    return forward ? "Hold to skip forward 10 s" : "Hold to skip back 10 s";
+}
 
 // THE STATE THE PLAYER'S HINTS FORK ON, resolved by the plan builder
 // (overlay_buttons, overlay_buttons.cpp) at each build from the predicates
@@ -8547,11 +8552,13 @@ inline std::string render_player_button_shift_hint(
         AppState::PlayerButtonAct act, const RenderPlayerHintState& s) {
     switch (act) {
         case AppState::PlayerButtonAct::SkipBack:
-            return s.skip_back_hold_differs ? kMediaSkipHoldHint
-                                            : std::string();
+            return s.skip_back_hold_differs
+                       ? media_skip_hold_hint(/*forward=*/false)
+                       : std::string();
         case AppState::PlayerButtonAct::SkipForward:
-            return s.skip_forward_hold_differs ? kMediaSkipHoldHint
-                                               : std::string();
+            return s.skip_forward_hold_differs
+                       ? media_skip_hold_hint(/*forward=*/true)
+                       : std::string();
         // DELETE'S LINE: in the batch lists wherever the long press acts,
         // one row or many, lit row or none (architect 2026-12-02, one item
         // is all), and never in the archive's list (architect 2026-12-08;
@@ -8559,7 +8566,7 @@ inline std::string render_player_button_shift_hint(
         // delete_shift_differs, false there).
         case AppState::PlayerButtonAct::Delete:
             if (!s.delete_shift_differs) return std::string();
-            return s.delete_names_render ? "Hold to delete the folder"
+            return s.delete_names_render ? "Hold to delete folder"
                                          : "Hold to delete all folders";
         case AppState::PlayerButtonAct::PlayPause:
         case AppState::PlayerButtonAct::RepeatOne:
@@ -16077,8 +16084,21 @@ inline bool redesign_button_hold_published(const AppState& a,
 // ("Drop Marker", "Toggle Add to Selection"), and LINE 2 IS A SENTENCE-CASE
 // CLAUSE WITH NO TERMINAL PERIOD, a caption under the name (architect
 // 2026-10-31, kdenlive's form; kdenlive itself keeps the period — his call):
-// "Hold to revert", "Hold to reset the trim". The semicolon that joins
+// "Hold to revert", "Hold to reset trim". The semicolon that joins
 // two twins stays.
+//
+// LINE 2 NAMES THE TWIN AS ITS OWN KEY'S FIRST LINE WOULD NAME IT (architect
+// 2026-12-10, of Clear Range's hold line: "imagine ... that the button was
+// actually the delete score button. It wouldn't say delete the score. It
+// would say delete score ... I'd like to sweep it for this remaining
+// asymmetry between the top line and then the hold line"; the sweep ruled
+// 2026-12-11): after "Hold to" or "Hold for" the act is the name a key
+// of its own would wear, in line 2's own case — NO ARTICLE AND NO POSSESSIVE
+// THAT THE SENTENCE BROUGHT IN ("Hold to reset trim", "Hold to go to piece
+// start", "Hold for A/B audition"). The rule binds every hold line of the
+// product: this table, the render player's and the score viewer's
+// (render_player_button_shift_hint, media_skip_hold_hint,
+// score_viewer_button_shift_hint).
 //
 // A LAMP BUTTON'S TEXT NAMES THE TOGGLE (architect 2026-09-01: "use
 // toggle-based wording so it's always accurate"): "Toggle <Mode>",
@@ -16127,12 +16147,13 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // membership and this comment does not restate it.
         // RENDER (architect 2026-12-08, the swap; the planner's words, his to
         // correct): the tap's name, and the hold's line naming the final
-        // render by where it goes, the archive (handle_render_dispatch_keys'
-        // table); the stateful overload names the sweep under a lit Grid
-        // Iterations and keeps this line there, the hold rendering in every
-        // state.
+        // render by where it goes, "to archive", the place named bare as the
+        // Archive lamp names it (handle_render_dispatch_keys' table; line 2's
+        // rule at this table's head); the stateful overload names the sweep
+        // under a lit Grid Iterations and keeps this line there, the hold
+        // rendering in every state.
         case RedesignButton::Render:     return {"Render",
-                                                 "Hold to render to the archive"};
+                                                 "Hold to render to archive"};
         // CENTER (2026-08-12; on the bottom row's walk group, 2026-09-29) IS
         // STATE-FREE HERE ONLY (2026-09-01, the overload): with nothing
         // focused it centers on the playhead — each press does something,
@@ -16164,7 +16185,7 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // Shift+T, the reset, OPEN's "Hold to revert" form. The
         // overload drops it over a full trim, where the reset would not act.
         case RedesignButton::IconTrimPresets:
-            return {"Trim Presets", "Hold to reset the trim"};
+            return {"Trim Presets", "Hold to reset trim"};
         // THE ITERATION PAIR (2026-09-04), one line each: neither chord has a
         // shifted twin, so neither carries a second line. THESE TWO STRINGS
         // ARE THE VOCABULARY'S OWNER — "BPM Iterations" and "Grid
@@ -16314,7 +16335,7 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // is dead on every dead face — a runnable audition keeps the button
         // lit instead.
         case RedesignButton::TransportPlayStop:
-            return {"Play", "Hold for the A/B audition"};
+            return {"Play", "Hold for A/B audition"};
         // THE TWO SKIPS (architect 2026-10-24, the bottom row): the act's
         // name,
         // and the shift line naming the whole-piece jump the long press
@@ -16325,10 +16346,10 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // where the two forms land on one frame.
         case RedesignButton::TransportSkipBack:
             return {"Go to Start",
-                    "Hold to go to the piece's start"};
+                    "Hold to go to piece start"};
         case RedesignButton::TransportSkipForward:
             return {"Go to End",
-                    "Hold to go to the piece's end"};
+                    "Hold to go to piece end"};
         // THE SINGLE-MARKER VERBS (2026-08-12), the acts named plainly in
         // the tooltips' own vocabulary. THOSE THAT ADMIT SHIFT carry the
         // second line that says so, each told at its row below; the
@@ -16354,31 +16375,33 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // cards.)
         case RedesignButton::IconMarkerDrop:
             return {"Drop Marker",
-                    "Hold to drop a phase reset"};
+                    "Hold to drop phase reset"};
         // DELETE'S SECOND LINE (2026-10-29) names Shift+Delete's act, the
-        // references carried with a selected definition — the act and the
-        // gesture and not a key, this table's rule.
+        // references carried with a selected definition: the delete "with
+        // references", the plain act's own verb and what rides with it —
+        // the act and the gesture and not a key, this table's rule.
         case RedesignButton::IconMarkerDelete:
             return {"Delete Markers",
-                    "Hold to delete a definition's references with it"};
+                    "Hold to delete with references"};
         // TOGGLE DISABLED, Toggle inherit's own shape (architect 2026-09-01,
         // the truthful-tooltips ruling): the act flips `disabled` PER MEMBER
         // (warpmarkers_ops.cpp / phaseresetmarkers_ops.cpp), so on a disabled
         // selection the press ENABLES and on a mixed one it goes both ways in
         // one press — so the name is the toggle's, never one direction's.
         // ITS SECOND LINE (2026-10-29) names the long press's Ctrl+Shift+D,
-        // the definition toggled with its references; the plain press toggles
-        // each marker alone.
+        // the definition toggled with its references ("with references",
+        // Delete's words); the plain press toggles each marker alone.
         case RedesignButton::IconMarkerDisable:
             return {"Toggle Disabled",
-                    "Hold to toggle a definition's references with it"};
+                    "Hold to toggle with references"};
         // TOGGLE INHERIT, two-line (2026-09-19): the plain act converts
         // the selection between owning and inheriting its tempo, and the
         // shifted twin TIES the selected markers into one axis of the grid
         // iteration sweep (or unties them again). The second line names the
-        // act and the gesture and not a key, this table's rule, and it says
-        // "tie" rather than "chain" — a chain is what a pass makes of its
-        // tempo, which is this button's PLAIN act.
+        // act and the gesture and not a key, this table's rule, in the words
+        // the tie's own name wears in the overload ("Tie Markers"), and it
+        // says "tie" rather than "chain" — a chain is what a pass makes of
+        // its tempo, which is this button's PLAIN act.
         //
         // THE STATEFUL OVERLOAD ANSWERS FOR EVERY LIVE STATE and this pair is
         // what it forwards from and drops: under a lit grid-iterations lamp
@@ -16390,7 +16413,7 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // and it is the first line every one of those arms forwards.
         case RedesignButton::IconMarkerInherit:
             return {"Toggle Inherit",
-                    "Hold to tie the markers into one sweep axis"};
+                    "Hold to tie markers"};
         // JUMP TO DEFINING MARKER (architect 2026-09-29), the verb group's
         // fifth: the act's name in the architect's words. ITS SECOND LINE
         // (architect 2026-10-14) names the long press's twin, Ctrl+Shift+J,
@@ -16401,7 +16424,7 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // refuse.
         case RedesignButton::IconJumpToDefiningMarker:
             return {"Jump to Defining Marker",
-                    "Hold to copy the resolved value"};
+                    "Hold to copy resolved value"};
         // OPEN TEXT EDITOR (architect 2026-10-09, his name for the act), the
         // verb group's sixth: the act's name as every row writes it. ITS
         // SECOND LINE (architect 2026-11-10) names the long press's twin,
@@ -16412,7 +16435,7 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // name holds on either axis — a bound cell's editor is a text editor
         // as the payload's is.
         case RedesignButton::IconOpenTextEditor:
-            return {"Open Text Editor", "Hold to paste the label"};
+            return {"Open Text Editor", "Hold to paste label"};
         // ADD TO SELECTION (2026-08-18), the verb group's SEVENTH and a MODE
         // rather than an act — the hint NAMES THE TOGGLE (the lamp rule at
         // this table's head, architect 2026-09-01): a verb phrase would name
@@ -17050,7 +17073,7 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
 // settings page's and the trim presets list's a Close; the rule at
 // kModalCancelLabel, architect 2026-11-11). ITS SECOND LINE
 // IS UNTOUCHED, whatever the forks answer there (OPEN PROJECT's "Hold to
-// revert" under the picker, PRESETS' "Hold to reset the trim" under its
+// revert" under the picker, PRESETS' "Hold to reset trim" under its
 // list, dropping where the reset would not act): the hold's act under the
 // overlay is the one it names. A rename of a name, rule (1) at the forks'
 // head; no line is added. THE HISTORY VIEW is a view, not an overlay, and

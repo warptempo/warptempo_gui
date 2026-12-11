@@ -186,8 +186,9 @@
 // its question's words the planner's design, architect's go 2026-12-09):
 // THE DELETE IS CLEAR RANGE'S HOLD, the trash can in that seat, the
 // system's long click (architect 2026-12-10, "with delete getting the long
-// press"; its hover's second line "Hold to delete the score", the planner's
-// design, "Agree to all"). It removes THE PROJECT'S SCORE, its own `score/`
+// press"; its hover's second line "Hold to delete score", the planner's
+// design, "Agree to all", in the hold lines' one voice, architect
+// 2026-12-11). It removes THE PROJECT'S SCORE, its own `score/`
 // folder whole — the
 // pages, pages.txt, audio.wav and viewer.txt, the range and the positions
 // going with the score they were — behind its question,
@@ -368,7 +369,7 @@ inline std::optional<int64_t> score_viewer_seek_landing(const AppState& a,
 // (GuiScoreAudio::rate, valid while the soundtrack is present — loaded or
 // loading, the media face's condition), nothing converted. The buttons'
 // words (score_viewer_button_hint, score_viewer_button_shift_hint) spell the
-// two, in the pair's own words (media_skip_hint, kMediaSkipHoldHint).
+// two, in the pair's own words (media_skip_hint, media_skip_hold_hint).
 
 // WHERE A SKIP LANDS — `forward` FWD over BACK, `long_form` the 10 s form:
 // the seek's landing (score_viewer_seek_landing) from the cursor
@@ -503,11 +504,13 @@ inline const char* score_viewer_button_hint(AppState::ScoreButtonAct act,
 // THE HOLD LINE (the plan's `tooltip2`; the roster's form, "Hold …"; the player's
 // render_player_button_shift_hint): non-empty on exactly the buttons
 // score_button_shift_admits names (app_state.h) — the two skips, "Hold to
-// skip 10 s", DROPPING WHERE THE TWO FORMS LAND ON ONE FRAME,
+// skip back 10 s" / "Hold to skip forward 10 s" (media_skip_hold_hint),
+// DROPPING WHERE THE TWO FORMS LAND ON ONE FRAME,
 // the roster skips' rule (redesign_button_tooltip's stateful overload): the
 // range's last 3 s for FWD, its first 3 s for BACK, and a greyed skip; and
-// CLEAR RANGE, "Hold to delete the score" (kMediaSkipHoldHint's form;
-// architect 2026-12-10, the planner's design, "Agree to all"), STANDING
+// CLEAR RANGE, "Hold to delete score" (the skips' form; architect
+// 2026-12-10, the planner's design, "Agree to all"; the hold lines' one
+// voice at redesign_button_tooltip's head, architect 2026-12-11), STANDING
 // WHEREVER THE KEY STANDS, its hold's delete acting wherever the page stands
 // with a score (score_viewer_button_enabled's arm). The line is what binds a
 // key's long click (ScrubFoot.java). The first line never forks.
@@ -522,10 +525,10 @@ inline const char* score_viewer_button_shift_hint(
             if (score_viewer_skip_landing(a, playback, forward, false) ==
                 score_viewer_skip_landing(a, playback, forward, true))
                 return "";
-            return kMediaSkipHoldHint;
+            return media_skip_hold_hint(forward);
         }
         case Act::ClearRange:
-            return "Hold to delete the score";
+            return "Hold to delete score";
         case Act::PrevPage:
         case Act::NextPage:
         case Act::PlayPause:

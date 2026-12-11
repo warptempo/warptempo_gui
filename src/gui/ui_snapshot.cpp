@@ -784,7 +784,7 @@ EditorSeen g_editor_seen;
 //                      "High": kBpmFieldNames, as build_bpm_form_rows lists
 //                      it), the session's target the field;
 //   a marker's flag    "Label", the interface's word for the flag's line:
-//                      EDIT's hover name ("Hold to paste the label",
+//                      EDIT's hover name ("Hold to paste label",
 //                      redesign_button_tooltip) and the help's ("A label
 //                      being edited");
 //   an iteration bound "Lower Bound" or "Upper Bound" by the session's side

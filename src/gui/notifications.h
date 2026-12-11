@@ -502,7 +502,7 @@
 //     Thumbnails") — the lamp FACE, never the words, carrying the state.
 //   * A DESCRIPTION IS SENTENCE CASE — a label, a field prefix, the SECOND
 //     modifier line of a hover name (a sentence-case clause with no terminal
-//     period, a caption: "Hold for the A/B audition"; architect 2026-10-31),
+//     period, a caption: "Hold for A/B audition"; architect 2026-10-31),
 //     a card, a prompt (a question), and a page's row labels and prose.
 //     A HOVER NAME'S FIRST LINE IS NEVER IN THIS CLASS (architect
 //     2026-09-12): a hover name is the act's NAME, never a state or a reason
@@ -524,9 +524,11 @@
 //   * NO CARD, LABEL OR HOVER NAME NAMES A KEY (architect 2026-10-30; the
 //     hover name's rule at redesign_button_tooltip's head, app_state.h): a
 //     hover name names the act and, on its second line, the glass gesture
-//     that reaches a twin ("Hold to …"). A button's word is a plain word, no
-//     letter underlined and never a bracket (architect 2026-10-30: an
-//     access key has no producer).
+//     that reaches a twin ("Hold to …"), naming the twin as its own key's
+//     first line would, no article or possessive (the rule at
+//     redesign_button_tooltip's head, architect 2026-12-11). A button's
+//     word is a plain word, no letter underlined and never a bracket
+//     (architect 2026-10-30: an access key has no producer).
 //   * ACRONYMS KEEP THEIR CAPS wherever they fall, in either case ("BPM
 //     iterations work in source view", "GUI Scale", "URL").
 //   * DATA IS VERBATIM: user-authored marker labels, titles and filenames,
