@@ -755,11 +755,24 @@ far_root=0; far_is -d "$FAR" && far_root=1
 # still refuse on such a tablet; its refusal says so.
 (( far_root )) && open_far_dirs "$FAR/.git" "$FAR/projects"
 
-# THE FRESH CLONE, in scratch.
+# THE FRESH CLONE, in scratch. ITS REFERENCE FORMAT IS STATED HERE, `files`,
+# AND NOT LEFT TO THE LAPTOP'S GIT (architect 2026-12-11): this clone's .git is
+# copied to the tablet whole (step 3) and read there by the app's own git
+# library alone, the pinned libgit2, which refuses a repository whose config
+# names a storage it does not know ("unsupported extension name", read in
+# 1.9.7's repository.c: its list has no `refstorage`). The format is each
+# repository's own local storage, nothing of GitHub's and nothing that
+# travels, so the one that makes the tablet's repository names the one the
+# app reads. Git's own page plans `reftable` as the default of its 3.0 (read
+# the same day; no date, and `files` stays a format): without this a laptop
+# whose Git has that default would hand the tablet a repository whose
+# history view and commits refuse. The variable outranks the host's
+# init.defaultRefFormat, and a Git from before the variable (2.44) ignores it
+# and makes `files`, the only format it has.
 clone="$scratch/clone"
 printf 'cloning GitHub'"'"'s projects repository into a scratch folder on the laptop (the tablet is not touched)\n'
-show git clone --quiet "$GITHUB_CLONE_URL" "$clone"
-git clone --quiet "$GITHUB_CLONE_URL" "$clone" || die "the clone from GitHub failed (is the laptop online?)"
+show env GIT_DEFAULT_REF_FORMAT=files git clone --quiet "$GITHUB_CLONE_URL" "$clone"
+GIT_DEFAULT_REF_FORMAT=files git clone --quiet "$GITHUB_CLONE_URL" "$clone" || die "the clone from GitHub failed (is the laptop online?)"
 printf 'setting the clone'"'"'s config for the tablet: origin over ssh.github.com:443, filemode/symlinks off, ignorecase on, user warptempo\n'
 for kv in "remote.origin.url=$ORIGIN_URL" core.filemode=false core.symlinks=false core.ignorecase=true \
           user.name=warptempo user.email=warptempo@gmail.com; do
