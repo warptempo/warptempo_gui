@@ -43,7 +43,12 @@ research doc and termux-packages both use.
 **The JDK is a private install because this host had no Java at all** — no
 `java`, no `javac`, no `keytool` on `PATH` (checked first, as the brief
 directs). `apksigner`, `d8` and `keytool` are Java programs, so M2 needs one.
-`30_fetch_jdk.sh` no-ops if a system JDK ever appears.
+THE PINNED PRIVATE JDK IS INSTALLED WHATEVER THE HOST HAS (2026-12-11, the
+sweep's row 6): `30_fetch_jdk.sh` once skipped itself where a system JDK stood,
+and every build then stopped, since the build names the private one by path
+(`$WT_JDK/bin/javac` and `jar` in `apk/package_java.sh`, `$WT_JDK/bin/keytool`
+in `apk/build_apk.sh`); a pinned JDK is the same on every host and in every
+year (the script's head).
 
 **One host tool is still missing for M2, deliberately not installed:** `zip`.
 The packaging step (`zip -u -0 -X` to store `libwarptempo.so` uncompressed) needs
@@ -65,7 +70,7 @@ deps/toolchain/
                          ONE knob (WT_API) sets the API level of the whole sysroot.
   10_fetch_ndk.sh        NDK r29, sha1-verified against the SDK manifest
   20_fetch_build_tools.sh build-tools 36.0.0 + android-35 platform, sha1-verified
-  30_fetch_jdk.sh        Temurin 21 (skips itself if a system JDK exists)
+  30_fetch_jdk.sh        Temurin 21, always (a system JDK changes nothing)
   40_gen_cross_file.sh   writes the meson cross file + the pkg-config wrapper
   bootstrap.sh           all four, in order
 
@@ -239,8 +244,8 @@ job, confirmed on a real link that pulls in all five static libraries. The
 | `fftw-3.3.11.tar.gz` | `5630c24c…39a1` | fftw.org | Arch `fftw` PKGBUILD sha512 ✔ |
 | `freetype-2.14.3.tar.xz` | `36bc4f1c…5a5f` | download.savannah.gnu.org | Arch `freetype2` PKGBUILD b2sum ✔ |
 | `harfbuzz-14.3.1.tar.xz` | `9dae9538…94f7` | github.com/harfbuzz/harfbuzz releases | **none available** (see below) |
-| `pixman-0.46.4.tar.gz` | `d09c44eb…591c` | deb.debian.org pool | Debian `pixman_0.46.4-1.dsc` sha256 ✔ |
-| `cairo-1.18.4.tar.xz` | `445ed820…2ccb` | deb.debian.org pool | Debian `cairo_1.18.4-3.dsc` sha256 ✔ |
+| `pixman-0.46.4.tar.gz` | `d09c44eb…591c` | snapshot.debian.org, by content address (the pool until 2026-12-11) | Debian `pixman_0.46.4-1.dsc` sha256 ✔ |
+| `cairo-1.18.4.tar.xz` | `445ed820…2ccb` | snapshot.debian.org, by content address (the pool until 2026-12-11) | Debian `cairo_1.18.4-3.dsc` sha256 ✔ |
 | `openssl-3.6.4.tar.gz` | `9bffaa1a…333ef` | github.com/openssl/openssl releases | upstream `.sha256` file AND Arch `openssl` PKGBUILD sha256sums ✔ |
 | `libssh2-1.11.1.tar.gz` | `d9ec76cb…58f7` | libssh2.org | Debian `libssh2_1.11.1-6.dsc` (`.orig.tar.gz`, 1093012 bytes) ✔ |
 | `libgit2-1.9.7.tar.gz` | `1a4fbe75…75e7` | github.com/libgit2 tag archive (`v1.9.7.tar.gz`) | Arch `libgit2` PKGBUILD b2sum ✔ |
@@ -252,8 +257,14 @@ connect times out, IPv4 forced, retried), and it is also where the freedesktop
 GitLab release pages point their "Release archive" links. The Debian pool copies
 are the pristine upstream `.orig` tarballs and Debian publishes their SHA-256 in
 the `.dsc`, so the pin is verified against a publisher independent of the
-download. If cairographics.org comes back, the URLs in `common.sh` can be
-switched with the same checksums.
+download. SINCE 2026-12-11 (the sweep's row 7) THE TWO COME FROM DEBIAN'S
+SNAPSHOT ARCHIVE, not its package pool: the pool drops a version once no suite
+carries it, the snapshot archive keeps every file it ever held. Each URL is the
+archive's content address, `/file/<sha1>/<name>`, so it cannot follow the
+version variable and a version change replaces the whole URL with its sha256
+(`deps/common.sh`'s comment above `PIXMAN_URL`); both were fetched on the day
+and matched the pinned sha256. If cairographics.org comes back, the URLs in
+`common.sh` can be switched with the same checksums.
 
 **harfbuzz's pin is self-recorded.** Upstream ships no checksum file with the
 release, Debian is still on 12.3.2, and Arch builds harfbuzz from git (its b2sum
@@ -915,8 +926,11 @@ audition and the frantic play press"; the scanner takes the panel's own rate
 again, so its first beat after a rest is seen again): the brief window after a
 fast Stop — a Stop landing within 1000 ms of its Play arms a sparse keep-alive
 for 1500 ms past that Stop, one clock-cell frame that changes no pixel after
-200 ms without a present (`GuiPlatform::kDisplayKeepAliveMs`,
-`display_keep_alive_due`), each such Stop re-arming it — and the A/B audition's
+one keep-alive period without a present (`GuiPlatform::display_keep_alive_ms`,
+`display_keep_alive_due`; since 2026-12-11 four fifths of the panel's idle
+timer as the build states it, `ro.surface_flinger.set_idle_timer_ms`, 250 on
+this tablet and so 200 ms, the measured 200 where a build states none, read
+once at init, `read_display_keep_alive_ms`), each such Stop re-arming it — and the A/B audition's
 rests, the clock cell damaged every tick (main.cpp's "A REST KEEPS THE PAINT
 CLOCK RUNNING"); both frames on the beat like any other. Everywhere else at rest
 the app presents nothing, and the first frame after a rest may land a refresh

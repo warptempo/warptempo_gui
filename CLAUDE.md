@@ -23,7 +23,7 @@ KEEPING THIS FILE: a rule changes at its owner's comment first, then in `design_
 ```bash
 bash apk/build_apk.sh                                 # THE PRODUCT: cross-build + APK in the main tree; the commit gate
 adb -s 192.168.1.87:5555 install -r apk/build-android/warptempo.apk
-adb -s 192.168.1.87:5555 shell am start -n com.warptempo.gui/.MainActivity   # opens last_project, else the first valid project, else the blank page
+adb -s 192.168.1.87:5555 shell am start -n com.warptempo.gui/.MainActivity   # opens last_project, else the first valid one, else blank
 ```
 
 ONE PRODUCT, THE TABLET'S LIBRARY: CMake has NO OPTIONS, a non-Android configuration stops (`CMakeLists.txt`'s head). `-ffp-contract=off` is load-bearing: renders are byte-reproducible across rebuilds and `-march` choices (`perf_campaign_2026_07.md` §15). THE APK HAS TWO HALVES: the native library (`apk/configure.sh`, cmake) and THE JAVA HALF, HAND-ASSEMBLED WITH NO GRADLE (`apk/package_java.sh`'s head: aapt2, javac, d8, no R8, no manifest merge). THE APK BUILDS IN THE MAIN TREE, the commit's gate. The tablet is adb-drivable; feel is his own glass pass.
@@ -37,7 +37,7 @@ The APK's native half: every library static from the gitignored `deps/prebuilt/`
 There is NO automated test suite and that is a constraint. Do not propose automated tests, regression harnesses or commercial-tool comparisons (the engine is frozen).
 THERE IS NO LAPTOP EYEBALL ROAD: every GUI check is adb on the tablet — `input tap` + `screencap` (two builds through the same states, byte for byte, the status row excepted, prove a change left the picture alone); `adb logcat -s warptempo:I` when the screen dozes (a dozing tablet screencaps black); `dumpsys SurfaceFlinger --timestats` is the cadence proof (`android_notes.md` §18, the instrument and its traps). A reboot kills wireless adb: re-arm over USB with `adb tcpip 5555`. The tablet's config: `adb shell run-as com.warptempo.gui`.
 
-THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/mockup/README.md`, `road.py`; settled, never re-derived from a screenshot): THE iCCP TAG SAYS WHAT THE BYTES ARE (tagged: Display-P3 coordinates; untagged: sRGB). A TABLET SCREENCAP HOLDS THE PANEL'S OUTPUT UNDER THE DEVICE'S DISPLAY-P3 TAG, so `road.py capture` keeps the file as written and `road.py srgb <capture> <out>` gives back the authored hex, untagged. The hex to expect is the tablet's (`tablet_palette.md`).
+THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/mockup/README.md`, `road.py`; settled, never re-derived from a screenshot): THE iCCP TAG SAYS WHAT THE BYTES ARE (tagged: Display-P3 coordinates; untagged: sRGB). A TABLET SCREENCAP HOLDS THE PANEL'S OUTPUT UNDER THE DEVICE'S DISPLAY-P3 TAG, so `road.py capture` keeps the file and `road.py srgb` gives back the authored hex.
 
 ## Roles and Process
 
@@ -49,7 +49,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE DOCS OF AN ARC: its last commit retells the changed rules in `design_as_it_stands.md` (here only a changed name or clause), takes what it built out of `ruled_not_built.md`, adds its entry to `rounds_log.md`, and gives a new departure or closed question its line.
 - WORKING WITH THE ARCHITECT: he reads ONLY a "Decisions for you" section — every ruling wanted goes there, each item self-contained; residue (comments, docs) is pre-approved. Recommend the TRUTHFUL option plainly. An enumerated option list from him asks for analysis and a recommendation; a narrow ask is a ceiling. FEEDBACK IS A RULING, NOT A GO: his glass notes, his wishes and his yes rule WHAT; code is briefed and written only on a plain go in that session. "Glass" is the tablet's touch screen. The S Pen makes target size nearly irrelevant: argue reach speed. SYMMETRY is strict (a deliberate asymmetry is recorded at its site); COMMON SENSE judges edge cases: can non-adversarial GUI use construct the state at all? A number under tuning gets a device key and a Settings row until it settles; mocks settle structure, never numbers.
 - THE UNIT: ONE U = ONE dp = 2 DEVICE PX ON THE TABLET (`scaled_px`, render.h; the display's density, no key). Speak the chrome in dp and the canvas in U, the device px beside. Every authored length of the canvas is a whole U and every line of the canvas is 4 U (`waveform_line_px`); a ruled off-grid length is rounded to the nearest U, both numbers named. A FACE'S SIZE IS NOT A LENGTH: its em is its role's sp as stock converts it; only its line box is a whole U (`gui_font_em_px`, `gui_font_line_box_u`).
-- THE EXTERNAL REVIEWER (codex) is REPORT-ONLY, armed only on the architect's word. THE CODEX ROUTINE (in full in `design_as_it_stands.md`): each round a FRESH session via `codex_run -m sol|astra` on `tmp/codex_brief.md`, detached, done at `tmp/codex_done`. A finding is testimony: verify it at HEAD and grep the PAINTER before relaying a "now visible" claim. Never wait for a review to land work. Sol is the workhorse; Astra only when he names it (the planner never proposes one).
+- THE EXTERNAL REVIEWER (codex) is REPORT-ONLY, armed only on the architect's word. THE CODEX ROUTINE (in full in `design_as_it_stands.md`): each round a FRESH session via `codex_run -m sol|astra` on `tmp/codex_brief.md`, detached, done at `tmp/codex_done`. A finding is testimony: verify it at HEAD and grep the PAINTER before relaying a "now visible" claim. Never wait for a review to land work. Sol is the workhorse; Astra only when he names it.
 - Shell hygiene: never a shell variable or glob in an `rm` path (adb included); never execute an extracted copy of a system script; scratch lives in `tmp/`, and nothing that matters lives only there. GREP BEFORE ASSERTING AN INVARIANT.
 
 ## Standing Rules — the design as it stands (the index; each in full in `design_as_it_stands.md`)
@@ -152,7 +152,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE MARKER'S HOVER IS THE CANVAS'S OWN, on the chrome's own motion (`AppState::FaceFades`). THE CANVAS'S HOVER GATE: every hover follows the platform's hover alone; AFTER A LIFT HOVER RETURNS AT ONCE (`hover_admitted`).
 - THE WAVEFORM'S HOVER IS MATERIAL'S HOVER STATE LAYER: a 4 U band, and its bar in the lane, where a tap would move the playhead (`AppState::HoverLine`, `render_hover_line`).
 - THE PLAYHEAD IS THE SLIDER'S HANDLE: one 4 U bar, one static tone, no hover, NEVER SLIDING ALONE; IT ALWAYS STANDS BEHIND THE FLAGS; resting on any marker's flag, no bar in the lane (render.h's THE PLAYHEAD IS THE SLIDER'S HANDLE; `point_on_playhead_handle`).
-- THE SCANNER is one 4 U line in the waveform alone; THREE ROADS keep the panel awake, a permanent keep-alive stays closed (`kDisplayKeepAliveFastStopMs`'s block).
+- THE SCANNER is one 4 U line in the waveform alone; THREE ROADS keep the panel awake, their period the idle timer's (`read_display_keep_alive_ms`), a permanent keep-alive stays closed (`kDisplayKeepAliveFastStopMs`'s block).
 - FOLLOW AND RESTRICT are a radio pair of sticky lamps (playback_lifecycle.h; `Viewport::follow_scanner`); A ZOOM PUTS OUT NO LAMP.
 - THE CAR CONSOLE HAS TWO MODES: seeks of 10 s in a live session, undo / redo at rest (car_transport.h; render_player.h's THE CAR'S OWN ACTS).
 
@@ -164,7 +164,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE PLATE'S BARS ARE ANCHORED TO THE AUDIO AND DRAWN STRETCHED; EVERY SNAP IS RULED OUT; DETERMINISM HAS ONE SEAT, THE VIEWPORT (render.h's THE PLATE'S BARS).
 - THE PLATE IS ANTIALIASED by the GL shaders alone; THE GROW IS NO SETTING: 1 px AT DENSITY 2.0, DRAWN FOLLOWING THE SCREEN ZOOM, the launch saying where it is inexact (`waveform_grow_drawn`; `kListFragmentShader`, `kListCoreFragmentShader`; `render_waveform_columns`).
 - MAGNIFY IS ONE ON / OFF LAMP ON BOTH CHANNELS: lit, ONE WAVE, the levelled bar, THE CORE A SWITCH OF ITS TONE in it; no dim or shade; at the lamp's edge both ride the default spatial spring (render.h's THE VISUAL MAGNIFICATION and THE CORE; `waveform_gain.{h,cpp}`; `AppState::magnify_spring`).
-- THE BEAT IS ONE NUMBER FOR EVERY FRAME, THE DEVICE'S: `frame_beat` refreshes of the working panel: at 90 Hz 2 (45, his rate) or 3 (30); `1` IS A LATER TABLET'S (90 and 60 closed here); NEVER a split frame rate (`g_frame_beat`'s block, platform_android.cpp).
+- THE BEAT IS ONE NUMBER FOR EVERY FRAME, THE DEVICE'S: `frame_beat` refreshes of the working panel: at 90 Hz 2 (45, his rate) or 3 (30); `1` AND `4` ARE A LATER TABLET'S (90 and 60 closed here); NEVER a split frame rate (`g_frame_beat`'s block).
 - EVERY FRAME IS DRAWN WHOLE AND SWAPPED PLAIN; EVERY GPU-VISIBLE CHANGE OWES DECLARED DAMAGE (`GuiGlCanvas::present_frame`; canvas_sink.h's contract).
 
 ### The fling and the stretch
@@ -193,7 +193,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 - THE HISTORY VIEW KEEPS ITS WHOLE WALK AND SHOWS NO WALK LINE (history_diff.h; `HistoryMode::member_label`).
 - SAVE, SAVE AND COMMIT, FORCE SAVE AND COMMIT: the commit acts ask nothing and save first; in the view Save's face follows the GitHub status (`run_publish_chord`'s head; `GuiGitHubStatus`).
-- THE DAILY CHECK IS SAVE'S DOT IN THE HISTORY VIEW.
+- THE DAILY CHECK IS SAVE'S DOT IN THE HISTORY VIEW. GITHUB'S HOST KEYS ARE A FILE SETUP PLACES (`kGitHubHostKeysName`).
 
 ### The device config
 
@@ -205,6 +205,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE AUTHORITY FOR THE CHROME IS STOCK MATERIAL 3 / ANDROID AS GOOGLE WRITES IT: where it has a default, THE DEFAULT IS TAKEN AND NOT PUT TO HIM, an earlier ruling of his notwithstanding; OURS STANDS ONLY WHERE STOCK HAS NOTHING (the canvas), and there the smaller truthful choice; a KNOWING DEPARTURE is a line of `stock_deviations.md`. THE CANVAS IS OURS AND BORROWS from Material and Android, rescaled or re-axised, each borrowing a line of the same file. MATERIAL 3 ALONE: no second model.
 - THE ORDER OF AUTHORITY, FIVE LEVELS, binding the chrome strictly: (1) MATERIAL'S WRITTEN SPEC; (2) MATERIAL'S LIBRARY AT ITS DEFAULTS (1.14.0), the spec winning; (3) THE ANDROID PLATFORM AS GOOGLE WRITES IT where Material is silent; (4) THE TABLET'S OWN BUILD only where it agrees; (5) WHERE NONE SPEAKS, the nearest analog, recorded. A claim about a level says which level it is and whether it was read. NO CUSTOM COMPONENT IS BUILT TO REACH THE SPEC, THE HOVER LAYER THE ONE EXCEPTION.
 - ANIMATE BY DEFAULT ON THE CANVAS, WHILE KEEPING PACE: FIRST THE SPEC (no motion Material would not sanction), then as many animations as it sanctions; an act moves on Material's STANDARD motion scheme; ONE ANIMATION AN ACT: motions that would stack or follow one another are COMBINED into one, never dropped for caution, and where two conflict the larger shows; under the hand everything is at once; THE ACT IS NEVER DELAYED.
+- CARRIED, NOT RETUNED: what the app can read of its tablet or its day it reads at run time; the rest is INSTALL.md's paragraph on another tablet.
 - FREEZE: `src/engine/`, `src/parser/`, `src/audio_io/` and `src/prepost/` are under permanent hard freeze. A change there is surgical and needs explicit architect approval, recorded at the site and in the commit ("(architect approval YYYY-MM-DD)"); comment-only residue is pre-approved and still named in the commit. A retired perf candidate needs new measured data (`perf_campaign_2026_07.md`).
 - COMMENTS describe current behavior and rationale only, at the symbol that owns the rule, with the ruling's date; history belongs in git. An exhaustive enumeration lives at exactly one site per concept; before claiming "every site that does X", grep it.
 - NO BACKSTOPS FOR ADVERSARIAL USE: a state reachable only by hand-edited files, a racing second actor or a perverse gesture sequence gets a hard fail and at most a stderr line. THE TWO-CATEGORY RULE at the load boundary: a state the GUI can commit always loads; one it can never produce hard-fails the load, first error only (`src/parser/marker_store_validate.h`).
@@ -219,7 +220,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Never re-propose without his word
 
-`docs/engineering/closed_questions.md` is the whole list: read its head first. The most tempting: a chrome painted by the app again; a new departure of the chrome's behavior, or a custom component to reach the spec; a face, an icon set or a hand-set color of the app's own; automated tests; a split frame rate; any snap, a stepped zoom or pan; a state line, a standing notice, a button floating over the canvas; a height or zoom key, a key imitating a system component; a horizontal line on the canvas; a hardware keyboard or mouse; a recovery copy or a backstop for adversarial use; an Astra round.
+`docs/engineering/closed_questions.md` is the whole list: read its head first. The most tempting: a chrome painted by the app again; a new departure of the chrome's behavior, or a custom component to reach the spec; a face, an icon set or a hand-set color of the app's own; any snap, a stepped zoom or pan; a state line, a standing notice, a button floating over the canvas; a height or zoom key, a key imitating a system component; a horizontal line on the canvas; an Astra round.
 
 ## Source Map (what the rules above do not name; the full map closes `design_as_it_stands.md`)
 
