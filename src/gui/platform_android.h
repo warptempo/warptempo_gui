@@ -53,8 +53,8 @@ struct GuiCanvasDrawList;   // canvas_sink.h — the GL canvas's frame
 // override, 320 dpi, density 2.0 (the scale's 200 %, render.h's GUI scale),
 // the panel pinned to its top
 // rate, 90 Hz under Motion smoothness Adaptive (adopt_window, 2026-11-16;
-// 60 under Standard, the vote 60 there too) and the tick 5 ms, under the
-// 90 Hz half-period,
+// 60 under Standard, the vote 60 there too) and the tick 5 ms in both
+// (half the panel's period, capped at 5: tick_length_ms),
 // PAGE_SIZE 4096 (the APK's 16 KB alignment is headroom), `/storage` 0711
 // (traversable, never listable), one USB-C port (cable and any OTG device
 // exclusive; wireless adb for the rest), and `block_usb_lock` blocking USB
@@ -798,8 +798,9 @@ private:
     // -- Idle-tick timing --
     // The tick: a periodic timerfd (bionic has them), one of the loop's TWO
     // wake sources, the vsync callback below the other (the reason at pump's
-    // tail). The number and its whole rationale are at
-    // detect_refresh_rate_ms().
+    // tail). Its length is derived from the beat's unit, its whole rule at
+    // tick_length_ms(); playback_tick_ms_ is the length armed now, the
+    // record arm_playback_timer() alone writes.
     int  playback_tick_ms_ = 5;
     int  timerfd_ = -1;
 
@@ -910,8 +911,12 @@ private:
     // from pump()'s head and from paint_one_frame's (contract at its
     // definition).
     void deliver_owed_resize();
-    int  detect_refresh_rate_ms();
+    // THE TICK (the rule at tick_length_ms, platform_android.cpp): its
+    // length from the beat's unit; the arm at that length; the re-arm where
+    // the unit may have moved, which acts only when the length changes.
+    int  tick_length_ms();
     bool arm_playback_timer();
+    void retune_playback_timer();
     // Add one fd to the glue's looper under `ident`; a negative fd is the
     // "nothing registered" answer and is a silent no-op. SEVEN REGISTRATIONS
     // GO THROUGH IT (re-grepped 2026-08-28): the timerfd and the car's media

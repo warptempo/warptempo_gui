@@ -2386,15 +2386,17 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // damage (the line's old and new place) is declared only by
             // the pre-paint hook (when the predictor advances past
             // app.playhead_scanner_sample), never by the tick — the tick
-            // (5 ms) fires about six times per painted frame (the one
-            // beat, 33.3 ms at three on the 90 Hz panel, the safe beat), so declaring the advance there too is wasted
-            // on_redraw work.
+            // (5 ms on this tablet's panels; platform_android.cpp's
+            // tick_length_ms) fires several times per painted frame (on this
+            // tablet about six at the one beat of 33.3 ms, three on the
+            // 90 Hz panel, the safe beat), so declaring the advance there too
+            // is wasted on_redraw work.
             // PLATE basis, not live: the scanner's pixels are plate-registered
             // (paint_scanner), so its damage resolves there too — the rule and
             // the per-site shape table live at playhead_pixel_x, app_state.h.
-            // NARROW is mandatory here (this fires four to seven times
-            // per painted frame while playing, a 5 ms tick at the 22.2 or
-            // 33.3 ms beat),
+            // NARROW is mandatory here (this fires several times per painted
+            // frame while playing: on this tablet four to seven, the 5 ms
+            // tick at the 22.2 or 33.3 ms beat),
             // and this lambda's scope reaches paint_handler, so the site takes
             // the narrow-on-plate shape rather than widening: THE SCANNER'S
             // OWN RECT (architect 2026-11-16, the beats;

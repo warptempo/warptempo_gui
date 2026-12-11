@@ -5480,7 +5480,7 @@ struct AppState {
     //   the flag cache's (paint_cues, the rebuild reading each cue's weight
     //   through GuiPaintHandler::cue_hover_of); WHEREVER A WEIGHT AS SHOWN
     //   DIFFERS FROM ITS FACE'S NOW — a clock step, a seat, a drop — THE ONE
-    //   COMPARATOR: AT THE CLOCK'S END (every 5 ms tick)
+    //   COMPARATOR: AT THE CLOCK'S END (every tick)
     //   it COMPARES AND DAMAGES ONLY (GuiPaintHandler::damage_lane_hovers) —
     //   each such cue's own extent over the lane's rows, the same rect each
     //   tick until a frame paints, merged in the damage list — and AHEAD OF

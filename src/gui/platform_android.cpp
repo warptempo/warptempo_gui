@@ -422,9 +422,8 @@ void append_utf16(std::vector<jchar>& out, std::string_view s) {
 // vote asks of the panel (the vote and its ruling are there), and its period
 // (vote_period_ns below) is THE BEAT's unit (beat_unit_ns below) while no
 // vsync callback has carried the working panel's own period
-// (g_working_panel_period_ns below). detect_refresh_rate_ms's 5-ms tick is
-// a choice made against this tablet's 90 and says so there; it reads no
-// number.
+// (g_working_panel_period_ns below); the loop's tick is derived from that
+// unit (tick_length_ms, the rule there).
 std::atomic<float> g_panel_top_rate_hz{0.0f};
 
 // THE RATE'S ONE READ (the rule above), every reader's, on the loop's
@@ -750,7 +749,9 @@ constexpr int64_t kWorkingPeriodBandDivisor = 16;
 // THE BEAT'S UNIT, B (the rule at g_frame_beat): the working panel's period
 // where one is known, else the vote's (vote_period_ns, the panel's top
 // rate's period as stored now; the fallback's rule at g_frame_beat). Every
-// reader of the unit reads it here, at every use.
+// reader of the unit reads it here, at every use; the loop's tick alone
+// keeps a length made from it, re-derived wherever the unit may move
+// (tick_length_ms, retune_playback_timer).
 int64_t beat_unit_ns() {
     return g_working_panel_period_ns > 0 ? g_working_panel_period_ns
                                          : vote_period_ns();
@@ -999,8 +1000,8 @@ struct AndroidCallbacks {
     // PERIOD HANDS IT OVER FIRST (g_working_panel_period_ns, its one writer:
     // taken where none is known, where the relearn stands, or where it is
     // shorter than the one known past the estimate's noise band, the rule
-    // there; one stderr line), so this callback's own compare reads the unit
-    // with it; then
+    // there; one stderr line; the tick follows it, retune_playback_timer),
+    // so this callback's own compare reads the unit with it; then
     // the frame is due only when this frame time is ONE BEAT — g_frame_beat
     // periods of the working panel (beat_unit_ns) — less the tolerance past
     // the last painted vsync's (none yet: due at once); a due vsync's frame
@@ -1025,6 +1026,8 @@ struct AndroidCallbacks {
             std::fprintf(stderr,
                          "warptempo_gui: working panel period %lld ns\n",
                          static_cast<long long>(period_ns));
+            // The unit moved: the tick follows it (retune_playback_timer).
+            self->retune_playback_timer();
         }
         if (self->last_painted_vsync_ns_ == 0 ||
             frame_time_ns - self->last_painted_vsync_ns_ >=
@@ -1105,7 +1108,7 @@ Java_com_warptempo_gui_MainActivity_nativeMediaCommand(JNIEnv* /*env*/,
 // the process's, never dropped, a newer offer replacing an older one not yet
 // taken up). File-scope, so it stands before the first project's session and
 // between any two; no wake is written: the tick, a periodic timer of the
-// loop's that runs at every moment (detect_refresh_rate_ms), asks it
+// loop's that runs at every moment (tick_length_ms), asks it
 // (GuiInputHandler::tick_file_drop).
 namespace {
 std::mutex                  g_file_offer_mutex;
@@ -2296,41 +2299,55 @@ void GuiPlatform::release_presentation() {
 // The tick
 // ---------------------------------------------------------------------------
 
-int GuiPlatform::detect_refresh_rate_ms() {
-    // 5 ms (architect 2026-08-27), and stated as a CHOICE rather than a
-    // reading: the NDK exposes no display refresh rate to a native activity
-    // below the Choreographer's own vsync callbacks. Those callbacks are the
-    // paint's gate (pump's tail), but they come only while
-    // damage asks for one, and the tick is the other cadence — it runs
-    // whether or not anything paints — so it stays a number of its own.
-    //
-    // IT IS A CHOICE AGAINST THE VOTE'S HALF-PERIOD ON THIS TABLET.
-    // adopt_window asks the window for the panel's top rate outright, on this
-    // tablet 90 Hz (the ruling and the call are there), so this loop's
-    // cadence is chosen against that rate rather than guessed at: 90 Hz is
-    // an 11.1 ms period, its half 5.56 ms, and 5 ms is that rounded down,
-    // never raised: the direction below costs nothing. It stands under the
-    // 60 Hz panel's half-period too (8.33 ms, Motion smoothness at
-    // Standard). ITS OWN LIMIT ON A FASTER PANEL: a 120 Hz panel's
-    // half-period is 4.17 ms, so there this tick stands over half a refresh
-    // (docs/INSTALL.md's "another panel" risk); the number is this tablet's
-    // and reads no rate.
-    //
-    // THE DIRECTION THAT COSTS NOTHING is downward: the tick only POLLS
-    // deadlines (the audition's rests, the cards' clock) and drives
-    // the playback scanner, so a tick faster than half the refresh is wasted
-    // work and never a wrong frame (the paint waits for the vsync callback
-    // either way), while a slower one would visibly step the playhead.
-    return 5;
+// THE TICK'S LENGTH, ms: NO LONGER THAN HALF A REFRESH OF THE WORKING PANEL,
+// DERIVED FROM THE BEAT'S UNIT, CAPPED AT 5 (the 5 architect 2026-08-27; the
+// derivation architect 2026-12-11, asked how the tick could follow "that
+// next tablet ... more adaptive to the tablet's needs": "Yes, build it
+// now"): half the unit (beat_unit_ns, the working panel's period where a
+// callback has carried one, else the vote's), rounded down to a whole ms,
+// never over 5 and never under 1.
+//
+// WHAT THE TICK IS: the loop's other cadence (the vsync callback is the
+// paint's gate, pump's tail, and comes only while damage asks for one); it
+// runs whether or not anything paints, POLLS deadlines (the audition's
+// rests, the cards' clock, the file offer) and drives the playback scanner.
+// WHY HALF A REFRESH: a tick slower than that would visibly step the
+// playhead, while one faster is wasted work and never a wrong frame (the
+// paint waits for the vsync callback either way) — so the rounding is
+// downward, the direction that costs nothing.
+// WHY THE CAP: the tick is never raised above the 5 this tablet has run
+// since 2026-08-27, so a slower panel leaves it as it was.
+//
+// THE PANELS (the unit's period, half of it, the tick):
+//   60 Hz   16.67 ms   8.33   5 (capped; this tablet under Standard)
+//   90 Hz   11.11 ms   5.56   5 (this tablet under Adaptive)
+//   120 Hz   8.33 ms   4.17   4
+//   144 Hz   6.94 ms   3.47   3
+// (the idle 30 Hz panel's 33.3 ms, should a relearn ever carry it, 5,
+// capped). So on this tablet the tick is 5 ms in either Motion smoothness;
+// the faster arms are unproven on glass, this tablet's panel topping at
+// 90 Hz.
+//
+// WHEN IT IS READ: at init (arm_playback_timer), where the vote's rate is
+// already sent (nativePanelTopRate runs from onCreate before nativeCreate
+// creates the loop's thread, the rule at g_panel_top_rate_hz), so the
+// launch's tick is derived from the vote's period and the rate's tripwire
+// cannot trip; and again wherever the unit may move (retune_playback_timer).
+int GuiPlatform::tick_length_ms() {
+    constexpr int64_t kTickCapMs = 5;
+    const int64_t half_ms = beat_unit_ns() / 2 / 1'000'000;
+    return static_cast<int>(std::clamp<int64_t>(half_ms, 1, kTickCapMs));
 }
 
+// ARM THE TICK at tick_length_ms(), the periodic form, and record the length
+// armed in playback_tick_ms_ (its one writer) only once the timer took it.
 bool GuiPlatform::arm_playback_timer() {
-    playback_tick_ms_ = detect_refresh_rate_ms();
+    const int ms = tick_length_ms();
     if (timerfd_ < 0) return true;
 
     struct itimerspec its{};
-    its.it_value.tv_sec     = playback_tick_ms_ / 1000;
-    its.it_value.tv_nsec    = (playback_tick_ms_ % 1000) * 1000000L;
+    its.it_value.tv_sec     = ms / 1000;
+    its.it_value.tv_nsec    = (ms % 1000) * 1000000L;
     its.it_interval.tv_sec  = its.it_value.tv_sec;
     its.it_interval.tv_nsec = its.it_value.tv_nsec;
     if (timerfd_settime(timerfd_, 0, &its, nullptr) < 0) {
@@ -2338,7 +2355,23 @@ bool GuiPlatform::arm_playback_timer() {
                      std::strerror(errno));
         return false;
     }
+    playback_tick_ms_ = ms;
     return true;
+}
+
+// THE TICK FOLLOWS THE UNIT (the rule at tick_length_ms): asked wherever the
+// beat's unit may have moved, on the loop thread — the vsync callback that
+// took a working period (AndroidCallbacks::vsync_arrived, inside
+// drain_looper's poll) and the resume's arm after its vote (on_app_cmd's
+// APP_CMD_RESUME, where a new top rate moves the vote's period, the unit
+// while no callback has carried one). Where the derived length differs from
+// the armed one the timer is re-armed and one stderr line names the new
+// length; where it is the same (this tablet: always), nothing. A failed
+// re-arm leaves the old tick armed and recorded, its own line written.
+void GuiPlatform::retune_playback_timer() {
+    if (timerfd_ < 0 || tick_length_ms() == playback_tick_ms_) return;
+    if (arm_playback_timer())
+        std::fprintf(stderr, "warptempo_gui: tick %d ms\n", playback_tick_ms_);
 }
 
 // ---------------------------------------------------------------------------
@@ -2458,7 +2491,7 @@ void GuiPlatform::pump() {
 
     // THE POLL BLOCKS until the first of the loop's wake sources: the
     // window-system sources, the four workers, the car's eventfd, and the
-    // loop's TWO CADENCES — the 5-ms timerfd tick and the vsync callback, posted only while
+    // loop's TWO CADENCES — the timerfd tick (tick_length_ms) and the vsync callback, posted only while
     // damage waits (the tail).
     drain_looper(-1);
 
@@ -2711,6 +2744,10 @@ void GuiPlatform::on_app_cmd(int32_t cmd) {
             // adopt_window votes it by itself.
             if (active && window_ && panel_top_rate_hz() != voted_rate_hz_)
                 vote_panel_rate();
+            // AND THE TICK FOLLOWS THE UNIT (retune_playback_timer): a new
+            // top rate moves the vote's period, the unit while no callback
+            // has carried one.
+            if (active) retune_playback_timer();
             // What the edge does is the caller's business (main.cpp's
             // activation hook: RELEASE's return watch reads
             // window_activated() — a gain after a loss seen

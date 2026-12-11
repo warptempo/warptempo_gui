@@ -5141,7 +5141,7 @@ void cue_pass_changed_rects(FlagLaneRects lanes, int waveform_width,
 //     head").
 //   cue_pass_held_cues — how many laid-out flags the surface shows held,
 //     beside the lit count (the at-rest exit reads both).
-//   cue_pass_hover_damage — THE COMPARE, the clock's (run on every 5 ms
+//   cue_pass_hover_damage — THE COMPARE, the clock's (run on every
 //     tick): every laid-out flag whose weight or hold as painted is not
 //     `hover`'s now, whose corners are not its state's radius or its
 //     morph's value, or whose morph runs (FlagCornerMorphs: the tick

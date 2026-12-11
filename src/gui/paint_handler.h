@@ -955,7 +955,7 @@ struct GuiPaintHandler {
     //   THE TWO ROADS OF ONE COMPARATOR — every cue the flag cache shows at
     //   a weight that is not its face's now, its own extent over the lane's
     //   rows — nothing else:
-    //   damage_lane_hovers — THE CLOCK'S, at the end of every 5 ms tick
+    //   damage_lane_hovers — THE CLOCK'S, at the end of every tick
     //     (tick_face_fades): COMPARE AND DAMAGE ONLY (cue_pass_hover_damage)
     //     — no cue repainted, so while a cue's painted weight differs from
     //     its face's each tick declares its extent again, the same rect,
