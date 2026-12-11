@@ -114,7 +114,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE TRIM PRESETS AND THE BPM FORM ARE PAGES (`PresetsBpmSurface`; trim_presets_file.h; `trim_presets_render`, `open_bpm_form`, `kBpmFieldNames`).
 - THE EDITORS ARE ONE SHAPE, THE ONE-FIELD DIALOG UNDER THE SYSTEM'S KEYBOARD: one labeled stock field, Cancel and OK, NOTHING COMPLETES, the text selected whole at the open, a refused commit on the field's own error line (`EditorSurface`'s class comment; `write_editor`, `editor_label`).
 - AN ERASED BOUND COMMITS ZERO ON ITS OWN BOUND ALONE (`iter_bound_partner_refusal`).
-- THE SCORE VIEWER IS A PAGE: its picture a stock image view fed by the SCORE PAGE section, nothing of it on the canvas; ITS SCORE THE PROJECT'S OWN `score/`, a DELETE on its foot (score_viewer.h; `ScoreSurface`).
+- THE SCORE VIEWER IS A PAGE: its picture a stock image view fed by the SCORE PAGE section, nothing of it on the canvas; ITS SCORE THE PROJECT'S OWN `score/`, CLEAR RANGE on its foot, its hold the DELETE (score_viewer.h; `ScoreSurface`).
 
 ### The canvas
 
