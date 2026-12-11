@@ -405,8 +405,9 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
     // paging and the remembered position's write author nothing the lock
     // protects, so the opener is admitted on a locked tab and, the iteration
     // gate falling through to this list, under grid iterations; the viewer's
-    // range keys (START, END, RESET) are authoring and carry both locks
-    // themselves (score_viewer_range_locked, app_state.h). Bare-exact, the
+    // range acts (START, END, the range reset that is CLEAR RANGE's plain
+    // press) are authoring and carry both locks themselves
+    // (score_viewer_range_locked, score_viewer.h). Bare-exact, the
     // dispatch arm's own spelling.
     const bool is_score_viewer =
         (key == GuiKeys::M && !ctrl && !shift && !alt);

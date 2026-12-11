@@ -260,12 +260,13 @@ void GuiPrompt::activate_response(char k) {
         return;
     }
 
-    // THE SCORE VIEWER'S RESET (2026-10-26): Reset (`r`, its dispatch char)
-    // writes the range's two edges through the viewer
+    // THE SCORE VIEWER'S RANGE RESET (2026-10-26; CLEAR RANGE's plain press,
+    // architect 2026-12-10): Clear (`c`, its dispatch char) writes the
+    // range's two edges through the viewer
     // (GuiScoreViewer::confirm_reset), Cancel leaves it; the viewer stands
     // under its question either way.
     if (trigger == DialogTrigger::SCORE_RESET_CONFIRM) {
-        if (k == 'r') {
+        if (k == 'c') {
             app.prompt.active = false;
             viewport.invalidate_all();
             if (input != nullptr) input->confirm_score_reset();
@@ -279,7 +280,8 @@ void GuiPrompt::activate_response(char k) {
         return;
     }
 
-    // THE SCORE VIEWER'S DELETE (architect 2026-12-09; SCORE_DELETE_CONFIRM):
+    // THE SCORE VIEWER'S DELETE (architect 2026-12-09; CLEAR RANGE's hold,
+    // architect 2026-12-10; SCORE_DELETE_CONFIRM):
     // Delete (`d`, its dispatch char) runs the act through the viewer
     // (GuiScoreViewer::confirm_delete, which closes it and removes the
     // project's score), Cancel leaves everything as it stood, the viewer

@@ -65,9 +65,6 @@
 # Previous wear chevrons, Previous / Next Marker the chevron at a bar, and
 # Jump to Defining Marker's drawing carries one; Down / Up and Left / Right
 # wear stemmed arrows.
-#
-# A PICK MARKED `nearest` is the closest glyph the set holds by its name, not
-# its own drawing; the architect re-picks by editing a line and rerunning.
 
 ## The status row
 bolt                        filled    The battery's pill, plugged and charging (no icon button)
@@ -153,10 +150,9 @@ fast_forward                filled    Skip Forward
 
 ## Score viewer
 arrow_back                  filled    The page's top bar: the viewer's lit opener
-settings_backup_restore     filled    Reset Range (nearest)
 bookmark_add                filled    Set as Start
 bookmark_remove             filled    Set as End
-delete                      filled    Delete Score
+delete                      filled    Clear Range (its hold: the score's delete)
 fast_rewind                 filled    Skip Back
 fast_forward                filled    Skip Forward
 play_arrow                  filled    Play

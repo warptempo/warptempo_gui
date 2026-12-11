@@ -187,7 +187,7 @@ void GuiScoreViewer::pause() {
     // a cursor that crossed a page boundary since the last tick would leave
     // the previous page shown under the next page's time for the whole
     // pause. EVERY PAUSE IS THIS BODY (2026-10-27): toggle_play —
-    // PAUSE, and RESET's question through it — the scrub's Begin and
+    // PAUSE, and CLEAR RANGE's two questions through it — the scrub's Begin and
     // the tick's dead device; the natural end follows its own rest.
     playback_lifecycle.stop_playback_if_playing();
     follow_cursor(active_view_state(app).score_position);
@@ -357,14 +357,12 @@ void GuiScoreViewer::range_changed() {
 
 void GuiScoreViewer::raise_reset() {
     if (app.prompt.active) return;
-    if (!score_viewer_button_enabled(app, playback,
-                                     AppState::ScoreButtonAct::Reset))
-        return;
+    if (!score_viewer_range_reset_actionable(app)) return;
     // THE QUESTION PAUSES A LIVE SOUNDTRACK (the head): the render player's
     // Delete question's own step, a modal surface opening over its transport.
     if (app.score_viewer.transport == Transport::Live) toggle_play();
-    app.prompt.present("Reset the page range to every page?",
-                       kPromptCancelReset,
+    app.prompt.present("Clear the page range?",
+                       kPromptCancelClear,
                        DialogTrigger::SCORE_RESET_CONFIRM);
     viewport.invalidate_all();
 }
@@ -380,10 +378,11 @@ void GuiScoreViewer::confirm_reset() {
 void GuiScoreViewer::raise_delete() {
     if (app.prompt.active) return;
     if (!score_viewer_button_enabled(app, playback,
-                                     AppState::ScoreButtonAct::Delete))
+                                     AppState::ScoreButtonAct::ClearRange))
         return;
-    // THE QUESTION PAUSES A LIVE SOUNDTRACK, RESET's raise's own step (the
-    // head's THE DELETE), so Cancel leaves the viewer as RESET's Cancel does.
+    // THE QUESTION PAUSES A LIVE SOUNDTRACK, the range reset's raise's own
+    // step (the head's THE DELETE), so Cancel leaves the viewer as the range
+    // reset's Cancel does.
     if (app.score_viewer.transport == Transport::Live) toggle_play();
     // THE QUESTION NAMES THE PROJECT, single-quoted and spelled raw, as the
     // Projects page's Delete names it. Cancel / Delete, the affirmative last

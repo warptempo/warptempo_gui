@@ -1820,9 +1820,9 @@ struct GuiInputHandler {
     // (the Scrub door).
     void route_score_viewer_key(GuiKey key, GuiInputState mods);
     // THE PROMPT'S ROADS INTO THE VIEWER (prompt.cpp, which holds this
-    // handler and not the viewer): the exit road's teardown, RESET's Reset
-    // and DELETE's Delete (architect 2026-12-09, GuiScoreViewer::
-    // confirm_delete).
+    // handler and not the viewer): the exit road's teardown, the range
+    // reset's Clear and the delete's Delete (CLEAR RANGE's press and hold,
+    // architect 2026-12-10; GuiScoreViewer::confirm_reset, confirm_delete).
     void close_score_viewer();
     void confirm_score_reset();
     void confirm_score_delete();

@@ -2487,10 +2487,12 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
     }
     // THE SCORE VIEWER'S ROW (2026-10-26): the live plan's bit decides, as
     // the player's does — a dead key is consumed — and each act is
-    // the viewer's own (score_viewer.h). THE SKIPS ARE THE ROW'S
-    // SHIFT-ADMITTING PAIR (architect 2026-10-27, score_button_shift_admits):
-    // `shifted` — the long click — is
-    // the 10 s form; every other arm ignores it.
+    // the viewer's own (score_viewer.h). THE ROW'S SHIFT-ADMITTING KEYS
+    // (score_button_shift_admits): THE SKIPS (architect 2026-10-27), whose
+    // `shifted` — the long click — is the 10 s form, and CLEAR RANGE, the
+    // trash can (architect 2026-12-10), whose plain press raises the range's
+    // reset and whose `shifted` raises the score's delete, each raise asking
+    // its own form's predicate; every other arm ignores it.
     if (app.score_viewer.active) {
         if (!b.enabled || score_viewer == nullptr) return true;
         switch (b.score_act) {
@@ -2503,10 +2505,12 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
                 score_viewer->skip(/*forward=*/true, shifted);
                 return true;
             case AppState::ScoreButtonAct::NextPage: score_viewer->step(+1);     return true;
-            case AppState::ScoreButtonAct::Reset:    score_viewer->raise_reset(); return true;
             case AppState::ScoreButtonAct::SetStart: score_viewer->set_start();   return true;
             case AppState::ScoreButtonAct::SetEnd:   score_viewer->set_end();     return true;
-            case AppState::ScoreButtonAct::Delete:   score_viewer->raise_delete(); return true;
+            case AppState::ScoreButtonAct::ClearRange:
+                if (shifted) score_viewer->raise_delete();
+                else         score_viewer->raise_reset();
+                return true;
             case AppState::ScoreButtonAct::None:     return false;
         }
         return false;

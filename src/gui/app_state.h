@@ -2597,22 +2597,25 @@ enum class DialogTrigger {
     // pending_delete. Cancel / Delete. The act destroys files and nothing
     // takes it back, so only the Delete answer's own press confirms.
     RENDER_PLAYER_DELETE_CONFIRM,
-    // THE SCORE VIEWER'S RESET (architect 2026-10-26: "a modal
-    // confirmation because there's no undo"): "Reset the page range to every
-    // page?", Cancel / Reset, raised over the standing viewer by its RESET key
-    // (GuiScoreViewer::raise_reset). Reset writes the range 0 / 0
-    // (GuiScoreViewer::confirm_reset); Cancel leaves it as it stood. It
-    // STANDS OVER THE VIEWER as the load confirmation stands over the render
-    // player (LOAD_IN_PLACE_CONFIRM, the model for that). No undo stands
-    // behind it, which is the whole reason it asks, so only Reset's own press
-    // confirms.
+    // THE SCORE VIEWER'S RANGE RESET (architect 2026-10-26: "a modal
+    // confirmation because there's no undo"; its words architect 2026-12-10,
+    // the planner's design agreed: "Agree to all"): "Clear the page range?",
+    // Cancel / Clear, raised over the standing viewer by the plain press of
+    // its CLEAR RANGE key, the trash can (GuiScoreViewer::raise_reset). Clear
+    // writes the range 0 / 0 (GuiScoreViewer::confirm_reset); Cancel leaves
+    // it as it stood. It STANDS OVER THE VIEWER as the load confirmation
+    // stands over the render player (LOAD_IN_PLACE_CONFIRM, the model for
+    // that). No undo stands behind it, which is the whole reason it asks, so
+    // only Clear's own press confirms.
     SCORE_RESET_CONFIRM,
     // THE SCORE VIEWER'S DELETE (architect 2026-12-09: "Just a trash can
     // with a, are you sure? Confirmation"; the words the planner's design,
     // architect's go 2026-12-09): "Delete the score of '<name>'?", the
     // project's folder name, Cancel / Delete, raised over the standing viewer
-    // by its DELETE key (GuiScoreViewer::raise_delete), STANDING OVER THE
-    // VIEWER as RESET's does and pausing a live soundtrack as RESET's raise
+    // by the HOLD of its CLEAR RANGE key, the trash can (architect
+    // 2026-12-10, "with delete getting the long press";
+    // GuiScoreViewer::raise_delete), STANDING OVER THE VIEWER as the range
+    // reset's does and pausing a live soundtrack as the range reset's raise
     // does. Delete closes the viewer and removes the project's `score/`
     // whole (GuiScoreViewer::confirm_delete); Cancel leaves everything as it
     // stood. Nothing takes the act back, so only Delete's own press acts.
@@ -2679,7 +2682,7 @@ enum class DialogTrigger {
 // could. The answers are a PromptAnswer table (below): each answer's
 // dispatch char (`key`, what activate_response forks on) and its button's
 // PLAIN WORD (`word` — "Save", "Discard", "Cancel", "Retry", "Reload",
-// "Pull", "Load", "Reset", "Paste", "Delete", "Replace": the act's own verb, the answer
+// "Pull", "Load", "Clear", "Paste", "Delete", "Replace": the act's own verb, the answer
 // tables' head). Two facts shape the table:
 //   (i)  TWO ACTIONS, THE DISMISSING ONE LEFT, THE AFFIRMATIVE AT THE RIGHT
 //        END (architect 2026-12-01, "Take the spec"; Material's Dialogs
@@ -2696,7 +2699,8 @@ enum class DialogTrigger {
 //        PASTE), THE LOAD CONFIRMATION (Cancel / LOAD — one prompt body, two
 //        subjects: the render player's highlighted entry and the `h` view's
 //        viewed walk member), the revert confirmation (Cancel / RELOAD), the
-//        pull's (Cancel / PULL), the score viewer's reset (Cancel / RESET) and
+//        pull's (Cancel / PULL), the score viewer's range reset (Cancel /
+//        CLEAR) and
 //        the deletes (the render player's, the trim presets', the
 //        projects page's and the score viewer's) and the trim preset's save (Cancel / DELETE or
 //        SAVE) and the drop's replace (Cancel / REPLACE).
@@ -2737,15 +2741,16 @@ inline constexpr PromptAnswer kPromptDiscardRetry[] = {
 // GNOME HIG asks for the verb, as Save, Discard, Delete and Retry already
 // are), its dispatch char the verb's initial as theirs are: the revert
 // confirmation's Reload, the pull's Pull, both load confirmations' Load, the
-// score viewer's reset's Reset, the phase reset paste's Paste.
+// score viewer's range reset's Clear (its key's name, Clear Range, architect
+// 2026-12-10), the phase reset paste's Paste.
 inline constexpr PromptAnswer kPromptCancelReload[] = {
     {'\x1b', "Cancel"}, {'r', "Reload"}};
 inline constexpr PromptAnswer kPromptCancelPull[] = {
     {'\x1b', "Cancel"}, {'p', "Pull"}};
 inline constexpr PromptAnswer kPromptCancelLoad[] = {
     {'\x1b', "Cancel"}, {'l', "Load"}};
-inline constexpr PromptAnswer kPromptCancelReset[] = {
-    {'\x1b', "Cancel"}, {'r', "Reset"}};
+inline constexpr PromptAnswer kPromptCancelClear[] = {
+    {'\x1b', "Cancel"}, {'c', "Clear"}};
 inline constexpr PromptAnswer kPromptCancelPaste[] = {
     {'\x1b', "Cancel"}, {'p', "Paste"}};
 inline constexpr PromptAnswer kPromptCancelDelete[] = {
@@ -2762,7 +2767,7 @@ inline constexpr PromptAnswer kPromptCancelReplace[] = {
 // walks it. A table a raise passes must be listed here.
 inline constexpr std::span<const PromptAnswer> kPromptAnswerTables[] = {
     kPromptDiscardSave, kPromptDiscardRetry, kPromptCancelReload,
-    kPromptCancelPull, kPromptCancelLoad, kPromptCancelReset,
+    kPromptCancelPull, kPromptCancelLoad, kPromptCancelClear,
     kPromptCancelPaste, kPromptCancelDelete, kPromptCancelSave,
     kPromptCancelReplace};
 // A TABLE IS WELL FORMED when it holds exactly two answers, the dismissing
@@ -5208,12 +5213,17 @@ struct AppState {
     // picker arm reads no bit and forks on the LIVE owner. The projects page
     // has keys of its own, ProjectsButtonAct below, beside its leave word.)
     // THE SCORE VIEWER'S BUTTONS (architect 2026-10-26), its dispatch
-    // vocabulary beside the player's, on its two faces: RESET, START, END and
-    // DELETE at the row's left (DELETE, `Delete`, the left group's last on
-    // both faces — architect 2026-12-09: "I would lean to add a delete button
-    // to the score so I can manage it. Just a trash can with a, are you
-    // sure? Confirmation"; its seat the planner's design, architect's go
-    // 2026-12-09; GuiScoreViewer::raise_delete; no hold); then, flush right
+    // vocabulary beside the player's, on its two faces: START, END and CLEAR
+    // RANGE at the row's left (CLEAR RANGE, `ClearRange`, the trash can, the
+    // left group's last on both faces — architect 2026-12-09: "I would lean
+    // to add a delete button to the score so I can manage it. Just a trash
+    // can with a, are you sure? Confirmation"; its seat the planner's design,
+    // architect's go 2026-12-09; and architect 2026-12-10: "We can probably
+    // combine reset and delete, with delete getting the long press. ... it
+    // would probably be called something like clear and it would sit right
+    // where the trash can sits": ITS PLAIN PRESS THE RANGE'S RESET,
+    // GuiScoreViewer::raise_reset, ITS HOLD THE SCORE'S DELETE,
+    // GuiScoreViewer::raise_delete, score_button_shift_admits); then, flush right
     // (the transport's side,
     // architect 2026-11-10),
     // the page road's PREV / NEXT pair, or the media player's
@@ -5229,8 +5239,8 @@ struct AppState {
     // page's back arrow and the system's Back send that tap
     // (ScoreSurface.java), the arrow named by that hover name.
     enum class ScoreButtonAct {
-        None, PrevPage, NextPage, SkipBack, PlayPause, SkipForward, Reset,
-        SetStart, SetEnd, Delete
+        None, PrevPage, NextPage, SkipBack, PlayPause, SkipForward,
+        SetStart, SetEnd, ClearRange
     };
     // THE TRIM PRESETS LIST'S BUTTONS (architect 2026-10-28 night, THE
     // PLAYER'S SHAPE, his word: "we would be breaking symmetry if we did it
@@ -7883,8 +7893,8 @@ struct AppState {
     //                       (score_viewer_range's resolution). THE TRIM'S
     //                       CLASS (architect: "no undo, just like with
     //                       regular trim"): written by the viewer's START,
-    //                       END and RESET, with no undo entry and no dirty
-    //                       mark.
+    //                       END and range reset (CLEAR RANGE's plain
+    //                       press), with no undo entry and no dirty mark.
     // EVERY WRITER OF THE TWO (and of ViewState::score_position) WRITES
     // THE FILE THROUGH at once (write_score_viewer_file); no save carries
     // them.
@@ -8066,7 +8076,7 @@ inline AppState::FolderOverlay::Owner roster_face_page_owner(
 // DOES THE SCORE VIEWER STAND? (architect 2026-10-26, score_viewer.h) — THE
 // ONE PREDICATE, the mode bit; an OVERLAY of the interface class beside the
 // folder overlay's contents (its opener key lit and its closer, standing under
-// its own question — RESET's), not one of that panel's contents: a
+// its own questions — CLEAR RANGE's two), not one of that panel's contents: a
 // full-screen page of the chrome (ScoreSurface.java), its picture, its keys
 // and its scrub the page's own, the canvas under it the main page's picture,
 // as under the render player's page.
@@ -8588,28 +8598,31 @@ static_assert(
 // THE SCORE VIEWER ROW'S SHIFT-ADMITTING BUTTONS (architect 2026-10-27),
 // player_button_shift_admits one owner over and for its reason: THE TWO
 // SKIPS, whose long press (the system's long click, sent held) skips 10 s
-// for the plain press's 3 s. Every other key on the row keeps its plain
-// act however long it is held. THE SAME ONE FACT as the player's: the
-// modifier line (score_viewer_button_shift_hint, score_viewer.h, whose arms
-// are exactly these, and which decides which keys send a held act) and
-// the score arm of run_overlay_button, which hands `shifted` to the skips
-// alone.
+// for the plain press's 3 s, and CLEAR RANGE, the trash can, whose long
+// press is the score's delete for the plain press's range reset (architect
+// 2026-12-10: "with delete getting the long press"). Every other key on the
+// row keeps its plain act however long it is held. THE SAME ONE FACT as the
+// player's: the modifier line (score_viewer_button_shift_hint,
+// score_viewer.h, whose arms are exactly these, and which decides which keys
+// send a held act) and the score arm of run_overlay_button, which hands
+// `shifted` to these three alone.
 inline constexpr bool score_button_shift_admits(AppState::ScoreButtonAct act) {
     return act == AppState::ScoreButtonAct::SkipBack ||
-           act == AppState::ScoreButtonAct::SkipForward;
+           act == AppState::ScoreButtonAct::SkipForward ||
+           act == AppState::ScoreButtonAct::ClearRange;
 }
 static_assert(
     score_button_shift_admits(AppState::ScoreButtonAct::SkipBack) &&
     score_button_shift_admits(AppState::ScoreButtonAct::SkipForward) &&
+    score_button_shift_admits(AppState::ScoreButtonAct::ClearRange) &&
     !score_button_shift_admits(AppState::ScoreButtonAct::PrevPage) &&
     !score_button_shift_admits(AppState::ScoreButtonAct::NextPage) &&
     !score_button_shift_admits(AppState::ScoreButtonAct::PlayPause) &&
-    !score_button_shift_admits(AppState::ScoreButtonAct::Reset) &&
     !score_button_shift_admits(AppState::ScoreButtonAct::SetStart) &&
-    !score_button_shift_admits(AppState::ScoreButtonAct::SetEnd) &&
-    !score_button_shift_admits(AppState::ScoreButtonAct::Delete),
-    "the score viewer's shift-admitting set is the two skips, and the "
-    "hint's second line exists on exactly them");
+    !score_button_shift_admits(AppState::ScoreButtonAct::SetEnd),
+    "the score viewer's shift-admitting set is the two skips and Clear "
+    "Range, and the hint's second line exists on exactly them (the skips' "
+    "dropping where the two forms land on one frame)");
 
 // THE TRIM PRESETS LIST ROW'S SHIFT-ADMITTING BUTTON (architect 2026-11-25:
 // "Add 'render' button to presets page with long press as render all"),

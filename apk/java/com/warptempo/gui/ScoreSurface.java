@@ -47,12 +47,13 @@ import java.util.concurrent.Executors;
  *   under a held scrub's knob among the shown page's roads.
  * <li>THE FOOT ROW, the scrub's, the render player's row item for item (its
  *   one owner ScrubFoot, whose class comment states every rule of it): the
- *   viewer's buttons as keys, Reset, Set as Start, Set as End and Delete
- *   Score leading (the model's order; Delete's question is the questions'
+ *   viewer's buttons as keys, Set as Start, Set as End and Clear Range
+ *   leading (the model's order; Clear Range's questions are the questions'
  *   surface, ModalSurface, over the page), the
  *   transport trailing (the media player's Skip Back, Play and Skip Forward,
  *   or the page road's Previous and Next Page; score_viewer.h's TWO FACES),
- *   the skips held for their 10 s; THE SCRUB a time scrub over the
+ *   the skips held for their 10 s, Clear Range held for the score's delete
+ *   (architect 2026-12-10); THE SCRUB a time scrub over the
  *   soundtrack's range or a page scrub over the range's pages, its label the
  *   clock or the page cell.
  * </ul>
@@ -102,7 +103,7 @@ import java.util.concurrent.Executors;
  *   lets every held page go.
  * </ul>
  *
- * <p>A QUESTION OVER THE PAGE (Reset's, Delete's) is the questions' surface: it stands
+ * <p>A QUESTION OVER THE PAGE (Clear Range's two, its press's and its hold's) is the questions' surface: it stands
  * over this page, and while it does the native side drops this page's
  * commands (Overlay.covered).
  */
@@ -325,7 +326,7 @@ final class ScoreSurface implements UiSurface {
     // ---------------------------------------------------------------------
 
     // THE DRAWINGS: the Material Symbols the viewer's keys wear
-    // (tools/icons/material_symbols.txt, "Score viewer", Delete Score's
+    // (tools/icons/material_symbols.txt, "Score viewer", Clear Range's
     // `delete` among them, the render player's Delete's glyph), by the button's
     // name, and Play's by its word, the face its press runs
     // (score_viewer_play_face: Play or Pause); every key its filled face
@@ -336,10 +337,9 @@ final class ScoreSurface implements UiSurface {
             case "NextPage":    return R.drawable.ic_navigate_next_filled;
             case "SkipBack":    return R.drawable.ic_fast_rewind_filled;
             case "SkipForward": return R.drawable.ic_fast_forward_filled;
-            case "Reset":       return R.drawable.ic_settings_backup_restore_filled;
             case "SetStart":    return R.drawable.ic_bookmark_add_filled;
             case "SetEnd":      return R.drawable.ic_bookmark_remove_filled;
-            case "Delete":      return R.drawable.ic_delete_filled;
+            case "ClearRange":  return R.drawable.ic_delete_filled;
             case "PlayPause":
                 return "Pause".equals(b.word) ? R.drawable.ic_pause_filled
                                               : R.drawable.ic_play_arrow_filled;

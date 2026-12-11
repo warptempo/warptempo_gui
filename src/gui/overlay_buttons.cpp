@@ -75,9 +75,10 @@ void player_buttons(std::vector<Button>& out, const AppState& app,
 }
 
 // THE SCORE VIEWER'S KEYS (ScoreButtonAct's head), on its two faces: the
-// four leading keys, Reset, Start, End and Delete (architect 2026-12-09),
-// then the soundtrack's transport or the page road's pair; PLAY's word the render
-// player's Play key's by the face (score_viewer_play_face).
+// three leading keys, Start, End and Clear Range (the trash can, architect
+// 2026-12-10), then the soundtrack's transport or the page road's pair;
+// PLAY's word the render player's Play key's by the face
+// (score_viewer_play_face).
 void score_buttons(std::vector<Button>& out, const AppState& app,
                    const GuiPlayback& playback) {
     using Act = AppState::ScoreButtonAct;
@@ -90,7 +91,7 @@ void score_buttons(std::vector<Button>& out, const AppState& app,
         b.tooltip2  = score_viewer_button_shift_hint(app, playback, act);
         out.push_back(std::move(b));
     };
-    for (const Act act : {Act::Reset, Act::SetStart, Act::SetEnd, Act::Delete})
+    for (const Act act : {Act::SetStart, Act::SetEnd, Act::ClearRange})
         key(act);
     if (score_viewer_has_soundtrack(app)) {
         key(Act::SkipBack);
