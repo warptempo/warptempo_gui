@@ -46,9 +46,42 @@ import com.google.android.material.listitem.ListItemCardView;
  * The tablet's framework is closed, so why is not known. So every control's
  * hover is drawn here, AS AOSP'S RippleDrawable DRAWS IT (android-15.0.0_r1,
  * the patterned style it forces, FORCE_PATTERNED_STYLE), and the stock ripple
- * keeps the press, its wave and its focus: the list item card's ripple never
- * sees the hover (listItemCard says how), the others draw none of their own
- * here.
+ * keeps the press, its wave and its focus. EVERY STOCK RIPPLE THE LAYER
+ * STANDS BESIDE IS KEPT FROM state_hovered (architect 2026-12-11), SO THE
+ * LAYER IS THE ONE HOVER ON ANY FRAMEWORK: this tablet's drawing none where
+ * the ripple is a background is a fact of its build and not the rule, and a
+ * framework that draws a background ripple's hover as AOSP does would
+ * otherwise show the two stacked. The list item card's ripple is kept from
+ * it by its wrapper ({@link #listItemCard}), a button's and the back arrow's
+ * by THE STRIKE below ({@link #button}, {@link Grounded}), each said at its
+ * seat; what holds of a value list's selector is said at {@link #rows}.
+ *
+ * <p>THE STRIKE: the stock ripple is handed the view's state without
+ * state_hovered right after it has taken the real one, inside the same pass,
+ * before any draw. A button's: View.drawableStateChanged hands the view's
+ * state to its background first and to its foreground after (AOSP, level 3,
+ * the android15-release branch, read 2026-12-11: bg.setState(state), then the
+ * default focus highlight, then fg.setState(state)), and the button's
+ * foreground is the layer's probe, which strikes its background; the back
+ * arrow's: the layer's own LayerDrawable hands its layers the state, then
+ * strikes its stock layer. WHY NOTHING IS DRAWN BETWEEN THE TWO (AOSP, level
+ * 3, RippleDrawable at android-15.0.0_r1, read 2026-12-11): the patterned
+ * style is forced; onStateChange calls setBackgroundActive; hovered and not
+ * pressed runs enterPatternedBackgroundAnimation, which sets the opacity to
+ * 0, the target to 0.2 and only marks the animation to start at the next
+ * draw; not hovered runs exitPatternedBackgroundAnimation, which sets the
+ * target to 0 and marks the same; at the draw the animator runs from 0 to 0
+ * and drawPatternedBackground returns at an opacity of 0. So a hover struck
+ * out before the draw paints nothing, entry or exit. Where the real state
+ * holds no state_hovered the strike hands the ripple the state it already
+ * holds, and Drawable.setState does nothing: a touch's press, and a pen's
+ * (THE PEN MEETS THE EXIT, below), reach the stock ripple exactly as before,
+ * its press, its wave and its focus the library's. ITS ONE KNOWN HOLE:
+ * View.setBackgroundDrawable hands a NEW background the view's state itself,
+ * not through the probe, so a button's background remade under a standing
+ * hover would take the hover until the button next hands its foreground its
+ * state; nothing in the app or the library remakes a seated button's
+ * background ({@link #button} says what was read).
  *
  * <p>ANDROID'S HOVER FADE ({@link Core}): the hover layer is ONE OPACITY times
  * THE COLOR THE CONTROL'S MATERIAL 3 RIPPLE COLOR LIST GIVES ITS STATE NOW
@@ -334,12 +367,53 @@ final class HoverLayer {
      * style's list is the tint the button stands with when seated, read once.
      * The real state reaches the core through a foreground that draws nothing
      * (MaterialButton and its helper set no foreground; View hands a
-     * foreground the view's drawable state as it hands the background).
+     * foreground the view's drawable state as it hands the background), and
+     * that foreground strikes the hover from the button's background (the
+     * class head's THE STRIKE).
+     *
+     * <p>THE BACKGROUND TAKES THE STRIPPED STATE WHOLE, and nothing of it
+     * reads state_hovered (Material Components 1.14.0, the AAR's res and
+     * classes, read 2026-12-11). MaterialButtonHelper.createBackground makes
+     * it a RippleDrawable over an InsetDrawable of {the surface-color stroke
+     * shape, the container shape}, its mask a third shape, and
+     * FocusRingDrawable.layer adds the focus ring as a further layer of the
+     * ripple. The shapes' list is m3expressive_button_shape_state_list for
+     * every button kind here (res/xml: pressed, checked, the rest), and the
+     * connected groups' inner corners'
+     * m3expressive_connected_buttons_inner_corner_size_state_list (checkable
+     * and pressed, checked, the rest). The container's tint is set
+     * here as one color, and the lists it is read from name no hovered state
+     * (color/button_container_color_selector.xml,
+     * m3_standard_toolbar_icon_button_container_color_selector, the standard
+     * icon button's transparent). No button kind here has a stroke (only the
+     * library's outlined styles set strokeColor). The focus ring answers
+     * state_focused with state_window_focused alone
+     * (FocusRingDrawable.onStateChange). What reads the hover and keeps the
+     * real state is not the background: the icon's and the text's lists (the
+     * toolbar's text list names state_hovered) through the icon drawable and
+     * the text, and the view's state list animator (the filled button's
+     * m3_btn_state_list_anim, 1 dp of translationZ under the hover;
+     * values/styles.xml's Widget.Warptempo.FootMain). AppCompat's tint pass
+     * after View's (AppCompatButton.drawableStateChanged's
+     * applySupportBackgroundTint, ResourceManagerInternal.tintDrawable,
+     * AppCompat 1.7.0's classes, read 2026-12-11), where it acts, hands the
+     * background the state the background holds, the stripped one.
+     *
+     * <p>NOTHING REMAKES A SEATED BUTTON'S BACKGROUND (the class head's THE
+     * STRIKE, its one known hole; Material Components 1.14.0's and AppCompat
+     * 1.7.0's classes, read 2026-12-11): MaterialButtonHelper.updateBackground,
+     * the one caller of setInternalBackground, runs at loadFromAttributes, in
+     * the constructor, before the seat; at setInsets, from MaterialButton's
+     * setInsetTop / Bottom / Left / Right, which no class of the library but
+     * MaterialButton calls and the app never calls; and at updateButtonShape
+     * only below API 23, under the manifest's floor. The app sets no button's
+     * background, and AppCompat's AlertController sets none on a dialog's
+     * buttons.
      */
     static void button(MaterialButton button) {
         if (button.getForeground() instanceof StateProbe) return;
         final ColorStateList base = button.getBackgroundTintList();
-        final StateProbe probe = new StateProbe();
+        final StateProbe probe = new StateProbe(button);
         probe.core = new Core(button.getRippleColor(), () -> {
             final int container =
                     base.getColorForState(probe.getState(), base.getDefaultColor());
@@ -352,11 +426,34 @@ final class HoverLayer {
     }
 
     /**
-     * A drawable that draws nothing and hands the state it is given to its
-     * core.
+     * A drawable that draws nothing, hands the state it is given to its core
+     * and then strikes the hover from its button's background (the class
+     * head's THE STRIKE).
      */
     private static final class StateProbe extends Drawable {
+        private final MaterialButton button;
         Core core;
+
+        StateProbe(MaterialButton button) {
+            this.button = button;
+        }
+
+        /**
+         * THE STRIKE RIDES EVERY HANDING, NOT ONLY A CHANGE: Drawable.setState
+         * runs onStateChange only where the state differs from the drawable's
+         * own, and the background's own is the stripped one, so wherever the
+         * view hands the two the same state again under a standing hover, the
+         * background takes it as a change, the hover with it, while this
+         * probe would take none; so the strike follows every setState, the
+         * core every change.
+         */
+        @Override
+        public boolean setState(int[] state) {
+            final boolean changed = super.setState(state);
+            final Drawable background = button.getBackground();
+            if (background != null) background.setState(withoutHover(state));
+            return changed;
+        }
 
         @Override
         public boolean isStateful() {
@@ -538,6 +635,15 @@ final class HoverLayer {
      * at the moment a hovered row takes the events over, changes nothing
      * here. The list's own hover handling runs on as stock (the listener
      * returns false).
+     *
+     * <p>THE LIST'S SELECTOR, the stock ripple beside the rows' layer, is
+     * drawn by the list, not by a row, so no row strikes it; AOSP's
+     * AbsListView.shouldShowSelector (level 3, the android15-release branch,
+     * read 2026-12-11) is `(isFocused() && !isInTouchMode()) ||
+     * (touchModeDrawsInPressedState() && isPressed())`, false under a
+     * hovering pen in touch mode. AbsListView's hover handling past that was
+     * not read whole, so what a framework's selector does under the hover is
+     * not known here beyond it.
      */
     static void rows(ListView list) {
         if (list.getTag(R.id.hover_layer) != null) return;
@@ -642,10 +748,28 @@ final class HoverLayer {
                 com.google.android.material.R.color.m3_button_ripple_color_selector);
     }
 
-    /** A stock ground with the layer under it. */
+    /**
+     * A stock ground with the layer under it, the stock ripple kept from the
+     * hover (the class head's THE STRIKE): the LayerDrawable hands every
+     * layer the real state as it does, then the stock ripple is handed it
+     * without state_hovered; the layer under it keeps the real state. A
+     * state handed again unchanged reaches no layer: this LayerDrawable's own
+     * state is the real one, so Drawable.setState runs no onStateChange.
+     */
     private static final class Grounded extends LayerDrawable {
+        /** The stock ripple's layer, over the layer's own (index 0). */
+        private static final int STOCK_LAYER = 1;
+
         Grounded(Ground layer, Drawable stock) {
             super(new Drawable[] {layer, stock});
+        }
+
+        @Override
+        protected boolean onStateChange(int[] state) {
+            final boolean layersChanged = super.onStateChange(state);
+            final boolean stockChanged =
+                    getDrawable(STOCK_LAYER).setState(withoutHover(state));
+            return layersChanged || stockChanged;
         }
     }
 
