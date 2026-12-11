@@ -42,7 +42,7 @@ Each needs something that is not plain use of the pen (two keys or two fingers i
 
 HIS WORD ON SMALL GAINS (2026-12-09; `closed_questions.md`, Session 243): chase the large gains, drop what adds complexity for little benefit. The loop thread's small costs, each with its measured ms a second, are listed in the record (section 3, session 241's item) and in `android_notes.md` §18.7: the rest of the KEYS section's publish at rest, the trim flags re-laid every tick, the flags repainted at a camera step, the glyph mask for text outside the clip, Save's settings text on moving ticks, the list's upload, the Java main thread's road of an unbuffered MOVE, the map's copy a tick, and THE 5 ms TIMER AT REST, its own arc. 45 IS HIS RATE; 60 AND 90 ARE CLOSED ON THIS TABLET.
 
-LEFT BY THE DEAD-CODE SWEEP (session 251, Sol's Round 45; the planner's calls, his to overrule): three section fields no Java surface reads, SCORE PAGE's `session`, OVERLAY's `covered` and SCRUB's `playing` (a section crosses when its bytes change, so removing a field can change when a surface is told again: not a pure dead cut); the unread members of value sets stated whole (`UiModels`' enumerations, the letters and digits of `GuiKeys`); `StampTone`'s eight slots, two used; `program_spec.h`, a header of comments alone that other files cite as an owner.
+LEFT BY THE DEAD-CODE SWEEP (session 251, Sol's Round 45; the planner's calls, his to overrule): the unread members of value sets stated whole (`UiModels`' enumerations, the letters and digits of `GuiKeys`); `StampTone`'s eight slots, two used; `program_spec.h`, a header of comments alone that other files cite as an owner.
 
 ## 7. Deferred by his word
 
@@ -54,6 +54,7 @@ LEFT BY THE DEAD-CODE SWEEP (session 251, Sol's Round 45; the planner's calls, h
 - THE THREE THAT CANNOT BE REACHED WITHOUT A CUSTOM COMPONENT: the hover names at the spec's 12 sp (the platform's tooltip, which the app wears, is 14 sp), the slider's value label as the spec draws it, the spec's Expressive menus; each keeps its line in `stock_deviations.md`.
 - WHAT ADB COULD NOT REACH OF THE NEVER-DRIVEN LIST, never driven and CLOSED BY HIS WORD (2026-12-09: "All else looks good, and I think we can consider it closed."; `closed_questions.md`, his words after the never-driven list was driven): the history view's REMOTE walk (a rename there, a Load in Place; both driven in its local walk); a notice that arrives on its own while a dialog stands; the failures only a fault raises; a first checkpoint of a dropped project.
 - THE NULL DEFAULTS IN THE FROZEN DIRECTORIES with no passer since the CLI left (`run_warptempo_engine`'s cancel flag and progress pointer, `finish_render`'s cancel flag and sink failure, the two parse functions' path-free reason): left by his word (Laptop 01, 2026-12-09; `closed_questions.md`).
+- THE THREE SECTION FIELDS NO JAVA SURFACE READS STAY (architect 2026-12-10: "2, keep."; `closed_questions.md`): SCORE PAGE's `session`, OVERLAY's `covered` and SCRUB's `playing`; a section crosses when its bytes change, so removing a field can change when a surface is told again, a few bytes' gain against that.
 - `Viewport::trim_end_sample` has no caller and stays: the twin of the live `trim_begin_sample`, the pair kept whole (the dead-code sweep of 2026-12-10, `rounds_log.md`'s SESSION 251).
 
 ## 9. Residue, small and still true
