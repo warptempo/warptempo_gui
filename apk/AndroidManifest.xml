@@ -132,8 +132,9 @@
          app's own close.
          A process the system kills in the background never finishes, so its
          card stays and tapping it cold-launches, as any app's would: accepted.
-         No android:enableOnBackInvokedCallback: the predictive gesture is not
-         opted into, and the system's Back arrives as a key. -->
+         No android:enableOnBackInvokedCallback: at targetSdk 34 the predictive
+         gesture is not opted into, and the system's Back arrives as a key (a
+         target above 35 defaults it on; MainActivity.finish). -->
     <activity
         android:name=".MainActivity"
         android:exported="true"

@@ -1048,16 +1048,20 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // THE APP'S OWN END: the platform's finish, which finish below replaces
-    // for every other caller. Its one caller is finishFromNative, after the
-    // close request has asked (or found nothing to ask).
+    // for every other caller. Its one caller is finishFromNative, posted by
+    // finish_activity_once (platform_android.cpp) on two roads: after the
+    // close request has asked (or found nothing to ask), and on a fatal
+    // start's refusal, gui_main returning before any GuiPlatform or close
+    // request exists.
     private void finishForGood() {
         super.finish();
     }
 
     // BACK ON THE BARE MAIN PAGE IS THE PLATFORM'S (architect 2026-11-30:
     // "stock back"). A Back that no window in front takes (a dialog, a
-    // page, the keyboard) and no callback takes (MainPageSurface's
-    // while the score viewer or the history view stands) reaches
+    // page, the score viewer's among them, each PageShell's window taking
+    // its own; the keyboard) and no callback takes (MainPageSurface's,
+    // enabled only while the history view stands) reaches
     // androidx.activity's ComponentActivity.onBackPressed,
     // whose OnBackPressedDispatcher.onBackPressed, finding no enabled
     // callback, runs its fallback, the framework's Activity.onBackPressed
@@ -1076,8 +1080,11 @@ public class MainActivity extends AppCompatActivity {
     // on the icon brings the same task forward (singleTask) and changes
     // neither its base intent nor its launch source. (No opt-in to
     // the predictive gesture: enableOnBackInvokedCallback is unset in the
-    // manifest, false at every targetSdk by ParsingPackageUtils, so the
-    // system's Back arrives as a KEYCODE_BACK through Activity.onKeyUp.)
+    // manifest, which ParsingPackageUtils.parseBaseAppBasicFlags reads as
+    // false at this app's targetSdk, 34 (deps/toolchain/00_env.sh owns the
+    // number), and as true above targetSdk 35 (AOSP android-17.0.0_r2), so
+    // here the system's Back arrives as a KEYCODE_BACK through
+    // Activity.onKeyUp; a raised target would change Back's road.)
     //
     // WHY finish AND NOT finishAfterTransition: it is the one method both
     // roads of that callback reach. AOSP (android-15.0.0_r1 through

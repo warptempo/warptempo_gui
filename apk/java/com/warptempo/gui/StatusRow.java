@@ -118,9 +118,11 @@ import org.xmlpull.v1.XmlPullParserException;
  * WHATEVER ITS CLASS (One UI 9.0's is Samsung's QSClockIndicatorView, one
  * view drawing the time and the date; a class is the maker's to rename, the
  * id is the platform's name), and there its android:textFontWeight, a
- * literal or a reference to an integer of that package, else the one of
- * the style or the text appearance it names; a value outside 1..1000 is no
- * value. ANY FAILURE GIVES THE FALLBACK, CLOCK_WEIGHT_FALLBACK, 600, One UI
+ * literal or a reference to an integer of that package, else its view
+ * style's, else its text appearance's (its own, else its view style's), in
+ * TextView's precedence; a theme attribute is not followed (the package
+ * context carries no theme of the bar's) and a value outside 1..1000 is no
+ * value (systemClockWeight says what is followed and what is not). ANY FAILURE GIVES THE FALLBACK, CLOCK_WEIGHT_FALLBACK, 600, One UI
  * 9.0's own as read 2026-12-11 (build X520XXSBDZK4: the element's literal
  * 600, family "sec", 15 dp). ONE LOG LINE at the launch says which,
  * "status row: the system bar's clock weight N, read" or "... not read
@@ -309,8 +311,19 @@ final class StatusRow {
 
     // The walk itself: SystemUI's layout `status_bar` to its first element
     // whose android:id is SystemUI's id `clock`, whatever its class, and
-    // there the weight, its own attribute first, else its style's, else its
-    // text appearance's.
+    // there the weight in TextView's own precedence: the element's own
+    // android:textFontWeight first, else its view style's own, else its
+    // TEXT APPEARANCE's, the element's android:textAppearance else the one
+    // its view style names. WHAT IS FOLLOWED: a literal integer or a
+    // reference to an integer of SystemUI's, on the element, in the style or
+    // in the text appearance. WHAT IS NOT: a THEME ATTRIBUTE (?attr/...) on
+    // the element or in either style, since the package context carries
+    // SystemUI's resources and no theme of its status bar's (createPackage
+    // Context names none): such a weight is no value, a failure like any
+    // other (readClockWeight), so the fallback stands and the launch's line
+    // says it was not read. The read runs once, synchronously, ON THE UI
+    // THREAD in MainActivity.onCreate (the constructor), WITH NO TIMEOUT OF
+    // OURS: another package's resources, parsed in place.
     private static int systemClockWeight(Context context)
             throws NotRead, PackageManager.NameNotFoundException,
             XmlPullParserException, IOException {
@@ -334,17 +347,27 @@ final class StatusRow {
                     return inRange(ref != 0 ? res.getInteger(ref)
                             : parser.getAttributeIntValue(weightAt, -1));
                 }
+                final Resources.Theme theme = systemUi.getTheme();
                 final int appearanceAt =
                         attributeAt(parser, android.R.attr.textAppearance);
-                final int[] styles = {
-                    parser.getStyleAttribute(),
-                    appearanceAt < 0 ? 0
-                            : parser.getAttributeResourceValue(appearanceAt, 0),
-                };
-                for (int style : styles) {
-                    if (style == 0) continue;
-                    final TypedArray a = systemUi.getTheme().obtainStyledAttributes(
-                            style, new int[] {android.R.attr.textFontWeight});
+                int appearance = appearanceAt < 0 ? 0
+                        : parser.getAttributeResourceValue(appearanceAt, 0);
+                final int style = parser.getStyleAttribute();
+                if (style != 0) {
+                    // Ascending ids, as obtainStyledAttributes asks.
+                    final TypedArray a = theme.obtainStyledAttributes(style,
+                            new int[] {android.R.attr.textAppearance,
+                                       android.R.attr.textFontWeight});
+                    try {
+                        if (a.hasValue(1)) return inRange(a.getInt(1, -1));
+                        if (appearance == 0) appearance = a.getResourceId(0, 0);
+                    } finally {
+                        a.recycle();
+                    }
+                }
+                if (appearance != 0) {
+                    final TypedArray a = theme.obtainStyledAttributes(appearance,
+                            new int[] {android.R.attr.textFontWeight});
                     try {
                         if (a.hasValue(0)) return inRange(a.getInt(0, -1));
                     } finally {
