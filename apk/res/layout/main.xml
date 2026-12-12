@@ -305,7 +305,9 @@
          head's THE PAGE IS LAID WHERE THE SYSTEM WOULD LAY IT); its content, its
          places and its sizes are StatusRow's class comment's (the clock and
          the date on one baseline 23 dp under the row's top, the pill 11 dp
-         under it and 21 dp from the screen's end). -->
+         under it and 21 dp from the screen's end); the clock's and the
+         date's weight is no attribute here: StatusRow seats the system
+         bar's own, read at the launch (its THE CLOCK'S WEIGHT). -->
     <LinearLayout
         android:id="@+id/status_row"
         android:layout_width="match_parent"
@@ -314,6 +316,7 @@
         android:orientation="horizontal">
 
         <TextClock
+            android:id="@+id/status_clock"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="21dp"
@@ -322,7 +325,6 @@
             android:format24Hour="H:mm"
             android:maxLines="1"
             android:textColor="?attr/colorOnSurface"
-            android:textFontWeight="430"
             android:textSize="15dp" />
 
         <TextClock
@@ -333,7 +335,6 @@
             android:firstBaselineToTopHeight="23dp"
             android:maxLines="1"
             android:textColor="?attr/colorOnSurface"
-            android:textFontWeight="430"
             android:textSize="15dp" />
 
         <Space
