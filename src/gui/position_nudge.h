@@ -226,7 +226,8 @@ PositionNudgePrologue position_nudge_prologue(
 // the working zoom (the 46-frame working column), 44 / 184 of one two levels
 // coarser and 44 / 23, under two, at the deepest zoom, and the mark is
 // painted at its exact place, so every press shows — by that fraction. Each
-// tap is one press (no key repeats, undo.h's head). Right then Left
+// tap is one press, and so is each step of a held key's run (architect
+// 2026-12-11, redesign_button_repeats; undo.h's head). Right then Left
 // returns the marker to its frame exactly in the source home (integer
 // arithmetic off the walls). THE PHASE-RESET COLUMN'S HOP (2026-09-21) is the
 // other unit, the render's quantum under the LIVE map

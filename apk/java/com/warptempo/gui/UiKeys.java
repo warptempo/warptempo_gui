@@ -2,6 +2,7 @@ package com.warptempo.gui;
 
 import android.util.Log;
 import android.view.View;
+import android.view.ViewConfiguration;
 import com.google.android.material.button.MaterialButton;
 import java.util.HashMap;
 import java.util.Map;
@@ -41,14 +42,15 @@ import java.util.Map;
  *
  * <p>THE ACTS, each a UiCommands.keyTap carrying the glyph the key wears:
  * <ul>
- * <li>A CLICK is the tap, one act a press: no key repeats (architect
- *   2026-11-30: "There's no need for key repeats because I can drag markers.
- *   And for nudge, I don't do key repeats because I'm precise placing."; a
- *   stock button sends one click a press).
+ * <li>A CLICK is the tap, one act a press (a stock button sends one click a
+ *   press, at the lift).
  * <li>THE HOLD IS THE SYSTEM'S LONG CLICK (architect 2026-11-29: "yes, accept
- *   the stock"): on a key that admits a hold (Key.admitsHold) the long click
- *   sends the tap held, at the system's own delay, the pointer still down,
- *   and the lift then sends nothing. A key with no hold takes no long-click
+ *   the stock"), in one of three shapes: on a key that admits a hold
+ *   (Key.admitsHold) the long click sends the tap held, at the system's own
+ *   delay, the pointer still down, and the lift then sends nothing; on a key
+ *   that REPEATS (Key.repeats, the four arrows; architect 2026-12-11, the
+ *   rule at app_state.h's redesign_button_repeats) the long click starts a
+ *   run of plain taps ({@link Repeat}); any other key takes no long-click
  *   listener: the system's long press shows its tooltip and its lift sends
  *   nothing, the framework's own behavior for a view with a tooltip.
  * <li>A TAP MADE WITH THE STYLUS BUTTON HELD is the platform's: a stock button
@@ -128,11 +130,122 @@ final class UiKeys {
         key.setTooltipText(hold.isEmpty() ? act : act + "\n" + hold);
     }
 
+    /**
+     * THE RUN OF A KEY THAT REPEATS WHILE HELD, the chrome's half of the rule
+     * (architect 2026-12-11; which keys repeat and why, and which do not, is
+     * stated once at app_state.h's redesign_button_repeats, published as the
+     * KEYS section's Key.repeats and the OVERLAY section's Button.repeats) and
+     * THE ONE OWNER OF ITS NUMBERS. One Repeat a button, used by the three
+     * binding sites: a roster key (Binding below), a list page's foot key
+     * (PageFoot) and a scrub page's foot key (ScrubFoot).
+     * <ul>
+     * <li>THE RUN STARTS AT THE SYSTEM'S LONG CLICK, the same hold every other
+     *   key has (View's long click, at the system's long-press time): the
+     *   long click sends ONE STEP AT ONCE, the pointer still down, then one
+     *   more every {@link ViewConfiguration#getKeyRepeatDelay()} ms, THE
+     *   SYSTEM'S KEY-REPEAT RATE (50 ms unless the system's setting says
+     *   otherwise), read when the run starts. No setting and no device key:
+     *   the arrows are the on-screen form of the arrow keys, so Android's
+     *   rule for a held arrow key is the nearest stock answer (the platform,
+     *   level 3 of the order of authority; Material's spec and library have
+     *   no repeating button), and ONE RATE serves every repeating key.
+     * <li>A STEP IS THE BUTTON'S PLAIN ACT, the binding site's own (a roster
+     *   key's tap not held, a page key's act not held), sent through the same
+     *   door a click takes; nothing here guards a fast run.
+     * <li>THE RUN GOES ON while the button is pressed, enabled and attached to
+     *   its window, and ENDS FOR GOOD at the first check that fails: the
+     *   lift, the pointer leaving the button (the framework unpresses it), the
+     *   key greyed by a model (EVERY BUTTON IS TRUTHFUL), the view detached. A
+     *   new press starts the next run. A run that ends takes its pending step
+     *   with it, as does the button leaving its window and the button bound
+     *   to anything else ({@link #off}), so no step fires after the listener
+     *   is replaced or the view has left.
+     * <li>THE LISTENER RETURNS TRUE, so the lift sends no click, and a
+     *   repeating key's long press shows no tooltip (the hovering pen still
+     *   shows its hover name). A short press stays what it is: one click at
+     *   the lift.
+     * <li>A REBIND TO THE SAME RUN KEEPS A RUN IN FLIGHT ({@link #on}): a page
+     *   whose foot rebinds at every model, its run's own steps causing those
+     *   models, does not cut it.
+     * </ul>
+     */
+    static final class Repeat implements View.OnLongClickListener, Runnable {
+        private final View button;
+        private Runnable step;       // the step bound, null while off
+        private boolean running;     // a run stands
+        private long delay;          // the run's period, read at its start
+
+        Repeat(View button) {
+            this.button = button;
+            button.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    end();
+                }
+            });
+        }
+
+        /**
+         * The button repeats `step` while held: its long click is the run's
+         * start. A run in flight goes on, its next step `step`.
+         */
+        void on(Runnable step) {
+            this.step = step;
+            button.setOnLongClickListener(this);
+        }
+
+        /**
+         * The button does not repeat: a run in flight ends, and the button is
+         * left with no long-click listener and not long-clickable, for the
+         * binding site to give it the long click it has instead, if any.
+         */
+        void off() {
+            end();
+            step = null;
+            button.setOnLongClickListener(null);
+            button.setLongClickable(false);
+        }
+
+        @Override
+        public boolean onLongClick(View v) {
+            end();
+            if (step == null) return false;
+            delay = ViewConfiguration.getKeyRepeatDelay();
+            running = true;
+            run();
+            return true;
+        }
+
+        // One step of the run, while its button is still held, enabled and
+        // in its window; the run's end at the first check that fails.
+        @Override
+        public void run() {
+            if (!running) return;
+            if (step == null || !button.isPressed() || !button.isEnabled()
+                    || !button.isAttachedToWindow()) {
+                end();
+                return;
+            }
+            step.run();
+            if (running) button.postDelayed(this, delay);
+        }
+
+        private void end() {
+            running = false;
+            button.removeCallbacks(this);
+        }
+    }
+
     private static final class Binding {
         private final UiHub hub;
         private final MaterialButton button;
         private final String name;
         private final Icons icons;
+        private final Repeat repeat;     // the key's run, where it repeats
 
         private int index = -1;          // the key's roster index, -1 unbound
         private UiModels.Key key;        // the face last applied, null before
@@ -144,6 +257,7 @@ final class UiKeys {
             this.button = button;
             this.name = name;
             this.icons = icons;
+            this.repeat = new Repeat(button);
             button.setEnabled(false);
             button.setOnClickListener(v -> tap(false));
             hub.subscribe(UiModels.Roster.class, this::onRoster);
@@ -170,7 +284,8 @@ final class UiKeys {
             if (button.isCheckable()) button.setChecked(face.lit);
             if (icons != null) setIcon(face.icon);
             name(button, face.tooltip, face.tooltipHold);
-            if (before == null || before.admitsHold != face.admitsHold) {
+            if (before == null || before.admitsHold != face.admitsHold
+                    || before.repeats != face.repeats) {
                 bindHold(face);
             }
         }
@@ -191,18 +306,21 @@ final class UiKeys {
             }
         }
 
-        // THE HOLD'S TWO SHAPES (the class comment): a key with a hold sends
-        // its long click held; any other key leaves the long press to the
-        // framework.
+        // THE HOLD'S THREE SHAPES (the class comment): a key with a hold sends
+        // its long click held; a key that repeats runs its tap (Repeat, each
+        // step the tap on the newest face's glyph); any other key leaves the
+        // long press to the framework.
         private void bindHold(UiModels.Key face) {
             if (face.admitsHold) {
+                repeat.off();
                 button.setOnLongClickListener(v -> {
                     tap(true);
                     return true;
                 });
+            } else if (face.repeats) {
+                repeat.on(() -> tap(false));
             } else {
-                button.setOnLongClickListener(null);
-                button.setLongClickable(false);
+                repeat.off();
             }
         }
 

@@ -95,8 +95,10 @@ struct GuiInputState {
 // chrome road, so no press on the Up / Down keys spells a larger rung). Each
 // press steps ONE unit, whatever the
 // bare Up / Down's own act steps on the addressed cell — a CENT on the tempo
-// (singleton and group), a cent or a hop on a bound — and no key repeats
-// (architect 2026-11-30): a further step is a further press.
+// (singleton and group), a cent or a hop on a bound — and a further step is a
+// further press, or the key held: the arrows repeat while held, each step of
+// the run an ordinary press (architect 2026-12-11, redesign_button_repeats,
+// app_state.h).
 //
 // THE HORIZONTAL PAIR HAS NO LADDER (architect 2026-09-21, on every column):
 // horizontal placement is
@@ -104,8 +106,9 @@ struct GuiInputState {
 // so Shift+Left / Shift+Right are UNBOUND on every column, for the marker and
 // the playhead alike (chord_is_bound), and silent as every unbound chord is.
 // Left / Right take ONE STEP IN THE ACTIVE COLUMN'S UNIT (horizontal_arrow_step
-// below); a further step is a further press, and the marker's drag is the
-// way to go far (architect 2026-11-30).
+// below); a further step is a further press or the key held, its run of steps
+// (architect 2026-12-11), and the marker's drag is the way to go far
+// (architect 2026-11-30).
 // NO MODIFIER IS THE CAMERA EITHER: Ctrl+Left / Ctrl+Right BIND NOTHING
 // (2026-09-23) — the nudge's camera is the hold posture's (NudgeCamera
 // below), so this function is never asked about a horizontal press.

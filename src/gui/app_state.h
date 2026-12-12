@@ -2041,10 +2041,12 @@ enum class RedesignButton {
     // for the glyph to contradict the act (the tap carries the glyph it was
     // made on, and ui_key_tap drops one the face has since changed).
     //
-    // NO KEY REPEATS (architect 2026-11-30: "There's no need for key
-    // repeats because I can drag markers. And for nudge, I don't do key
-    // repeats because I'm precise placing."; GuiInputHandler::ui_key_tap):
-    // an arrow's press is one step and its hold has no act.
+    // THE ARROWS REPEAT WHILE HELD (architect 2026-12-11: "I think I'd like
+    // to add key held repeat for left and right nudge. And I suppose up and
+    // down nudge should probably take that as well"): an arrow's press is one
+    // step, and its hold, no second act, is a run of steps at the system's
+    // key-repeat rate, each an ordinary tap (redesign_button_repeats owns the
+    // rule, its members and its non-members).
     //
     // UP / DOWN ADMIT NOTHING (architect 2026-11-08: the barrel has no
     // chrome road): their one step is the bare press's unit on
@@ -5340,6 +5342,17 @@ struct AppState {
         // lamps, Repeat One and Archive (architect 2026-12-08); false on
         // every other button.
         bool        lit          = false;
+        // THE REPEAT BIT (architect 2026-12-11): the button repeats its plain
+        // act while held, the roster's rule one surface over (its one owner,
+        // members, non-members and numbers at redesign_button_repeats' head):
+        // every highlight pair (the render player's, the trim presets' and the
+        // projects page's) and the score viewer's Prev / Next Page, each set
+        // by its surface's own predicate (player_button_repeats,
+        // trim_presets_button_repeats, projects_button_repeats,
+        // score_button_repeats). A button that repeats carries no hold line
+        // (`tooltip2` empty: its hold is free, each predicate's assert); each
+        // step of its run reaches the OverlayAct door as a plain act.
+        bool        repeats      = false;
         std::string tooltip;            // the word alone; never empty
         // THE MODIFIER LINE, empty on every button that admits no modified
         // press — the roster hover name's `line2` over this surface (2026-08-28).
@@ -8606,6 +8619,25 @@ static_assert(
     "hint's second line exists on exactly them (dropping only where the "
     "shifted press would reach what the plain one reaches)");
 
+// THE PLAYER ROW'S REPEATING BUTTONS (architect 2026-12-11) —
+// redesign_button_repeats one surface over, its rule, members, non-members
+// and numbers stated once at that head: THE HIGHLIGHT PAIR, whose tap is one
+// step of the highlight's walk and whose hold is free; the two skips' hold is
+// the bigger step and stays. The plan builder sets ModalDialogButton::repeats
+// off this (overlay_buttons.cpp).
+inline constexpr bool player_button_repeats(AppState::PlayerButtonAct act) {
+    return act == AppState::PlayerButtonAct::HighlightDown ||
+           act == AppState::PlayerButtonAct::HighlightUp;
+}
+static_assert(
+    !player_button_shift_admits(AppState::PlayerButtonAct::HighlightDown) &&
+    !player_button_shift_admits(AppState::PlayerButtonAct::HighlightUp) &&
+    !player_button_repeats(AppState::PlayerButtonAct::SkipBack) &&
+    !player_button_repeats(AppState::PlayerButtonAct::SkipForward) &&
+    !player_button_repeats(AppState::PlayerButtonAct::Delete),
+    "a player button repeats only where its hold is free: the highlight pair, "
+    "and no shift-admitting button (architect 2026-12-11)");
+
 // THE SCORE VIEWER ROW'S SHIFT-ADMITTING BUTTONS (architect 2026-10-27),
 // player_button_shift_admits one owner over and for its reason: THE TWO
 // SKIPS, whose long press (the system's long click, sent held) skips 10 s
@@ -8635,6 +8667,25 @@ static_assert(
     "Range, and the hint's second line exists on exactly them (the skips' "
     "dropping where the two forms land on one frame)");
 
+// THE SCORE VIEWER ROW'S REPEATING BUTTONS (architect 2026-12-11) —
+// redesign_button_repeats one surface over, its rule stated once at that
+// head: THE PAGE ROAD'S PREV / NEXT PAGE, whose tap is one step of the page
+// walk and whose hold is free; the media skips' hold is the bigger step and
+// stays, and Clear Range's is the delete. The plan builder sets
+// ModalDialogButton::repeats off this (overlay_buttons.cpp).
+inline constexpr bool score_button_repeats(AppState::ScoreButtonAct act) {
+    return act == AppState::ScoreButtonAct::PrevPage ||
+           act == AppState::ScoreButtonAct::NextPage;
+}
+static_assert(
+    !score_button_shift_admits(AppState::ScoreButtonAct::PrevPage) &&
+    !score_button_shift_admits(AppState::ScoreButtonAct::NextPage) &&
+    !score_button_repeats(AppState::ScoreButtonAct::SkipBack) &&
+    !score_button_repeats(AppState::ScoreButtonAct::SkipForward) &&
+    !score_button_repeats(AppState::ScoreButtonAct::ClearRange),
+    "a score viewer button repeats only where its hold is free: Prev / Next "
+    "Page, and no shift-admitting button (architect 2026-12-11)");
+
 // THE TRIM PRESETS LIST ROW'S SHIFT-ADMITTING BUTTON (architect 2026-11-25:
 // "Add 'render' button to presets page with long press as render all"),
 // player_button_shift_admits one owner over and for its reason: RENDER, whose
@@ -8663,6 +8714,26 @@ static_assert(
     !trim_presets_button_shift_admits(AppState::TrimPresetsButtonAct::Close),
     "the trim presets list's shift-admitting set is Render alone, and the "
     "hint's second line exists on it alone");
+
+// THE TRIM PRESETS LIST ROW'S REPEATING BUTTONS (architect 2026-12-11) —
+// redesign_button_repeats one surface over, its rule stated once at that
+// head: THE HIGHLIGHT PAIR, the player's two keys, whose tap is one step of
+// the highlight's walk and whose hold is free; Render's hold is Render All
+// and stays. The plan builder sets ModalDialogButton::repeats off this
+// (overlay_buttons.cpp).
+inline constexpr bool trim_presets_button_repeats(
+        AppState::TrimPresetsButtonAct act) {
+    return act == AppState::TrimPresetsButtonAct::HighlightDown ||
+           act == AppState::TrimPresetsButtonAct::HighlightUp;
+}
+static_assert(
+    !trim_presets_button_shift_admits(
+        AppState::TrimPresetsButtonAct::HighlightDown) &&
+    !trim_presets_button_shift_admits(
+        AppState::TrimPresetsButtonAct::HighlightUp) &&
+    !trim_presets_button_repeats(AppState::TrimPresetsButtonAct::Render),
+    "a trim presets button repeats only where its hold is free: the "
+    "highlight pair, and not Render (architect 2026-12-11)");
 
 // THE MODIFIER LINE, in the roster's own form ("Hold to ..."): non-empty on
 // RENDER alone, the member trim_presets_button_shift_admits names, and there
@@ -8914,6 +8985,22 @@ bool trim_presets_render_all_actionable(const AppState& a);
 // overlay_buttons.h); the act asks it again.
 bool projects_button_enabled(const AppState& a,
                              AppState::ProjectsButtonAct act);
+
+// THE PROJECTS PAGE'S REPEATING BUTTONS (architect 2026-12-11) —
+// redesign_button_repeats one surface over, its rule stated once at that
+// head: THE HIGHLIGHT PAIR, the player's two keys, whose tap is one step of
+// the highlight's walk; its hold is free, as every hold of the page is (no
+// member admits one, ProjectsButtonAct's head, so the page has no
+// shift-admitting predicate to assert against). The plan builder sets
+// ModalDialogButton::repeats off this (overlay_buttons.cpp).
+inline constexpr bool projects_button_repeats(AppState::ProjectsButtonAct act) {
+    return act == AppState::ProjectsButtonAct::HighlightDown ||
+           act == AppState::ProjectsButtonAct::HighlightUp;
+}
+static_assert(!projects_button_repeats(AppState::ProjectsButtonAct::Rename) &&
+                  !projects_button_repeats(AppState::ProjectsButtonAct::Delete),
+    "the projects page's Rename and Delete are verbs, not steps: they do not "
+    "repeat (architect 2026-12-11)");
 
 // THE BPM FORM'S BUTTON FACES (architect 2026-10-29), THE TRUTHFUL
 // GREY's owner for the form: RENDER LIVE EXACTLY WHEN ITS PRESS COULD RENDER
@@ -15912,8 +15999,9 @@ inline bool redesign_button_glyph_swapped(const AppState& a, RedesignButton b) {
 //
 // THE NON-MEMBERS, each with its reason:
 //   * THE FOUR ARROWS (architect 2026-10-30): a press is one step and the
-//     hold has no act (no key repeats, architect 2026-11-30); Left / Right
-//     carry no ladder on any column (placement is graphical, the tempo
+//     hold is no second act: it repeats the step (architect 2026-12-11,
+//     redesign_button_repeats below, whose rule wants the hold free); Left /
+//     Right carry no ladder on any column (placement is graphical, the tempo
 //     numeric);
 //   * COPY (2026-11-08): the duo's other key, PASTE, carries the state paste;
 //   * FLATTEN (architect 2026-12-05: "flatten into one goes away"): one act.
@@ -15995,10 +16083,86 @@ static_assert(redesign_button_shift_admits(RedesignButton::TransportSkipBack) &&
     "Go to Start / Go to End (Home / End) admit Shift, reaching the whole "
     "piece's ends, Shift+Home / Shift+End (architect 2026-10-24)");
 
+// THE KEYS THAT REPEAT WHILE HELD — THE RULE'S ONE OWNER FOR THE WHOLE
+// PRODUCT (architect 2026-12-11: "I think I'd like to add key held repeat for
+// left and right nudge. And I suppose up and down nudge should probably take
+// that as well. ... Not having it is worse. But then that brings up the fact
+// that other similar actions would feel odd if they didn't have a matching
+// key repeat."; the two points below his "1, I agree. Number 2, agree.").
+//
+// 1. A KEY REPEATS EXACTLY WHERE ITS TAP IS ONE STEP OF A RUN AND ITS HOLD IS
+//    FREE; A HOLD THAT ALREADY ACTS STAYS. THE MEMBERS:
+//      * THE MAIN PAGE'S FOUR ARROWS, Left, Right, Up and Down, in every role
+//        their press has — the marker nudge, the playhead step, the tempo
+//        step, the bound step (this predicate);
+//      * ON THE PAGES, EVERY HIGHLIGHT PAIR (HighlightDown / HighlightUp: the
+//        render player's, the trim presets' and the projects page's) and THE
+//        SCORE VIEWER'S PREV / NEXT PAGE — each surface's own predicate, this
+//        one a surface over (player_button_repeats, trim_presets_button_repeats,
+//        projects_button_repeats, score_button_repeats), carried on
+//        ModalDialogButton::repeats.
+//    THE NON-MEMBERS, each with its reason:
+//      * NEXT / PREVIOUS MARKER: the hold is the march, the walk of both tabs,
+//        and a repeat would take its seat; in the history view, where no march
+//        runs, the same key keeps its one behavior and does not repeat there
+//        either (this predicate is structural: no view term);
+//      * UNDO / REDO and OLDER / NEWER: the hold already is the run's end in
+//        one motion, the walk to the history's end;
+//      * THE MAIN PAGE'S SKIPS (Go to Start / Go to End): a landing, not a
+//        step;
+//      * THE MEDIA SKIPS of the player and the score: the hold is the bigger
+//        step;
+//      * EVERY LAMP, OPENER AND VERB: not a step.
+//
+// 2. THE NUMBERS ARE THE SYSTEM'S, NO SETTING AND NO DEVICE KEY: a run STARTS
+//    AT THE SYSTEM'S LONG CLICK, the same hold every other key has (View's long
+//    click, at the system's long-press time), and then STEPS AT THE SYSTEM'S
+//    KEY-REPEAT RATE (ViewConfiguration.getKeyRepeatDelay(), read when a run
+//    starts), ONE RATE FOR EVERY REPEATING KEY. The reason: the arrows are the
+//    on-screen form of the arrow keys (the dispatch's internal key is the
+//    chord), so Android's rule for a held arrow key is the nearest stock
+//    answer (Doctrine, the order of authority, level 3, the platform;
+//    Material's spec and library have no repeating button). The numbers' owner
+//    is the chrome's run, UiKeys.Repeat (UiKeys.java), which reads this bit
+//    off the KEYS section's `repeats` (write_keys, ui_snapshot.cpp).
+//
+// A STEP OF A RUN IS AN ORDINARY TAP: a KeyTap with `held` 0 through the same
+// door (GuiInputHandler::ui_key_tap), no command of its own, no gate and no
+// guard against a fast run. A run stops where the key greys (EVERY BUTTON IS
+// TRUTHFUL), the chrome ending it on a disabled key. Its steps arrive inside
+// the undo's tap window on a stock system, so a held run is one undo entry as
+// a burst of taps is (undo.h's head). A repeating key's hover name keeps its
+// one line: a second line names a hold that does something different.
+inline constexpr bool redesign_button_repeats(RedesignButton b) {
+    return b == RedesignButton::TransportLeft ||
+           b == RedesignButton::TransportRight ||
+           b == RedesignButton::TransportUp ||
+           b == RedesignButton::TransportDown;
+}
+static_assert([] {
+    for (int i = 0; i < kRedesignButtonCount; ++i) {
+        const RedesignButton b = static_cast<RedesignButton>(i);
+        if (redesign_button_repeats(b) && redesign_button_shift_admits(b))
+            return false;
+    }
+    return true;
+}(), "a key repeats only where its hold is free: no repeating key admits a "
+     "hold (architect 2026-12-11)");
+static_assert(!redesign_button_repeats(RedesignButton::TransportWalk) &&
+                  !redesign_button_repeats(RedesignButton::TransportWalkPrevious) &&
+                  !redesign_button_repeats(RedesignButton::Undo) &&
+                  !redesign_button_repeats(RedesignButton::Redo) &&
+                  !redesign_button_repeats(RedesignButton::HistoryOlder) &&
+                  !redesign_button_repeats(RedesignButton::HistoryNewer),
+    "Next / Previous Marker (the hold the march), Undo / Redo and Older / "
+    "Newer (the hold the run's end in one motion) do not repeat (architect "
+    "2026-12-11)");
+
 // THE HOLD AS PUBLISHED (architect 2026-11-29, the port to real Material 3
 // components): the KEYS section's `admits_hold` (ui_snapshot.cpp's
 // write_keys), on which the chrome's key takes the system's long click as
-// its hold or leaves the long press to the framework, its tooltip. It is the
+// its hold or leaves the long press to the framework, its tooltip (or, on a
+// key that repeats, to its run: redesign_button_repeats above). It is the
 // structural admission above LESS THE
 // WALK PAIR WHILE THE `h` VIEW STANDS,
 // where the pair's hold does nothing by ruling (architect 2026-11-24: no

@@ -37,8 +37,16 @@ import java.util.Set;
  *   logcat line), named by its word with its hold's line under it and
  *   labeled by its word (UiKeys.name, the one owner of both), acting by
  *   OverlayAct. HELD ON THE SYSTEM'S LONG CLICK WHERE THE MODEL GIVES A HOLD
- *   LINE; a key with none has no long-click listener and is not
- *   long-clickable, its long press left to the platform. THE
+ *   LINE; A RUN OF ITS PLAIN ACT WHERE THE MODEL SAYS IT REPEATS
+ *   (Button.repeats: the player's highlight pair and the score's Prev / Next
+ *   Page; architect 2026-12-11, the rule at app_state.h's
+ *   redesign_button_repeats), the run UiKeys.Repeat's, which owns its start,
+ *   its rate and its end; a key with neither has no long-click listener and
+ *   is not long-clickable, its long press left to the platform. THE ROW
+ *   REBINDS ITS KEYS AT EVERY OVERLAY MODEL, and a run's own steps bring
+ *   models: the run survives them, its key's Repeat bound again to the same
+ *   act (UiKeys.Repeat.on keeps a run in flight), and only a new layout of
+ *   the keys, whose old views leave their window, ends it. THE
  *   KEYS ARE LAID ANEW WHEN THE MODEL'S NAMES OR ITS SESSION CHANGE, each
  *   acting under the session it was laid out with (UiCommands' class
  *   comment: a command carries the session of the model its view was built
@@ -106,6 +114,7 @@ final class ScrubFoot {
     // and the session they were laid out with; the words already logged as
     // wanting a drawing.
     private final Map<String, MaterialButton> keys = new HashMap<>();
+    private final Map<String, UiKeys.Repeat> repeats = new HashMap<>();
     private List<String> keyOrder = Collections.emptyList();
     private long keySession;
     private final Map<String, String> unmapped = new HashMap<>();
@@ -207,16 +216,19 @@ final class ScrubFoot {
                         + ") has no drawing in the page's table");
             }
             UiKeys.name(key, b.word, b.hold);
-            if (b.hold.isEmpty()) {
-                key.setOnLongClickListener(null);
-                key.setLongClickable(false);
-            } else {
-                final String name = b.name;
-                final long session = keySession;
+            final UiKeys.Repeat repeat = repeats.get(b.name);
+            final String name = b.name;
+            final long session = keySession;
+            if (!b.hold.isEmpty()) {
+                repeat.off();
                 key.setOnLongClickListener(v -> {
                     act(session, name, true);
                     return true;
                 });
+            } else if (b.repeats) {
+                repeat.on(() -> act(session, name, false));
+            } else {
+                repeat.off();
             }
         }
         // The newest SCRUB model onto the row: it may have come before the
@@ -234,9 +246,11 @@ final class ScrubFoot {
     // The keys laid out anew: one per button, in the model's order, the
     // transport after the label and the rest before the slider.
     private void layKeys(List<String> names, long session) {
+        for (UiKeys.Repeat r : repeats.values()) r.off();
         keysLead.removeAllViews();
         keysTrail.removeAllViews();
         keys.clear();
+        repeats.clear();
         final LayoutInflater inflater = LayoutInflater.from(keysLead.getContext());
         for (String name : names) {
             final LinearLayout group = TRANSPORT.contains(name) ? keysTrail : keysLead;
@@ -247,6 +261,7 @@ final class ScrubFoot {
             group.addView(key);
             HoverLayer.seat(key);
             keys.put(name, key);
+            repeats.put(name, new UiKeys.Repeat(key));
         }
         keyOrder = names;
         keySession = session;

@@ -45,7 +45,8 @@ import java.util.Set;
  *   model's buttons as keys, THE TRANSPORT (Skip Back, Play, Skip Forward)
  *   THE TRAILING KEYS AND EVERYTHING ELSE THE LEAD KEYS, the scrub and its
  *   time between; held on the system's long click where the model gives a
- *   hold line (the skips' 10 s, Delete's whole folder or every folder); the
+ *   hold line (the skips' 10 s, Delete's whole folder or every folder), the
+ *   highlight pair repeating while held (architect 2026-12-11); the
  *   row's TWO LAMPS Repeat One and Archive (architect 2026-12-08: the
  *   Archive lamp switches the list between this project's batch folders
  *   and the archive, the title "Renders" in both), the lead keys seven with

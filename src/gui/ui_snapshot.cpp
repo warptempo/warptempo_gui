@@ -277,6 +277,12 @@ bool markers_differ_from_last_commit(const AppState& app,
 //                          nothing): its long click is sent with the
 //                          command's held bit; at 0 the long press is the
 //                          framework's, the key's tooltip
+//     u8  repeats          1 when the key repeats while held
+//                          (redesign_button_repeats, app_state.h: the four
+//                          arrows; architect 2026-12-11): at 1, admits_hold
+//                          being 0, its long click starts a run of plain taps
+//                          at the system's key-repeat rate (UiKeys.Repeat), each
+//                          step a KeyTap with `held` 0
 //     str icon             the drawing the key wears now, by its name
 //                          (icons.h's kIconNames: "MediaPlaybackStart" /
 //                          "MediaPlaybackStop" for Play / Stop, "EditUndo";
@@ -345,6 +351,7 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
         put_bool(out, selected);
         put_u8(out, static_cast<uint8_t>(redesign_button_glyph(app, id)));
         put_bool(out, redesign_button_hold_published(app, id));
+        put_bool(out, redesign_button_repeats(id));
         put_cstr(out, icons::kIconNames[static_cast<int>(
                           redesign_button_icon(app, id))]);
         put_cstr(out, tip.line1);
@@ -618,6 +625,13 @@ OverlayButtonId overlay_button_id(const AppState& app,
 //     u8  enabled    1 when its press acts
 //     u8  lit        1 when it is lit (the player's two lamps, Repeat One
 //                    and Archive)
+//     u8  repeats    1 when it repeats its plain act while held
+//                    (ModalDialogButton::repeats: every highlight pair and
+//                    the score viewer's Prev / Next Page; architect
+//                    2026-12-11, the rule at redesign_button_repeats): its
+//                    hold line is empty, and its long click starts a run of
+//                    plain acts at the system's key-repeat rate
+//                    (UiKeys.Repeat), each step an OverlayAct not held
 // THE BUTTONS' SOURCE IS THE LIVE PLAN (overlay_buttons, overlay_buttons.h):
 // the buttons as the model says them now, the very plan the OverlayAct door
 // matches a command against, so both read one source; under a question or
@@ -699,6 +713,7 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
         put_str(out, b.tooltip2);
         put_bool(out, b.enabled);
         put_bool(out, b.lit);
+        put_bool(out, b.repeats);
     }
 }
 

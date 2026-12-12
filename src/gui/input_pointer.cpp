@@ -288,7 +288,9 @@ constexpr ToolbarChord kToolbarChords[] = {
     // view the two take the Left / Right arrows' places on the bottom row
     // (kTransportHistoryStandIns). They are shift-admitting: the long press
     // IS the shifted press, the jump to the walk's end. A deliberate
-    // asymmetry with the arrows, whose hold has no act.
+    // asymmetry with the arrows, whose hold is no second act but a run of
+    // their step (architect 2026-12-11: a hold that already acts stays, the
+    // rule at redesign_button_repeats).
     {RedesignButton::HistoryOlder,
      GuiKeys::Comma,  false, false, false},                             // bare ,
     {RedesignButton::HistoryNewer,
@@ -530,9 +532,9 @@ constexpr ToolbarChord kToolbarChords[] = {
     // Undo's Ctrl+Z), while an ADMISSION is the hold's shift run_roster_key
     // moves into the dispatched chord. The bare row here is the one-unit step, and
     // THE ARROWS ADMIT NOTHING (architect 2026-10-30): a press is one step
-    // and their hold has no act (NO KEY REPEATS, architect 2026-11-30;
-    // ui_key_tap), and Ctrl+Up / Ctrl+Down bind nothing (architect
-    // 2026-11-08).
+    // and their hold is no second act but a run of that step, each an
+    // ordinary tap (architect 2026-12-11, redesign_button_repeats; ui_key_tap),
+    // and Ctrl+Up / Ctrl+Down bind nothing (architect 2026-11-08).
     // LEFT / RIGHT's one step is the active column's unit, a hop on P
     // (2026-09-21), and Ctrl+Left / Ctrl+Right bind nothing (2026-09-23) —
     // the camera their step takes is the hold posture's
@@ -4659,8 +4661,10 @@ void GuiInputHandler::run_roster_key(int index, int glyph, bool held) {
         // redesign_button_shift_admits AND NOT A LIST. A key whose hold acts
         // on nothing sends no held tap at all: the KEYS section publishes its
         // admits_hold 0, its long press is the framework's (its hover name
-        // shown) and no tap follows; a held tap that reaches here on such a
-        // key (one that crossed a publish) runs the plain act.
+        // shown) and no tap follows, or, on a key that repeats, the start of
+        // its run of plain taps (redesign_button_repeats); a held tap that
+        // reaches here on such a key (one that crossed a publish) runs the
+        // plain act.
         const bool held_to_shift = redesign_button_shift_admits(tc.id) && held;
         // The shift term ORs the table's own (Redo's Ctrl+Shift+Z, PREV's
         // Shift+Tab) with the hold, so this one expression spells both
@@ -4764,9 +4768,11 @@ void GuiInputHandler::run_roster_key(int index, int glyph, bool held) {
 //     it; on_key's head (selector_names_standing_value) answers the other
 //     case, a member shown unlit whose value has come to stand meanwhile.
 // THE HOLD IS THE SYSTEM'S (`held`): the chrome's long click, sent while the
-// pointer is still down. NO KEY REPEATS (architect 2026-11-30: "There's no
-// need for key repeats because I can drag markers. And for nudge, I don't do
-// key repeats because I'm precise placing."): a press is one act.
+// pointer is still down. A KEY THAT REPEATS (architect 2026-12-11; the rule
+// at redesign_button_repeats) sends its run's steps here as ordinary taps,
+// `held` 0, at the system's key-repeat rate: no command of their own, no
+// gate of their own and no guard against a fast run, each step judged by
+// this door as any tap is; the run ends where the key greys.
 void GuiInputHandler::ui_key_tap(int index, bool held, int glyph) {
     if (index < 0 || index >= kRedesignButtonCount) return;
     if (!ui_snapshot_key_published_live(index)) return;

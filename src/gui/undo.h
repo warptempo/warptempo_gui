@@ -23,8 +23,13 @@ struct GuiInputHandler;
 // the same kind arriving within tap_coalesce_ms() of the last ACCEPTED
 // coalesce event, its subject still standing, merges. The window is the
 // platform's long-press timeout, no settings key of ours — the derivation is
-// at tap_coalesce_ms below. EVERY PRESS IS A TAP: no key repeats (architect
-// 2026-11-30; GuiInputHandler::ui_key_tap), so the window is the whole rule.
+// at tap_coalesce_ms below. EVERY PRESS IS A TAP, AND SO IS EVERY STEP OF A
+// HELD KEY'S RUN (architect 2026-12-11; redesign_button_repeats,
+// GuiInputHandler::ui_key_tap), so the window is the whole rule: a run's steps
+// arrive at the system's key-repeat rate, inside the window (the long-press
+// time) on a stock system, so a held run is one undo entry as a burst of taps
+// is; where a system's repeat delay exceeds its long-press time each step is
+// its own entry, and nothing guards that.
 // The visible move, reorder/remap, dirty tracking, and the target-view
 // preview stay per-press and unchanged — only the redundant history push is
 // suppressed, and a single Ctrl+Z reverts the whole burst.

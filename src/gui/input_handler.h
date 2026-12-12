@@ -857,7 +857,8 @@ struct GuiInputHandler {
     // GuiPrompt::activate_response and never here). Its boundaries each
     // live at their own homes: the editors' modality
     // (route_modal_editor_key) and strict modifier validation (stated in
-    // full below). NO KEY REPEATS (architect 2026-11-30; ui_key_tap).
+    // full below). A REPEATING KEY'S RUN (architect 2026-12-11;
+    // redesign_button_repeats) reaches it as ordinary taps (ui_key_tap).
     //
     // THE TIMING DOCTRINE, WHOLE — three clauses, and every control classifies
     // ONCE and keeps ONE timing everywhere it is operated:

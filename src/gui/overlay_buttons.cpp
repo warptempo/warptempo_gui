@@ -16,7 +16,11 @@ using Button = AppState::ModalDialogButton;
 // (render_player_button_hint / _shift_hint) and its face off
 // render_player_button_enabled; the fifth lead key LOAD IN PLACE in the
 // batch lists and SHARE in the archive's list, the one list each stands in
-// (architect 2026-12-08), and the two lamps lit off their own state.
+// (architect 2026-12-08), and the two lamps lit off their own state. On
+// this builder and the three below, each button's repeat bit is its
+// surface's own predicate (player_button_repeats and its kin, app_state.h;
+// the rule at redesign_button_repeats' head): the highlight pairs and the
+// score's Prev / Next Page repeat while held.
 // THE HINTS' STATE BITS (RenderPlayerHintState, app_state.h), each a
 // predicate the act or the face reads:
 //   THE PLAY FACE is render_player_play_face (the act's own two forks read
@@ -57,6 +61,7 @@ void player_buttons(std::vector<Button>& out, const AppState& app,
         Button b;
         b.player_act = act;
         b.lit        = lit;
+        b.repeats    = player_button_repeats(act);
         b.enabled    = render_player_button_enabled(app, playback, act);
         b.tooltip    = render_player_button_hint(act, hint);
         b.tooltip2   = render_player_button_shift_hint(act, hint);
@@ -86,6 +91,7 @@ void score_buttons(std::vector<Button>& out, const AppState& app,
     const auto key = [&](Act act) {
         Button b;
         b.score_act = act;
+        b.repeats   = score_button_repeats(act);
         b.enabled   = score_viewer_button_enabled(app, playback, act);
         b.tooltip   = score_viewer_button_hint(act, face);
         b.tooltip2  = score_viewer_button_shift_hint(app, playback, act);
@@ -112,6 +118,7 @@ void trim_presets_buttons(std::vector<Button>& out, const AppState& app) {
     for (const Act act : {Act::HighlightDown, Act::HighlightUp}) {
         Button b;
         b.trim_act = act;
+        b.repeats  = trim_presets_button_repeats(act);
         b.enabled  = trim_presets_button_enabled(app, act);
         b.tooltip  = render_player_button_hint(
             act == Act::HighlightDown ? AppState::PlayerButtonAct::HighlightDown
@@ -122,6 +129,7 @@ void trim_presets_buttons(std::vector<Button>& out, const AppState& app) {
     const auto word = [&](Act act, std::string_view w) {
         Button b;
         b.trim_act = act;
+        b.repeats  = trim_presets_button_repeats(act);
         b.tooltip  = std::string(w);
         b.enabled  = trim_presets_button_enabled(app, act);
         out.push_back(std::move(b));
@@ -162,6 +170,7 @@ void projects_buttons(std::vector<Button>& out, const AppState& app) {
     for (const Act act : {Act::HighlightDown, Act::HighlightUp}) {
         Button b;
         b.projects_act = act;
+        b.repeats      = projects_button_repeats(act);
         b.enabled      = projects_button_enabled(app, act);
         b.tooltip      = render_player_button_hint(
             act == Act::HighlightDown ? AppState::PlayerButtonAct::HighlightDown
@@ -172,6 +181,7 @@ void projects_buttons(std::vector<Button>& out, const AppState& app) {
     const auto word = [&](Act act, std::string_view w) {
         Button b;
         b.projects_act = act;
+        b.repeats      = projects_button_repeats(act);
         b.tooltip      = std::string(w);
         b.enabled      = projects_button_enabled(app, act);
         out.push_back(std::move(b));

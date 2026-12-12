@@ -133,6 +133,11 @@ final class UiModels {
         final int glyph;
         /** It has a hold of its own: its long click is sent held. */
         final boolean admitsHold;
+        /**
+         * It repeats its tap while held (the four arrows; never with
+         * admitsHold): its long click starts a run (UiKeys.Repeat).
+         */
+        final boolean repeats;
         /** The drawing it wears now, by name: "MediaPlaybackStart". */
         final String icon;
         /** Its name as its tooltip words it now: "Play", "Stop", "Close". */
@@ -154,6 +159,7 @@ final class UiModels {
             lit         = flag(b);
             glyph       = b.get() & 0xFF;
             admitsHold  = flag(b);
+            repeats     = flag(b);
             icon        = string(b);
             tooltip     = string(b);
             tooltipHold = string(b);
@@ -243,6 +249,12 @@ final class UiModels {
         final String hold;
         final boolean enabled;
         final boolean lit;
+        /**
+         * It repeats its plain act while held (the highlight pairs, the
+         * score's Prev / Next Page; its hold empty): its long click starts a
+         * run (UiKeys.Repeat).
+         */
+        final boolean repeats;
 
         Button(ByteBuffer b) {
             act     = b.getInt();
@@ -251,6 +263,7 @@ final class UiModels {
             hold    = string(b);
             enabled = flag(b);
             lit     = flag(b);
+            repeats = flag(b);
         }
     }
 

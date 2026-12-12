@@ -32,9 +32,16 @@ import java.util.Map;
  * <p>THE HOLD: a button whose model carries a hold line (Button.hold; the
  * trim presets' Render, whose hold is Render All) sends its long click held,
  * at the system's delay, the pointer still down, and the lift then sends
- * nothing; its hover name is its word and that line. Every other button
- * takes no long-click listener: its long press is a tap at the lift, or, on
- * a key, the system's tooltip (UiKeys' class comment, the same rule).
+ * nothing; its hover name is its word and that line. A button that REPEATS
+ * (Button.repeats: the highlight's walk pair; architect 2026-12-11, the rule
+ * at app_state.h's redesign_button_repeats) runs its plain act while held,
+ * the run UiKeys.Repeat's, which owns its start, its rate and its end. Every
+ * other button takes no long-click listener: its long press is a tap at the
+ * lift, or, on a key, the system's tooltip (UiKeys' class comment, the same
+ * rule). THE ROW REBINDS AT EVERY MODEL, and a run's own steps bring models:
+ * the run survives them, its button's Repeat bound again to the same act
+ * (UiKeys.Repeat.on keeps a run in flight), and only a new layout of the row,
+ * whose old views leave their window, ends it.
  *
  * <p>The views stand across models while the names stay the same, rebound in
  * place; a change of the names lays the row out anew. Each act is looked up
@@ -69,6 +76,8 @@ final class PageFoot {
     // The row's buttons, by name, in the order last laid out.
     private final List<String> names = new ArrayList<>();
     private final Map<String, MaterialButton> views = new HashMap<>();
+    // Each button's run (UiKeys.Repeat), by name, made with its view.
+    private final Map<String, UiKeys.Repeat> repeats = new HashMap<>();
 
     /** The foot of `shell`, built with layout/presets_bpm_foot.xml. */
     PageFoot(PageShell shell, Act act) {
@@ -79,9 +88,11 @@ final class PageFoot {
     /** The row shown with `foot`, the model's buttons but the leave act. */
     void bind(List<UiModels.Button> foot) {
         if (!sameNames(foot)) {
+            for (UiKeys.Repeat r : repeats.values()) r.off();
             row.removeAllViews();
             names.clear();
             views.clear();
+            repeats.clear();
             final LayoutInflater inflater = LayoutInflater.from(row.getContext());
             for (UiModels.Button b : foot) {
                 final Integer glyph = GLYPHS.get(b.name);
@@ -97,22 +108,24 @@ final class PageFoot {
                 HoverLayer.seat(view);
                 names.add(name);
                 views.put(name, view);
+                repeats.put(name, new UiKeys.Repeat(view));
             }
         }
         for (UiModels.Button b : foot) {
-            face(views.get(b.name), b, GLYPHS.containsKey(b.name));
+            face(views.get(b.name), repeats.get(b.name), b, GLYPHS.containsKey(b.name));
         }
     }
 
     /**
      * A button's face from its model: enabled, the word (a word button
      * wears it, a key names itself by it on hover and is labeled by it,
-     * UiKeys.name), the hold. A WORD BUTTON'S LABEL IS ITS WORD AS IT
-     * WEARS IT, its text, the same words a key's label takes from its
-     * hover name's first line, so it gets no content description; its
-     * tooltip stands only where its hold gives it a second line.
+     * UiKeys.name), the hold or the run (`repeat`, the button's own). A
+     * WORD BUTTON'S LABEL IS ITS WORD AS IT WEARS IT, its text, the same
+     * words a key's label takes from its hover name's first line, so it gets
+     * no content description; its tooltip stands only where its hold gives
+     * it a second line.
      */
-    private void face(Button view, UiModels.Button b, boolean glyph) {
+    private void face(Button view, UiKeys.Repeat repeat, UiModels.Button b, boolean glyph) {
         view.setEnabled(b.enabled);
         if (glyph) {
             UiKeys.name(view, b.word, b.hold);
@@ -120,15 +133,17 @@ final class PageFoot {
             view.setText(b.word);
             view.setTooltipText(b.hold.isEmpty() ? null : b.word + "\n" + b.hold);
         }
+        final String name = b.name;
         if (!b.hold.isEmpty()) {
-            final String name = b.name;
+            repeat.off();
             view.setOnLongClickListener(v -> {
                 act.send(name, true);
                 return true;
             });
+        } else if (b.repeats) {
+            repeat.on(() -> act.send(name, false));
         } else {
-            view.setOnLongClickListener(null);
-            view.setLongClickable(false);
+            repeat.off();
         }
     }
 
