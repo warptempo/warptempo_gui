@@ -27,6 +27,13 @@ word; `road.py srgb` of that file (the tag believed) gives back the authored hex
   bytes tagged — they read oversaturated, redder (his "bright orange" of 2026-10-22 ~15:55, his "wrong in every
   region" of 2026-10-21).
 
+SINCE ONE UI 9 (read 2026-12-11, Android 17) A TABLET SCREENCAP IS sRGB BYTES UNDER A PNG `sRGB` CHUNK, NO ICC PROFILE
+(`road.py check` prints `untagged (sRGB bytes)`; the selected flag reads 94B8FF, the role's own word, on every pixel of
+its fill). The rule stands (the tag says what the bytes are): `road.py capture` keeps the file as the device wrote it,
+and `road.py srgb` is no longer needed for a 9.0 capture's authored hex. A capture kept from One UI 8.5 is still P3
+bytes under its tag, and the measurements above are that case; a capture of 8.5 and one of 9 are not comparable byte for
+byte even where the tones are equal.
+
 MEASURED ON HIS GLASS 2026-11-29: the tagged capture (`fff_1_tagged.png`, the device's bytes and tag) and its
 untagged sRGB conversion (`fff_2_srgb.png`, the authored hex) BOTH read in Samsung Gallery fullscreen as the live app
 does (his word, asked whether both match the app: "yes"). So either kind of file is a faithful picture of the window

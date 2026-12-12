@@ -37,7 +37,7 @@ The APK's native half: every library static from the gitignored `deps/prebuilt/`
 There is NO automated test suite and that is a constraint. Do not propose automated tests, regression harnesses or commercial-tool comparisons (the engine is frozen).
 THERE IS NO LAPTOP EYEBALL ROAD: every GUI check is adb on the tablet — `input tap` + `screencap` (two builds through the same states, byte for byte, the status row excepted, prove a change left the picture alone); `adb logcat -s warptempo:I` when the screen dozes (a dozing tablet screencaps black); `dumpsys SurfaceFlinger --timestats` is the cadence proof (`android_notes.md` §18, the instrument and its traps). A reboot kills wireless adb: re-arm over USB with `adb tcpip 5555`. The tablet's config: `adb shell run-as com.warptempo.gui`.
 
-THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/mockup/README.md`, `road.py`; settled, never re-derived from a screenshot): THE iCCP TAG SAYS WHAT THE BYTES ARE (tagged: Display-P3 coordinates; untagged: sRGB). A TABLET SCREENCAP HOLDS THE PANEL'S OUTPUT UNDER THE DEVICE'S DISPLAY-P3 TAG, so `road.py capture` keeps the file and `road.py srgb` gives back the authored hex.
+THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/mockup/README.md`, `road.py`; settled, never re-derived from a screenshot): THE iCCP TAG SAYS WHAT THE BYTES ARE (tagged: Display-P3 coordinates; untagged: sRGB). A TABLET SCREENCAP IS sRGB BYTES UNDER AN sRGB TAG SINCE ONE UI 9 (on 8.5 the panel's output under a Display-P3 tag): `road.py check` says which, `road.py srgb` gives the authored hex.
 
 ## Roles and Process
 
@@ -72,7 +72,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - EVERY COMMAND OF A PAGE CARRIES THE SESSION OF ITS MODEL, AND A STALE COMMAND MEETS SILENCE (`ui_command.h`'s head); no surface writes a stale-tap guard.
 - THE KEYS ARE ON SCREEN AS PUBLISHED: a tap is admitted on the bits last published, never on the live predicates (`ui_snapshot_key_published_live`).
 - THE ORDERED QUEUE: every motion event, key, command and fling offer in one queue, in arrival order (the JNI contract).
-- THE ACTIVITY: EVERY ACTIVITY DESTROY ENDS THE PROCESS; BACK LEAVES WHAT STANDS IN FRONT, THEN IS THE PLATFORM'S OWN, the app's own close asking first where stock would finish it; no recovery copy (`MainActivity`'s class comment, `MainActivity.finishAfterTransition`; `GuiInputHandler::on_window_close`).
+- THE ACTIVITY: EVERY ACTIVITY DESTROY ENDS THE PROCESS; BACK LEAVES WHAT STANDS IN FRONT, THEN IS THE PLATFORM'S OWN, the app's own close asking first where stock would finish it; no recovery copy (`MainActivity`'s class comment, `MainActivity.finish`; `GuiInputHandler::on_window_close`).
 - ACTIVATION IS THE ACTIVITY'S PAUSE AND RESUME (`GuiPlatform::set_activation_changed_hook`). THE CLIPBOARD IS THE SYSTEM'S (`GuiPlatform::clipboard_set_text`).
 
 ### Keys

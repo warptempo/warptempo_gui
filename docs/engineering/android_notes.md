@@ -2171,8 +2171,10 @@ record of what the port replaced.
   ends at the resume after a pause seen while lit, where it says "the window's focus regained".
 - **Back** is the platform's own on the bare main page (architect 2026-11-30, "stock back"): started from the
   home screen the app goes to the background and keeps running; started any other way (adb's `am start`) stock
-  finishes the activity, and `MainActivity.finishAfterTransition` runs the native close in its place (the
-  unsaved-work question, then the end). A dialog or a page of the chrome takes its own Back first. The older
+  finishes the activity, and `MainActivity.finish` runs the native close in its place (the
+  unsaved-work question, then the end; the hook since Back 01, 2026-12-11: One UI 9's `Activity.onBackInvoked`
+  hands the server a callback whose `requestFinish` calls `finish()` and never the virtual
+  `finishAfterTransition`, which the hook had been, so `finish()` is the one method both roads reach). A dialog or a page of the chrome takes its own Back first. The older
   passages of this file that call BACK the app's close road describe the road the finish case still takes.
 - **Every destroy of the activity ends the process**, as before, so every launch is cold, and the manifest's
   `configChanges` keeps the activity from being recreated; after a light / dark switch the standing page and the
@@ -3327,3 +3329,23 @@ THE CURE, PROVEN: `adb shell am force-stop com.sec.android.app.launcher` (One UI
 and the navigation keys came back EXACTLY to session 247's first capture (shift 0, 0, error 0.0). The app in front stayed in front, its process
 untouched; wireless adb kept answering; nothing was rebooted. ITS ONE VISIBLE COST: the three recent apps at the taskbar's right end start
 over. THE RULE FOR THE PLANNER: no `wm density` flip unless a check needs another Screen zoom; after one, compare the band and run the cure.
+
+### 18.13 The frame's road under One UI 9: the location indicator's burst returns (2026-12-11, session 257; `rounds_log.md`'s SESSION 257)
+
+WHAT CHANGED. 18.11 ruled the status bar hidden because, shown, it was a cached GPU layer that the system composed afresh at each change (the
+location privacy indicator about every five minutes, the clock's minute free), and hidden it kept the indicator off our frames: 3 to 5 late of
+about 1,110 and nothing composed on the GPU (18.11's table and the built state). THE TABLET TOOK ANDROID 17 / ONE UI 9.0 (build X520XXSBDZK4) the
+same day, and the hidden status bar no longer keeps the indicator away. ONE UI 9'S SystemUI BUILDS TWO OVERLAY WINDOWS (`ScreenDecorOverlay`,
+`ScreenDecorOverlayBottom`, made by its privacy dot's controller) EACH TIME AN APP STARTS USING LOCATION AND REMOVES THEM WHEN IT STOPS; nothing of
+them is visible on our page (a 45 s recording across two events). THE COUNT at the whole-piece view (18.11's recipe, tmp/s247/state.py: Magnify
+lit, Source and Warp, three slow pans a run, 45 frames a second; the app as installed then, Sweep 02's build), three runs of about 1,110 frames:
+late 4, 19 and 31; the bursts of 15, 14 and 14 frames (0.3 s each) at 21:05:32, 21:06:02 and 21:06:21, each within half a second of a
+`PrivacyInfo(visible=true, hasLocation=true)` line in the system's log; 6 and 11 frames of those runs composed on the GPU. On 8.5 the same view read 3 to 5 late and nothing on the GPU. THE EVENTS' RATE: every 10
+to 30 s in the quarter hour after the update's boot (Google Play services using location in the foreground-service state, read in `dumpsys
+appops`); on 8.5 every five to ten minutes (18.11's times). THE RECOUNT, half an hour after the boot, on Back 01's build (`274c8492`, the same three runs): late 17, 3 and 3 of about 1,110, the 17 one burst of 13 with 5 frames composed on the GPU, the two other runs as 8.5's (nothing on the GPU); five `PrivacyInfo(visible=true` lines in the four and a half minutes of the count, about one a minute. So the rate falls as the update's own work ends, toward what the tablet's apps ask of location in ordinary use, not counted yet under 9.0; each event still costs its burst. The system's own switches were read and none is this indicator's (`device_config`'s `privacy/location_indicators_enabled` reads false already: One UI's indicator is Samsung's own); the tablet's Location switch off leaves no app to raise it.
+
+WHAT IT MEANS FOR 18.11'S RULING. The ruling (the status bar hidden, the bottom bar shown) stands, and its reason for the indicator does not:
+under 8.5 hiding the bar kept the indicator's animation off our frames; under 9.0 the indicator's overlay windows are made whatever the bars
+do, so NOTHING OF OURS CAN HIDE THEM, and a burst of about 14 frames (0.3 s) lands wherever location starts inside a motion. How often is the
+system's (the burst's rate follows what the tablet's own services do with location, as 18.11's did on 8.5). It is told to him in
+`ruled_not_built.md` section 2 (d).
