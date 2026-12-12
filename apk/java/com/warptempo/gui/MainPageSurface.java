@@ -395,7 +395,7 @@ final class MainPageSurface implements UiSurface {
     // would be refused (a question, an editor or the progress page in front,
     // the whole roster published disabled) Back passes on, and with the view
     // not standing no callback is enabled and Back is the framework's own
-    // (MainActivity.finishAfterTransition says what it does).
+    // (MainActivity.finish says what it does).
     private final OnBackPressedCallback back = new OnBackPressedCallback(false) {
         @Override
         public void handleOnBackPressed() {
@@ -416,7 +416,7 @@ final class MainPageSurface implements UiSurface {
     // place and so falls behind them after a stop and a start. THE ONE
     // CALLBACK ON IT IS THEREFORE TIED TO THE ACTIVITY'S LIFECYCLE: this
     // page's, registered at its attach from onCreate. The activity registers
-    // none of its own (MainActivity.finishAfterTransition).
+    // none of its own (MainActivity.finish).
     private void attachBack() {
         final AppCompatActivity activity = hub.activity();
         activity.getOnBackPressedDispatcher().addCallback(activity, back);

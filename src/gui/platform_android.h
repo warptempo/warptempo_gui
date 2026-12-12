@@ -264,7 +264,7 @@ public:
     // the framework's, which on a launch from the home screen moves the task
     // to the back, the app running on behind as after Home and this hook
     // never fired, and on any other launch asks the activity to finish;
-    // MainActivity.finishAfterTransition (the rule and its proof) replaces
+    // MainActivity.finish (the rule and its proof) replaces
     // that finish with a KEYCODE_BACK release sent down (the JNI contract's
     // nativeKey, android_bridge_glue.cpp), which on_input_event's BACK arm
     // turns into this callback — a REQUEST the program answers

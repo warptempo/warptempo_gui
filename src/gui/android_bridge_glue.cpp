@@ -187,7 +187,7 @@
 //       onResume ("Remove animations" on -> false). No queue: one atomic,
 //       read by the stretch on the loop thread.
 //   static native void nativeKey(android.view.KeyEvent event);
-//       THE CLOSE REQUEST: MainActivity.finishAfterTransition, where stock
+//       THE CLOSE REQUEST: MainActivity.finish, where stock
 //       Back would finish the activity (its comment says when), sends a
 //       KeyEvent(ACTION_UP, KEYCODE_BACK) (a DOWN may precede it; it acts
 //       nothing). AKeyEvent_fromJava, the same queue; on_input_event's BACK
@@ -264,7 +264,8 @@
 //       reach the surfaces in one pass.
 //   public void finishFromNative()
 //       THE QUIT (finish_activity_once, platform_android.cpp; at most once):
-//       posts finish() to the UI thread and returns.
+//       posts the platform's finish (MainActivity.finishForGood) to the UI
+//       thread and returns.
 //   public float spToPx(float sp)
 //       THE CANVAS'S TEXT SIZES (install_fonts_or_die, platform_android.cpp;
 //       once a use, before the window): one sp value as device px by stock

@@ -52,7 +52,7 @@ import java.nio.charset.StandardCharsets;
  * every upcall, and the ordering and blocking rules). Its body is the bridge's
  * lifecycle half (nativeCreate at onCreate, the activation at onResume and
  * onPause, the close request where stock Back would finish the activity
- * (finishAfterTransition), nativeDestroy at onDestroy; the surface's half is
+ * (finish), nativeDestroy at onDestroy; the surface's half is
  * CanvasView's); THE MATERIAL CHROME'S ONE REGISTRATION SITE (surfaces(): the
  * snapshot's upcall is handed whole to the hub, UiHub, whose class comment is
  * the surfaces' contract, and none of the chrome lives in this class's body);
@@ -655,7 +655,7 @@ public class MainActivity extends AppCompatActivity {
         if (savedInstanceState == null) takeOffer(getIntent());
 
         // NO BACK CALLBACK OF THE ACTIVITY'S OWN: a Back that nothing in front
-        // takes is the platform's (finishAfterTransition below says what it
+        // takes is the platform's (finish below says what it
         // does and the one part of it this class replaces).
 
         // UNBUFFERED TOUCH AND STYLUS DISPATCH (2026-10-14). The window's
@@ -1041,10 +1041,17 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // THE QUIT'S UPCALL (finish_activity_once, platform_android.cpp; at most
-    // once), ON THE LOOP'S THREAD: finish() posted to the UI thread, nothing
-    // waited for.
+    // once), ON THE LOOP'S THREAD: finishForGood posted to the UI thread,
+    // nothing waited for.
     public void finishFromNative() {
-        uiHandler.post(this::finish);
+        uiHandler.post(this::finishForGood);
+    }
+
+    // THE APP'S OWN END: the platform's finish, which finish below replaces
+    // for every other caller. Its one caller is finishFromNative, after the
+    // close request has asked (or found nothing to ask).
+    private void finishForGood() {
+        super.finish();
     }
 
     // BACK ON THE BARE MAIN PAGE IS THE PLATFORM'S (architect 2026-11-30:
@@ -1063,8 +1070,8 @@ public class MainActivity extends AppCompatActivity {
     // the launcher's icon) — so the app goes on running behind the screen
     // it uncovers, exactly as after Home, and nothing of ours runs. Every
     // other launch (adb's `am start -n`, whose intent names no action;
-    // another app) takes the server's "default option":
-    // RequestFinishCallback.requestFinish posts THIS METHOD. The launch that
+    // another app) takes the server's "default option": the client's finish
+    // callback, whose road ends in THIS METHOD (below). The launch that
     // made the activity decides, for the activity's whole life: a later tap
     // on the icon brings the same task forward (singleTask) and changes
     // neither its base intent nor its launch source. (No opt-in to
@@ -1072,21 +1079,56 @@ public class MainActivity extends AppCompatActivity {
     // manifest, false at every targetSdk by ParsingPackageUtils, so the
     // system's Back arrives as a KEYCODE_BACK through Activity.onKeyUp.)
     //
+    // WHY finish AND NOT finishAfterTransition: it is the one method both
+    // roads of that callback reach. AOSP (android-15.0.0_r1 through
+    // android-17.0.0_r2) hands the server RequestFinishCallback, whose
+    // requestFinish posts the virtual finishAfterTransition, whose stock
+    // body is `if (!startExitBackTransition(this)) finish();` (this app
+    // starts no activity scene transition, so it finishes). ONE UI 9
+    // (Android 17, read 2026-12-11 from the tablet's own framework.jar,
+    // build X520XXSBDZK4) hands Activity$BackInvokedFinishCallback instead
+    // (under CoreRune.FW_WORKAROUND_PREDICTIVE_BACK_TIMEOUT_FALLBACK), whose
+    // requestFinish posts a lambda with that body inlined: it calls finish
+    // and never finishAfterTransition, so an override of the latter is
+    // passed by (measured the same day: Back over an unsaved marker ended the
+    // process unasked). After this finish returns with the activity not
+    // finished, that lambda goes on to
+    // ActivityClient.startBackInvokedTransitionIfNeeded(token), a binder call
+    // to the server's IActivityClientController; its server side (services,
+    // not framework.jar) was not read.
+    //
     // THE OVERRIDE IS THE ONE DEPARTURE FROM STOCK'S BACK: stock finishes
     // the activity here; this sends THE NATIVE CLOSE REQUEST in its place,
     // the contract's nativeKey KEYCODE_BACK release (on_input_event's BACK
     // arm, GuiInputHandler::on_window_close), which asks over unsaved
-    // markers and then ends the app through finishFromNative's finish(),
-    // which never comes here. WHY: every destroy ends the process
-    // (onDestroy's last act), so stock's finish would end the app with
-    // unsaved markers dropped unasked. super is never called. NOTHING ELSE
-    // CALLS THIS on the activity: in the framework's Activity only
-    // RequestFinishCallback does, and of the libraries' classes only
-    // FragmentActivity.supportFinishAfterTransition (through ActivityCompat),
-    // which nothing calls. THE WAY BACK TO STOCK: delete this override; the
-    // platform's finish then ends the process unasked.
+    // markers and then ends the app through finishFromNative's
+    // finishForGood, the platform's finish, which never comes here. WHY:
+    // every destroy ends the process (onDestroy's last act), so stock's
+    // finish would end the app with unsaved markers dropped unasked. super
+    // is never called here. THE OTHER CALLERS of the public finish, read in
+    // AOSP's Activity (android-16.0.0_r1 and android-17.0.0_r2) and in the
+    // tablet's framework.jar, now ask first too, the rule's own "the app's
+    // own close asking first where stock would finish it": onKeyDown's
+    // Escape and Ctrl-W / Close arms and onTouchEvent (each only on a window
+    // that closes on an outside touch, which this one is not), onNavigateUp
+    // (only with a parent activity named, none here), finishFromChild (an
+    // embedded child's), ExitTransitionCoordinator (after a scene
+    // transition), and finishAfterTransition itself. finishAndRemoveTask and
+    // onWindowDismissed call the private finish(int) and pass this by;
+    // neither is reached here (no call of the first in this app; the
+    // second answers a swipe-to-dismiss window in AOSP, and its dispatch,
+    // Window.dispatchOnWindowDismissed, has no caller in the tablet's
+    // framework.jar). Of the libraries' classes,
+    // only AppCompatActivity.onSupportNavigateUp (a parent activity named),
+    // ActivityCompat.finishAfterTransition (below API 21) and Material's
+    // MaterialContainerTransformSharedElementCallback (an activity's shared
+    // element transition) call it; none is reached here. Nothing in this
+    // app calls it.
+    // THE WAY BACK TO STOCK: delete this override and finishForGood, and
+    // post this::finish again in finishFromNative; the platform's finish
+    // then ends the process unasked.
     @Override
-    public void finishAfterTransition() {
+    public void finish() {
         nativeKey(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK));
     }
 
@@ -1332,8 +1374,8 @@ public class MainActivity extends AppCompatActivity {
         // "the window flashes and goes away") would meet it. Ending the
         // process here makes every launch cold, whichever road destroyed the
         // activity — the app's own close (the native request_exit, reached
-        // by Back where the platform would finish the activity:
-        // finishAfterTransition), a fatal startup refusal, or the system's own
+        // by Back where the platform would finish the activity: finish),
+        // a fatal startup refusal, or the system's own
         // destroy; the whole rule is at android_main's tail
         // (src/gui/platform_android.cpp). IT IS HERE AND NOT AT THAT TAIL
         // because this is the activity's true end: nativeDestroy() above

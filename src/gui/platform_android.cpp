@@ -188,8 +188,9 @@ android_app* g_android_app = nullptr;
 // scope beside the glue pointer, and android_main's tail takes it.
 // THE ASK IS AN UPCALL (architect 2026-11-29, the activity bridge:
 // MainActivity is no NativeActivity, so ANativeActivity_finish has no
-// activity to reach): MainActivity.finishFromNative(), which posts finish()
-// to the UI thread and returns (the JNI contract, android_bridge_glue.cpp's
+// activity to reach): MainActivity.finishFromNative(), which posts the
+// platform's finish (MainActivity.finishForGood) to the UI thread and
+// returns (the JNI contract, android_bridge_glue.cpp's
 // head). The thread may be attached or not — request_exit's ask runs
 // attached (init's attach), the tail's after shutdown's detach — so the ask
 // attaches for itself where it must and detaches what it attached; the
@@ -2065,7 +2066,8 @@ void GuiPlatform::request_exit() {
     should_exit_ = true;
     // ALSO ASK THE ACTIVITY TO GO. run() returning is only half of a quit
     // here: without the ask the process would sit with a live activity nobody
-    // tears down. finish() makes the system tear the activity down, which is
+    // tears down. The platform's finish makes the system tear the activity
+    // down, which is
     // what the user asked for when they pressed Quit, and the teardown it
     // makes the framework deliver — onPause through onDestroy — is what
     // android_main's tail then services before it returns (the ordering rule
@@ -2905,8 +2907,8 @@ int32_t GuiPlatform::on_input_event(AInputEvent* event) {
         // finish_activity_once, the one asker android_main's tail shares — so
         // run() returns, gui_main returns and the activity goes.
         // ITS ONE PRODUCER IS STOCK BACK'S FINISH (architect 2026-11-30:
-        // "stock back"; the rule and its proof at MainActivity.
-        // finishAfterTransition): a Back nothing in front takes is the
+        // "stock back"; the rule and its proof at MainActivity.finish):
+        // a Back nothing in front takes is the
         // framework's, which on a launch from the home screen moves the task
         // to the back (nothing arrives here; the app runs on behind) and on
         // any other launch asks the activity to finish — and that finish is
