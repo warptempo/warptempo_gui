@@ -30,7 +30,7 @@ Standing through the port and its rounds (to 2026-12-02):
 - The 32 dp key.
 - Touch padding on the keys.
 - Gaps between the groups of plain keys.
-- A key that repeats.
+- A repeat on a key whose hold already acts (Next and Previous Marker, Undo, Redo, Older, Newer, the skips), a setting or a device key for the repeat's rate, or a second rate. (The step keys repeat since 2026-12-11, Session 258.)
 - Android's stylus-button scale for the barrel's zoom (a vertical drag; tried and reverted 2026-12-01).
 - A press on a pair's lit member selecting the other (the pop).
 - A twin doubled as a menu entry. (No menu stands on the page since 2026-12-05.)
@@ -1161,7 +1161,7 @@ Closed 2026-12-11 with Session 256 (the section "Session 256" below):
 - **A mark on History while it does not yet know the last commit** — none, architect 2026-11-30 ("a rare case ... there's only one device that commits"). Owner: `history_badge_shown`.
 - **A twin named twice, on its key's hold and as a menu entry** — ruled out, architect 2026-11-29 ("the hover pop-up will tell about the long press, in which case we don't need a doubled entry in the menu"): the twins live on the hold alone and the hover name's second line says it. Owner: `MainPageSurface`'s families, `redesign_button_tooltip`.
 - **Slimming the history view to a check against the last commit** — not taken, architect 2026-11-29 ("Keep, just in case ... I can see many situations where I might want to go back"): the view keeps its whole walk. Owner: history_diff.h.
-- **A key that repeats while held (Undo, Redo, the arrows, the editor's Step Up and Step Down)** — removed, architect 2026-11-30 ("There's no need for key repeats because I can drag markers. And for nudge, I don't do key repeats because I'm precise placing."): stock, one act a press. Owner: `UiKeys`' class comment; `GuiInputHandler::ui_key_tap`.
+- **A key that repeats while held (Undo, Redo, the arrows, the editor's Step Up and Step Down)** — removed, architect 2026-11-30 ("There's no need for key repeats because I can drag markers. And for nudge, I don't do key repeats because I'm precise placing."): stock, one act a press. Owner: `UiKeys`' class comment; `GuiInputHandler::ui_key_tap`. — REVERSED BY HIM 2026-12-11 for the step keys whose hold is free (Session 258, below; REPEAT 01, `a0480212`); Undo and Redo keep their hold and do not repeat. Owner now: `redesign_button_repeats`.
 - **The view pairs as single keys, as segmented buttons or behind a menu; A and B as drawings** — ruled out, architect 2026-11-29 ("I prefer the pairs"; "Agree"): three connected button groups, both members showing, A and B letters. Owner: `Widget.Warptempo.Pair` (styles.xml).
 - **A must-have key behind a menu** — ruled out, architect 2026-11-29 ("the open, save, undo, redo, and then history, source, target, warp phase, AV. Everything else is negotiable. But ... it's preferable if it stays."); the families that do sit behind menus he left to the planner ("I'm not terribly concerned about what goes in and out of pop-ups"). Owner: `apk/res/layout/main.xml`.
 - **TRIM in the bottom row** — ruled out, architect 2026-11-29 ("I would leave. At the top."). Owner: `apk/res/layout/main.xml`.
@@ -2114,3 +2114,12 @@ THE TABLET ON ANDROID 17 / ONE UI 9 (`rounds_log.md`'s SESSION 257).
 - **A foreground service for sound with the screen off, built now** — not built: the check after the update showed this build exempts an app whose target is below API 37, his ears confirmed the sound goes on under the closed cover, and to his question what the service would buy the answer was nothing on this build (2026-12-11). It is owed only where a later system mutes (`ruled_not_built.md` section 7 says how that shows). Not his closing word in so many words: his to reopen.
 - **Support for an Android before 17** — may be dropped WHERE THAT SAVES WORK, never as work of its own (architect 2026-12-11: "you can drop support for Android earlier than 17. I definitely won't be rolling back ... There's no need to do more work to drop support ... I meant if it saves work, you can just drop support."). Nothing was dropped that day.
 
+## Session 258 (2026-12-11)
+
+A KEY THAT REPEATS WHILE HELD, HIS OWN LINE OF 2026-11-30 REOPENED BY HIM AND ANSWERED (`rounds_log.md`'s SESSION 258; one table of every step key put to him, "1, I agree. Number 2, agree. Number 3, Go on the build and OK to install.").
+
+- **A repeat on Next Marker and Previous Marker (his "I would consider adding that to previous and next marker")** — not taken, architect 2026-12-11 ("1, I agree" to the rule): the hold there is the walk of both tabs, and a key has one hold; in the history view, where that hold does nothing, the key does not repeat either. The only road to both would be a seat of its own for the both-tabs walk (a lamp): not asked for. Owner: `redesign_button_repeats`' non-members.
+- **A repeat on Undo and Redo, or on the history view's Older and Newer (his "I wonder if a key repeat would cause the animation to become too spastic")** — not taken, architect 2026-12-11: the hold already is the run's end in one motion (everything; oldest, newest). Owner: `redesign_button_repeats`' non-members.
+- **A repeat on the skips (the main page's, the player's and the score's)** — not taken, architect 2026-12-11: the main page's are landings, not steps; the media skips' hold is the bigger step. Owner: `redesign_button_repeats`' head, `player_button_repeats`, `score_button_repeats`.
+- **A setting or a device key for the repeat's start or rate; the number picker's 300 ms** — neither, architect 2026-12-11 ("Number 2, agree"): the start is the system's long click and the rate the system's key repeat, read at each run's start; a tuning key only if his glass says 20 a second is wrong. Owner: `UiKeys.Repeat`.
+- **A second line on a repeating key's hover name ("Hold to repeat")** — not written (the planner's reading of the hover names' rule, his to correct): a second line names a hold that does something different. Owner: `redesign_button_tooltip`'s head.

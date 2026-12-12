@@ -83,7 +83,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - NO DROP-DOWN ON THE PAGE: every act a key of a row; FOLLOW AND RESTRICT two lamps (`MainPageSurface`'s class comment).
 - THE PAIRS: connected button groups, a required single selection; A PRESS ON THE LIT MEMBER DOES NOTHING AT ALL (`Widget.Warptempo.Pair`; `selector_names_standing_value`; `redesign_button_enabled`'s view-pair arm, with the recorded asymmetry: A / B and Source / Target slide the canvas column, Warp / Phase Reset expands and collapses its flags). THE TAB PAIR is never greyed (`is_tab_selector_key`).
 - THE TAP'S GATE IS NATIVE AND WHOLE (`GuiInputHandler::ui_key_tap`, `run_roster_key`); under an editor, a question or the progress page THE WHOLE ROSTER IS GREYED (`roster_greyed_whole`).
-- THE HOLD IS THE SYSTEM'S LONG CLICK (`UiKeys.Binding.bindHold`, `redesign_button_shift_admits`); THE TWINS LIVE ON THE HOLD ALONE, named by the hover's second line. A LAMP CARRIES NO SECOND ACTION; A DOOR MAY (Open, Save, Undo, Redo, Render, Presets, Play, the skips, Paste, the marker verbs, the walk pairs). A SKIP IS ITS PLAYHEAD MOVE THEN CENTER'S OWN ACT (`run_playhead_end_jump`, `run_center_command`). NO KEY REPEATS.
+- THE HOLD IS THE SYSTEM'S LONG CLICK (`UiKeys.Binding.bindHold`, `redesign_button_shift_admits`); THE TWINS LIVE ON THE HOLD ALONE. A LAMP CARRIES NO SECOND ACTION; A DOOR MAY (Open, Save, Undo, Redo, Render, Presets, Play, the skips, Paste, the marker verbs, the walk pairs). A SKIP IS ITS PLAYHEAD MOVE THEN CENTER'S OWN ACT (`run_playhead_end_jump`, `run_center_command`). THE STEP KEYS REPEAT WHILE HELD (`redesign_button_repeats`).
 - THE WALK TO AN END: Undo's and Redo's holds walk the whole history, one animation (`Undo::walk_history`).
 - THE ONE DIRTY DOT, ON SAVE: unsaved marker text; in the history view, markers that differ from the newest commit (`save_badge_shown`, `markers_differ_from_last_commit`).
 - SAVE IS LIVE WHENEVER ANYTHING IS UNSAVED, AND LIGHTS LIBERALLY (`plain_save_actionable`); in the history view it is Force Save and Commit (`save_button_publishes`); AT A CLOSE ONLY MARKER CHANGES ASK.
@@ -95,7 +95,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 - HOVER SHOWS EVERYWHERE MATERIAL SPECIFIES ONE, DRAWN BY THE APP AS ANDROID'S OWN FADE (the one custom component; `HoverLayer.java`'s head, `HoverLayer.seat`).
 - A LIST ROW HAS NO LIFT; NO STOCK RIPPLE SEES THE HOVER (`Widget.Warptempo.ListItemCardView`, `apk/res/values/hover.xml`; `HoverLayer`'s THE STRIKE).
-- THE HOVER NAMES ARE THE SYSTEM'S TOOLTIPS: the act's name, plus "Hold to ..." where the hold acts (`redesign_button_tooltip`; `UiKeys`). No TIPS key.
+- THE HOVER NAMES ARE THE SYSTEM'S TOOLTIPS: the act's name, plus "Hold to ..." where the hold acts (`redesign_button_tooltip`; `UiKeys`).
 
 ### Surfaces: questions, notices, lists, the player, the editors
 
