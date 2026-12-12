@@ -20,36 +20,48 @@
      numbers, and tools/icons/import_material_symbols.py, which writes it
      from its list's launcher line, the rule (LOGO_DP).
 
-     THE TWO COLORS ARE THE SLATE UNDER AN ENABLED KEY'S GLYPH (architect
-     2026-12-06: "I guess we should just change the launcher if we're going
-     to use system as a default. Grab the corresponding colors for system
-     ... you can just use the slate background and then the note as the
-     enabled glyph color"): THE BACKGROUND the slate, the tablet's surface
-     container highest, a role the icon wears alone (the app's bands wear
-     surface container, values/themes.xml's window items),
-     and THE NOTE the role an enabled key's glyph wears,
-     on-surface-variant (values/styles.xml's ThemeOverlay.Warptempo.FootKey:
-     the toolbar's m3_comp_toolbar_standard_icon_color,
-     ?attr/colorOnSurfaceVariant in Material Components 1.14.0, read), BOTH
-     DARK, IN BOTH MODES: the icon
-     does not turn light with the system. On the tablet, dark, the two read
-     23262E and FCFCFF (docs/engineering/tablet_palette.md, read on the
-     device). Two color resources of the app, launcher_background and
-     launcher_note, each a reference to the library's own color, no hex of
-     ours, IN TWO DEFINITIONS BY API LEVEL:
+     THE TWO COLORS ARE THE CANVAS'S GROUND AND AN ENABLED KEY'S GLYPH
+     (architect 2026-12-12: "I think we need to use the canvas as the
+     background and the glyph color as the foreground."; "I think 1 actually
+     works. ... Now the canvas is lighter, which means the 10% darkening does
+     have an effect. Let's just go with 1."): THE BACKGROUND the canvas's
+     own color, surface, the role the canvas and the main page wear
+     (colorSurface, values/themes.xml's window items), flat, and THE NOTE the
+     role an enabled key's glyph wears (architect 2026-12-06: "the note as
+     the enabled glyph color"), on-surface-variant
+     (values/styles.xml's ThemeOverlay.Warptempo.FootKey: the toolbar's
+     m3_comp_toolbar_standard_icon_color, ?attr/colorOnSurfaceVariant in
+     Material Components 1.14.0, read), BOTH DARK, IN BOTH MODES: the icon
+     does not turn light with the system. THE NOTE IS NOT CORRECTED FOR THE
+     LAUNCHER'S DIMMING (architect 2026-12-12: "I don't like the concept of
+     overcorrecting. Then the glyph is going to show up too bright in light
+     context."; "It's okay if the glyph looks dark, dim next to the app
+     itself."). On the tablet, dark, the two read 1D1D20 and CCCCCE
+     (docs/engineering/tablet_palette.md; system_surface_dark and
+     system_on_surface_variant_dark by cmd overlay lookup, One UI 9,
+     Android 17, read 2026-12-12). OBSERVED ON THE TABLET THAT DAY, the
+     launcher's doing and nothing the app relies on: in the dark mode One
+     UI's launcher dims every icon by about 10 % (a white ground shows
+     E6E6E6; this ground shows about 1B1B1E and the note B8B8BA) and lights
+     the icon's top edge, in the light mode it does not dim; so in the
+     taskbar, over the app's own ground, the icon stands apart by that
+     dimming and that edge light. Two color resources of the app,
+     launcher_background and launcher_note, each a reference to the
+     library's own color, no hex of ours, IN TWO DEFINITIONS BY API LEVEL:
      - API 34 AND UP (values-v34/launcher.xml): the library's dynamic dark
-       colors, m3_sys_color_dynamic_dark_surface_container_highest and
+       colors, m3_sys_color_dynamic_dark_surface and
        m3_sys_color_dynamic_dark_on_surface_variant, the colors its
-       ThemeOverlay.Material3.DynamicColors.Dark names for
-       colorSurfaceContainerHighest and colorOnSurfaceVariant (res/values-v31),
-       defined in its res/values-v34 as the platform's own roles,
-       @android:color/system_surface_container_highest_dark and
+       ThemeOverlay.Material3.DynamicColors.Dark names for colorSurface and
+       colorOnSurfaceVariant (res/values-v31), defined in its res/values-v34
+       as the platform's own roles, @android:color/system_surface_dark and
        @android:color/system_on_surface_variant_dark (Material Components
        1.14.0, read), colors the platform publishes from API 34 (public-final.xml,
        "Resources added in version U", AOSP android-15.0.0_r1, read): the
-       slate and the glyph of the tablet's palette, value for value.
+       canvas's ground and the glyph of the tablet's palette, value for
+       value (the starting window's dark ground,
+       values-night-v34/starting_window.xml, is the same color).
      - BELOW 34 (values/launcher.xml): the same two roles off Google's dark
-       baseline, m3_sys_color_dark_surface_container_highest and
+       baseline, m3_sys_color_dark_surface and
        m3_sys_color_dark_on_surface_variant, the colors
        Base.V14.Theme.Material3.Dark names for them (res/values, read). The
        library's dynamic names do not exist below API 31 and from 31 to 33

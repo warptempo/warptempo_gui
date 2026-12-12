@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE LAUNCHER ICON'S TWO COLORS BELOW API 34 (../mipmap-anydpi-v26/ic_launcher.xml's
-     head holds the rule and why the two definitions): the slate under an
-     enabled key's glyph, surface container highest and on-surface-variant,
-     off Google's dark baseline where the platform publishes no such role:
-     the library's own colors by reference (Material Components 1.14.0,
-     res/values: m3_sys_color_dark_surface_container_highest and
+     head holds the rule and why the two definitions): the canvas's ground
+     and an enabled key's glyph, surface and on-surface-variant, off
+     Google's dark baseline where the platform publishes no such role: the
+     library's own colors by reference (Material Components 1.14.0,
+     res/values: m3_sys_color_dark_surface and
      m3_sys_color_dark_on_surface_variant, Base.V14.Theme.Material3.Dark's
-     colorSurfaceContainerHighest and colorOnSurfaceVariant), both modes.
+     colorSurface and colorOnSurfaceVariant), both modes.
      values-v34/launcher.xml holds them from API 34. -->
 <resources>
-    <color name="launcher_background">@color/m3_sys_color_dark_surface_container_highest</color>
+    <color name="launcher_background">@color/m3_sys_color_dark_surface</color>
     <color name="launcher_note">@color/m3_sys_color_dark_on_surface_variant</color>
 </resources>
