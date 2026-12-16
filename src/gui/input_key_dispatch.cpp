@@ -4076,6 +4076,27 @@ void GuiInputHandler::cancel_archival_session() {
     // lands. The preview slot is cleared through cancel_in_flight_update,
     // which also covers the updating... progress text and the case where
     // the busy render is the preview's own.
+    // A PARKED BATCH DROPPED HERE TAKES ITS FOLDER WITH IT (architect
+    // 2026-12-15: "deleting a file that leaves an empty folder should be the
+    // main check"): a sweep or Render All makes its folder at the press and
+    // then parks (run_iteration_sweep_render, render_bpm_sweep,
+    // trim_presets_render), so a batch disarmed before it ran leaves that
+    // folder with nothing in it; it goes now, through the one test and the
+    // one bounded removal (remove_batch_folder_if_unlisted, renders_dir.h,
+    // whose comment lists every seat), stderr alone. THIS IS THE ONE ROAD
+    // THAT DROPS A PARKED COMMAND (the pump's own take runs it; no render
+    // command arrives under the page to replace it; a process that ends with
+    // one parked leaves the folder to the project open's sweep). A parked
+    // single carries no folder: its cell binds at the pump, or it is the
+    // final render, which publishes into the archive.
+    const AppState::PendingArchivalCommand& parked = app.pending_archival;
+    if (parked.armed && !parked.single && !parked.reqs.empty() &&
+        !parked.reqs.front().batch_folder.empty()) {
+        remove_batch_folder_if_unlisted(
+            project_batch_root(app.source_audio_path),
+            std::filesystem::path(parked.reqs.front().batch_folder),
+            "render-batch");
+    }
     app.pending_archival = {};
     target_render.cancel_in_flight_update();
 }

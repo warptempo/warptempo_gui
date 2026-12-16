@@ -747,25 +747,29 @@ void GuiInputHandler::dispatch_next_batch_entry() {
                     "Rendered " + std::to_string(batch_.rendered) +
                         " of " + std::to_string(total));
             }
-            // AND A SWEEP THAT LEFT NOTHING LEAVES NO FOLDER. Each failed cell
-            // has already removed its own files (on_batch_entry_complete), so
-            // an empty folder here is a batch whose every cell failed — the
-            // `3_bpm/` the dispatcher created before the first cell ran. It is
-            // removed HERE rather than at the failing cell precisely because
-            // do_render does NOT create a batch folder: taking it away
-            // mid-sweep would fail every cell that followed. A cancelled sweep
-            // keeps its folder, the standing ruling that a killed session may
-            // leave partial batch folders (tmp/ is transient).
-            if (!batch_.folder.empty()) {
-                const std::filesystem::path folder(batch_.folder);
-                std::error_code ec;
-                if (std::filesystem::is_directory(folder, ec) &&
-                    std::filesystem::is_empty(folder, ec) && !ec) {
-                    // Through the same removal body the cells use, so a
-                    // refusal reports on the one stderr line they share.
-                    remove_failed_render_files({folder});
-                }
-            }
+        }
+        // AND A BATCH THAT LISTS NOTHING LEAVES NO FOLDER (architect
+        // 2026-09-02 for the failed sweep; 2026-12-15 for the cancelled one:
+        // "deleting a file that leaves an empty folder should be the main
+        // check"). A SHORT batch whose every cell failed (each failed cell has
+        // already removed its own files, on_batch_entry_complete) or a
+        // CANCELLED one that published no listed render leaves the folder the
+        // dispatcher created before the first cell ran — `3_bpm/`,
+        // `3_presets/` — holding nothing the render player lists; it goes
+        // HERE, at the terminal, through the one test and the one bounded
+        // removal (remove_batch_folder_if_unlisted, renders_dir.h), stderr
+        // alone. Not at the failing cell, precisely because do_render does
+        // NOT create a batch folder: taking it away mid-sweep would fail every
+        // cell that followed. A cancelled or short batch that published cells
+        // keeps its folder and them; a COMPLETE batch lists every cell it
+        // counted, so it is not asked. The worker has finished the batch's
+        // last cell by now (this terminal runs from that cell's completion,
+        // on_batch_entry_complete), so nothing writes into the folder as it
+        // goes.
+        if (!complete && !batch_.folder.empty()) {
+            remove_batch_folder_if_unlisted(
+                project_batch_root(app.source_audio_path),
+                std::filesystem::path(batch_.folder), "render-batch");
         }
         batch_.active = false;
         batch_.folder.clear();

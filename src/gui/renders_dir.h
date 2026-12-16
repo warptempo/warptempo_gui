@@ -185,16 +185,18 @@ inline GuiFailure render_folder_creation_failure(
 //                 directory), left alone;
 //   Failed      — the remove itself failed, `ec` holding the system's words
 //                 (a partial removal leaves what it could not take).
-// The bounds test is a BREACH-CLASS BELT on a destructive act: both callers'
-// paths come from that root's own listing, so no producer reaches
+// The bounds test is a BREACH-CLASS BELT on a destructive act: every
+// caller's path comes from that root's own listing or is composed under it
+// (project_batch_root, a batch's own folder), so no producer reaches
 // OutOfBounds, which each answers on stderr alone; Failed is IO.
-// TWO CALLERS: the render player's Delete (GuiRenderPlayer::
+// THREE CALLERS: the render player's Delete (GuiRenderPlayer::
 // delete_batch_folders, the folders a listing parked — the root's, the
-// listed folder from inside it, a folder's last render's) and the load in
+// listed folder from inside it, a folder's last render's), the load in
 // place's tail (load_render_entry_in_place, every folder under `tmp/` through
-// list_batch_folders below). No trash: the tablet's trash cannot be
-// recovered, and by the time he loads a cell in place he has chosen his
-// keeper.
+// list_batch_folders below) and the unlisted folder's removal
+// (remove_batch_folder_if_unlisted below, whose comment lists its seats). No
+// trash: the tablet's trash cannot be recovered, and by the time he loads a
+// cell in place he has chosen his keeper.
 enum class BatchFolderRemoval { Removed, OutOfBounds, Failed };
 BatchFolderRemoval remove_batch_folder(const std::filesystem::path& batch_root,
                                        const std::filesystem::path& folder,
@@ -242,12 +244,64 @@ std::vector<std::filesystem::path> list_batch_folders(
 // digits, followed by `_` or the stem's end (`3`, `03_2nd theme` -> 3; the
 // digits after the first underscore are the descriptor's, a trim preset's
 // name may begin with them), or std::nullopt for a stem that is no numbered
-// cell. TWO READERS: the listing's order (GuiRendersDir::
-// enumerate_render_entries) and the trim preset's cell allocator, whose next
+// cell. TWO READERS: the listed cell's test below (listed_cell_number, the
+// listing's order, GuiRendersDir::enumerate_render_entries, and the unlisted
+// folder's removal) and the trim preset's cell allocator, whose next
 // number is the folder's highest plus one (GuiInputHandler::
 // allocate_trim_preset_cell; architect 2026-11-25), so the number a cell is
 // listed by is the number the allocator counts.
 std::optional<int> render_cell_number(std::string_view stem);
+
+// A LISTED CELL, the one test of it (architect 2026-12-15): an entry of a
+// batch folder is a cell the render player lists when it is a REGULAR FILE
+// with extension `.wav` whose stem render_cell_number parses; the answer is
+// that number, std::nullopt for anything else (a staging `.wav.tmp`, a
+// sidecar, a fingerprint, a directory, an unnumbered wav, an entry whose
+// status query fails). TWO READERS, so they cannot drift: the listing's
+// per-folder walk (GuiRendersDir::enumerate_render_entries) and the unlisted
+// folder's removal below (remove_batch_folder_if_unlisted).
+std::optional<int> listed_cell_number(
+    const std::filesystem::directory_entry& entry);
+
+// A BATCH FOLDER THAT LISTS NOTHING GOES (architect 2026-12-15: "deleting a
+// file that leaves an empty folder should be the main check"): `folder`, a
+// directory directly under `batch_root`, is removed through the one bounded
+// deletion (remove_batch_folder above) when a whole walk of it finds no
+// listed cell (listed_cell_number) — WHOLE-UNLISTED, NOT STRICTLY EMPTY: a
+// folder with no listed render holds nothing any act of his can reach (a
+// killed or cancelled cell can leave a staging file or sidecars), the render
+// player never shows it, and it would still number the next folder
+// (max_renders_batch_index counts every `<digits>_` folder). A folder that
+// is not there, or not a directory, is left silently (nothing to remove); a
+// walk that fails is no verdict, and the folder stays under one stderr line.
+// Every refusal and failure is stderr alone under `tag`, NO CARD: the folder
+// held nothing he can see. Returns whether the folder was removed.
+// THE ACTS THAT LEAVE A FOLDER WITH NO LISTED RENDER REMOVE IT, EACH AT ITS
+// OWN TERMINAL (the one list of them): the render player's one-render delete
+// hands the folder's last render to the folder delete
+// (GuiRenderPlayer::delete_render, through delete_batch_folders, not this
+// body); and through this body, a batch whose run ends short or cancelled
+// with nothing listed (GuiInputHandler::dispatch_next_batch_entry's
+// terminal), a parked batch the page's Cancel drops before it ran, its
+// folder made at the press (GuiInputHandler::cancel_archival_session), and
+// the project's open (remove_unlisted_batch_folders below) for what no act
+// can clean.
+bool remove_batch_folder_if_unlisted(const std::filesystem::path& batch_root,
+                                     const std::filesystem::path& folder,
+                                     const char*                  tag);
+
+// THE PROJECT OPEN'S SWEEP (architect 2026-12-15): every directory directly
+// under `batch_root` (list_batch_folders, classified whole before anything
+// goes) passes through remove_batch_folder_if_unlisted. ITS ONE SEAT is the
+// project's load (GuiFileLoader::load_file, every project's one load, a
+// fresh launch or a switch alike), for what no act can clean: a process
+// killed mid-cell (the app swiped away during a render) leaves its batch's
+// folder with no listed render, and nothing ran its terminal. NO RUN STANDS
+// THERE: the render worker is the session's own (run_project), built with
+// the session and joined at its teardown, so at the load no commanded render
+// stands and none is parked, and no folder a run has just made can be swept.
+// A failed listing is one stderr line and sweeps what it saw.
+void remove_unlisted_batch_folders(const std::filesystem::path& batch_root);
 
 // The render player's two listings' scans and the per-entry .settings path
 // helper. THE BATCH SCAN, `<source parent>/tmp/<batch>/<basename>.wav`, and

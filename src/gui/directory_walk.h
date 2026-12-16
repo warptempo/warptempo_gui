@@ -45,7 +45,10 @@
 //                              the render player's open() and the input
 //                              handler's allocators read one answer
 //                              (architect 2026-09-15: the open enters the
-//                              newest batch folder); and
+//                              newest batch folder);
+//                              remove_batch_folder_if_unlisted — one batch
+//                              folder's cells, asked whether it lists
+//                              anything before it goes; and
 //                              GuiRendersDir::enumerate_archive_renders — the
 //                              archive's final renders, the render player's
 //                              second list (architect 2026-12-08)

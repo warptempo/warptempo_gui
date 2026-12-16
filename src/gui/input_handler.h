@@ -2233,7 +2233,7 @@ private:
         // first request at the start (the sweeps compose one folder per batch
         // and stamp it on every cell). It outlives the requests, which are
         // moved onto the worker one at a time, so the batch's TAIL can still
-        // ask whether the folder ended up empty — see dispatch_next_batch_entry.
+        // ask whether the folder lists nothing — see dispatch_next_batch_entry.
         std::string                folder;
         int                        next_index = 0;
         int                        rendered   = 0;

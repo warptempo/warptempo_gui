@@ -3,6 +3,7 @@
 #include "input_handler.h"   // validate_target_view_entry (load gate below)
 #include "prompt.h"
 #include "render_output_naming.h"
+#include "renders_dir.h"         // remove_unlisted_batch_folders (the open's sweep)
 #include "score_pages.h"
 #include "score_viewer.h"       // score_folder_changed
 #include "score_viewer_file.h"
@@ -917,6 +918,13 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // so it must read the view the session actually opens in and the playhead's
     // final value. The full-window invalidate at the tail paints the result.
     auto_select_marker_at_playhead(app, audio, selection, viewport);
+
+    // THE PROJECT OPEN'S SWEEP (architect 2026-12-15; its one seat, this
+    // load, and why are at remove_unlisted_batch_folders, renders_dir.h):
+    // every batch folder under the project's `tmp/` that lists no render
+    // goes — what a process killed mid-cell left, which no act's terminal
+    // ran to clean. Ahead of the session's first render, the preview below.
+    remove_unlisted_batch_folders(project_batch_root(app.source_audio_path));
 
     // If the load landed us in target view — the parsed settings said 'T'
     // AND the loaded state passed the same validity walk that gates a

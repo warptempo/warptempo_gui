@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdio>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -21,8 +22,9 @@
 // valid render entries under <source parent>/tmp/, the archive's listing,
 // plus the per-entry .settings path helper. The render player's listings and
 // its load road call the latter three. Beside them, the batch folder's
-// removal, a cell's file set, an archived render's file set and a cell's
-// number (each contract at its declaration).
+// removal, a cell's file set, an archived render's file set, a cell's number,
+// the test of a listed cell and the removal of a folder that lists nothing
+// (each contract at its declaration).
 
 // The project folder: the source's parent, or "." for a bare filename.
 static std::filesystem::path project_folder_of(
@@ -143,7 +145,7 @@ std::vector<std::filesystem::path> list_batch_folders(
     return out;
 }
 
-// A BATCH CELL'S NUMBER (the contract and its two readers are at the
+// A BATCH CELL'S NUMBER (the contract and its readers are at the
 // declaration).
 std::optional<int> render_cell_number(std::string_view stem) {
     int v = 0;
@@ -155,6 +157,72 @@ std::optional<int> render_cell_number(std::string_view stem) {
     if (i == 0) return std::nullopt;
     if (i != stem.size() && stem[i] != '_') return std::nullopt;
     return v;
+}
+
+// A LISTED CELL (the contract and its two readers are at the declaration).
+std::optional<int> listed_cell_number(
+        const std::filesystem::directory_entry& entry) {
+    std::error_code entry_ec;
+    if (!entry.is_regular_file(entry_ec) || entry_ec) return std::nullopt;
+    if (entry.path().extension() != ".wav") return std::nullopt;
+    return render_cell_number(entry.path().stem().string());
+}
+
+// A BATCH FOLDER THAT LISTS NOTHING GOES (the contract and the one list of
+// its seats are at the declaration).
+bool remove_batch_folder_if_unlisted(const std::filesystem::path& batch_root,
+                                     const std::filesystem::path& folder,
+                                     const char*                  tag) {
+    std::error_code ec;
+    if (!std::filesystem::is_directory(folder, ec) || ec) return false;
+    bool lists = false;
+    for_each_directory_entry(folder, ec, [&lists](
+            const std::filesystem::directory_entry& fe) {
+        if (!lists && listed_cell_number(fe)) lists = true;
+    });
+    if (lists) return false;
+    if (ec) {
+        std::fprintf(stderr,
+            "warptempo_gui: %s: Could not list '%s': %s\n",
+            tag, folder.string().c_str(), ec.message().c_str());
+        return false;
+    }
+    switch (remove_batch_folder(batch_root, folder, ec)) {
+        case BatchFolderRemoval::Removed:
+            return true;
+        case BatchFolderRemoval::OutOfBounds:
+            std::fprintf(stderr,
+                "warptempo_gui: %s: '%s' is not a batch folder under '%s'\n",
+                tag, folder.string().c_str(), batch_root.string().c_str());
+            return false;
+        case BatchFolderRemoval::Failed:
+            std::fprintf(stderr,
+                "warptempo_gui: %s: Could not delete '%s': %s\n",
+                tag, folder.string().c_str(), ec.message().c_str());
+            return false;
+    }
+    return false;
+}
+
+// THE PROJECT OPEN'S SWEEP (the contract and its one seat are at the
+// declaration).
+void remove_unlisted_batch_folders(const std::filesystem::path& batch_root) {
+    std::error_code ec;
+    const std::vector<std::filesystem::path> folders =
+        list_batch_folders(batch_root, ec);
+    if (ec) {
+        std::fprintf(stderr,
+            "warptempo_gui: open-sweep: Could not list '%s': %s\n",
+            batch_root.string().c_str(), ec.message().c_str());
+    }
+    for (const std::filesystem::path& f : folders) {
+        if (remove_batch_folder_if_unlisted(batch_root, f, "open-sweep")) {
+            std::fprintf(stderr,
+                "warptempo_gui: open-sweep: Removed '%s', which listed no "
+                "render\n",
+                f.string().c_str());
+        }
+    }
 }
 
 // Enumerate the flat render-entry list under <source parent>/tmp/.
@@ -212,13 +280,11 @@ GuiRendersDir::enumerate_render_entries() {
         std::vector<WavSlot> wavs;
         for_each_directory_entry(b.path, ec, [&](
                 const std::filesystem::directory_entry& fe) {
-            std::error_code entry_ec;
-            if (!fe.is_regular_file(entry_ec) || entry_ec) return;
-            if (fe.path().extension() != ".wav") return;
-            const std::string stem = fe.path().stem().string();
-            const std::optional<int> v = render_cell_number(stem);
+            // THE LISTING'S TEST, the unlisted folder's removal's too
+            // (listed_cell_number).
+            const std::optional<int> v = listed_cell_number(fe);
             if (!v) return;
-            wavs.push_back({*v, fe.path(), stem});
+            wavs.push_back({*v, fe.path(), fe.path().stem().string()});
         });
         // EVERY FOLDER'S CELLS IN THEIR LEADING NUMBER'S ORDER, the number
         // read up to the first underscore and nothing of the descriptor
