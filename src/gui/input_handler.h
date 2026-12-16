@@ -2329,7 +2329,9 @@ private:
     // with one entry (or already standing from the park), deliverable naming
     // (empty batch_folder/basename inside do_render) or the cell's late-bound
     // names, session bookkeeping, and an on_done that removes a failed final
-    // render's pair, finalizes the run and ends the page at the batch's three
+    // render's pair, removes a batch cell's folder that lists nothing once
+    // the cell ends Cancelled or Failed (remove_batch_folder_if_unlisted,
+    // renders_dir.h), finalizes the run and ends the page at the batch's three
     // terminals with one entry — the player on this render, the failure's
     // card, or nothing after a cancel accepted (a success under it keeping
     // its file).

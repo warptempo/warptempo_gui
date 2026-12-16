@@ -72,7 +72,7 @@ RendersBatchScan max_renders_batch_index(
     return scan;
 }
 
-// THE ONE DELETION OF A BATCH FOLDER (the contract, its verdicts and its two
+// THE ONE DELETION OF A BATCH FOLDER (the contract, its verdicts and its three
 // callers are at the declaration, renders_dir.h).
 BatchFolderRemoval remove_batch_folder(const std::filesystem::path& batch_root,
                                        const std::filesystem::path& folder,
@@ -138,6 +138,8 @@ std::vector<std::filesystem::path> list_batch_folders(
     if (st.type() != std::filesystem::file_type::directory) return out;
     for_each_directory_entry(batch_root, ec, [&out](
             const std::filesystem::directory_entry& de) {
+        // A child's failed status query leaves it out, its fault kept off
+        // `ec` (the declaration's contract).
         std::error_code entry_ec;
         if (!de.is_directory(entry_ec) || entry_ec) return;
         out.push_back(de.path());
@@ -162,6 +164,7 @@ std::optional<int> render_cell_number(std::string_view stem) {
 // A LISTED CELL (the contract and its two readers are at the declaration).
 std::optional<int> listed_cell_number(
         const std::filesystem::directory_entry& entry) {
+    // A failed status query is no listed cell, its fault not reported.
     std::error_code entry_ec;
     if (!entry.is_regular_file(entry_ec) || entry_ec) return std::nullopt;
     if (entry.path().extension() != ".wav") return std::nullopt;
@@ -180,6 +183,10 @@ bool remove_batch_folder_if_unlisted(const std::filesystem::path& batch_root,
             const std::filesystem::directory_entry& fe) {
         if (!lists && listed_cell_number(fe)) lists = true;
     });
+    // A cell seen keeps the folder silently, a later walk fault unasked; a
+    // walk fault with none seen keeps it under one stderr line; a walk that
+    // completes with none seen goes to the removal (the declaration's
+    // verdicts).
     if (lists) return false;
     if (ec) {
         std::fprintf(stderr,

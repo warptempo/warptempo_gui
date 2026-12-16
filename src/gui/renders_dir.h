@@ -116,7 +116,9 @@ RendersBatchScan max_renders_batch_index(
 // reader classifies one by a token but the two allocators that append, each
 // into its own token's folder alone (is_misc_batch_folder,
 // is_trim_presets_batch_folder) — so a folder standing under a token no
-// product writes stays until he deletes it, and nothing renames it.
+// product writes is never appended into and nothing renames it: while it
+// lists a cell it stays until he deletes it, and once it lists nothing the
+// project open's sweep takes it as any other (remove_unlisted_batch_folders).
 inline constexpr const char* kGridBatchTag = "grid";
 inline constexpr const char* kBpmBatchTag  = "bpm";
 inline constexpr const char* kMiscBatchTag = "misc";
@@ -232,11 +234,12 @@ std::vector<std::filesystem::path> archived_render_file_set(
 
 // EVERY DIRECTORY DIRECTLY UNDER `batch_root`, classified WHOLE before the
 // caller removes anything, so no iterator is live while the folder changes.
-// Non-throwing (directory_walk.h): `ec` holds the
-// fault a failed status query or walk met, and the list is what the walk saw.
-// An absent root, or a root that is not a directory, is an empty list with
-// `ec` clear. Entries that are not directories — no product writes a file
-// there — are left out and left alone.
+// Non-throwing (directory_walk.h): `ec` holds the fault the root's own status
+// query or the walk met, and the list is what the walk saw. An absent root,
+// or a root that is not a directory, is an empty list with `ec` clear.
+// Entries that are not directories — no product writes a file there — are
+// left out and left alone, and so is a child whose own status query fails,
+// its fault not reaching `ec` (indeterminate is not a directory).
 std::vector<std::filesystem::path> list_batch_folders(
     const std::filesystem::path& batch_root, std::error_code& ec);
 
@@ -271,18 +274,26 @@ std::optional<int> listed_cell_number(
 // folder with no listed render holds nothing any act of his can reach (a
 // killed or cancelled cell can leave a staging file or sidecars), the render
 // player never shows it, and it would still number the next folder
-// (max_renders_batch_index counts every `<digits>_` folder). A folder that
-// is not there, or not a directory, is left silently (nothing to remove); a
-// walk that fails is no verdict, and the folder stays under one stderr line.
-// Every refusal and failure is stderr alone under `tag`, NO CARD: the folder
-// held nothing he can see. Returns whether the folder was removed.
+// (max_renders_batch_index counts every `<digits>_` folder). THE WALK'S
+// VERDICTS: a folder that is not there, not a directory, or whose status
+// query fails is left silently (nothing to remove); a listed cell seen keeps
+// the folder silently, the walk's later fault unasked; a walk that fails with
+// none seen is no verdict, and the folder stays under one stderr line; an
+// entry whose own status query fails counts as no listed cell
+// (listed_cell_number), so a walk that completes past it reaches the
+// removal. Every refusal and failure is stderr alone under `tag`, NO CARD:
+// the folder held nothing he can see. Returns whether the folder was
+// removed.
 // THE ACTS THAT LEAVE A FOLDER WITH NO LISTED RENDER REMOVE IT, EACH AT ITS
 // OWN TERMINAL (the one list of them): the render player's one-render delete
 // hands the folder's last render to the folder delete
 // (GuiRenderPlayer::delete_render, through delete_batch_folders, not this
 // body); and through this body, a batch whose run ends short or cancelled
 // with nothing listed (GuiInputHandler::dispatch_next_batch_entry's
-// terminal), a parked batch the page's Cancel drops before it ran, its
+// terminal), a single render's batch cell — the miscellaneous cell or a trim
+// preset's — that ends Cancelled or Failed, its folder bound and perhaps made
+// at its dispatch (GuiInputHandler::dispatch_single_archival_render's
+// completion), a parked batch the page's Cancel drops before it ran, its
 // folder made at the press (GuiInputHandler::cancel_archival_session), and
 // the project's open (remove_unlisted_batch_folders below) for what no act
 // can clean.
@@ -295,8 +306,11 @@ bool remove_batch_folder_if_unlisted(const std::filesystem::path& batch_root,
 // goes) passes through remove_batch_folder_if_unlisted. ITS ONE SEAT is the
 // project's load (GuiFileLoader::load_file, every project's one load, a
 // fresh launch or a switch alike), for what no act can clean: a process
-// killed mid-cell (the app swiped away during a render) leaves its batch's
-// folder with no listed render, and nothing ran its terminal. NO RUN STANDS
+// killed mid-run (the app swiped away during a render) ran no terminal, and
+// its folder goes here only if it lists nothing — a batch that had listed
+// cells keeps them and its folder, and so does one killed after the running
+// cell's wav was renamed into place but before its sidecars were written,
+// that wav already listed (render_pipeline.cpp's publish order). NO RUN STANDS
 // THERE: the render worker is the session's own (run_project), built with
 // the session and joined at its teardown, so at the load no commanded render
 // stands and none is parked, and no folder a run has just made can be swept.

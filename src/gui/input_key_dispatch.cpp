@@ -4084,11 +4084,14 @@ void GuiInputHandler::cancel_archival_session() {
     // folder with nothing in it; it goes now, through the one test and the
     // one bounded removal (remove_batch_folder_if_unlisted, renders_dir.h,
     // whose comment lists every seat), stderr alone. THIS IS THE ONE ROAD
-    // THAT DROPS A PARKED COMMAND (the pump's own take runs it; no render
-    // command arrives under the page to replace it; a process that ends with
-    // one parked leaves the folder to the project open's sweep). A parked
-    // single carries no folder: its cell binds at the pump, or it is the
-    // final render, which publishes into the archive.
+    // THAT DROPS A PARKED BATCH (the pump's take of a batch always starts it,
+    // dispatch_pending_archival_command; no render command arrives under the
+    // page to replace it; a process that ends with one parked leaves the
+    // folder to the project open's sweep). A parked single carries no folder:
+    // its cell binds at the pump, or it is the final render, which publishes
+    // into the archive; the pump's take can also drop a parked miscellaneous
+    // or trim preset single, when its late-bound folder cannot be made
+    // (dispatch_pending_archival_command), and that drop leaves no folder.
     const AppState::PendingArchivalCommand& parked = app.pending_archival;
     if (parked.armed && !parked.single && !parked.reqs.empty() &&
         !parked.reqs.front().batch_folder.empty()) {
@@ -4432,9 +4435,15 @@ void GuiInputHandler::run_iteration_sweep_render() {
     // The batch folder is created BEFORE requests are built here, the
     // reverse of the bpm sweep (which creates AFTER building): the
     // iteration sweep's delta enumeration is total, so no cell can be
-    // rejected and the folder can never end up empty. The bpm sweep's
-    // cells can be bracket-rejected, so it creates after building to
-    // avoid leaving an empty folder behind.
+    // rejected and the build always yields requests. The bpm sweep's
+    // cells can be bracket-rejected, so it creates after building, so a
+    // build that yields no request makes no folder. REQUESTS BUILT ARE NOT
+    // CELLS PUBLISHED: this folder stands with nothing listed while the
+    // batch is parked behind a killed preview, and after a run whose every
+    // cell failed or that was cancelled before one published; the terminals
+    // take it (cancel_archival_session for the parked batch,
+    // dispatch_next_batch_entry's for the run; remove_batch_folder_if_unlisted,
+    // renders_dir.h).
     std::filesystem::create_directories(batch_folder, ec);
     if (ec) {
         // ONE COMPOSER FOR BOTH CLAUSES, shared with every other batch

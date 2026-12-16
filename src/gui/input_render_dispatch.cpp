@@ -275,11 +275,12 @@ void GuiInputHandler::finalize_render_run() {
     app.queue_running          = false;
     app.queue_cancel_requested = false;
     // THE RUN'S LAST WORD ON `tmp/` AND THE ARCHIVE IS ON DISK (a batch's
-    // failed cells and its emptied folder already removed, a single run's
-    // failed pair too; both callers call this after every add and every
-    // removal of theirs): the Play Renders key's remembered answer is
-    // refreshed here, every run's one terminal (architect 2026-12-07; the
-    // enumeration at AppState::RenderPlayer::renders_to_play).
+    // failed cells and its unlisted folder already removed, a single run's
+    // failed pair and its cell's unlisted folder too; both callers call this
+    // after every add and every removal of theirs): the Play Renders key's
+    // remembered answer is refreshed here, every run's one terminal
+    // (architect 2026-12-07; the enumeration at
+    // AppState::RenderPlayer::renders_to_play).
     render_player.refresh_renders_to_play();
     // Worker is now idle — pump the deferred work. maybe_dispatch_pending
     // offers the beat to a parked archival command first, a slot no run
@@ -362,8 +363,15 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
             : compose_render_output_path(
                   std::filesystem::path(req.batch_folder), req.batch_basename),
         publishes_deliverable};
+    // THE CELL'S FOLDER, read before the move as the captures above are: a
+    // batch cell's folder (empty for the deliverable), which the completion
+    // asks whether it lists anything once the cell has ended short of a
+    // publish.
+    const std::filesystem::path cell_folder =
+        publishes_deliverable ? std::filesystem::path()
+                              : std::filesystem::path(req.batch_folder);
     async_renderer.dispatch(std::move(req),
-        [this, publishes_deliverable, deliverable_wav, rendered](
+        [this, publishes_deliverable, deliverable_wav, rendered, cell_folder](
                 RenderOutcome o, const GuiFailure& failure) {
             const bool success = (o == RenderOutcome::Success);
             // THE CANCEL ACCEPTED, read before finalize_render_run clears it:
@@ -422,14 +430,15 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
             // (Deletion AT DISPATCH was weighed and not chosen — "no need to
             // overthink": a render that succeeds replaces the pair anyway, and
             // a cancel would then have destroyed it for nothing.)
-            // THE REMOVAL IS THE DELIVERABLE ARM'S ALONE. A FAILED BATCH
-            // CELL — the miscellaneous cell or a trim preset's, this
-            // dispatcher's other subjects — removes nothing: its output lands
-            // in `tmp/`, which is transient by ruling and taken wholesale at
-            // the next load-in-place's wipe, and no mirror ships a cell as a
-            // deliverable. (A sweep's cells are the one `tmp/` case that IS
-            // removed, at on_batch_entry_complete, because a sweep leaves a
-            // folder of them to walk.)
+            // THE PAIR'S REMOVAL IS THE DELIVERABLE ARM'S ALONE. A FAILED
+            // BATCH CELL — the miscellaneous cell or a trim preset's, this
+            // dispatcher's other subjects — removes none of its own files
+            // here: its output lands in `tmp/`, which is transient by ruling
+            // and taken wholesale at the next load-in-place's wipe, and no
+            // mirror ships a cell as a deliverable. (A sweep's cells are the
+            // one `tmp/` case whose files ARE removed, at
+            // on_batch_entry_complete, because a sweep leaves a folder of
+            // them to walk.) The cell's FOLDER is the next block's.
             if (o == RenderOutcome::Failed && publishes_deliverable) {
                 // The pair, composed at dispatch: the wav this request named
                 // and its `.fingerprint` sibling through the sidecar path's
@@ -450,10 +459,34 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
                         deliverable_wav.string())),
                 });
             }
+            // A BATCH CELL THAT ENDS SHORT OF ITS PUBLISH LEAVES NO FOLDER
+            // THAT LISTS NOTHING (architect 2026-12-15: "deleting a file that
+            // leaves an empty folder should be the main check"). The cell's
+            // folder was bound at dispatch, and its allocator may have MADE
+            // it, a fresh `<N>_misc/` or `<N>_presets/`
+            // (allocate_miscellaneous_cell, allocate_trim_preset_folder); a
+            // cell Cancelled or Failed before its wav was listed leaves that
+            // folder holding nothing the render player lists, and it would
+            // still number the next folder. It goes HERE, through the one
+            // test and the one bounded removal
+            // (remove_batch_folder_if_unlisted, renders_dir.h, whose comment
+            // lists every seat), stderr alone; a folder that still lists a
+            // cell, another's or this one's own wav, keeps it (the helper's
+            // own test). A SUCCESS is not asked, its cancel accepted or not:
+            // its wav stands published under a numbered stem, a listed cell.
+            // This is the cell's completion, the worker done with it (its
+            // cache writer writes the private cache alone), so nothing writes
+            // into the folder as it goes.
+            if (!success && !cell_folder.empty()) {
+                remove_batch_folder_if_unlisted(
+                    project_batch_root(app.source_audio_path), cell_folder,
+                    "render-single");
+            }
             // THE RUN ENDS AFTER EVERYTHING THAT ADDS OR REMOVES A RENDER: the
-            // worker's publish is behind it and the failed pair's removal just
-            // above, so finalize_render_run's refresh of the Play Renders
-            // key's answer reads the archive as this run leaves it.
+            // worker's publish is behind it, and the failed pair's removal and
+            // the unlisted cell folder's just above, so finalize_render_run's
+            // refresh of the Play Renders key's answer reads the archive and
+            // `tmp/` as this run leaves them.
             finalize_render_run();
             // A FAILED RENDER WHOSE CANCEL WAS ACCEPTED TAKES THE CANCELLED
             // TERMINAL (AppState::BatchProgress's head, the sweep's own
