@@ -21,7 +21,6 @@ THE COINCIDENCE RULE MADE ONE RULE IS BUILT (2026-12-17, session 263: SELECT 03,
 
 ## 3. Owed to his glass, his to try when he wants; not checks the planner chases
 
-- THE COINCIDENCE RULE ON HIS GLASS (session 263; what the planner did not drive): the Trim lamp's sweep with a marker selected (it stays selected); the arrows walking over a marker (it stays unselected); Delete of one marker of a coinciding stack (the member left is selected); his Revert case of session 261.
 - THE SHARE SHEET'S SEND INTO THE APP (adb cannot grant it); A REAL SCORE'S ZIP, 265 to 460 MB, under the progress page (2026-12-09: "will try Send and zip later"; 2026-12-10: "I'll get to these eventually in real use").
 
 ## 4. Owed by the planner
