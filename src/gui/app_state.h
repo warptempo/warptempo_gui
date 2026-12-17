@@ -12145,6 +12145,22 @@ inline int64_t history_diff_flag_landing_domain_frame(
     return source_frame_to_active_domain(a, audio, f.time_frame);
 }
 
+// IS THE PLAYHEAD ON THIS HISTORY ITEM — THE VIEW'S ONE EXACT TEST: the
+// cursor a tap on the item would seat (its landing above through the seat's
+// clamp, clamp_playhead_to_live_domain) IS the resting cursor, an exact
+// int64 compare. TWO READERS: the view's coincidence auto-select
+// (auto_select_history_item_at_playhead, input_pointer.cpp, where the rule
+// is) and Revert's playhead instant (run_history_revert, input_key_dispatch.cpp:
+// a focused item the act restores, the playhead on it, names its own
+// instant).
+inline bool history_diff_flag_on_playhead(const AppState& a,
+                                          const GuiAudio& audio,
+                                          const HistoryDiffFlag& f) {
+    return clamp_playhead_to_live_domain(
+               history_diff_flag_landing_domain_frame(a, audio, f), a, audio) ==
+           a.playhead_cursor_sample;
+}
+
 // THE `h` VIEW'S DIFF-FLAG CYCLE, ITS STOP — the index in history_mode.flags a
 // bare Tab (forward) or Shift+Tab (back) would focus, or -1 where the press is
 // a silent consumed no-op. ONE OWNER, TWO READERS: the act

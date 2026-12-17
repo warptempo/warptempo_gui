@@ -1207,8 +1207,10 @@ static void seat_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
 // the callers are ENTRIES — the A/B tab switch, the `p` column swap, the
 // source load — and an entry is a restore or a switch, neither of which moves
 // the playhead in the music; THE `h` VIEW'S EXIT, a switch of the lane back
-// to the live column, wherever the playhead stands on no live focus
-// (close_history_mode; architect 2026-12-07, 2026-12-17); and A RESTORE WHOSE OWN
+// to the live column, wherever the playhead stands on no live focus, save
+// where no live marker selection stood and a trim flag stands selected,
+// which the exit keeps (close_history_mode; architect 2026-12-07,
+// 2026-12-17); and A RESTORE WHOSE OWN
 // SELECTION IS EMPTY (an
 // undo's or a redo's step, a walk's last, a Load in Place: the restore visual
 // tail's empty arm, Undo::restore_visual_tail, undo.cpp; architect
@@ -1261,7 +1263,8 @@ void auto_select_marker_at_playhead(AppState& app, const GuiAudio& audio,
 // cursor a tap on it would seat — its one frame forward-mapped
 // (history_diff_flag_landing_domain_frame, app_state.h) through the seat's
 // clamp (clamp_playhead_to_live_domain), the twin's own two terms — IS the
-// resting cursor, an exact int64 compare, so the focus this seats is the
+// resting cursor, an exact int64 compare (history_diff_flag_on_playhead,
+// app_state.h, the one spelling), so the focus this seats is the
 // state that tap leaves, playhead included. No disabled term.
 // THE FIRST ITEM OF THE LIST WINS a tie, the twin's first-in-store: the list
 // is frame-sorted (rebuild_history_diff_flags), and the items one frame
@@ -1296,10 +1299,8 @@ void auto_select_history_item_at_playhead(AppState& app, const GuiAudio& audio,
     AppState::HistoryMode& mode = app.history_mode;
     const int n = static_cast<int>(mode.flags.size());
     const auto on_playhead = [&](int i) {
-        return clamp_playhead_to_live_domain(
-                   history_diff_flag_landing_domain_frame(
-                       app, audio, mode.flags[static_cast<std::size_t>(i)]),
-                   app, audio) == app.playhead_cursor_sample;
+        return history_diff_flag_on_playhead(
+            app, audio, mode.flags[static_cast<std::size_t>(i)]);
     };
     int hit = -1;
     if (carried >= 0 && carried < n && on_playhead(carried)) {

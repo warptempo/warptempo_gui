@@ -984,9 +984,16 @@ void GuiInputHandler::close_history_mode(bool lane_moves) {
     // flag the second selects would otherwise morph from the first's layout.
     // The lane's motion is asked after these writes (the ask in
     // republish_history_lane_now), as a restore asks it after its selection.
-    // A LOAD IN PLACE'S CLOSE runs this too, harmlessly: its apply clears the
-    // selection and seats the corners again before anything reads them
-    // (apply_recipe_in_place).
+    // A LOAD IN PLACE'S CLOSE runs this too, and it is interim: the
+    // republish below lays the live lane over the selection this leaves (the
+    // flag cache reads it), and that lane is the load's to replace in the
+    // same press. Nothing of the load reads the interim selection: each load
+    // captured its outgoing lane, the view's, ahead of this close; its
+    // restore head (Undo::read_restore_head) takes the view, the cursor, the
+    // item basis as painted and the playhead's instant, and its
+    // undo entry the stores and the engine settings; and its apply clears
+    // the selection and seats the corners again before its own landing,
+    // then lays the lane again (apply_recipe_in_place).
     // AND WHERE NO LIVE SELECTION STANDS THE AUTO-SELECT RUNS TOO (architect
     // 2026-12-17, of a moved marker reverted in the view: "when I hit
     // revert, the cursor stands under the restored marker, but it's not
@@ -3383,8 +3390,11 @@ void GuiInputHandler::on_github_check_complete(GuiGitHubStatus status) {
 // newer checkpoint and reload this piece?", Cancel / Pull (architect
 // 2026-10-19: one road, Pull reloads — a confirmation whose Pull discards
 // the session). A pull that leaves
-// the open piece alone runs at once: the face said Pull, and nothing on
-// screen changes.
+// the open piece alone runs at once: the face said Pull, and the piece's
+// stores, undo and unsaved edits stay as they were; pressed in the `h` view,
+// the view closes, and its exit writes the live selection by its own rule
+// (a selection the playhead left ends, the marker standing on the playhead
+// is selected: close_history_mode), which the session keeps.
 void GuiInputHandler::run_history_pull_press(const GuiHistoryDiff& session) {
     GuiHistoryPullPlan              plan;
     GuiGitHubStatus                 reading = app.github_status;
@@ -3444,7 +3454,9 @@ void GuiInputHandler::cancel_history_pull() {
 // checkpoint and reopens the project through the Revert road with no second
 // question (the prompt was it), so undo and unsaved edits go; one that leaves
 // the open piece alone moves the branch and every other changed file and
-// leaves the session exactly as it was. EITHER WAY THE VIEW CLOSES (the walk
+// leaves the session's stores, undo and unsaved edits as they were, where
+// the view stood its close alone writing the live selection by its exit's rule
+// (close_history_mode), which the session keeps. EITHER WAY THE VIEW CLOSES (the walk
 // just changed; every mutator closes the view, so no visit outlives a write
 // to what it was measured against) and the walk is re-warmed through the
 // funnel, HEAD having moved. Success is silent; the status reads UpToDate.
@@ -3513,7 +3525,9 @@ void GuiInputHandler::execute_history_pull(const GuiHistoryPullPlan& plan) {
         // THE FILES MOVED AND THE BRANCH DID NOT — the one pull failure that
         // leaves the clone for the user to finish by hand (stderr says what
         // happened), so it is CRITICAL. The view closes: the walk it was
-        // measured against no longer describes the working tree.
+        // measured against no longer describes the working tree. The
+        // session is not reopened, so the live selection the exit writes
+        // by its own rule (close_history_mode) stands in it.
         if (app.history_mode.active) close_history_mode(/*lane_moves=*/false);
         kick_history_prefetch();
         viewport.invalidate_all();
@@ -3822,8 +3836,33 @@ void GuiInputHandler::run_history_revert() {
     // image could be the subject and the cursor's own instant is what has to
     // survive. Read unconditionally — the inverse is the identity in source
     // view and two compares there — and used only on the warp arm below.
-    const int64_t playhead_source_frame =
-        active_domain_to_source_frame(app, audio, app.playhead_cursor_sample);
+    // WHERE THE VIEW'S FOCUSED ITEM IS ONE THIS ACT RESTORES AND THE PLAYHEAD
+    // STANDS ON IT, THE INSTANT IS THAT ITEM'S OWN FRAME (architect
+    // 2026-12-17, the exit's coincidence selecting the restored marker): a
+    // focused item of the subject with a then side the act puts back (a
+    // removed or a changed item; HistoryDiffFlag::removed), the playhead on
+    // its landing by the view's one exact test (history_diff_flag_on_playhead,
+    // app_state.h, under the old map as the inverse is). The inverse of a
+    // landing is rounded twice, once each way through two different maps, and
+    // can seat the cursor a target frame beside the restored marker's own
+    // landing (a 4.00 segment landing source 1003 at 250.75, so 251; 251
+    // inverses to 1004, which the restored map lands at 251.75, so 252, while
+    // the restored marker at 1003 lands at 251); the item's frame IS the
+    // restored marker's, so the reseat below lands the cursor through the
+    // same forward map and clamp the exit's scan compares
+    // (coincident_marker_at) and the scan finds it. Every other case keeps
+    // the inverse.
+    const int64_t playhead_source_frame = [&]() -> int64_t {
+        const int focus = app.history_mode.focus;
+        if (focus >= 0 && focus < n &&
+            std::find(subject.begin(), subject.end(), focus) != subject.end()) {
+            const HistoryDiffFlag& f = flags[static_cast<std::size_t>(focus)];
+            if (f.removed && history_diff_flag_on_playhead(app, audio, f))
+                return f.time_frame;
+        }
+        return active_domain_to_source_frame(app, audio,
+                                             app.playhead_cursor_sample);
+    }();
 
     // THE PROPOSED STORE, BUILT WHOLE BEFORE ANYTHING IS INSTALLED (2026-09-06).
     // The apply below writes THESE copies and the live stores are untouched
@@ -3965,8 +4004,14 @@ void GuiInputHandler::run_history_revert() {
         // indices, and this act inserts and removes under them. THE EXIT
         // RE-ACQUIRES BY COINCIDENCE (architect 2026-12-17): the close below
         // finds the live selection empty and selects the marker standing
-        // exactly on the playhead — the restored one where the view had
-        // landed it on that item — no camera and no playhead move
+        // exactly on the playhead — the restored one where the view's focus
+        // was the restored item and the playhead stood on it, the instant
+        // above being that item's own frame, so the cursor stands on the
+        // restored marker's own landing (a warp revert in target view: the
+        // reseat below lands it there; in source view and on the phase
+        // column the map is unmoved and it stands there already) (the
+        // first in store where another marker shares that landing,
+        // coincident_marker_at) — no camera and no playhead move
         // (close_history_mode, the rule).
         selection.clear_selection();
         if (phase) undo.push_undo_phase_reset(std::move(phase_pre));
