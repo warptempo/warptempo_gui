@@ -59,11 +59,10 @@ struct Selection {
     // toggle_selection_membership (cycle_selection through the first) — so
     // any marker selection ends it and so does every clear that would end a
     // marker's. clear_marker_selection is clear_selection that LEAVES IT:
-    // the trim setters' deselect (a sweep's press and its writes, a
-    // preset's apply), whose trim write leaves the flag selected, and the
-    // `h` view's exit ending a live selection the playhead has left
-    // (GuiInputHandler::close_history_mode, whose own arm then decides the
-    // flag).
+    // ONE CALLER, the `h` view's exit ending a live selection the playhead
+    // has left (GuiInputHandler::close_history_mode, whose own arm then
+    // decides the flag). (No trim setter calls it: they leave every
+    // selection alone, architect 2026-12-17.)
     // select_trim_flag is the trim flag's own select, THE FLAG ALONE:
     // clear_selection, then `flag`'s (None leaves clear_selection's state).
     // TWO CALLERS: the flag's tap (GuiInputHandler::run_trim_flag_press) and

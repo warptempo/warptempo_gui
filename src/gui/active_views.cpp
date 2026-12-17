@@ -69,7 +69,10 @@ void GuiActiveViews::refresh_active_tab_view_from_app() {
 // undo restore (undo.cpp) writes the entry's column tag with its data already
 // installed; and the crossing Shift+S into the P column of the audio view it
 // is pressed in (input_handler.cpp) lands its own drop after the clear
-// (four callers; the S/T audio switch is not one).
+// (four callers; the S/T audio switch is not one). Where a caller's act
+// ends with nothing selected (the paste's empty arm, a refused drop) the
+// act's end seats the marker on the playhead (GuiInputHandler::
+// settle_selection_on_playhead, architect 2026-12-17).
 // The clear runs BEFORE the mode flip so clear_selection's stem/overlay damage
 // resolves against the LEAVING column's painted pixels — damage follows the
 // basis of the pixels it erases. Caller decides what further invalidations to

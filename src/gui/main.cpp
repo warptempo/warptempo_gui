@@ -1319,8 +1319,14 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // The prefetch's ready fd is wired HERE rather than beside the other three,
     // because its callback needs the input handler: a drain fills the store AND,
     // while the view stands, damages the window for a walk that just grew.
+    // AND IT ENDS AT THE SEAT (architect 2026-12-17; GuiInputHandler::
+    // settle_selection_on_playhead): a failed scan closes the view under the
+    // user, and the exit is a change of the lane shown.
     gui.set_history_prefetch_completion_fd(history_prefetch.completion_fd(),
-        [&input_handler]() { input_handler.on_history_prefetch_ready(); });
+        [&input_handler]() {
+            input_handler.on_history_prefetch_ready();
+            input_handler.settle_selection_on_playhead();
+        });
 
     // THE STICKY LAMPS, SEATED FROM THE DEVICE CONFIG (architect 2026-11-24;
     // MAGNIFY's seat 2026-12-07; the rule at GuiInputHandler::seat_lit_lamps):
@@ -1542,6 +1548,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // plain no-gesture resize path is unaffected.
         input_handler.finalize_active_drags();
         paint_handler.on_resize(w, h);
+        // THE SEAT at the finalize's end (GuiInputHandler::
+        // settle_selection_on_playhead): a drag it commits is an act's end.
+        input_handler.settle_selection_on_playhead();
     });
 
 
@@ -1576,10 +1585,15 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // EACH COMMAND IS ONE ACT FOR THE CAMERA (canvas_scroll.h's THE CAMERA
     // IN FLIGHT): its decisions read the landing of a move in flight, and a
     // move it makes over the same picture runs on the spring.
+    // AND EACH ENDS AT THE SEAT (architect 2026-12-17; GuiInputHandler::
+    // settle_selection_on_playhead, the rule and its every call): inside the
+    // bracket, after the act and before its end, so a flag motion the
+    // select asks rides the act's ladder.
     gui.set_on_ui_command([&](const GuiUiCommand& cmd) {
         if (open_unseen()) return;
         const GuiCameraAct act = input_handler.begin_camera_act();
         input_handler.on_ui_command(cmd);
+        input_handler.settle_selection_on_playhead();
         input_handler.end_camera_act(act);
     });
 
@@ -1667,6 +1681,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         } else {
             car_transport.on_media_command(cmd);
         }
+        // THE SEAT, inside the bracket as a command's is (the hook above).
+        input_handler.settle_selection_on_playhead();
         input_handler.end_camera_act(act);
         static constexpr const char* kN2KindNames[kGuiMediaCommandKindCount] = {
             "Play", "Pause", "PlayPause", "Stop", "Next", "Previous",
@@ -1685,18 +1701,26 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // what the close saves is the landing.
         const GuiCameraAct act = input_handler.begin_camera_act();
         input_handler.on_window_close();
+        // THE SEAT, inside the bracket as a command's is (the hook above).
+        input_handler.settle_selection_on_playhead();
         input_handler.end_camera_act(act);
     });
 
+    // THE POINTER'S THREE HOOKS EACH END AT THE SEAT (architect 2026-12-17;
+    // GuiInputHandler::settle_selection_on_playhead): a press, a release and
+    // a motion are each an act of their own (a flag's tap, a double tap's
+    // drop, a drag's commit), with no camera bracket around them.
     gui.set_on_button_press([&](const GuiPointerPlace& at,
                                 GuiInputState mods, int64_t event_ms) {
         if (open_unseen()) return;   // the open's hold (the block above)
         input_handler.on_button_press(at, mods, event_ms);
+        input_handler.settle_selection_on_playhead();
     });
 
     gui.set_on_button_release([&](const GuiPointerPlace& at,
                                   GuiInputState mods, int64_t event_ms) {
         input_handler.on_button_release(at, mods, event_ms);
+        input_handler.settle_selection_on_playhead();
     });
 
     // Pointer-leave drop. THIS BODY IS THE AUTHORITATIVE EFFECT LIST for the
@@ -1749,6 +1773,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
 
     gui.set_on_motion([&](const GuiPointerPlace& at, GuiInputState mods) {
         input_handler.on_motion(at, mods);
+        input_handler.settle_selection_on_playhead();
     });
 
     // -- File loading --------------------------------------------------------
@@ -2029,6 +2054,12 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // source path is final here, and every road into a project
             // passes this one load.
             render_player.refresh_renders_to_play();
+            // THE SEAT PAST THE LOAD (architect 2026-12-17; GuiInputHandler::
+            // settle_selection_on_playhead): the terms were unseen until now,
+            // so this records them; the load's own coincidence auto-select
+            // has answered already (file_loader.cpp), so it selects nothing
+            // more. Published with the load's own state by the next tick.
+            input_handler.settle_selection_on_playhead();
             // THE GITHUB CHECK AT PROJECT OPEN (architect 2026-09-27): a fetch
             // and a compare on the checkpoint worker, so the first `h` of the
             // session already knows how this device stands against GitHub.
@@ -2238,6 +2269,13 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // THE KEYS' FACES ARE DECISIONS: they read the landing of a key's
         // camera in flight (canvas_scroll.h's THE CAMERA IN FLIGHT, 1 (b)),
         // seated for the publish and put back after.
+        // THE SEAT AHEAD OF IT (architect 2026-12-17; GuiInputHandler::
+        // settle_selection_on_playhead): whatever this tick's own work or a
+        // completion since the last one changed (the drop's take-up; the
+        // live-total clamp above moves the playhead alone, no term) is
+        // settled before the KEYS section the taps are admitted on is
+        // written; after an act's own call, a compare.
+        input_handler.settle_selection_on_playhead();
         {
             const GuiCameraAct seat = input_handler.land_camera_for_reading();
             ui_snapshot_publish(gui, app, audio, playback, target_render,
@@ -2536,6 +2574,12 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         const GuiAuditionSequence ended_audition = app.audition_sequence;
         playback_lifecycle.stop_playback_if_playing();
         ab_audition.advance_after_natural_end(ended_audition);
+        // THE SEAT AT THE ADVANCE'S END (architect 2026-12-17;
+        // GuiInputHandler::settle_selection_on_playhead): the switch-back
+        // leg's tab switch is a change of the lane shown. This branch runs
+        // past the tick's publish, so the next tick's publish carries the
+        // switch and the select together.
+        input_handler.settle_selection_on_playhead();
     });
 
     // THE FOLLOWING PLAY (2026-11-15): the state in which the

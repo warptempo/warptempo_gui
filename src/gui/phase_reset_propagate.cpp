@@ -1068,7 +1068,9 @@ void PhaseResetPropagate::land_paste_in_phase_reset_view(
     // The CHANGED-SET arm below selects the set, LANDS the playhead on its
     // first member and FRAMES it. The EMPTY arm does nothing — a paste that
     // changed no reset moved no playhead, touched no marker and moves no
-    // camera.
+    // camera; the column switch above is a change of the lane shown, so the
+    // act's end seats the reset standing exactly on the playhead, if any
+    // (GuiInputHandler::settle_selection_on_playhead, architect 2026-12-17).
     if (!changed.empty()) {
         // FIRST changed reset as the focus. This is a PROGRAMMATIC group
         // selection, and the product's other one — undo/redo's touched-set

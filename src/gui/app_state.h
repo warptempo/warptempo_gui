@@ -797,7 +797,8 @@ struct UndoHistory {
 // single contact's drag crossing the pan's slop with no ctrl is the sweep
 // from its down point instead of the pan, AppState::trim_armed). The begin
 // does its press-time work at the down point
-// (deselect-all — it never SELECTS a marker, and it seats NO playhead and
+// (the arm alone — it neither selects nor deselects a marker, architect
+// 2026-12-17, and it seats NO playhead and
 // stops no play, 2026-11-07) and arms this drag; motion past the shared press-becomes-drag
 // threshold (drag_moved_threshold_px(), crossed by the platform's first
 // frame) writes the trim from the press frame to the pointer
@@ -813,9 +814,10 @@ struct UndoHistory {
 // pair, which holds until the lift).
 //
 // Under SELECTION FLOWS DOWNWARD ONLY (architect 2026-07-23) the TRIM sweep
-// does NOT select the span's markers — the selection stays EMPTY from the
-// press's deselect-all through release, and the trim writes deselect again on
-// their own setter rule. (THE ADD SEL SWEEP, the `select` former below, is the
+// does NOT select the span's markers — and it deselects none either: the
+// selection stands as the press found it from the begin through the release
+// (THE TRIM SETTERS LEAVE THE SELECTION ALONE, architect 2026-12-17, the
+// rule at input_handler.h's THE TRIM SETTERS AND THE SELECTION). (THE ADD SEL SWEEP, the `select` former below, is the
 // other lamp's act and selects what it spans — architect 2026-11-10 — it
 // writes no trim, so no trim sweep selects anything.) THE PLAYHEAD STAYS
 // WHERE IT IS (architect 2026-11-07: "Setting the trim should not move the
@@ -2937,8 +2939,10 @@ inline TrimState full_trim_window(int64_t total_frames) {
 // which then auto-selects a marker whose land value is exactly the RESTING
 // playhead (the exit also where no live selection stood, a selected trim
 // flag aside; architect 2026-12-17), as the source load does and a restore
-// whose own selection is empty — an undo, a redo, a Load in Place (the
-// call-site inventory at
+// whose own selection is empty — an undo, a redo, a Load in Place — and as
+// THE SEAT does at every act's end that changed the lane shown or the
+// picture and left nothing selected (settle_selection_on_playhead,
+// architect 2026-12-17; the call-site inventory at
 // auto_select_marker_at_playhead's declaration, input_handler.h). The one domain
 // hazard this value-shaped band does carry — a target total changed between
 // switches — is handled by the single clamp_playhead_to_live_domain call at the
@@ -4333,10 +4337,45 @@ struct AppState {
     // input_pointer.cpp), as the `h` view's exit does wherever the playhead
     // stands on no live focus, a live selection it has left ending first,
     // save where a trim flag stands selected with no live selection
-    // (close_history_mode; architect 2026-12-07, 2026-12-17). The rule
+    // (close_history_mode; architect 2026-12-07, 2026-12-17). And at every
+    // act's end THE SEAT re-acquires one where the act changed the lane
+    // shown or the picture and left nothing selected, the `t` switch's
+    // among them (GuiInputHandler::settle_selection_on_playhead, architect
+    // 2026-12-17; its terms below). The rule
     // and its rationale are stated at ViewState.
     std::set<int> selected_markers;
     int           last_selected_marker = -1;
+
+    // THE SEAT'S TERMS (architect 2026-12-17; the rule at
+    // GuiInputHandler::settle_selection_on_playhead's declaration,
+    // input_handler.h): what the seat last saw of everything that says which
+    // markers the lane shows and where each one's LANDED IMAGE stands (the
+    // coincidence scan's term, coincident_marker_at, app_state.cpp) — the
+    // tab, the audio view, the lane's listing (marker_lane_listing: the
+    // column, and the `h` view's commit while the view stands, so the
+    // view's entry and exit each read as a change), the shown column's store
+    // generation, and the live domain's map: in target view the live warp
+    // map's hash (target_view_warp_frame_map_cached, whose key is the warp
+    // store's generation, the scale, the sample rate and the frame count),
+    // with the live domain's total, which the landing's clamp reads
+    // (clamp_playhead_to_live_domain). NOT THE PLAYHEAD, NOT THE TRIM, NOT
+    // THE SELECTION: the playhead's own moves never select (the rule). NOT
+    // THE MAP AS PAINTED (the map's blend, a render's or a plate's
+    // completion): the landed image reads the live map alone. `seen` false
+    // is the terms unseen, a session's start, so the first call past the
+    // load is a change. Written by the seat alone. Session-only, never
+    // serialized.
+    struct SelectionSeatTerms {
+        bool      seen         = false;
+        char      tab          = '\0';
+        char      audio_view   = '\0';
+        uint64_t  listing      = 0;
+        long long store_gen    = -1;
+        uint64_t  map_hash     = 0;
+        int64_t   domain_total = -1;
+        bool operator==(const SelectionSeatTerms&) const = default;
+    };
+    SelectionSeatTerms selection_seat_terms;
 
     // ADD TO SELECTION — THE STICKY CTRL (architect 2026-08-18). While this
     // bit is set, a PLAIN CLICK ON A FLAG'S PAYLOAD BOX takes the ctrl branch
@@ -5068,8 +5107,9 @@ struct AppState {
     //     selected flag (architect 2026-12-17), so the flag stands and a
     //     marker coinciding at its landing stays unselected, as on the main
     //     page after the flag's tap. THE TRIM
-    //     SETTERS' DESELECT LEAVES IT (Selection::clear_marker_selection: a
-    //     sweep's press and its writes, a preset's apply): a trim write by
+    //     SETTERS LEAVE IT (a sweep's press and its writes, a preset's
+    //     apply, which leave every selection alone, architect 2026-12-17):
+    //     a trim write by
     //     another road leaves the flag selected and the playhead where it is,
     //     and the line turns to the playhead's own tone where the flag's
     //     landing moved from under it (the predicate).

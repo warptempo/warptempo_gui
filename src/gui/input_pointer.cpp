@@ -1085,8 +1085,9 @@ void land_playhead_on_marker(AppState& app, const GuiAudio& audio,
 //     land is a PROVABLE NO-OP — its selection predicate IS the frame half's
 //     equality test — so there is no movement to answer for. Its callers (the
 //     inventory at its declaration, input_handler.h) are the entries, the
-//     `h` view's exit and the restore visual tail's empty arm, which are
-//     loads, restores and switches, not movements.
+//     `h` view's exit, the restore visual tail's empty arm and the seat at
+//     an act's end, which are loads, restores, switches and edits of the
+//     lane shown, not movements.
 // Named rather than spelled as a flag on the land: a parameter meaning "skip the
 // rule this time" is the hand-listed inventory in disguise.
 void reseat_playhead_on_marker(AppState& app, const GuiAudio& audio,
@@ -1216,7 +1217,11 @@ static void seat_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
 // tail's empty arm, Undo::restore_visual_tail, undo.cpp; architect
 // 2026-12-06, 2026-12-07), which re-acquires by coincidence as an entry
 // does, in the arm that moves no camera, and this route moves none either
-// (the order's reasons at that definition). The authoritative call-site
+// (the order's reasons at that definition); and THE SEAT at an act's end
+// that changed the lane shown or the picture and left nothing selected
+// (GuiInputHandler::settle_selection_on_playhead, architect 2026-12-17),
+// whose acts' own moves of the playhead are theirs, the seat moving none.
+// The authoritative call-site
 // inventory is at the declaration (input_handler.h). So this route reseats
 // rather than lands.
 // THE SCAN IS SELECT-FIRST, AND IT STAYS THAT WAY (architect 2026-09-02): it
@@ -1242,8 +1247,8 @@ void auto_select_marker_at_playhead(AppState& app, const GuiAudio& audio,
     selection.set_single_selection(hit);
     // THROUGH THE RESEAT, NOT THE LAND (2026-08-19): the land ENDS AN A/B
     // AUDITION and this route must not, its callers being the ENTRIES, the
-    // `h` view's exit and the restore visual tail's empty arm — loads,
-    // restores and switches, not movements (the audition's own two tab switches among them). The exemption is free of judgement here: this
+    // `h` view's exit, the restore visual tail's empty arm and the act's
+    // end's seat — loads, restores, switches and edits, not movements (the audition's own two tab switches among them). The exemption is free of judgement here: this
     // land is a PROVABLE NO-OP (the predicate that selected the marker IS the
     // write's own equality test), so there is no movement for the rule to
     // answer. The rule is at Viewport::move_playhead_to (viewport.cpp), the
@@ -1318,6 +1323,43 @@ void auto_select_history_item_at_playhead(AppState& app, const GuiAudio& audio,
     app.trim_flag_selected = GuiTrimFlag::None;
     app.flag_corners.seat_all();
     viewport.refresh_flag_cache();
+}
+
+// THE SEAT (architect 2026-12-17; the rule and its calls at the
+// declaration, input_handler.h; the terms and why each at
+// AppState::SelectionSeatTerms). The select is the coincidence
+// auto-select's, above, whose reseat writes nothing; its publish lays the
+// flag cache in this event (Selection::publish_selection_change), so the
+// flag turns selected and the line becomes its stem in the act's frame, and
+// the KEYS section the next tick publishes carries it. Inside a camera act a
+// flag motion its rebuild asks carries the act's name (THE LADDER,
+// canvas_scroll.h).
+void GuiInputHandler::settle_selection_on_playhead() {
+    if (app.loading || audio.total_frames() <= 0) return;
+    AppState::SelectionSeatTerms now;
+    now.seen       = true;
+    now.tab        = app.active_tab_view;
+    now.audio_view = app.active_audio_view;
+    now.listing    = marker_lane_listing(app);
+    now.store_gen  = app.active_markers_view == 'P'
+                         ? app.phaseresetmarkers.generation()
+                         : app.warpmarkers.generation();
+    // The live map, memoized (a key compare where nothing moved); source
+    // view's identity map carries no hash.
+    now.map_hash = app.active_audio_view == 'T'
+                       ? target_view_warp_frame_map_cached(
+                             app, audio.sample_rate(),
+                             static_cast<long>(audio.total_frames()))
+                             .hash
+                       : 0;
+    now.domain_total = live_total_frames(app, audio);
+    if (now == app.selection_seat_terms) return;
+    app.selection_seat_terms = now;
+    if (app.history_mode.active) return;
+    if (marker_selection_standing(app) || marker_focus_standing(app) ||
+        app.trim_flag_selected != GuiTrimFlag::None)
+        return;
+    auto_select_marker_at_playhead(app, audio, selection, viewport);
 }
 
 // One scrub ACT: THE SCRUB ALWAYS PLAYS (architect 2026-09-21). EVERY scrub
@@ -2241,17 +2283,15 @@ void GuiInputHandler::begin_touch_region(const GuiPointerPlace& at) {
     }
     // THE FORMER'S PRESS HALF at the DOWN point; the platform stages the
     // crossing position as the drag's first frame. THE ARMED DRAG IS THE ONE
-    // ROUTE TO A SWEEP (architect 2026-11-07). The deselect runs
-    // FIRST, ahead of the gutter refusal, so a gutter begin still deselects
-    // but arms nothing. NO PLAYHEAD SEAT (architect 2026-11-07:
-    // "Setting the trim should not move the playhead"; the rule at the head
-    // of input_trim.cpp) and so NO PLAYBACK STOP HERE: the stop a placement
-    // owed is the trim write's own, at the sweep's first accepted change
-    // (write_trim_from_sweep), and a stroke that changes no bound stops
-    // nothing, the one claim of every trim route. THE MARKERS' SELECTION
-    // ALONE: a trim flag's stays (Selection::clear_marker_selection, the
-    // trim setters' deselect; architect 2026-12-03).
-    selection.clear_marker_selection();
+    // ROUTE TO A SWEEP (architect 2026-11-07). NO DESELECT (architect
+    // 2026-12-17: the trim setters leave every selection alone,
+    // input_handler.h's THE TRIM SETTERS AND THE SELECTION), NO PLAYHEAD
+    // SEAT (architect 2026-11-07: "Setting the trim should not move the
+    // playhead"; the rule at the head of input_trim.cpp) and so NO PLAYBACK
+    // STOP HERE: the stop a placement owed is the trim write's own, at the
+    // sweep's first accepted change (write_trim_from_sweep), and a stroke
+    // that changes no bound stops nothing, the one claim of every trim
+    // route. A gutter down point arms nothing and does nothing.
     const GuiRect area = waveform_area(app);
     const int rel = x - area.x;
     if (rel < 0 || rel >= area.w) return;
@@ -5253,7 +5293,7 @@ void GuiInputHandler::apply_region_drag_motion(const GuiPointerPlace& at) {
     const GuiRect area = waveform_area(app);
     if (area.w <= 0) return;
     // Sub-threshold: the press has not yet become a sweep. Below the shared
-    // drag gate NOTHING HAS HAPPENED AT ALL beyond the begin's deselect —
+    // drag gate NOTHING HAS HAPPENED AT ALL beyond the begin's arm —
     // no trim is written, and the release owes no commit tail (the armed
     // sweep begins past the slop, so its first frame crosses at once). Once
     // a drag, always a drag
@@ -5305,9 +5345,8 @@ void GuiInputHandler::apply_region_drag_motion(const GuiPointerPlace& at) {
     // area rather than the edges' cells: the canvas's clip is left out of
     // every upload, so the wider rect costs the CPU almost nothing. The keys
     // that read the trim are the KEYS section's, published at the tick. The write's own
-    // first-event acts declare theirs: a live play's stop the scanner's own
-    // rect (Viewport::invalidate_standing_scanner), the deselect its flags,
-    // the line's stem and the lead-in band (the flag rebuild's tail).
+    // first-event act declares its own: a live play's stop the scanner's own
+    // rect (Viewport::invalidate_standing_scanner).
     //
     // (The `h` view needs no carve-out here: no trim sweep begins in the
     // view, touch_sweep_armed — "history cannot edit trim", architect
@@ -5329,9 +5368,9 @@ void GuiInputHandler::apply_region_drag_motion(const GuiPointerPlace& at) {
     // SELECTION FLOWS DOWNWARD ONLY (architect 2026-07-23): sweeping a TRIM
     // span does NOT select the markers it contains (the reverse coupling — a
     // region selecting its contents — is closed; do not
-    // re-propose) — the begin already deselected all and the trim write
-    // deselects again on the setter rule, so the selection is EMPTY
-    // throughout. (Selecting a span's markers is ADD SEL's own sweep,
+    // re-propose) — and it deselects none either: the selection stands as
+    // the press found it throughout (architect 2026-12-17, input_handler.h's
+    // THE TRIM SETTERS AND THE SELECTION). (Selecting a span's markers is ADD SEL's own sweep,
     // architect 2026-11-10, the branch above, which writes no trim.)
     //
     // THE PLAYHEAD STAYS WHERE IT IS (architect 2026-11-07:

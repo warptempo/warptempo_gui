@@ -461,8 +461,12 @@ void reseat_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
 // order and SINGLE-SELECTS the first marker whose land value is EXACTLY the
 // resting playhead. Definition in input_pointer.cpp, beside the land whose
 // formula it reuses; that comment states the rule, the exactness, and the
-// first-in-store tie-break. FIVE CALL SITES,
-// each stating only its own class and pointing there: the source load's tail
+// first-in-store tie-break. SIX CALL SITES,
+// each stating only its own class and pointing there: THE SEAT AT EVERY
+// ACT'S END (GuiInputHandler::settle_selection_on_playhead, below in the
+// struct; architect 2026-12-17: where the act changed the lane shown or the
+// picture and ended with nothing selected), and five within acts, each
+// asking the same answer of its own state mid-act: the source load's tail
 // (file_loader.cpp), the column entry (select_active_markers_view) and the
 // tab switch's entry (switch_active_tab_view_to), both in active_views.cpp,
 // THE `h` VIEW'S EXIT wherever the playhead stands on no live focus
@@ -482,6 +486,8 @@ void reseat_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
 // camera. No
 // match leaves the selection exactly as the caller left it — every caller
 // clears first, or calls only on an empty selection, so that means empty.
+// Where a call within an act runs, the seat at its end finds a selection
+// standing or none to find, so the two agree.
 void auto_select_marker_at_playhead(AppState& app, const GuiAudio& audio,
                                     Selection& selection, Viewport& viewport);
 
@@ -655,38 +661,34 @@ bool iteration_lock_key_blocked(const AppState& app, GuiKey key,
 bool authoring_lock_drops_chord(const AppState& app, GuiKey key,
                                 GuiInputState mods);
 
-// THE TRIM SETTER-DESELECT RULE (architect 2026-07-29, "agree" 2026-07-30):
-// EVERY TRIM SETTER CLEARS THE MARKERS' SELECTION as it commits, and leaves
-// a trim flag's (Selection::clear_marker_selection; AppState::
-// trim_flag_selected, architect 2026-12-03) — the sweep is the
-// sibling of the plain waveform click's deselect-all: setting the trim means
-// ready to move on. NO SYNC binds the trim to another state (architect
-// 2026-07-30): there is one state, the trim, which the sweep writes directly
-// and nothing is published into anything (the contract is at RegionDragState,
-// app_state.h).
+// THE TRIM SETTERS AND THE SELECTION (architect 2026-12-17: the trim
+// setters' deselect is retired): A TRIM SETTER LEAVES EVERY SELECTION
+// ALONE — the markers' and a trim flag's (AppState::trim_flag_selected) —
+// as it leaves the playhead (input_trim.cpp's head). Setting the trim
+// writes the trim and nothing else of the lane: a marker selected, the
+// playhead on it, stays selected under a sweep or a preset's apply, so the
+// playhead never stands on its marker unselected for a trim write. NO SYNC
+// binds the trim to another state (architect 2026-07-30): there is one
+// state, the trim, which the sweep writes directly and nothing is published
+// into anything (the contract is at RegionDragState, app_state.h).
 //
 // THE SETTER CLASS IS DEFINED BY WHAT A ROUTE DOES: a route is a SETTER iff a
 // USER COMMAND runs it and, past that route's own refusals, it WRITES A BOUND of
-// the LIVE tab's trim window. The membership is the
-// `selection.clear_marker_selection()` call sites beside the live-tab
-// trim-bound writers (app.trim.*) — TWO call sites, ONE in input_trim.cpp
-// and ONE in input_key_dispatch.cpp (re-grepped 2026-12-03):
-//   * THE SWEEP (write_trim_from_sweep), which deselects at its first accepted
-//     write, idempotently across the gesture's later events, beside its
-//     PLAYBACK STOP (2026-07-30; the keyboard stop rule is at
-//     stop_playback_if_playing's declaration, playback_lifecycle.h);
+// the LIVE tab's trim window and claims a window — TWO routes:
+//   * THE SWEEP (write_trim_from_sweep), whose PLAYBACK STOP fires at its
+//     first accepted write, idempotently across the gesture's later events
+//     (2026-07-30; the keyboard stop rule is at stop_playback_if_playing's
+//     declaration, playback_lifecycle.h), and whose release runs the shared
+//     commit tail (commit_trim_mutation);
 //   * the trim presets list's apply (trim_presets_apply,
-//     input_key_dispatch.cpp), both bounds at once, a pair the tab already
-//     holds writing nothing and deselecting nothing.
-// Each deselects PAST ITS OWN REFUSALS (the refusal-gating rule these routes
-// already hold their playback stop under):
-// degenerate geometry and a sweep event that moved no bound write no bound
-// and so deselect nothing. Read-only refuses none of them (trim is band,
-// 2026-08-07).
-// THE NON-SETTER IS EXACTLY ONE ROUTE: Shift+T, PRESETS' hold, the dedicated trim MAXIMIZER,
-// which widens the window to the whole song rather than claiming one, so there is
-// no window for a deselect to hand the user (the architect's 2026-07-29
-// exemption). Everything else
+//     input_key_dispatch.cpp), both bounds at once and the commit tail run
+//     once, a pair the tab already holds writing nothing.
+// Each acts PAST ITS OWN REFUSALS: degenerate geometry and a sweep event
+// that moved no bound write no bound, stop nothing and run no tail.
+// Read-only refuses none of them (trim is band, 2026-08-07).
+// THE NON-SETTER IS EXACTLY ONE ROUTE: Shift+T, PRESETS' hold, the dedicated
+// trim MAXIMIZER, which widens the window to the whole song rather than
+// claiming one, with its own tail (handle_trim_clear_both). Everything else
 // that touches a trim bound is not a command in this sense: auto_clear_crossed_trim
 // is a shared commit tail every setter already runs inside its own body, and the
 // ENTRY / RESTORE routes (file load, the tab switch's band pull, the settings-file
@@ -695,8 +697,8 @@ bool authoring_lock_drops_chord(const AppState& app, GuiKey key,
 // restores.
 // A TRIM FLAG'S DRAG IS THE ONE OTHER ROUTE AND NO SETTER (architect
 // 2026-12-03; AppState::trim_flag_selected): it moves one bound of a trim
-// the flag's own press selected, so it deselects nothing more, and it moves
-// the playhead (input_trim.cpp's head).
+// the flag's own press selected, and it moves the playhead
+// (input_trim.cpp's head).
 
 // -- GuiInputHandler ----------------------------------------------------
 //
@@ -1191,6 +1193,52 @@ struct GuiInputHandler {
     //     system's animations off).
     void tick_trim_scrim();
     void step_trim_scrim(int64_t frame_ns);
+    // THE SEAT — THE COINCIDENCE RULE MADE ONE RULE (architect 2026-12-17: "I
+    // thought that rule was applied globally so we didn't have to patch
+    // piecemeal like this"; his answers "1 agree 2 agree ... 4 a", "3 b"):
+    // WHEN AN ACT CHANGES THE MARKERS OF THE LANE SHOWN OR THE PICTURE (the
+    // A / B tab, Source / Target, Warp / Phase Reset, a load, the history
+    // view's exit, a store edit such as a delete) AND ENDS WITH NOTHING
+    // SELECTED, a selected trim flag counting as a selection, THE MARKER
+    // EXACTLY ON THE PLAYHEAD IS SELECTED (auto_select_marker_at_playhead,
+    // above the struct: its rule, its exactness and its first-in-store tie).
+    // AN ACT THAT CHANGES NEITHER SELECTS NOTHING. THE PLAYHEAD'S OWN MOVES
+    // NEVER SELECT — the arrows' step, the tap on the waveform's upper half,
+    // the drag of the playhead's head — nor do THE SKIPS (Go to Start / Go
+    // to End: the trim flag they land on, a marker there not), so the
+    // playhead is no term: with a marker selected Left / Right nudge it, and
+    // a step that selected would turn the walk, and a held key's repeats,
+    // into moves of that marker.
+    // ONE COMPARATOR, no act naming it: the terms the seat last saw
+    // (AppState::SelectionSeatTerms, which names them and why) against the
+    // terms now. Where they differ it records the new ones and, ON THE MAIN
+    // PAGE, with no marker selected, no focus standing and no trim flag
+    // selected, runs the coincidence auto-select; where they do not it does
+    // nothing — idempotent, a call too many costing a compare. INSIDE THE
+    // `h` VIEW IT SELECTS NOTHING (the view's own edges re-acquire over its
+    // own list, auto_select_history_item_at_playhead) and records still, so
+    // the view's exit is a change. With no piece loaded it neither records
+    // nor selects, so a session's first call past its load is a change. No
+    // camera moves and no audition ends: the auto-select's reseat is a
+    // provable no-op for the playhead.
+    // ITS CALLS, main.cpp's hooks, each at its act's END: the chrome's
+    // commands, the car's buttons and the close, each INSIDE the camera
+    // act's bracket after the act and before end_camera_act (a flag motion
+    // the select asks rides the act's ladder); the pointer's press, release
+    // and motion; a resize's drag finalize; the history prefetch's
+    // completion (whose failed scan closes the view); and the tick: past the
+    // launch load, past the A / B audition's natural-end switch, and once
+    // ahead of every snapshot publish, so whatever a tick or a completion
+    // changed is settled before the KEYS section the taps are admitted on is
+    // written. The hooks left out change no term: the touch navigation's
+    // and the fling offer (the camera; the TRIM sweep's trim; ADD SEL's
+    // sweep, the selection alone), the activation edge (the playback), the
+    // pointer's leave (the hovers), the pre-paint hook (the springs) and
+    // the render's, the plate's and the history commit's completions (the
+    // map as painted, the plate, the GitHub status: the landed image reads
+    // the live map alone); the tick's call covers them all the same.
+    // Definition in input_pointer.cpp, beside the auto-select.
+    void settle_selection_on_playhead();
     // THE CAMERA IN FLIGHT (architect 2026-12-03; the rule and its proof at
     // canvas_scroll.h's THE CAMERA IN FLIGHT, the bodies in canvas_scroll.cpp):
     //   * begin_camera_act / end_camera_act — around ONE ACT, main.cpp's
@@ -1458,12 +1506,13 @@ struct GuiInputHandler {
     // architect 2026-11-25; darken_sweep_lamps, above).
     //
     // begin_touch_region(x, y) runs THE REGION FORMER'S PRESS HALF at the
-    // contact's DOWN point — deselect-all, then the drag arm
+    // contact's DOWN point — the drag arm alone
     // (arm_region_drag_at) on a waveform column, a gutter down point arming
-    // nothing; NO PLAYHEAD SEAT and NO PLAYBACK STOP of its own (the trim
-    // write's first accepted change stops a live play, write_trim_from_sweep)
-    // — EVERY REGION FORMER DROPS THE SELECTION ITS SURFACE OWNS, the family
-    // rule at RegionDragState (app_state.h). THE `h` VIEW HAS NO TRIM
+    // nothing; NO DESELECT (the trim setters leave every selection alone,
+    // architect 2026-12-17, THE TRIM SETTERS AND THE SELECTION above the
+    // struct), NO PLAYHEAD SEAT and NO PLAYBACK STOP of its own (the trim
+    // write's first accepted change stops a live play,
+    // write_trim_from_sweep). THE `h` VIEW HAS NO TRIM
     // FORMER ("history cannot edit trim"); touch_sweep_armed keeps TRIM's
     // begin out of it.
     // UNDER THE LIT ADD SEL LAMP INSTEAD (architect 2026-11-10:
@@ -3016,7 +3065,7 @@ private:
     //       LIVE trim and the trim family's one commit tail run once
     //       (commit_trim_mutation — the crossed/equal reset, the waveform's
     //       damage, the preview trigger, TRIM put out; the playhead
-    //       untouched) with the setter's deselect. The pair the tab already
+    //       and the selection untouched, architect 2026-12-17). The pair the tab already
     //       holds is the store's own no-op. THEN THE PRESET IS FRAMED
     //       (2026-10-28), on the no-op arm too: the one span framer,
     //       run_span_framing_command. THEN THE LIST CLOSES (architect
@@ -3640,7 +3689,8 @@ private:
     // written straight into the trim store as an ordered pair — no domain hop
     // in here. Its one entry is the TRIM arm lamp's touch sweep, which
     // calls it PER MOTION EVENT, so a stroke sets the trim in one gesture. It takes the setter's regime at the first accepted change
-    // — the trim-mutation playback stop and the deselect — and leaves the
+    // — the trim-mutation playback stop; the selection left alone (architect
+    // 2026-12-17) — and leaves the
     // shared commit tail to the release (commit_region_sweep); it writes no playhead (the rule at the head of
     // input_trim.cpp). IT ENFORCES NO
     // WIDTH: the ordered pair is written as the two ends describe it, walls
@@ -3677,8 +3727,8 @@ private:
     // window renders untrimmed and plays to the
     // natural end). Read-only admits it (trim is band, the ruling at
     // read_only_key_blocked); the body then delegates WHOLE to
-    // handle_trim_clear_both. A trim MAXIMIZER, not a setter: it does NOT
-    // deselect. It is also THE RECOVERY ROUTE — trim has no undo, and this is
+    // handle_trim_clear_both. A trim MAXIMIZER, not a setter; like every
+    // trim route it leaves the selection alone. It is also THE RECOVERY ROUTE — trim has no undo, and this is
     // the keyboard's way back to the whole song, the pointer's and the finger's being a bound dragged onto its
     // partner.
     void handle_trim_maximize();
@@ -3720,9 +3770,9 @@ private:
     // (end_trim_flag_press, input_trim.cpp), which leaves a lit TRIM lamp as
     // it stands (the difference stated once at commit_trim_mutation's lamp
     // line, input_trim.cpp; architect 2026-12-03).
-    // Callers own everything around it: their refusals, the playback stop and
-    // the setter's deselect, which differ per route by
-    // ruling. ONE DELIBERATE NON-CALLER, a different tail by design:
+    // Callers own everything around it: their refusals and the playback
+    // stop, which differ per route by
+    // ruling (no route touches the selection, architect 2026-12-17). ONE DELIBERATE NON-CALLER, a different tail by design:
     // handle_trim_clear_both (the Shift+T maximizer resets rather than
     // auto-clears — a non-setter), which spells its own reset, repaint,
     // trigger and the TRIM lamp's put-out.
@@ -3994,8 +4044,9 @@ private:
     // W+target is a consumed refusal (marker_drag.h). With no selection the
     // arrows are in the WAVEFORM lane and step the cursor alone. The model
     // stands on the marker-nudge behaviour itself. LANE EXIT IS ANY
-    // DESELECTING ROUTE (architect 2026-07-29): Home/End, a waveform click, a trim setter's deselect, an
-    // undo restore that empties the selection, and so on. There is no
+    // DESELECTING ROUTE (architect 2026-07-29): Home/End, a waveform click, an
+    // undo restore that empties the selection, and so on (a trim setter is
+    // none, architect 2026-12-17). There is no
     // gesture fallback, so a marker-lane step that refuses stays a consumed no-op.
     // Distinct from the AUDITION SCRUB, which is untouched by all of this: that
     // is the waveform's one-shot CLICK ACT (scrub_act_at / scrub_press_at — the

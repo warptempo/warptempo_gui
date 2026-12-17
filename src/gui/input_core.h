@@ -402,8 +402,8 @@ public:
     //     answering false — means the pan.
     //   * region_begin(at): the armed sweep resolved on the pan zone at the
     //     slop crossing — the GUI arms its region former at the DOWN point
-    //     (the lit lamp's former's own press half: TRIM's deselect and drag
-    //     arm, ADD SEL's selection snapshot and arm), or refuses
+    //     (the lit lamp's former's own press half: TRIM's drag arm, no
+    //     deselect, ADD SEL's selection snapshot and arm), or refuses
     //     inside the body (prompt, the editors, the two overlay modes,
     //     loading/empty audio, live pointer gesture); a refused begin makes
     //     the two hooks below no-ops through the drag's own !active guard, so

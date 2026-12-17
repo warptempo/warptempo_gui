@@ -327,7 +327,9 @@ void GuiPhaseResetMarkersOps::delete_selected_phase_reset() {
     ask_flag_exits(app, pre_state, live_idx);
     // A DELETE RESTS AN EMPTY SELECTION (architect 2026-07-30, the warp
     // delete's twin): there is no span state for a 2+ delete to rest — the
-    // region IS the trim.
+    // region IS the trim. A stack's member left exactly on the playhead is
+    // seated at the act's end, as in the warp column
+    // (GuiInputHandler::settle_selection_on_playhead, architect 2026-12-17).
     selection.clear_selection();
     // THE IDENTITY HINT, the warp delete's twin (delete_selected_marker,
     // warpmarkers_ops.cpp): live_idx names the deleted rows in the PRE-delete

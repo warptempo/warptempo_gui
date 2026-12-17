@@ -427,7 +427,10 @@ void GuiWarpMarkersOps::delete_selected_body(bool with_references) {
     ask_flag_exits(app, pre_state, live_idx);
     // A DELETE RESTS AN EMPTY SELECTION (architect 2026-07-30): there is no
     // span state to write into — the region IS the trim — and the delete
-    // leaves the trim exactly as it found it.
+    // leaves the trim exactly as it found it. Where another marker stands
+    // exactly on the playhead (a coinciding stack's member left), the act's
+    // end seats it (GuiInputHandler::settle_selection_on_playhead, architect
+    // 2026-12-17: the delete is a store edit).
     selection.clear_selection();
     // THE IDENTITY HINT, AND A DELETE OWES ONE (the contract and the producer
     // enumeration are at restore_touched_indices, app_state.h). live_idx names

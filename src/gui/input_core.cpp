@@ -217,7 +217,7 @@ void GuiInputCore::resolve_touch_window_to_region() {
     // NOTHING pointer-shaped starts — no entry motion, no press, the touch
     // hold never raised (the single-nav model, not the Pointer one). The
     // begin fires at the DOWN point — the lit lamp's former's press half runs
-    // there (TRIM's deselect and drag arm, NO playhead seat, the trim's
+    // there (TRIM's drag arm, no deselect, NO playhead seat, the trim's
     // writers never move it; ADD SEL's snapshot and arm, no
     // deselect), so the span anchors where the contact landed — and the crossing
     // position is the gesture's own first leg, staged for the frame

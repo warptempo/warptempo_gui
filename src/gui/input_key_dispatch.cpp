@@ -318,8 +318,8 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
     // Shift+T, the PRESETS key's hold, maximizes the trim window back to the
     // full song. Trim is
     // BAND, not content (the header), so it is admitted, and its internal
-    // behavior is untouched: the maximizer's identity guard, the setter's
-    // deselect and the trim-mutation playback stop are all
+    // behavior is untouched: the maximizer's identity guard and the
+    // trim-mutation playback stop are
     // the same code taking the same decisions. The term is named for the ACT
     // rather than a key, so a move of its key is a spelling change here.
     const bool is_trim_maximize = is_trim_reset_key(key, mods);
@@ -6701,8 +6701,8 @@ void GuiInputHandler::build_trim_presets_rows(int highlight) {
 // PRESET IS FRAMED, AND THE LIST CLOSES (architect 2026-11-19: "On
 // selecting a trim preset, the overlay should close."; the walk, DOWN / UP,
 // moves the highlight without applying). Both bounds are written and
-// the trim family's one commit tail runs ONCE (commit_trim_mutation), then
-// the setter's deselect, the trim setters' shape. NO PLAYBACK STOP OF ITS
+// the trim family's one commit tail runs ONCE (commit_trim_mutation), the
+// selection left alone (architect 2026-12-17). NO PLAYBACK STOP OF ITS
 // OWN: the list's open took the modal stop and nothing plays under it, and
 // the close resumes nothing. THE PAIR THE TAB ALREADY HOLDS is the store's
 // own no-op, nothing written. The pair is in its walls by the read's own
@@ -6739,10 +6739,9 @@ void GuiInputHandler::trim_presets_apply(int index) {
         app.trim.begin_frame = p.begin;
         app.trim.end_frame   = p.end;
         commit_trim_mutation();
-        // THE TRIM SETTER'S DESELECT, the markers' alone: a trim flag's
-        // selection stays (Selection::clear_marker_selection; architect
-        // 2026-12-03).
-        selection.clear_marker_selection();
+        // THE SELECTION STANDS (architect 2026-12-17: the trim setters
+        // leave every selection alone, input_handler.h's THE TRIM SETTERS
+        // AND THE SELECTION).
     }
     run_span_framing_command();
     close_picker();
@@ -9500,7 +9499,11 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
 // silently discarding the jump. A SKIP THAT LANDS ON A TRIM FLAG'S LANDING
 // FRAME SELECTS THAT FLAG instead, as its tap does (architect 2026-12-04;
 // playhead_skip_trim_flag, the rule): the markers' selection goes all the
-// same, and the flag the playhead lands on is the selection it leaves.
+// same, and the flag the playhead lands on is the selection it leaves. A
+// SKIP NEVER SELECTS A MARKER (architect 2026-12-17, "3 b"): a marker on
+// the landing — the piece's first frame in source view, the norm — stays
+// unselected, the skip changing neither the lane shown nor the picture, so
+// the act's end seats nothing (settle_selection_on_playhead, input_handler.h).
 //
 // THE LANDING FRAME COMES FROM THE SHARED OWNER
 // (playhead_skip_landing_frame, viewport.cpp), whose two arms this body selects
@@ -9593,6 +9596,11 @@ void GuiInputHandler::run_playhead_end_jump(bool forward, bool whole_piece) {
 // LIVE IT IS REACHED ONLY WITH AN EMPTY SELECTION, because on_key's
 // marker-lane branch claims the press first and returns; in the `h` view only
 // with no diff flag focused or selected, the mode's arm refusing otherwise.
+// A STEP NEVER SELECTS (architect 2026-12-17): landing exactly on a marker
+// it leaves that marker unselected — a step that selected would turn the
+// walk, and a held key's repeats, into nudges of that marker — the step
+// changing neither the lane shown nor the picture, so the act's end seats
+// nothing (settle_selection_on_playhead, input_handler.h).
 void GuiInputHandler::run_waveform_lane_playhead_step(
     HorizontalArrowStep step) {
     // THE CAMERA IS THE HOLD POSTURE'S, read BEFORE the act, and the posture

@@ -72,7 +72,7 @@
 // window or outside it. THE MEMBERSHIP, the routes
 // that write a trim bound, none of which writes the cursor:
 //   * THE SWEEP (write_trim_from_sweep, below — the TRIM arm lamp's touch
-//     drag, 2026-11-07): its begin deselects and arms and seats no playhead,
+//     drag, 2026-11-07): its begin arms and seats no playhead,
 //     its motion writes the trim alone, its release commits through
 //     commit_region_sweep;
 //   * THE TRIM PRESETS LIST's APPLY (architect 2026-10-28,
@@ -85,9 +85,11 @@
 //   * Shift+T, PRESETS' hold, the maximizer (handle_trim_clear_both).
 // The first three run the shared commit tail (commit_trim_mutation); the
 // maximizer is its one deliberate non-caller. Each route's EXISTING regime
-// stands — the trim-mutation playback stop (a stop moves no cursor) and the
-// setter's deselect, the markers' alone (Selection::clear_marker_selection:
-// a selected trim flag stays selected).
+// stands — the trim-mutation playback stop (a stop moves no cursor) — AND
+// NO TRIM ROUTE TOUCHES THE SELECTION (architect 2026-12-17, the trim
+// setters' deselect retired; input_handler.h's THE TRIM SETTERS AND THE
+// SELECTION): a marker selected, the playhead on it, stays selected, and
+// so does a selected trim flag.
 // THE ONE ROAD THAT MOVES IT IS A TRIM FLAG'S OWN (architect 2026-12-03:
 // the flags "would move the playhead on selection"; AppState::
 // trim_flag_selected): its press lands the playhead on the flag's landing,
@@ -344,8 +346,8 @@ void GuiInputHandler::handle_trim_clear_both() {
         // — on this writing arm alone: an already-full reset writes nothing.
         if (app.trim_armed) set_trim_armed(false);
         // AND THE PLAYHEAD STAYS WHERE IT IS (architect 2026-11-07: no trim
-        // write moves it, the rule at this file's head). The
-        // maximizer is not a SETTER either — it deselects nothing.
+        // write moves it, the rule at this file's head), and the selection
+        // with it (no trim route touches it, architect 2026-12-17).
     }
 }
 
@@ -365,7 +367,9 @@ void GuiInputHandler::handle_trim_clear_both() {
 //
 // It is the SETTER's regime whole, taken at the FIRST ACCEPTED bound change:
 // the trim-mutation playback stop
-// and the setter's deselect fire here, once, past the refusals; the shared
+// fires here, once, past the refusals, and the selection is left alone
+// (architect 2026-12-17; input_handler.h's THE TRIM SETTERS AND THE
+// SELECTION); the shared
 // commit tail belongs to the RELEASE (commit_region_sweep, input_pointer.cpp).
 // THE PLAYHEAD IS NEVER WRITTEN (the rule at this file's head, 2026-11-07).
 //
@@ -425,14 +429,9 @@ bool GuiInputHandler::write_trim_from_sweep(int64_t anchor_source,
     playback_lifecycle.stop_playback_if_playing();
     app.trim.begin_frame = begin;
     app.trim.end_frame   = end;
-    // THE SETTER'S DESELECT (architect 2026-07-29): every trim setter empties
-    // the markers' selection as it commits, and leaves a trim flag's
-    // (Selection::clear_marker_selection; AppState::trim_flag_selected,
-    // architect 2026-12-03). The sweep's press already deselected; this
-    // is the write's own rule stated where every other setter states it, and it
-    // is idempotent.
-    selection.clear_marker_selection();
-    // THE PLAYHEAD DOES NOT MOVE (the rule at this file's head) and nothing
+    // THE SELECTION STANDS (architect 2026-12-17: the trim setters leave
+    // every selection alone, input_handler.h's THE TRIM SETTERS AND THE
+    // SELECTION). THE PLAYHEAD DOES NOT MOVE (the rule at this file's head) and nothing
     // commits mid-gesture: the repaint — the waveform's area — is the
     // caller's, on this function's true answer (the head of this body), and
     // the release runs the shared commit tail.
@@ -617,9 +616,9 @@ void GuiInputHandler::end_trim_flag_press() {
 // makes a second Reset Trim a silent no-op (the ruling at that function) and whose
 // tail owns the repaint
 // (the waveform's) and the target_render trigger. IT TOUCHES NO REGION AND
-// NO SELECTION: it is a trim MAXIMIZER, not a SETTER, so the setter-deselect
-// rule does not reach it, and no trim-window highlight stands to re-sync
-// (architect 2026-07-30). In target view the scrim slides off to the walls
+// NO SELECTION: it is a trim MAXIMIZER, not a SETTER, no trim route touches
+// the selection (architect 2026-12-17), and no trim-window highlight stands
+// to re-sync (architect 2026-07-30). In target view the scrim slides off to the walls
 // from the next frame (AppState::trim_scrim).
 void GuiInputHandler::handle_trim_maximize() {
     // NOT IN SOURCE VIEW, silently (the trim is target view's, whole:

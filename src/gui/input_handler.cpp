@@ -644,7 +644,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // own therefore arrives by construction: the target-view entry validation and
     // its error notice, the domain translation of viewport / playhead / zoom,
     // the flag editor teardown and the iter wipe, the selection clear, the
-    // coincidence auto-select (the column entry's; the audio switch runs none,
+    // coincidence auto-select (the column entry's; the audio switch runs none
+    // of its own, the act's end seating it, settle_selection_on_playhead;
     // auto_select_marker_at_playhead), and the synchronous plate rebuild.
     // There is no third view-switch route to keep in step with the other two.
     // A refused target entry (the tripwire class, unreachable from
@@ -3070,7 +3071,10 @@ void GuiInputHandler::drop_phase_reset_crossing() {
     // carded (kMarkerDropOffEdgeCard, asked in the P column after the
     // switch, the geometry the reset would paint in) — leave the view where
     // the switch put it: the act asked for the P column and got there, which
-    // is honest even when the reset could not be placed. THE SPENT SELECTION'S LAMP EDGE
+    // is honest even when the reset could not be placed, and the act's end
+    // seats the reset standing exactly on the playhead there, if any, the
+    // column switch being a change of the lane shown
+    // (settle_selection_on_playhead, architect 2026-12-17). THE SPENT SELECTION'S LAMP EDGE
     // is the create body's, on its accepted path alone (selection_consumed's
     // inventory, app_state.h): a refusal here leaves Add to Selection lit.
     card_op_refusal(notifications,
