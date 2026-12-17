@@ -30,14 +30,14 @@ ONE PRODUCT, THE TABLET'S LIBRARY: CMake has NO OPTIONS, a non-Android configura
 
 ## Dependencies
 
-The APK's native half: every library static from the gitignored `deps/prebuilt/`, cross-built by `deps/*.sh` (fftw, freetype, harfbuzz, pixman, cairo + cairo-ft, libcrypto under libssh2 under libgit2), the NDK / build-tools / JDK fetched by `deps/toolchain/`; the platform's own libraries are the nine of `apk/build_apk.sh`'s DT_NEEDED check. The Java half: Material Components 1.14.0 over AppCompat, 54 files pinned by sha256 (`deps/toolchain/material_closure.txt`). The host needs `zip`, `unzip`, `meson`, `ninja`. THE BUILD RENDERS NOTHING AND BUNDLES NO FACE AND NO DRAWING OF ITS OWN: one asset (`assets/device_config_defaults`), an XML launcher icon, Material Symbols as vector drawables. Audio I/O is in-tree and WAV-only. C++23, `-Wall -Wextra`. No Pango, SDL, GTK, GLFW; nothing asks fontconfig. targetSdk 34 (`deps/toolchain/00_env.sh`). Licences and ported code: `THIRD_PARTY.md`.
+The APK's native half: every library static from the gitignored `deps/prebuilt/`, cross-built by `deps/*.sh`, the NDK / build-tools / JDK fetched by `deps/toolchain/`; the platform's own libraries are the nine of `apk/build_apk.sh`'s DT_NEEDED check. The Java half: Material Components 1.14.0 over AppCompat, 54 files pinned by sha256 (`deps/toolchain/material_closure.txt`). THE BUILD RENDERS NOTHING AND BUNDLES NO FACE AND NO DRAWING OF ITS OWN: one asset (`assets/device_config_defaults`), an XML launcher icon, Material Symbols as vector drawables. Audio I/O is in-tree and WAV-only. C++23, `-Wall -Wextra`. No Pango, SDL, GTK, GLFW; nothing asks fontconfig. targetSdk 34 (`deps/toolchain/00_env.sh`). Licences and ported code: `THIRD_PARTY.md`.
 
 ## Testing / Verification
 
 There is NO automated test suite and that is a constraint. Do not propose automated tests, regression harnesses or commercial-tool comparisons (the engine is frozen).
 THERE IS NO LAPTOP EYEBALL ROAD: every GUI check is adb on the tablet — `input tap` + `screencap` (two builds through the same states, byte for byte, the status row excepted, prove a change left the picture alone); `adb logcat -s warptempo:I` when the screen dozes (a dozing tablet screencaps black); `dumpsys SurfaceFlinger --timestats` is the cadence proof (`android_notes.md` §18, the instrument and its traps). A reboot kills wireless adb: re-arm over USB with `adb tcpip 5555`. The tablet's config: `adb shell run-as com.warptempo.gui`.
 
-THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/mockup/README.md`, `road.py`; settled, never re-derived from a screenshot): THE iCCP TAG SAYS WHAT THE BYTES ARE (tagged: Display-P3 coordinates; untagged: sRGB). A TABLET SCREENCAP IS sRGB BYTES UNDER AN sRGB TAG SINCE ONE UI 9 (on 8.5 the panel's output under a Display-P3 tag): `road.py check` says which, `road.py srgb` gives the authored hex.
+THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.py`; settled): THE iCCP TAG SAYS WHAT THE BYTES ARE (tagged: Display-P3 coordinates; untagged: sRGB). A TABLET SCREENCAP IS sRGB BYTES UNDER AN sRGB TAG SINCE ONE UI 9: `road.py check` says which, `road.py srgb` gives the authored hex.
 
 ## Roles and Process
 
@@ -146,6 +146,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - A DROPPED MARKER'S FLAG EXPANDS, A DELETED ONE'S COLLAPSES, ALONG X, as do undo and redo (pairing their rows), a label's resize, the Warp / Phase Reset switch and the history view's edges; A MARKER THE PROGRAM MOVES SLIDES (a nudge, a restore); no scale, no fade; NOTHING ENTERS AFTER A SWITCH OF PICTURE; DISABLE STAYS A SWITCH OF TONE AT ONCE (`FlagWidthMotions`; `ask_flag_restore`, `ask_flag_moves`, `ask_flag_lane`).
 - THE CROWDING: a flag ends 2 U short of the next marker, its label cut then gone, never narrower than the 4 U stub (`lay_flags`, `lay_flag_label`).
 - THE PRESS IS THE FLAG AS PAINTED; a trim flag ranks first (`topmost_flag_rect`, `FlagHitRect`, `plain_lane_press_at`, `trim_flag_at`).
+- THE COINCIDENCE RULE IS ONE RULE: an act changing the lane shown or the picture and ending with nothing selected selects the marker on the playhead; the playhead's moves and the skips never do (`settle_selection_on_playhead`).
 - THE WARP COINCIDENCE IS THE PARSER'S (`warp_coincident_members`); PHASE RESETS: ANYTHING GOES.
 - THE GROUP VERBS: Toggle Inherit acts on every selected marker; the positional verbs collapse to the focus (position_nudge.h's head).
 - THE TWO DOUBLE TAPS: on a flag its editor, on the empty flags' strip a new marker; Android's window and slop (`DoubleClickSurface`, `double_tap_at`). NO HOLD ON THE WAVEFORM.

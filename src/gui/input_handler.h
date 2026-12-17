@@ -1220,9 +1220,11 @@ struct GuiInputHandler {
     // and motion; a resize's drag finalize; the history prefetch's
     // completion (whose failed scan closes the view); and the tick: past the
     // launch load, past the A / B audition's natural-end switch, and once
-    // ahead of every snapshot publish, so whatever a tick or a completion
-    // changed is settled before the KEYS section the taps are admitted on is
-    // written. The hooks left out change no term: the touch navigation's
+    // ahead of the tick's own snapshot publish, so whatever a tick or a
+    // completion changed is settled before the KEYS section the taps are
+    // admitted on is written. The blank snapshot published once before a
+    // project's load blocks the loop needs no call: no piece is loaded
+    // there, and the seat neither records nor selects. The hooks left out change no term: the touch navigation's
     // and the fling offer (the camera; the TRIM sweep's trim; ADD SEL's
     // sweep, the selection alone), the activation edge (the playback), the
     // pointer's leave (the hovers), the pre-paint hook (the springs) and

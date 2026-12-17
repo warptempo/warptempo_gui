@@ -2275,7 +2275,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // completion since the last one changed (the drop's take-up; the
         // live-total clamp above moves the playhead alone, no term) is
         // settled before the KEYS section the taps are admitted on is
-        // written; after an act's own call, a compare.
+        // written; after an act's own call, a compare. (The blank snapshot
+        // before a project's load, published with no piece loaded, needs no
+        // seat: the seat is a no-op while no audio is loaded.)
         input_handler.settle_selection_on_playhead();
         {
             const GuiCameraAct seat = input_handler.land_camera_for_reading();
