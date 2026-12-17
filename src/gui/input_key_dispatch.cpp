@@ -948,7 +948,8 @@ void GuiInputHandler::close_history_mode(bool lane_moves) {
     // user's across both edges, which is what lets one A/B tab stand framed
     // wide while the other stands zoomed — so there is nothing to read out,
     // nothing to translate and nothing to put back; a live selection the
-    // playhead has left ends below, and nothing comes back in its place. The
+    // playhead has left ends below, and nothing of the entry comes back in
+    // its place, the coincidence alone re-acquiring a selection there. The
     // field block at AppState::HistoryMode owns the ruling.)
     app.history_mode = AppState::HistoryMode{};
     app.history_mode.generation = generation;
@@ -986,8 +987,27 @@ void GuiInputHandler::close_history_mode(bool lane_moves) {
     // A LOAD IN PLACE'S CLOSE runs this too, harmlessly: its apply clears the
     // selection and seats the corners again before anything reads them
     // (apply_recipe_in_place).
-    if (marker_selection_standing(app) &&
-        !playhead_coincides_with_focus(app, audio)) {
+    // AND WHERE NO LIVE SELECTION STANDS THE AUTO-SELECT RUNS TOO (architect
+    // 2026-12-17, of a moved marker reverted in the view: "when I hit
+    // revert, the cursor stands under the restored marker, but it's not
+    // selecting the marker"): the coincidence auto-select runs wherever the
+    // playhead stands on no live focus, not only where a stale selection had
+    // to end, so an exit with the live selection empty — Revert's, whose
+    // store write clears it (run_history_revert), or a plain exit with none
+    // standing — re-acquires the marker standing exactly on the playhead, as
+    // a restore's empty arm does (Undo::restore_visual_tail), no camera and
+    // no playhead move. THE ONE CASE IT DOES NOT RUN: no live selection and A
+    // TRIM FLAG SELECTED (AppState::trim_flag_selected): with no live marker
+    // selection to return to the screen the flag is the whole selection, and
+    // on the main page a selected trim flag the playhead rests on, a marker
+    // coinciding at its landing unselected, is a legal state (the flag's tap
+    // selects it alone), so the exit keeps it and selects no marker. Where a
+    // live selection stood, the arm is the one above (cleared, then
+    // re-acquired; a marker it selects ends the flag).
+    const bool live_selection_standing = marker_selection_standing(app);
+    if (live_selection_standing
+            ? !playhead_coincides_with_focus(app, audio)
+            : app.trim_flag_selected == GuiTrimFlag::None) {
         app.flag_corners.seat_all();
         selection.clear_marker_selection();
         auto_select_marker_at_playhead(app, audio, selection, viewport);
@@ -3942,7 +3962,12 @@ void GuiInputHandler::run_history_revert() {
         }
         // THE LIVE SELECTION GOES, the wholesale-store-change convention (the
         // load-in-place's own line, and the deletes'): it is a set of STORE
-        // indices, and this act inserts and removes under them.
+        // indices, and this act inserts and removes under them. THE EXIT
+        // RE-ACQUIRES BY COINCIDENCE (architect 2026-12-17): the close below
+        // finds the live selection empty and selects the marker standing
+        // exactly on the playhead — the restored one where the view had
+        // landed it on that item — no camera and no playhead move
+        // (close_history_mode, the rule).
         selection.clear_selection();
         if (phase) undo.push_undo_phase_reset(std::move(phase_pre));
         else       undo.push_undo_warp(std::move(warp_pre));

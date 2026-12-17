@@ -2935,8 +2935,10 @@ inline TrimState full_trim_window(int64_t total_frames) {
 // switch, and is CLEARED by the `p` column switch, by the tab switch and,
 // where the playhead has left its focus, by the `h` view's exit — each of
 // which then auto-selects a marker whose land value is exactly the RESTING
-// playhead, as the source load does and a restore whose own selection is
-// empty — an undo, a redo, a Load in Place (the call-site inventory at
+// playhead (the exit also where no live selection stood, a selected trim
+// flag aside; architect 2026-12-17), as the source load does and a restore
+// whose own selection is empty — an undo, a redo, a Load in Place (the
+// call-site inventory at
 // auto_select_marker_at_playhead's declaration, input_handler.h). The one domain
 // hazard this value-shaped band does carry — a target total changed between
 // switches — is handled by the single clamp_playhead_to_live_domain call at the
@@ -4328,9 +4330,11 @@ struct AppState {
     // the `t` audio-view switch (which translates domains, not columns) and is
     // CLEARED OUTRIGHT by the `p` column switch and by the tab switch, both of which
     // then re-acquire by coincidence (auto_select_marker_at_playhead,
-    // input_pointer.cpp), as the `h` view's exit does where the playhead has
-    // left its focus (close_history_mode; architect 2026-12-07). The rule and
-    // its rationale are stated at ViewState.
+    // input_pointer.cpp), as the `h` view's exit does wherever the playhead
+    // stands on no live focus, a live selection it has left ending first,
+    // save where a trim flag stands selected with no live selection
+    // (close_history_mode; architect 2026-12-07, 2026-12-17). The rule
+    // and its rationale are stated at ViewState.
     std::set<int> selected_markers;
     int           last_selected_marker = -1;
 
@@ -5059,7 +5063,11 @@ struct AppState {
     //     AFTER THE EXIT HAS ENDED A LIVE SELECTION THE PLAYHEAD LEFT
     //     (architect 2026-12-07) by the markers' clear alone, so a flag the
     //     view's tap selected, the playhead resting on it, stands where the
-    //     exit's coincidence auto-select then selects no marker. THE TRIM
+    //     exit's coincidence auto-select then selects no marker; WHERE NO
+    //     LIVE MARKER SELECTION STOOD the auto-select does not run under a
+    //     selected flag (architect 2026-12-17), so the flag stands and a
+    //     marker coinciding at its landing stays unselected, as on the main
+    //     page after the flag's tap. THE TRIM
     //     SETTERS' DESELECT LEAVES IT (Selection::clear_marker_selection: a
     //     sweep's press and its writes, a preset's apply): a trim write by
     //     another road leaves the flag selected and the playhead where it is,

@@ -1207,8 +1207,8 @@ static void seat_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
 // the callers are ENTRIES — the A/B tab switch, the `p` column swap, the
 // source load — and an entry is a restore or a switch, neither of which moves
 // the playhead in the music; THE `h` VIEW'S EXIT, a switch of the lane back
-// to the live column, where the playhead has left the live selection's
-// focus (close_history_mode; architect 2026-12-07); and A RESTORE WHOSE OWN
+// to the live column, wherever the playhead stands on no live focus
+// (close_history_mode; architect 2026-12-07, 2026-12-17); and A RESTORE WHOSE OWN
 // SELECTION IS EMPTY (an
 // undo's or a redo's step, a walk's last, a Load in Place: the restore visual
 // tail's empty arm, Undo::restore_visual_tail, undo.cpp; architect

@@ -465,10 +465,12 @@ void reseat_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
 // each stating only its own class and pointing there: the source load's tail
 // (file_loader.cpp), the column entry (select_active_markers_view) and the
 // tab switch's entry (switch_active_tab_view_to), both in active_views.cpp,
-// THE `h` VIEW'S EXIT where the playhead has left the live selection's focus
+// THE `h` VIEW'S EXIT wherever the playhead stands on no live focus
 // (GuiInputHandler::close_history_mode, input_key_dispatch.cpp; architect
-// 2026-12-07: the selection ends there, as at a view switch, and this
-// re-acquires one, no camera moving),
+// 2026-12-07: a live selection the playhead has left ends there, as at a
+// view switch, and this re-acquires one, no camera moving; 2026-12-17: an
+// exit with no live selection standing re-acquires too, Revert's among
+// them, unless a trim flag stands selected),
 // and A RESTORE WHOSE OWN SELECTION IS EMPTY, the restore visual tail's empty
 // arm (Undo::restore_visual_tail, undo.cpp; architect 2026-12-06 for a Load
 // in Place, 2026-12-07 for an undo's and a redo's step), ONE BODY for the
