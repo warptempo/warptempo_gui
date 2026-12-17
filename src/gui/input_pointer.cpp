@@ -1084,10 +1084,9 @@ void land_playhead_on_marker(AppState& app, const GuiAudio& audio,
 //   * THE COINCIDENCE AUTO-SELECT (auto_select_marker_at_playhead, below), whose
 //     land is a PROVABLE NO-OP — its selection predicate IS the frame half's
 //     equality test — so there is no movement to answer for. Its callers (the
-//     inventory at its declaration, input_handler.h) are the entries, the
-//     `h` view's exit, the restore visual tail's empty arm and the seat at
-//     an act's end, which are loads, restores, switches and edits of the
-//     lane shown, not movements.
+//     inventory at its declaration, input_handler.h) are the seat at an
+//     act's end and the tab and column entries, which answer loads,
+//     restores, switches and edits of the lane shown, not movements.
 // Named rather than spelled as a flag on the land: a parameter meaning "skip the
 // rule this time" is the hand-listed inventory in disguise.
 void reseat_playhead_on_marker(AppState& app, const GuiAudio& audio,
@@ -1205,25 +1204,16 @@ static void seat_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
 // a focus pays the land, and this route paying it in the degenerate case is what
 // keeps the rule exceptionless.
 // NO MOVEMENT, AND THAT IS A RULING RATHER THAN AN OBSERVATION (2026-08-19):
-// the callers are ENTRIES — the A/B tab switch, the `p` column swap, the
-// source load — and an entry is a restore or a switch, neither of which moves
-// the playhead in the music; THE `h` VIEW'S EXIT, a switch of the lane back
-// to the live column, wherever the playhead stands on no live focus, save
-// where no live marker selection stood and a trim flag stands selected,
-// which the exit keeps (close_history_mode; architect 2026-12-07,
-// 2026-12-17); and A RESTORE WHOSE OWN
-// SELECTION IS EMPTY (an
-// undo's or a redo's step, a walk's last, a Load in Place: the restore visual
-// tail's empty arm, Undo::restore_visual_tail, undo.cpp; architect
-// 2026-12-06, 2026-12-07), which re-acquires by coincidence as an entry
-// does, in the arm that moves no camera, and this route moves none either
-// (the order's reasons at that definition); and THE SEAT at an act's end
-// that changed the lane shown or the picture and left nothing selected
-// (GuiInputHandler::settle_selection_on_playhead, architect 2026-12-17),
-// whose acts' own moves of the playhead are theirs, the seat moving none.
-// The authoritative call-site
-// inventory is at the declaration (input_handler.h). So this route reseats
-// rather than lands.
+// its road is THE SEAT at an act's end that changed the lane shown or the
+// picture and left nothing selected (GuiInputHandler::
+// settle_selection_on_playhead, architect 2026-12-17) — a load, a restore
+// selecting nothing (an undo's or a redo's step, a walk's last, a Load in
+// Place), the `h` view's exit, a switch, a store edit — whose acts' own
+// moves of the playhead are theirs, the seat moving none; and its two early
+// callers are ENTRIES, the A/B tab switch and the `p` column swap, a switch
+// neither of which moves the playhead in the music. The authoritative
+// call-site inventory is at the declaration (input_handler.h). So this
+// route reseats rather than lands, in the arm that moves no camera.
 // THE SCAN IS SELECT-FIRST, AND IT STAYS THAT WAY (architect 2026-09-02): it
 // walks the store in ORDER and takes the first
 // marker on the frame, with no disabled term — so where a stack shares one
@@ -1246,9 +1236,9 @@ void auto_select_marker_at_playhead(AppState& app, const GuiAudio& audio,
     if (hit < 0) return;
     selection.set_single_selection(hit);
     // THROUGH THE RESEAT, NOT THE LAND (2026-08-19): the land ENDS AN A/B
-    // AUDITION and this route must not, its callers being the ENTRIES, the
-    // `h` view's exit, the restore visual tail's empty arm and the act's
-    // end's seat — loads, restores, switches and edits, not movements (the audition's own two tab switches among them). The exemption is free of judgement here: this
+    // AUDITION and this route must not, its callers being the act's end's
+    // seat and the two ENTRIES — loads, restores, switches and edits, not
+    // movements (the audition's own two tab switches among them). The exemption is free of judgement here: this
     // land is a PROVABLE NO-OP (the predicate that selected the marker IS the
     // write's own equality test), so there is no movement for the rule to
     // answer. The rule is at Viewport::move_playhead_to (viewport.cpp), the

@@ -214,9 +214,17 @@ void GuiActiveViews::switch_active_tab_view_to(char target_tab) {
                                     target.viewport_lattice_origin);
     else
         clamp_viewport_start(app, audio, ViewportLattice::Exact);
-    // COINCIDENCE AUTO-SELECT, the tab-entry chokepoint (the rule, the formula and
-    // the authoritative call-site inventory live at auto_select_marker_at_playhead,
-    // input_pointer.cpp / input_handler.h).
+    // COINCIDENCE AUTO-SELECT, the tab entry's own, MID-ACT (the rule, the
+    // formula and the call-site inventory live at
+    // auto_select_marker_at_playhead, input_pointer.cpp / input_handler.h).
+    // IT RUNS HERE RATHER THAN AT THE ACT'S END'S SEAT (architect
+    // 2026-12-17) because the switch's own callers read the focus it seats
+    // before their act ends: the walk keys' paired marches step from it
+    // (input_key_dispatch.cpp) and their refusal predicts it
+    // (march_refusing_tab, app_state.h), and the A / B audition's Center
+    // lands on it (apply_working_zoom); the hold's derivation below reads
+    // the settled playhead after it. The seat at the act's end then finds a
+    // selection standing, or none to find.
     // PLACED HERE by domain validity: after the playhead, trim, viewport and zoom
     // of the entering tab are all live, so the scan's land-formula conversion
     // reads the ENTERING tab's state. Its single-select damage is mid-flight
@@ -300,6 +308,13 @@ void GuiActiveViews::select_active_markers_view(char target_mode) {
     // own comment owns the inventory) — the propagate paste's column landing
     // (land_paste_in_phase_reset_view) writes its own selection one line later, and an auto-select there would
     // be overwritten for nothing.
+    // IT RUNS HERE AS WELL AS AT THE ACT'S END'S SEAT (architect
+    // 2026-12-17): on the main page the seat would select the same marker,
+    // but INSIDE THE `h` VIEW the seat selects nothing, and this call seats
+    // the hidden live selection the view's later acts read — the S/T
+    // switch's reseat on a live focus the playhead rests on
+    // (switch_active_audio_view_to) and the exit's end of a live selection
+    // the playhead left, with its trim flag arm (close_history_mode).
     // (NO clear_touch_zoom_seat call here: the W/P WRITER,
     // switch_active_markers_view_to above, clears the seat for every caller,
     // and this entry inherits it from there.)

@@ -2056,9 +2056,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             render_player.refresh_renders_to_play();
             // THE SEAT PAST THE LOAD (architect 2026-12-17; GuiInputHandler::
             // settle_selection_on_playhead): the terms were unseen until now,
-            // so this records them; the load's own coincidence auto-select
-            // has answered already (file_loader.cpp), so it selects nothing
-            // more. Published with the load's own state by the next tick.
+            // so this is a change, and the load leaving nothing selected,
+            // it selects the marker the restored cursor stands exactly on —
+            // the load's one select (file_loader.cpp selects nothing
+            // itself). Published with the load's own state by the next tick.
             input_handler.settle_selection_on_playhead();
             // THE GITHUB CHECK AT PROJECT OPEN (architect 2026-09-27): a fetch
             // and a compare on the checkpoint worker, so the first `h` of the

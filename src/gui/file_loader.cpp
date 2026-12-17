@@ -906,18 +906,14 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
         }
     }
 
-    // COINCIDENCE AUTO-SELECT, the load chokepoint (the rule, the formula and the
-    // authoritative call-site inventory live at auto_select_marker_at_playhead,
-    // input_pointer.cpp / input_handler.h). A
-    // parsed `.settings` carries a playhead but never a selection, so the
-    // session opens with a marker selected exactly when the restored cursor lands
-    // on one — the entry reads like a marker click, with the cursor standing on
-    // the selected flag from the first frame. PLACED HERE, past the target-view
-    // validity gate and its forced-S re-clamps: the scan's conversion is
-    // domain-dependent (source view identity, target view through the warp map),
-    // so it must read the view the session actually opens in and the playhead's
-    // final value. The full-window invalidate at the tail paints the result.
-    auto_select_marker_at_playhead(app, audio, selection, viewport);
+    // THE LOAD SELECTS NOTHING ITSELF (architect 2026-12-17): a parsed
+    // `.settings` carries a playhead but never a selection, and the load
+    // leaves the selection empty; THE SEAT past the load (the tick's call
+    // after this returns, main.cpp; GuiInputHandler::
+    // settle_selection_on_playhead), its terms unseen until then, selects
+    // the marker the restored cursor stands exactly on, in the view the
+    // session opens in, so the session opens with that marker selected and
+    // the cursor standing on its flag from the first frame.
 
     // THE PROJECT OPEN'S SWEEP (architect 2026-12-15; its one seat, this
     // load, and why are at remove_unlisted_batch_folders, renders_dir.h):

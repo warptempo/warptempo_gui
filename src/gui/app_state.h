@@ -2935,15 +2935,16 @@ inline TrimState full_trim_window(int64_t total_frames) {
 // re-pointed at other rows by the other tab's ordinary editing. The
 // selection lives in AppState alone, follows the `t` audio-view
 // switch, and is CLEARED by the `p` column switch, by the tab switch and,
-// where the playhead has left its focus, by the `h` view's exit — each of
-// which then auto-selects a marker whose land value is exactly the RESTING
-// playhead (the exit also where no live selection stood, a selected trim
-// flag aside; architect 2026-12-17), as the source load does and a restore
-// whose own selection is empty — an undo, a redo, a Load in Place — and as
-// THE SEAT does at every act's end that changed the lane shown or the
-// picture and left nothing selected (settle_selection_on_playhead,
-// architect 2026-12-17; the call-site inventory at
-// auto_select_marker_at_playhead's declaration, input_handler.h). The one domain
+// where the playhead has left its focus, by the `h` view's exit — and THE
+// SEAT at every act's end that changed the lane shown or the picture and
+// left nothing selected (settle_selection_on_playhead, architect
+// 2026-12-17) then selects the marker whose land value is exactly the
+// RESTING playhead: after those three, the source load and a restore whose
+// own selection is empty — an undo, a redo, a Load in Place — (the exit
+// also where no live selection stood, a selected trim flag aside); the tab
+// and column entries ask the same answer early, mid-act (the call-site
+// inventory at auto_select_marker_at_playhead's declaration,
+// input_handler.h). The one domain
 // hazard this value-shaped band does carry — a target total changed between
 // switches — is handled by the single clamp_playhead_to_live_domain call at the
 // restore.
@@ -4333,15 +4334,15 @@ struct AppState {
     // `active_markers_view` — and no snapshot of it lives anywhere. It follows
     // the `t` audio-view switch (which translates domains, not columns) and is
     // CLEARED OUTRIGHT by the `p` column switch and by the tab switch, both of which
-    // then re-acquire by coincidence (auto_select_marker_at_playhead,
-    // input_pointer.cpp), as the `h` view's exit does wherever the playhead
-    // stands on no live focus, a live selection it has left ending first,
-    // save where a trim flag stands selected with no live selection
-    // (close_history_mode; architect 2026-12-07, 2026-12-17). And at every
-    // act's end THE SEAT re-acquires one where the act changed the lane
-    // shown or the picture and left nothing selected, the `t` switch's
-    // among them (GuiInputHandler::settle_selection_on_playhead, architect
-    // 2026-12-17; its terms below). The rule
+    // then re-acquire by coincidence mid-act (auto_select_marker_at_playhead,
+    // input_pointer.cpp), and at every act's end THE SEAT re-acquires one
+    // where the act changed the lane shown or the picture and left nothing
+    // selected (GuiInputHandler::settle_selection_on_playhead, architect
+    // 2026-12-17; its terms below): the load's, a restore's selecting
+    // nothing, the `t` switch's, and the `h` view's exit's wherever the
+    // playhead stands on no live focus, a live selection it has left ending
+    // first, save where a trim flag stands selected with no live selection
+    // (close_history_mode; architect 2026-12-07, 2026-12-17). The rule
     // and its rationale are stated at ViewState.
     std::set<int> selected_markers;
     int           last_selected_marker = -1;
@@ -5100,10 +5101,10 @@ struct AppState {
     //     selection ends a trim flag's, so one standing there ends it
     //     (close_history_mode, every exit's one owner). THAT IS DECIDED
     //     AFTER THE EXIT HAS ENDED A LIVE SELECTION THE PLAYHEAD LEFT
-    //     (architect 2026-12-07) by the markers' clear alone, so a flag the
-    //     view's tap selected, the playhead resting on it, stands where the
-    //     exit's coincidence auto-select then selects no marker; WHERE NO
-    //     LIVE MARKER SELECTION STOOD the auto-select does not run under a
+    //     (architect 2026-12-07): the flag ends where a marker stands
+    //     exactly on the playhead, which the act's end's seat then selects,
+    //     and stands where none does; WHERE NO
+    //     LIVE MARKER SELECTION STOOD the seat does not select under a
     //     selected flag (architect 2026-12-17), so the flag stands and a
     //     marker coinciding at its landing stays unselected, as on the main
     //     page after the flag's tap. THE TRIM
@@ -7402,9 +7403,9 @@ struct AppState {
     // chokepoint: every Selection mutator writes the focus through
     // Selection::seat_focus (selection.cpp), which resets the axis — the Tab
     // walk, the paired marches (whose two marker steps go through it), Ctrl+J's
-    // jump, the load's and the undo/redo
-    // restores' auto-select and sanitize, `p` / the tab switch's clear, the
-    // coincidence auto-select at its call sites (the inventory at
+    // jump, the undo/redo
+    // restores' sanitize, `p` / the tab switch's clear, the
+    // coincidence auto-select at its call sites, the act's end's seat among them (the inventory at
     // auto_select_marker_at_playhead's declaration) and the flag
     // editor's open all reach the focus through those mutators and inherit
     // the reset (the undo restore's touched-set select goes through
@@ -12020,7 +12021,10 @@ int marker_walk_current_stop(const AppState& a, const GuiAudio& audio,
 // disabled term, an exact compare) is at auto_select_marker_at_playhead
 // (input_pointer.cpp), its one writer; this is its scan, hoisted so the
 // marches' gate (marker_walk_landing_on_entry below) reads the very focus
-// the entry's auto-select will seat. Defined in app_state.cpp.
+// the entry's auto-select will seat, and the `h` view's exit
+// (GuiInputHandler::close_history_mode) whether the act's end's seat will
+// select a marker where a trim flag stands (architect 2026-12-17). Defined
+// in app_state.cpp.
 int coincident_marker_at(const AppState& a, const GuiAudio& audio,
                          int64_t playhead);
 

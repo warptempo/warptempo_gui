@@ -461,33 +461,25 @@ void reseat_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
 // order and SINGLE-SELECTS the first marker whose land value is EXACTLY the
 // resting playhead. Definition in input_pointer.cpp, beside the land whose
 // formula it reuses; that comment states the rule, the exactness, and the
-// first-in-store tie-break. SIX CALL SITES,
-// each stating only its own class and pointing there: THE SEAT AT EVERY
-// ACT'S END (GuiInputHandler::settle_selection_on_playhead, below in the
-// struct; architect 2026-12-17: where the act changed the lane shown or the
-// picture and ended with nothing selected), and five within acts, each
-// asking the same answer of its own state mid-act: the source load's tail
-// (file_loader.cpp), the column entry (select_active_markers_view) and the
-// tab switch's entry (switch_active_tab_view_to), both in active_views.cpp,
-// THE `h` VIEW'S EXIT wherever the playhead stands on no live focus
-// (GuiInputHandler::close_history_mode, input_key_dispatch.cpp; architect
-// 2026-12-07: a live selection the playhead has left ends there, as at a
-// view switch, and this re-acquires one, no camera moving; 2026-12-17: an
-// exit with no live selection standing re-acquires too, Revert's among
-// them, unless a trim flag stands selected),
-// and A RESTORE WHOSE OWN SELECTION IS EMPTY, the restore visual tail's empty
-// arm (Undo::restore_visual_tail, undo.cpp; architect 2026-12-06 for a Load
-// in Place, 2026-12-07 for an undo's and a redo's step), ONE BODY for the
-// restore's three roads — an undo's or a redo's step, the walk to an end at
-// its last step, and a Load in Place, which lands as a redo of its own entry
-// (GuiInputHandler::apply_recipe_in_place's declaration) — where the
-// restore's selection, the rows it touched in the column shown, is none: it
-// re-acquires by coincidence as an entry does, in the arm that moves no
-// camera. No
-// match leaves the selection exactly as the caller left it — every caller
-// clears first, or calls only on an empty selection, so that means empty.
-// Where a call within an act runs, the seat at its end finds a selection
-// standing or none to find, so the two agree.
+// first-in-store tie-break.
+// THE RULE'S ROAD IS THE SEAT AT EVERY ACT'S END
+// (GuiInputHandler::settle_selection_on_playhead, below in the struct;
+// architect 2026-12-17): where the act changed the lane shown or the picture
+// and ended with nothing selected — a load, a restore selecting nothing (an
+// undo's or a redo's step, a walk to an end, a Load in Place), the `h`
+// view's exit, a switch, a store edit. TWO EARLY CALLS ask the same answer
+// mid-act, each for a reader the act's end comes too late for:
+//   * THE A / B TAB SWITCH's entry (switch_active_tab_view_to,
+//     active_views.cpp): the walk keys' paired marches step from the focus it
+//     seats and their refusal predicts it (march_refusing_tab, app_state.h),
+//     and the A / B audition's Center lands on it;
+//   * THE W / P COLUMN ENTRY's (select_active_markers_view, active_views.cpp):
+//     inside the `h` view, where the seat selects nothing, it seats the
+//     hidden live selection the view's later S/T switch and its exit read.
+// No match leaves the selection exactly as the caller left it — each early
+// caller clears first, and the seat calls only on an empty selection, so
+// that means empty. The seat at an act's end that made an early call finds
+// a selection standing or none to find, so the two agree.
 void auto_select_marker_at_playhead(AppState& app, const GuiAudio& audio,
                                     Selection& selection, Viewport& viewport);
 
@@ -3551,14 +3543,14 @@ private:
     // the playhead's column — and no camera where the restore selects
     // nothing, the load having changed nothing in the column shown or only
     // removed rows there (Undo::restore_visual_tail, the tail's rule). WHERE
-    // THE RESTORE SELECTS NOTHING, THE COINCIDENCE AUTO-SELECT RUNS
+    // THE RESTORE SELECTS NOTHING, THE MARKER ON THE PLAYHEAD IS SELECTED
     // (architect 2026-12-06: "We do marker selection on view switch by
-    // coincidence with the playhead because we don't store the state"): the
-    // marker standing exactly on the playhead is selected, as a view
-    // switch's entry selects it, the playhead unmoved and no camera moving
-    // (auto_select_marker_at_playhead, run by the restore tail's empty arm,
-    // Undo::restore_visual_tail, for a redo or an undo of an entry as for
-    // the load; architect 2026-12-07). The camera flies or stands at once
+    // coincidence with the playhead because we don't store the state"), as
+    // a view switch selects it, the playhead unmoved and no camera moving:
+    // by the act's end's seat (settle_selection_on_playhead, architect
+    // 2026-12-17), for a redo or an undo of an entry as for the load
+    // (Undo::restore_visual_tail's empty arm moving nothing; architect
+    // 2026-12-07). The camera flies or stands at once
     // by the act's own terms (canvas_scroll.h's THE CAMERA IN FLIGHT): the history roads
     // change the picture and the render player's caller marks its camera at
     // once (both above), so on every road that reaches this body today the
