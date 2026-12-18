@@ -190,6 +190,9 @@ Closed 2026-12-11 with Session 256 (the section "Session 256" below):
 Closed 2026-12-12 with Session 259 (the section "Session 259" below):
 
 - A white, near-white or bright launcher icon; a gradient on its ground; its note made lighter to offset the dark launcher's dimming.
+Closed 2026-12-18 with Session 268 (the section "Session 268" below):
+
+- A flag's bottom-right corner held off its stem (the stub's foot, for every flag or for the stemmed ones alone), or a wider stub to hide the notch: every flag keeps its round foot, narrowing with it, and the notch at a crowded flag on the playhead stands.
 
 ## Authored data model
 
@@ -2145,3 +2148,9 @@ THE COINCIDENCE RULE MADE ONE RULE (`design_as_it_stands.md`, Markers, THE COINC
 - **A continuous invariant (the marker on the playhead always selected whenever nothing is)** — no, architect 2026-12-17 ("1 agree"): it would undo his deliberate unselect (a second tap under Add to Selection) and the trim flag's lone selection; the rule is a comparator at each act's end. Owner: `settle_selection_on_playhead`'s declaration.
 - **The trim setters' deselect (his ruling of 2026-07-29: setting the trim means ready to move on)** — REVERSED, architect 2026-12-17, "4 a": the sweep's press and its write and a trim preset's apply leave the markers' selection alone (since 2026-11-07 the sweep moves no playhead, so the deselect left the playhead standing on its marker unselected). Owner: input_handler.h's THE TRIM SETTERS AND THE SELECTION.
 - **The seat's term made the shown column's landed images in place of its store generation (Sol's round 52, findings 1 and 2; the planner's first recommendation), so that after his deliberate unselect an Undo of a Load in Place that changed only the other column, or Grid Iterations put out over a bound, selects nothing** — no, architect 2026-12-17: "isn't it simpler to just leave it as is? ... if I have one of the bounds selected and I turn off grid iteration, that marker gets selected. If so, that's what I would expect. That's not counterintuitive.", then "leave it". Iterations' off edge visibly changes the flag, and the Undo case is the restore's fallback of 2026-12-07 unchanged. Owner: `AppState::SelectionSeatTerms`.
+
+## Session 268 (2026-12-18)
+
+THE STUB'S FOOT, BUILT TWICE, SEEN ON HIS GLASS AND REVERTED WHOLE (`rounds_log.md`'s SESSION 264 TO 268).
+
+- **A flag's bottom-right corner held off its stem's width (the radius held to the painted width less the stem's 4 U), for every flag (built and committed, on his glass 2026-12-17) or only where a stem stands (a scratch build, on his glass 2026-12-18); the 8 U stub offered beside them (round feet and no notch, every crowded flag twice as wide)** — reverted whole, architect 2026-12-18. Of the first: "Feels like we've lost some of the bubbliness". Of the second: "I think it looks good ... It does feel a little odd because although the notch was awkward, it did read as correct in the sense of the motion resulting in it. Statically, it looked a little odd, but in motion, the notch might have been better ... I think in this case I'm leaning revert." ONE SHAPE RULE FOR EVERY FLAG STANDS: the round foot narrows with its flag (the radius held to half the box's width), and the notch where a flag cut under 8 U stands on the playhead's line is that rule's own picture, seen only at zooms the crowding's ruling says he leaves ("The zoom in makes it so that that's never an issue", 2026-12-03). THE LESSON OF THE ROUND: the hold was recommended on rest captures and judged by him in motion; a shape that changes under the zoom is judged moving. Owner: `flag_radii` (render.cpp); `design_as_it_stands.md`, Markers, THE CROWDING.
