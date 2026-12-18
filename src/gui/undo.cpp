@@ -752,9 +752,9 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     //     screen, the painted center's off it), but only the ACTIVE tab's
     //     playhead is re-expressed onto a focused marker it rests on and only
     //     its camera is settled by the chokepoint, while the parked tab's
-    //     playhead is translated alone and its band merely shifted. Running
-    //     the switch first would hand the careful half to the tab the restore
-    //     is about to leave.
+    //     playhead is translated alone and its stored start written for its
+    //     own restore to settle. Running the switch first would hand the
+    //     careful half to the tab the restore is about to leave.
     //   * THE DATA BEFORE THE AUDIO VIEW: THE TRANSLATION MUST READ THE MAP THE
     //     ENTRY RESTORES, NOT THE ONE IT REPLACES. The S/T switch builds its
     //     warp frame map out of the LIVE markers and the LIVE engine block and

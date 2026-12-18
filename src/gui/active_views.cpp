@@ -208,8 +208,7 @@ void GuiActiveViews::switch_active_tab_view_to(char target_tab) {
     // (resting_parked_viewport_start, main.cpp); a slot whose start or level
     // another writer has written since it was parked comes back as the Exact
     // landing that write is (ViewState's parked pair).
-    if (target.lattice_parked_start == target.viewport_start_sample &&
-        target.lattice_parked_zoom == target.zoom_level)
+    if (view_band_parked_pair_holds(target))
         clamp_viewport_start_parked(app, audio,
                                     target.viewport_lattice_origin);
     else

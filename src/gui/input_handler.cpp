@@ -2718,62 +2718,43 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
                                static_cast<double>(app.viewport_start_sample),
                                live_q, app.viewport_lattice_origin);
 
-    // THE OTHER TAB'S ANCHOR, judged here too, in the leaving domain its
-    // stored band speaks (the rule above, the block after clamp_dest below
-    // applying it). ITS STEP IS THE ONE ITS RESTORE WOULD PAINT IT WITH IN
-    // THE DOMAIN LIVE WHEN ASKED (band_q): the band keeps its zoom request,
-    // and the restore settles it in the domain it finds — the stored level
-    // through the live level clamp (clamp_zoom_level, as the restore's
-    // settle_zoom_level runs it) to its spp and its painted step, the
-    // composition painter_samples_per_pixel is at the live level. Asked here,
-    // before the flip, for the test and the leaving center; asked again
-    // after it for the arriving step. ITS LATTICE ORIGIN, as the test takes
-    // it: the parked origin where the band still holds the start and level it
-    // was parked with (ViewState's parked pair), else the start itself, the
-    // start on its own lattice. The restore does more
-    // (resting_parked_viewport_start, resting_viewport_start): it honors a
-    // parked origin only inside its bound and where the start is one of its
-    // points at the settled step, derives the Exact origin otherwise, and
-    // rests the start inside the walls — so the test's lattice can stand off
-    // the restored one by up to half a step, and its start off the restored
-    // start wherever the walls move it. THE BAND IS JUDGED AS IT
-    // STANDS: a band left stale against walls an edit in the other tab has
-    // moved (a tempo edit in target view) is judged on its stored start and
-    // playhead, the restore's own clamps owning the domain fit, as they do
-    // for the playhead arm's delta. THE BAND IS LOAD-SHAPED, any int64: a
-    // playhead two columns or more outside its screen is off screen whatever
-    // the rounding (its column lies within one of its real offset), asked
-    // first in reals so the column's int never takes a value it cannot hold.
+    // THE OTHER TAB'S ANCHOR, taken here too, in the leaving domain its
+    // stored band speaks (the rule above; the block after clamp_dest below
+    // applies it), ON THE BAND AS ITS RESTORE WOULD SHOW IT (architect
+    // 2026-12-18, his yes to the cure as put to him: the S/T switch settles
+    // the stored view exactly as returning to the tab does, then asks the
+    // rule of that; view_band_as_shown, app_state.h, the rule's owner): the settled cursor, the rested start,
+    // its lattice origin and its painted step. The on-screen test is the
+    // cameras' one test on that picture, and the pair is
+    //   * ON SCREEN: the settled cursor and its column, its offset from the
+    //     rested start in the band's painted step;
+    //   * OFF SCREEN: the painted center (displayed_frame_at_x at w / 2 on
+    //     that picture's basis) and the center column.
+    // Every term is in-domain (the cursor in [0, total − 1], the start inside
+    // the walls), so the column's int holds whatever the stored band says.
+    // Degenerate geometry (no width, a step of 0) keeps the playhead's arm
+    // at column 0, as ph_px is 0 above.
     const ViewState& other_band =
         (app.active_tab_view == 'B') ? app.tab_a : app.tab_b;
-    const auto band_q = [&](const ViewState& band) -> double {
-        if (area.w <= 0) return 0.0;
-        return painter_quantized_spp(samples_per_pixel_at(
-            clamp_zoom_level(app, audio, band.zoom_level),
-            audio.working_column()));
-    };
-    const double other_q = band_q(other_band);
-    bool other_playhead_on_screen = true;
-    double other_center_frame = 0.0;
-    if (other_q > 0.0) {
-        const double start =
-            static_cast<double>(other_band.viewport_start_sample);
-        const double ph =
-            static_cast<double>(other_band.playhead_cursor_sample);
-        const double rel = (ph - start) / other_q;
-        const bool parked =
-            other_band.lattice_parked_start ==
-                other_band.viewport_start_sample &&
-            other_band.lattice_parked_zoom == other_band.zoom_level;
-        const int64_t origin = parked ? other_band.viewport_lattice_origin
-                                      : other_band.viewport_start_sample;
-        other_playhead_on_screen =
-            rel > -2.0 && rel < static_cast<double>(area.w) + 2.0 &&
-            displayed_frame_on_screen(ph, start, other_q, origin, area.w);
-        // Its painted center, on the test's own basis.
-        if (!other_playhead_on_screen)
-            other_center_frame =
-                displayed_frame_at_x(center_px, start, other_q, origin);
+    const GuiBandAsShown other_shown =
+        view_band_as_shown(app, audio, other_band);
+    bool   other_playhead_on_screen = true;
+    double other_anchor_frame = static_cast<double>(other_shown.cursor);
+    double other_anchor_px    = 0.0;
+    if (other_shown.q > 0.0) {
+        const double shown_start = static_cast<double>(other_shown.start);
+        other_playhead_on_screen = displayed_frame_on_screen(
+            other_anchor_frame, shown_start, other_shown.q,
+            other_shown.lattice_origin, area.w);
+        if (other_playhead_on_screen) {
+            other_anchor_px =
+                (other_anchor_frame - shown_start) / other_shown.q;
+        } else {
+            other_anchor_frame = displayed_frame_at_x(
+                center_px, shown_start, other_shown.q,
+                other_shown.lattice_origin);
+            other_anchor_px = center_px;
+        }
     }
 
     // The translated playhead stays a DOUBLE until clamp_dest below: the
@@ -2878,22 +2859,21 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     // new domain. Same warp_frame_map, same direction as the active
     // translation.
     // THE INACTIVE TAB'S STORED CAMERA TAKES THE SAME ANCHOR (the rule's one
-    // statement at THE ANCHOR above, architect 2026-12-18), on its own stored
-    // playhead, start and zoom: its playhead on its own stored screen, the
-    // viewport is shifted by the same delta as the playhead; off it, the
-    // start puts its own painted center, carried through the map, back at
-    // the center column at the step its restore will paint it with in the
-    // ARRIVING domain — never both endpoints translated independently, which
-    // through the nonlinear warp_frame_map would slide the picture. The
-    // playhead's delta keeps the playhead's frame offset from the start, so
-    // its column where both domains settle the band's level alike (the
-    // samples-per-pixel being level-determined); where the ARRIVING domain's
-    // effective zoom-out ceiling clamps the band's level the whole song fits
-    // and its restore parks the start at zero, so the shifted value is
-    // harmless there. The active tab's own slot is left stale on purpose —
-    // it resyncs at the next stash boundary.
+    // statement at THE ANCHOR above, architect 2026-12-18) on the band as its
+    // restore would show it (the pair taken above): its stored start becomes
+    // the start that puts the pair's carried frame back on its column at the
+    // step its restore will paint it with in the ARRIVING domain — one
+    // arithmetic for both arms, never both endpoints translated
+    // independently, which through the nonlinear warp_frame_map would slide
+    // the picture. Where the ARRIVING domain's effective zoom-out ceiling
+    // clamps the band's level the whole song fits and its restore parks the
+    // start at zero whatever is written. The band's zoom request and its
+    // parked pair are not written: the restore settles the request in the
+    // domain it finds, and a moved start no longer holds the parked pair.
+    // The active tab's own slot is left stale on purpose — it resyncs at the
+    // next stash boundary.
     // Playhead domain clamp on the domain flip, both tabs, applied to each
-    // translated value BEFORE its viewport delta / anchor math is computed
+    // translated value BEFORE its anchor math is computed
     // from it: a nearbyint of a translated in-domain playhead can land
     // exactly on the destination total (e.g. a playhead parked on the last
     // frame). The destination total is the post-flip live_total_frames —
@@ -2944,52 +2924,31 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     {
         ViewState& other = (app.active_tab_view == 'B') ? app.tab_a : app.tab_b;
 
-        const int64_t other_old_ph = other.playhead_cursor_sample;
-        const int64_t other_new_ph =
-            clamp_dest(carry(static_cast<double>(other_old_ph)));
-        other.playhead_cursor_sample = other_new_ph;
-        // ITS PLAYHEAD OFF ITS OWN STORED SCREEN (judged before the flip,
-        // above): the start puts its carried painted center back on the
-        // center column at the ARRIVING step (band_q asked again now, in the
-        // domain its restore will find), the anchor's one arithmetic, which
-        // no add can overflow: the carried frame lies in [0, dest_total - 1]
-        // and center_px · q is half a screen, so the start is a bounded
-        // double before its one rounding, and max(0, .) keeps the band
-        // non-negative. The start takes no domain clamp (the band's rule, the
-        // arm below).
-        if (!other_playhead_on_screen) {
-            const double start_d = clamp_dest_d(carry(other_center_frame)) -
-                                   center_px * band_q(other);
-            other.viewport_start_sample = std::max<int64_t>(
-                0, static_cast<int64_t>(std::nearbyint(start_d)));
-        } else {
-            // Shift the stored inactive viewport by the same playhead delta,
-            // but keep the result a load-shaped band: non-negative and
-            // overflow-safe. The stored viewport is any canonical int64 (the
-            // load reads it from the piece's settings file; no editor road
-            // writes a per-tab key, settings_editor.h), so the raw signed add
-            // can overflow, and a domain-contracting flip (a legal playhead far
-            // right of its viewport under a faster map) can drive an
-            // unchecked += below zero — either would let a normal gesture
-            // plus Ctrl+S serialize an int64 the load grammar refuses. The
-            // subtraction cannot overflow (other_new_ph is clamp_dest output
-            // in [0, dest_total - 1] and other_old_ph is a non-negative
-            // int64, so the difference lies in (INT64_MIN, INT64_MAX]); the
-            // add saturates toward the delta's sign, then max(0, .) floors
-            // it. No band-aware upper/domain clamp is applied — stored bands
-            // are load-shaped only (a slowing map legitimately persists
-            // positions past the source total), and the tab switch's runtime
-            // clamp at its restore owns the domain fit exactly as it does for
-            // values read from disk. Non-negative + overflow-safe is the
-            // writable-implies-loadable bar.
-            const int64_t delta = other_new_ph - other_old_ph;
-            int64_t moved;
-            if (__builtin_add_overflow(other.viewport_start_sample, delta,
-                                       &moved)) {
-                moved = delta >= 0 ? INT64_MAX : 0;
-            }
-            other.viewport_start_sample = std::max<int64_t>(0, moved);
-        }
+        const double arriving_q = view_band_as_shown(app, audio, other).q;
+        // THE CURSOR, the stored one translated and clamped as the active
+        // playhead is.
+        other.playhead_cursor_sample = clamp_dest(
+            carry(static_cast<double>(other.playhead_cursor_sample)));
+        // THE START, the anchor's one arithmetic: the pair's frame carried
+        // (the settled cursor through clamp_dest as the playhead's own
+        // translation rounds it, or the painted center through clamp_dest_d,
+        // kept a double), less its column at the arriving painted step
+        // (view_band_as_shown asked again now, in the domain its restore
+        // will find), rounded once and floored at zero. THE BAND STAYS
+        // LOAD-SHAPED with no add that can overflow: the carried frame lies
+        // in [0, dest_total - 1], the column in (−1, w + 1) (an on-screen
+        // column's real offset, or w / 2) and the arriving step at most the
+        // ceiling's, so the start is a bounded double before its one
+        // rounding, and max(0, .) keeps it non-negative. No domain clamp of
+        // the start beyond that: the restore's own clamps own the domain fit
+        // in the domain it finds (a slowing map legitimately persists
+        // positions past the source total).
+        const double carried = other_playhead_on_screen
+            ? static_cast<double>(clamp_dest(carry(other_anchor_frame)))
+            : clamp_dest_d(carry(other_anchor_frame));
+        other.viewport_start_sample = std::max<int64_t>(
+            0, static_cast<int64_t>(std::nearbyint(
+                   carried - other_anchor_px * arriving_q)));
     }
 
     // Domain is flipped — current_samples_per_pixel below reads the

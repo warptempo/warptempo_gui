@@ -338,6 +338,13 @@ int64_t active_domain_to_source_frame(const AppState& app, const GuiAudio& audio
 struct GuiRect;
 double painter_samples_per_pixel(const AppState& app, const GuiAudio& audio,
                                  const GuiRect& area);
+// The same at a level given rather than the live one (main.cpp's THE LEVEL
+// CORES, architect 2026-12-18): the live entry above is this at
+// AppState::zoom_level; view_band_as_shown (app_state.h) asks it at a stored
+// tab band's settled level.
+double painter_samples_per_pixel_at_level(const AppState& app,
+                                          const GuiAudio& audio,
+                                          const GuiRect& area, double level);
 
 // THE QUANTIZATION ITSELF, for a samples-per-pixel the caller already holds:
 // THE SIXTEENTH-FRAME GRID (architect 2026-09-26), q = nearbyint(spp * 16) / 16,

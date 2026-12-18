@@ -495,7 +495,18 @@ double clamp_zoom_level(const AppState& a, const GuiAudio& audio, double level) 
                                                column));
 }
 
+// THE LEVEL CORES (architect 2026-12-18): samples_visible,
+// current_samples_per_pixel and the rests below read the live level through
+// one core each that takes the level as a parameter, the live entry calling
+// it with AppState::zoom_level — so a stored tab band's level asks the very
+// arithmetic the live camera does (view_band_as_shown below), and every live
+// answer is the core's at the live level by construction.
 int64_t samples_visible(const AppState& a, const GuiAudio& audio) {
+    return samples_visible_at_level(a, audio, a.zoom_level);
+}
+
+int64_t samples_visible_at_level(const AppState& a, const GuiAudio& audio,
+                                 double level) {
     const GuiRect area = waveform_area(a);
     // Kept evaluation: live_total_frames is evaluated here though spp does
     // not need the total, because in target view it primes
@@ -509,19 +520,25 @@ int64_t samples_visible(const AppState& a, const GuiAudio& audio) {
     // centring measure the span the waveform actually shows, to the frame.
     // THE WALLS read q·w itself (whole_song_fits_painted_span,
     // max_viewport_start_grid).
-    const double spp = samples_per_pixel_at(a.zoom_level, audio.working_column());
+    const double spp = samples_per_pixel_at(level, audio.working_column());
     return static_cast<int64_t>(std::nearbyint(
         painter_quantized_spp(spp) * static_cast<double>(area.w)));
 }
 
 double current_samples_per_pixel(const AppState& a, const GuiAudio& audio) {
+    return current_samples_per_pixel_at_level(a, audio, a.zoom_level);
+}
+
+double current_samples_per_pixel_at_level(const AppState& a,
+                                          const GuiAudio& audio,
+                                          double level) {
     // Kept evaluation: live_total_frames is evaluated here though spp does
     // not need the total, because in target view it primes
     // target_view_warp_frame_map_cached (a live map rebuild + the resolver's
     // normalization stderr at this timing); dropping it would move that
     // cache-rebuild/diagnostic timing.
     (void)live_total_frames(a, audio);
-    return samples_per_pixel_at(a.zoom_level, audio.working_column());
+    return samples_per_pixel_at(level, audio.working_column());
 }
 
 std::pair<int64_t, int64_t> viewport_marker_bounds(const AppState& a,
@@ -546,17 +563,26 @@ namespace {
 // resting_parked_viewport_start, and fit_zoom_level's covering ceiling
 // (width·n/16 >= span in reals) lands the whole-song level inside it. q·w is
 // exact in a double (q a whole number of sixteenths). A non-numeric zoom
-// (q <= 0) keeps the rounded span's answer.
-bool whole_song_fits_painted_span(const AppState& a, const GuiAudio& audio) {
+// (q <= 0) keeps the rounded span's answer. At the level given (THE LEVEL
+// CORES above); its readers pass the live level or a band's settled one.
+bool whole_song_fits_painted_span(const AppState& a, const GuiAudio& audio,
+                                  double level) {
     const int64_t total = live_total_frames(a, audio);
     const GuiRect area  = waveform_area(a);
-    const double  q     = painter_samples_per_pixel(a, audio, area);
-    if (q <= 0.0) return samples_visible(a, audio) >= total;
+    const double  q     =
+        painter_samples_per_pixel_at_level(a, audio, area, level);
+    if (q <= 0.0) return samples_visible_at_level(a, audio, level) >= total;
     return q * static_cast<double>(area.w) >= static_cast<double>(total);
 }
 } // namespace
 
 int64_t max_viewport_start_grid(const AppState& a, const GuiAudio& audio) {
+    return max_viewport_start_grid_at_level(a, audio, a.zoom_level);
+}
+
+int64_t max_viewport_start_grid_at_level(const AppState& a,
+                                         const GuiAudio& audio,
+                                         double level) {
     // The rightmost ON-grid viewport start: THE FRAME-0 LATTICE'S POINT
     // S = viewport_grid_point(k, q) = nearbyint(k·q) of the smallest k whose
     // strip ends at or past the song's end, (k + w)·q >= total — THE REAL
@@ -600,12 +626,15 @@ int64_t max_viewport_start_grid(const AppState& a, const GuiAudio& audio) {
     // to a centring whose start lies past it.
     // Degenerate branches: the whole song fits (whole_song_fits_painted_span)
     // → 0; q <= 0 (non-numeric zoom) → max(0, total − the rounded span).
-    if (whole_song_fits_painted_span(a, audio)) return 0;
+    // At the level given (THE LEVEL CORES above).
+    if (whole_song_fits_painted_span(a, audio, level)) return 0;
     const int64_t total = live_total_frames(a, audio);
     const GuiRect area  = waveform_area(a);
-    const double  q     = painter_samples_per_pixel(a, audio, area);
+    const double  q     =
+        painter_samples_per_pixel_at_level(a, audio, area, level);
     if (q <= 0.0)
-        return std::max<int64_t>(0, total - samples_visible(a, audio));
+        return std::max<int64_t>(
+            0, total - samples_visible_at_level(a, audio, level));
     const double span  = q * static_cast<double>(area.w);
     const double total_d = static_cast<double>(total);
     int64_t k = static_cast<int64_t>(std::floor((total_d - span) / q));
@@ -656,16 +685,28 @@ int64_t max_viewport_start_grid(const AppState& a, const GuiAudio& audio) {
 // start's nearest point is <= 0, so it rests at the left wall, 0).
 ViewportRest resting_viewport_start(const AppState& a, const GuiAudio& audio,
                                     int64_t start, ViewportLattice rule) {
+    return resting_viewport_start_at_level(a, audio, a.zoom_level, start,
+                                           rule);
+}
+
+// The rest at the level given (THE LEVEL CORES above): the live entry above
+// passes the live level, view_band_as_shown below a band's settled one.
+ViewportRest resting_viewport_start_at_level(const AppState& a,
+                                             const GuiAudio& audio,
+                                             double level, int64_t start,
+                                             ViewportLattice rule) {
     // The whole-song park, on the walls' one notion of the span
     // (whole_song_fits_painted_span: q·w in reals).
-    if (whole_song_fits_painted_span(a, audio)) return {0, 0};
+    if (whole_song_fits_painted_span(a, audio, level)) return {0, 0};
 
     // The rightmost frame-0 rest, through the shared right-wall owner.
     // max_viewport_start_grid re-derives total/q and the span and returns
     // max(0, total − the rounded span) when q is non-numeric.
-    const int64_t max_start_grid = max_viewport_start_grid(a, audio);
+    const int64_t max_start_grid =
+        max_viewport_start_grid_at_level(a, audio, level);
 
-    const double q = painter_samples_per_pixel(a, audio, waveform_area(a));
+    const double q =
+        painter_samples_per_pixel_at_level(a, audio, waveform_area(a), level);
     if (q <= 0.0)
         return {std::min(std::max<int64_t>(start, 0), max_start_grid), 0};
 
@@ -719,17 +760,55 @@ ViewportRest resting_parked_viewport_start(const AppState& a,
                                            const GuiAudio& audio,
                                            int64_t start,
                                            int64_t parked_origin) {
-    const ViewportRest exact =
-        resting_viewport_start(a, audio, start, ViewportLattice::Exact);
+    return resting_parked_viewport_start_at_level(a, audio, a.zoom_level,
+                                                  start, parked_origin);
+}
+
+// The parked rest at the level given (THE LEVEL CORES above): the live entry
+// above passes the live level, view_band_as_shown below a band's settled one.
+ViewportRest resting_parked_viewport_start_at_level(const AppState& a,
+                                                    const GuiAudio& audio,
+                                                    double level,
+                                                    int64_t start,
+                                                    int64_t parked_origin) {
+    const ViewportRest exact = resting_viewport_start_at_level(
+        a, audio, level, start, ViewportLattice::Exact);
     if (exact.start != start) return exact;   // a wall or a parked-at-0 view
-    if (whole_song_fits_painted_span(a, audio)) return exact;
-    const double q = painter_samples_per_pixel(a, audio, waveform_area(a));
+    if (whole_song_fits_painted_span(a, audio, level)) return exact;
+    const double q =
+        painter_samples_per_pixel_at_level(a, audio, waveform_area(a), level);
     if (q <= 0.0) return exact;
     if (2.0 * std::fabs(static_cast<double>(parked_origin)) > q + 1.0)
         return exact;
     if (nearest_viewport_grid_point(start, q, parked_origin) != start)
         return exact;
     return {start, parked_origin};
+}
+
+// A STORED TAB BAND AS ITS RESTORE SHOWS IT (the rule and its reader at the
+// declaration, app_state.h): the restore's own steps in its order
+// (GuiActiveViews::switch_active_tab_view_to) — the cursor, the level (the
+// chokepoint's level half, settle_zoom_level, is clamp_zoom_level), the
+// start rested at that level as the restore's chokepoint entry rests it —
+// each through the level cores above, then the painted step at that level.
+GuiBandAsShown view_band_as_shown(const AppState& a, const GuiAudio& audio,
+                                  const ViewState& band) {
+    GuiBandAsShown shown;
+    shown.cursor =
+        clamp_playhead_to_live_domain(band.playhead_cursor_sample, a, audio);
+    shown.zoom_level = clamp_zoom_level(a, audio, band.zoom_level);
+    const ViewportRest rest = view_band_parked_pair_holds(band)
+        ? resting_parked_viewport_start_at_level(
+              a, audio, shown.zoom_level, band.viewport_start_sample,
+              band.viewport_lattice_origin)
+        : resting_viewport_start_at_level(
+              a, audio, shown.zoom_level, band.viewport_start_sample,
+              ViewportLattice::Exact);
+    shown.start          = rest.start;
+    shown.lattice_origin = rest.lattice_origin;
+    shown.q = painter_samples_per_pixel_at_level(a, audio, waveform_area(a),
+                                                 shown.zoom_level);
+    return shown;
 }
 
 namespace {

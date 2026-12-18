@@ -9299,6 +9299,14 @@ GuiRect marker_lane_press_area(const AppState& a);
 
 int64_t samples_visible(const AppState& a, const GuiAudio& audio);
 double  current_samples_per_pixel(const AppState& a, const GuiAudio& audio);
+// The two above at a level given (main.cpp's THE LEVEL CORES, architect
+// 2026-12-18): each live entry is its core at AppState::zoom_level, and
+// view_band_as_shown asks them at a stored tab band's settled level.
+int64_t samples_visible_at_level(const AppState& a, const GuiAudio& audio,
+                                 double level);
+double  current_samples_per_pixel_at_level(const AppState& a,
+                                           const GuiAudio& audio,
+                                           double level);
 // The pure level→spp exponent: spp = column × 2^(level − 2), the column the
 // loaded audio's working column (the device-relative map's rule at
 // kWorkingZoomLevel), fully level-determined and domain-independent. Non-static/public because it is
@@ -11025,6 +11033,55 @@ ViewportRest resting_parked_viewport_start(const AppState& a,
                                            const GuiAudio& audio,
                                            int64_t start,
                                            int64_t parked_origin);
+// The two rests above at a level given (main.cpp's THE LEVEL CORES,
+// architect 2026-12-18): each live entry is its core at
+// AppState::zoom_level, the arithmetic's one copy; view_band_as_shown below
+// asks them at a stored tab band's settled level. Keep still reads the live
+// AppState::viewport_lattice_origin (no band asks Keep).
+ViewportRest resting_viewport_start_at_level(const AppState& a,
+                                             const GuiAudio& audio,
+                                             double level, int64_t start,
+                                             ViewportLattice rule);
+ViewportRest resting_parked_viewport_start_at_level(const AppState& a,
+                                                    const GuiAudio& audio,
+                                                    double level,
+                                                    int64_t start,
+                                                    int64_t parked_origin);
+// DOES A STORED TAB BAND STILL HOLD THE CAMERA IT WAS PARKED WITH — its
+// start and level the ones its parked lattice origin speaks for (ViewState's
+// parked pair): the tab switch's restore rests such a band on that origin
+// (clamp_viewport_start_parked) and every other band as an Exact landing.
+// Its two readers: that restore (GuiActiveViews::switch_active_tab_view_to)
+// and view_band_as_shown below.
+inline bool view_band_parked_pair_holds(const ViewState& band) {
+    return band.lattice_parked_start == band.viewport_start_sample &&
+           band.lattice_parked_zoom == band.zoom_level;
+}
+// A STORED TAB BAND AS ITS RESTORE WOULD SHOW IT, IN THE LIVE DOMAIN
+// (architect 2026-12-18, his yes to the cure as put to him: the S/T switch
+// settles the stored view exactly as returning to the tab does, then asks the
+// rule of that), without making it live: the cursor the restore would seat (clamp_playhead_to_live_domain),
+// the level it would settle (clamp_zoom_level), the start and lattice origin
+// its chokepoint entry would rest (the parked rest where the parked pair
+// holds, Exact elsewhere, at that level) and the painted step it would paint
+// at — every term through the live arithmetic's own cores at the band's
+// level, none spelled twice. A pure question at the live domain and width:
+// asked before an S/T flip it answers for the leaving domain. Every field is
+// in-domain: the cursor in [0, total − 1], the start in
+// [0, max_viewport_start_grid]. The restore itself writes the live fields
+// through the chokepoint (switch_active_tab_view_to, which settles the same
+// rest through clamp_viewport_start_parked / clamp_viewport_start) and does
+// not read this. ONE READER: GuiInputHandler::switch_active_audio_view_to's
+// other tab. Body in main.cpp beside the rests.
+struct GuiBandAsShown {
+    int64_t cursor         = 0;
+    int64_t start          = 0;
+    int64_t lattice_origin = 0;
+    double  zoom_level     = 0.0;
+    double  q              = 0.0;   // 0 on degenerate geometry (no width)
+};
+GuiBandAsShown view_band_as_shown(const AppState& a, const GuiAudio& audio,
+                                  const ViewState& band);
 // WOULD Viewport::apply_zoom_to_start MOVE THE CAMERA (2026-10-25): the
 // applier's idempotence test as a pure question, its one owner — the applier
 // reads it at its head and returns there when it answers false, so a request
@@ -11434,6 +11491,11 @@ double  clamp_zoom_level(const AppState& a, const GuiAudio& audio, double level)
 // FRAME-0 lattice's wall under every lattice rule (architect 2026-10-31,
 // AppState::viewport_lattice_origin).
 int64_t max_viewport_start_grid(const AppState& a, const GuiAudio& audio);
+// The same at a level given (main.cpp's THE LEVEL CORES, architect
+// 2026-12-18): the live entry above is this at AppState::zoom_level; the rests'
+// level cores (resting_viewport_start_at_level) ask it at theirs.
+int64_t max_viewport_start_grid_at_level(const AppState& a,
+                                         const GuiAudio& audio, double level);
 std::pair<long long, long long> compute_trim_samples(
     const AppState& a, long long total_frames);
 GuiRect playhead_invalidate_rect(const GuiRect& area,

@@ -261,8 +261,16 @@ uint64_t waveform_gain_fingerprint(const AppState& app) {
 // placement — one grid for viewport and markers.
 double painter_samples_per_pixel(const AppState& app, const GuiAudio& audio,
                                  const GuiRect& area) {
+    return painter_samples_per_pixel_at_level(app, audio, area,
+                                              app.zoom_level);
+}
+
+double painter_samples_per_pixel_at_level(const AppState& app,
+                                          const GuiAudio& audio,
+                                          const GuiRect& area, double level) {
     if (area.w <= 0) return 0.0;
-    return painter_quantized_spp(current_samples_per_pixel(app, audio));
+    return painter_quantized_spp(
+        current_samples_per_pixel_at_level(app, audio, level));
 }
 
 // The displayed frame the stem painters place `source_frame` at — the
