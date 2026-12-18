@@ -928,11 +928,13 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // ABOVE TARGET: a switch to Target brings Target up from the foot while
 // Source leaves upward, a switch to Source the mirror; the axis's length is
 // the canvas column's height. THE PLAYHEAD'S LINE HOLDS STILL THROUGH A
-// VIEW'S SLIDE, which is why that axis reads well: the switch keeps the
-// playhead at its column at the same zoom (switch_active_audio_view_to's
-// anchor on the playhead's pre-flip column; near a song's wall the clamp
-// moves that column toward the edge), so its line stands at one x in both
-// panels and the vertical motion carries it along itself. THE AXIS AND THE
+// VIEW'S SLIDE WHERE IT IS ON SCREEN, which is why that axis reads well: the
+// switch keeps the playhead at its column at the same zoom
+// (switch_active_audio_view_to's THE ANCHOR, the rule's one statement; near
+// a song's wall the clamp moves that column toward the edge), so its line
+// stands at one x in both panels and the vertical motion carries it along
+// itself; with the playhead off screen no line stands in either panel and
+// the music at the center holds its x (architect 2026-12-18). THE AXIS AND THE
 // DIRECTION ARE PARAMETERS (GuiSlideAxis, `dir`), one road for both pairs.
 // The trim's scrim and flags and the lead-in's band are target view's
 // (trim_stands_in_view) and stand in the Target panel alone, as its picture,

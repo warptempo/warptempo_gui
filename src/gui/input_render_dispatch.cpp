@@ -95,9 +95,11 @@ AuthoringSnapshot GuiInputHandler::snapshot_current_authoring_state() const {
         s.view_playhead_frame       = app.playhead_cursor_sample;
     } else {
         // Source view: forward-map the playhead through the live target map
-        // the same way switch_active_audio_view_to does its S-to-T
-        // anchor, so the captured position is the target image of the
-        // on-screen playhead with its screen column preserved. At dispatch
+        // the same way switch_active_audio_view_to translates it, and keep
+        // its screen column as that switch's anchor does where the playhead
+        // is on screen (its playhead arm, here always), so the captured
+        // position is the target image of the playhead with its screen
+        // column preserved. At dispatch
         // the live stores equal the request's stores for plain dispatches,
         // so the live map IS the entry's axis (a sweep cell, which rewrites
         // markers per cell, never reaches this arm, the mode living in target
