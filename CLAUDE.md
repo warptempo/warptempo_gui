@@ -175,7 +175,7 @@ THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.
 - THE WALLS STRETCH, the whole canvas as one picture: A PAN'S WALL STRETCHES AT THE WALL; A ZOOM'S LIMIT GIVES ABOUT THE STEM (canvas_scroll.h's THE WALLS; `gui_give_scale`, `give_pivot`; `present_frame`'s THE STRETCH PASS).
 - A KEY'S CAMERA MOVE FLIES TO ITS LANDING ON THE THEME'S DEFAULT SPATIAL SPRING: THE BRAIN DECIDES ON THE LANDING; the overshoot at a song wall is that wall's stretch, at a zoom limit its give; a contact stops it; WHERE AN ACT'S MOTIONS CONFLICT THE LARGER SHOWS (canvas_scroll.h's THE CAMERA IN FLIGHT, THE LADDER; `AppState::camera_flight`, `camera_flight_deciding_basis`).
 - A MAP CHANGE IN TARGET VIEW MOVES on that spring, kept bars placed stretched as the zoom's (canvas_scroll.h's THE MAP'S BLEND).
-- THE TWO SWITCHES BETWEEN WHOLE PICTURES SLIDE THE CANVAS COLUMN, by any road: A left of B, Source above Target; THE ACT IS AT ONCE AND THE SLIDE IS PRESENTATION ALONE (canvas_scroll.h's THE SLIDE; `AppState::canvas_slide`). A VIEW SWITCH NEVER MOVES THE PLAYHEAD (`switch_active_audio_view_to`).
+- THE TWO SWITCHES BETWEEN WHOLE PICTURES SLIDE THE CANVAS COLUMN, by any road: A left of B, Source above Target; THE ACT IS AT ONCE AND THE SLIDE IS PRESENTATION ALONE (canvas_scroll.h's THE SLIDE; `AppState::canvas_slide`). A VIEW SWITCH NEVER MOVES THE PLAYHEAD; OFF SCREEN THE CENTER HOLDS (`switch_active_audio_view_to`).
 - THE FADE: an open's picture fades in on the empty page, on the slow effects spring; NOT A LOAD IN PLACE (canvas_scroll.h's THE FADE).
 
 ### The tones, the icons, text
