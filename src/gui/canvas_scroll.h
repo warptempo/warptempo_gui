@@ -933,8 +933,11 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // (switch_active_audio_view_to's THE ANCHOR, the rule's one statement; near
 // a song's wall the clamp moves that column toward the edge), so its line
 // stands at one x in both panels and the vertical motion carries it along
-// itself; with the playhead off screen no line stands in either panel and
-// the music at the center holds its x (architect 2026-12-18). THE AXIS AND THE
+// itself; with the playhead off screen (the cameras' test of its rounded
+// column) the music at the painted center holds its x (architect
+// 2026-12-18), and the playhead's line, wherever a panel shows it (a sliver
+// at the edge, or the translated playhead the map brings on screen in the
+// arriving panel), rides that panel. THE AXIS AND THE
 // DIRECTION ARE PARAMETERS (GuiSlideAxis, `dir`), one road for both pairs.
 // The trim's scrim and flags and the lead-in's band are target view's
 // (trim_stands_in_view) and stand in the Target panel alone, as its picture,

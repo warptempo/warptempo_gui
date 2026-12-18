@@ -747,12 +747,14 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // on the audio view (the reason is at the column write below). Every step
     // of it is decided rather than chosen:
     //   * THE TAB FIRST, because the S/T switch treats the two tabs
-    //     DIFFERENTLY: the ACTIVE tab's playhead is translated and re-anchored
-    //     on its own painted column (and re-expressed onto a focused marker
-    //     it rests on),
-    //     while the parked tab's is translated and its viewport merely shifted
-    //     by the same delta. Running the switch first would hand the careful
-    //     half to the tab the restore is about to leave.
+    //     DIFFERENTLY: both cameras take its one anchor (THE ANCHOR,
+    //     switch_active_audio_view_to: the playhead's column where it is on
+    //     screen, the painted center's off it), but only the ACTIVE tab's
+    //     playhead is re-expressed onto a focused marker it rests on and only
+    //     its camera is settled by the chokepoint, while the parked tab's
+    //     playhead is translated alone and its band merely shifted. Running
+    //     the switch first would hand the careful half to the tab the restore
+    //     is about to leave.
     //   * THE DATA BEFORE THE AUDIO VIEW: THE TRANSLATION MUST READ THE MAP THE
     //     ENTRY RESTORES, NOT THE ONE IT REPLACES. The S/T switch builds its
     //     warp frame map out of the LIVE markers and the LIVE engine block and

@@ -3536,8 +3536,10 @@ struct AppState {
     //     own, and a switch into a centred rest arms one. The bit is stored
     //     nowhere per tab: the coincidence auto-select's twin, re-acquired
     //     from the picture at the entry. The S/T switch derives nothing (its
-    //     anchored start is the playhead's prior place carried across the
-    //     map, not a centring; below, CLEARED). The W/P column switch moves no camera and is no arrival;
+    //     anchored start is the anchor's prior place carried across the
+    //     map — the playhead's on screen, the painted center's off it,
+    //     switch_active_audio_view_to's THE ANCHOR — not a centring; below,
+    //     CLEARED). The W/P column switch moves no camera and is no arrival;
     //     it leaves the bit as it stands.
     //     WHY SO FEW (architect 2026-09-24): an automatic arm on arrival at
     //     the centre would freeze the viewport under a run of nudges that
