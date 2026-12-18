@@ -952,12 +952,14 @@ bool no_project_admits_chord(GuiKey key, GuiInputState mods) {
 //
 // THE LAND IS A MOVEMENT OWNER: it ENDS THE A/B AUDITION, and that is the
 // land's own act rather than every caller's. The act ends when the playhead's
-// position in the music changes — so the two functions that change it are the
-// two that end it, this one and Viewport::move_playhead_to (with its act's
-// two other entries, drag_playhead_to and the drop's seat
-// seat_playhead_on_drop, which scrolls nothing either; the rule and its
-// exemptions at Viewport::move_playhead_to's definition, viewport.cpp; the
-// RESEAT entry points serve the callers whose write is not a movement). What is
+// position in the music changes — so the functions that change it are the
+// ones that end it: this one and Viewport::move_playhead_to with its act's
+// other entries (drag_playhead_to, and the drop's and the skips' seats,
+// seat_playhead_on_drop and seat_playhead_on_skip, which scroll nothing
+// either; the complete inventory at GuiAuditionSequence, app_state.h, and the
+// rule and its exemptions at Viewport::move_playhead_to's definition,
+// viewport.cpp; the RESEAT entry points serve the callers whose write is not
+// a movement). What is
 // worth stating at the land is only this: the end sits ABOVE the write, so it
 // is unconditional even where the seat early-returns.
 //
@@ -1058,7 +1060,7 @@ void land_playhead_on_marker(AppState& app, const GuiAudio& audio,
     // (app_state.h).
     clear_audition_sequence(app);
     // AND THE HOLD POSTURE GOES OUT WHEN THE LAND MOVES THE PLAYHEAD
-    // (architect 2026-09-26): one of its three movement-owner clears (the rule
+    // (architect 2026-09-26): one of the movement owners' clears (the rule
     // and its three exemptions — the nudge's, the undo/redo restore's and the
     // drop's — are at AppState::camera_hold). Unlike the audition's end it is gated on the
     // seat's own outcome, read after the frame half's clamp and idempotence

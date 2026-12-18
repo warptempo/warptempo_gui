@@ -8912,7 +8912,7 @@ void GuiInputHandler::copy_focused_marker_value() {
 //     previously parked marker;
 //   * land_playhead_on_marker on that same index — the landing owner the plain
 //     click uses, the selection road above landing nothing of its own — and,
-//     being one of the two MOVEMENT owners, it ends a standing audition, so
+//     being one of the MOVEMENT owners (GuiAuditionSequence's inventory), it ends a standing audition, so
 //     this body writes none of that;
 //   * run_center_command AGAIN, now on the tab that landed, which puts the
 //     working zoom on the FOCUSED marker — the source, by the single-select

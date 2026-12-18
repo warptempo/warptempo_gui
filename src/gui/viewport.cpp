@@ -284,12 +284,11 @@ void Viewport::invalidate_standing_scanner() {
 //
 // A PLAYHEAD MOVEMENT ALSO PUTS OUT THE HOLD POSTURE (architect 2026-09-23):
 // the column an explicit centring asked to keep belonged to the subject where
-// it stood, so a movement is one of the posture's three movement-owner clears,
-// the two lands being the others — this owner at every call, the lands only
-// when they change the cursor (architect 2026-09-26: a land onto the sample
-// already held is no movement of the posture's subject; the skip's seat,
-// seat_playhead_on_skip below, clears as the lands do). The three exemptions
-// are the nudge, which
+// it stood, so a movement puts it out — this owner at every call, the lands
+// and the skips' seat (seat_playhead_on_skip, below) only when they change the
+// cursor (architect 2026-09-26: a land onto the sample already held is no
+// movement of the posture's subject; the skip's seat clears as the lands do).
+// The three exemptions are the nudge, which
 // keeps the bit across its whole act, the undo/redo singleton restore
 // under the hold, which holds the column after its land and re-arms the bit,
 // and the marker drop where the walk it lands by does not arm
@@ -322,8 +321,8 @@ void Viewport::move_playhead_to(int64_t new_sample) {
 // shape and for the tow's reason (tow_playhead_to, below), in place of the
 // whole waveform area. A second entry rather than a flag on the mover, the
 // movement owners' convention; every other caller keeps move_playhead_to
-// and the whole area, being discrete (the drop's seat, below, its own entry
-// with no keep-visible scroll).
+// and the whole area, being discrete (the drop's seat and the skips' seat,
+// below, each its own entry with no keep-visible scroll).
 void Viewport::drag_playhead_to(int64_t new_sample) {
     clear_audition_sequence(app);
     app.camera_hold = false;
@@ -597,7 +596,7 @@ void Viewport::reseat_playhead(int64_t new_sample, bool own_columns) {
                                   app.viewport_lattice_origin != old_origin;
 
     if (viewport_changed) {
-        // One-shot discrete viewport shift (Home / End, navigate-to-marker, or
+        // One-shot discrete viewport shift (navigate-to-marker, or
         // an arrow nudge that pushed the playhead past the edge). Render the
         // plate synchronously so the playhead / marker overlays do not land a
         // frame ahead of the new viewport window. Click-drop callers land their

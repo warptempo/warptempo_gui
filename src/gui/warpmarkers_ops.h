@@ -150,7 +150,7 @@ struct GuiWarpMarkersOps {
     // the act — so there is no collapse to the focus and no playhead land.
     // ONE undo entry per press, from the
     // pre-state, and NOTHING MOVES: the act lands no marker and moves no
-    // cursor, so it calls neither movement owner.
+    // cursor, so it calls no movement owner.
     void flatten_tempo_deviations();
     // Steps the focused marker's tempo by `delta_cents` integer cents, signed
     // by direction of travel — ONE cent per bare keypress (no modifier is a

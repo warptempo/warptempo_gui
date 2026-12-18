@@ -403,8 +403,9 @@ struct Viewport {
     // unwired.
     std::function<double()> plate_scanner_x_;
     // Viewport mutators.
-    // THE MOVEMENT OWNER — the cursor's live chokepoint, and one of the TWO
-    // owners that END THE A/B AUDITION (the other being the land). A command
+    // THE MOVEMENT OWNER — the cursor's live chokepoint, and one of the
+    // owners that END THE A/B AUDITION (the full inventory is at
+    // GuiAuditionSequence, app_state.h). A command
     // that reaches this function is moving the playhead's position in the
     // music; the rule and its exemptions are stated once at the definition
     // (viewport.cpp). UNCONDITIONAL — a write onto the frame the cursor already

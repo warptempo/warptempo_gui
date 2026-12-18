@@ -3619,10 +3619,11 @@ struct AppState {
     //     in their one body whether or not its camera moves (a group framing
     //     is not a hold; land_and_frame_active_markers, input_handler.cpp —
     //     the pastes' one-member landing included, architect 2026-11-17),
-    //     and by the three
-    //     playhead MOVEMENT OWNERS
-    //     (Viewport::move_playhead_to, land_playhead_on_marker,
-    //     land_playhead_on_domain_frame) — play-then-stop leaves the hold
+    //     and by the playhead MOVEMENT OWNERS (inventory at
+    //     GuiAuditionSequence: Viewport::move_playhead_to and its drag and
+    //     drop entries, land_playhead_on_marker,
+    //     land_playhead_on_domain_frame, and seat_playhead_on_skip) —
+    //     play-then-stop leaves the hold
     //     standing, a moved playhead does not. THE TWO LANDS CLEAR ONLY WHEN
     //     THEY MOVE THE CURSOR (architect 2026-09-26), and so does the skips'
     //     seat, the walk's own shape (Viewport::seat_playhead_on_skip: a

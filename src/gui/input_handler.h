@@ -411,9 +411,9 @@ void clear_touch_zoom_seat(AppState& app, Viewport& viewport);
 // LAND the playhead exactly onto marker `hit` of the ACTIVE column with NO
 // viewport move (the two-step placement basis source_frame_to_active_domain then
 // clamp_playhead_to_live_domain, a direct cursor write). It touches no
-// selection. IT ENDS THE A/B AUDITION: this is one of the two playhead
-// movement owners, the other being Viewport::move_playhead_to, and the end is
-// no caller's to spell — the rule and its exemptions live at
+// selection. IT ENDS THE A/B AUDITION: this is one of the playhead
+// movement owners (the inventory is at GuiAuditionSequence, app_state.h), and
+// the end is no caller's to spell — the rule and its exemptions live at
 // Viewport::move_playhead_to's definition (viewport.cpp). Read-only allowed.
 // Definition in
 // input_pointer.cpp, whose comment is the AUTHORITATIVE statement of the

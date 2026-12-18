@@ -2077,7 +2077,8 @@ bool GuiInputHandler::jump_playhead_to_focused_marker(MarkerLandingFrame frame) 
     // The owner OWNS the damage: the full waveform area on a land that
     // MOVES, and an early return on a land onto the sample the playhead already
     // holds — nothing moved there, so nothing needs erasing. IT ALSO ENDS THE
-    // A/B AUDITION, being one of the two playhead movement owners (the rule at
+    // A/B AUDITION, being one of the playhead movement owners (the inventory at
+    // GuiAuditionSequence, app_state.h; the rule at
     // Viewport::move_playhead_to, viewport.cpp). What stays
     // HERE is exactly what the owner does not provide: the stop above and the
     // recenter below.
