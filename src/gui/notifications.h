@@ -265,9 +265,10 @@
 // to finish by hand); the render player's "Could not delete '<folder>':
 // <system words>" (GuiRenderPlayer::remove_batch_folders, one card per
 // folder, since files may be half gone in each and the card is what names
-// it: under the standing player its listing shows what is left, and over
-// the main page, the Play Renders key's hold's Delete answered with the
-// player down, nothing else names a folder the removal left standing,
+// it: under the standing player its folder list shows what is left, and
+// over the main page, the Play Renders key's hold's Delete answered with the
+// player down, or over the player's archive list, where that hold's Delete
+// re-lists nothing, nothing else names a folder the removal left standing,
 // architect 2026-12-18) and its render's
 // "Could not delete '<render>': <system words>" (one card for the render; a
 // final render in the archive's list named by its file's name, architect

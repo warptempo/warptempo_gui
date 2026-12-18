@@ -190,8 +190,8 @@ constexpr ToolbarChord kToolbarChords[] = {
     // be reachable in history"), the derived partition greying it there.
     // IT ADMITS SHIFT (architect 2026-12-18): its long press dispatches
     // SHIFT+L, the delete of every batch folder after the player's own
-    // question (raise_batch_folders_delete) — on the main page alone, its
-    // hold not published under the standing player
+    // question (raise_batch_folders_delete) — on the main page and under
+    // the standing player alike, published wherever a batch render stands
     // (delete_batch_renders_would_act).
     {RedesignButton::IconListen, GuiKeys::L,   false, false, false},   // bare l (+Shift: Shift+L)
     // THE READ-ONLY TOGGLE (2026-08-14): bare

@@ -8766,13 +8766,15 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
     // press, give the same prompt that a long press on delete inside the
     // render player would give. Similar to how the presets icon lets me
     // reset the trim") — the delete of every batch folder of this project,
-    // never the archive, after the player's own question, with the player
-    // down (raise_batch_folders_delete, the contract at the declaration).
-    // ONE PRODUCER, bare `l`'s shape: the chrome's key's held tap, which
-    // dispatches exactly this chord (redesign_button_shift_admits; the
-    // hardware keyboard is closed for good, platform_android.cpp's key arm).
-    // The modal / editor / loading gates in on_key stand ahead of it, and
-    // the standing player's router ignores it (route_render_player_key).
+    // never the archive, after the player's own question
+    // (raise_batch_folders_delete, the contract at the declaration). This
+    // arm is the main page's, the player down; under the standing player
+    // the chord is its router's, which runs the same raise
+    // (route_render_player_key). ONE PRODUCER, bare `l`'s shape: the
+    // chrome's key's held tap, which dispatches exactly this chord
+    // (redesign_button_shift_admits; the hardware keyboard is closed for
+    // good, platform_android.cpp's key arm). The modal / editor / loading
+    // gates in on_key stand ahead of it.
     // The `h` view's allowlist does not admit it, and is read where the
     // roster is published (history_mode_disables_button), not here: the key
     // stands greyed in its seat in the view, so the held tap never arrives
@@ -8808,22 +8810,25 @@ void GuiInputHandler::open_render_player() {
     (void)render_player.open();
 }
 
-// THE PLAYER'S ONE CHORD IS ITS OPENER'S (architect 2026-10-30: the roster
+// THE PLAYER'S CHORDS ARE ITS OPENER'S (architect 2026-10-30: the roster
 // and the editors' keys are the two producers of every key; no editor
 // stands under the player, its opener refusing under every editor, and the
-// one roster tap its veil admits is Play Renders', bare `l`,
-// overlay_admits_button at roster_arm_veiled). Bare `l` closes
-// it (the opener key the way out, architect 2026-10-25). Every other act the
-// player has is a row's tap or a button, reached through the chrome's RowTap
-// and OverlayAct commands (input_ui_commands.cpp), or the car's
-// (on_media_command), never here. SHIFT+L, THE KEY'S HOLD, IS IGNORED HERE
-// (architect 2026-12-18; the asymmetry at delete_batch_renders_would_act,
-// app_state.h): under the standing player the hold is not published, the
-// page's own Delete carrying the delete holds, so a held tap that still
-// arrives (one that crossed a publish) does nothing.
+// one roster key its veil admits is Play Renders', overlay_admits_button at
+// roster_arm_veiled). Bare `l`, the key's tap, closes it (the opener key
+// the way out, architect 2026-10-25). SHIFT+L, THE KEY'S HOLD, DELETES
+// EVERY BATCH FOLDER after the folders' question, whichever of the
+// player's lists stands (architect 2026-12-18: "1, yes"; the raise and its
+// player arm at raise_batch_folders_delete), PRESETS' Reset Trim under its
+// own list the shape (route_picker_key). Every other act the player has is
+// a row's tap or a button, reached through the chrome's RowTap and
+// OverlayAct commands (input_ui_commands.cpp), or the car's
+// (on_media_command), never here.
 void GuiInputHandler::route_render_player_key(GuiKey key, GuiInputState mods) {
-    if (key == GuiKeys::L && !mods.ctrl && !mods.shift && !mods.alt)
+    if (key == GuiKeys::L && !mods.ctrl && !mods.shift && !mods.alt) {
         render_player.close();
+        return;
+    }
+    if (is_delete_batch_renders_key(key, mods)) raise_batch_folders_delete();
 }
 
 // -- THE SCORE VIEWER'S KEYBOARD HALF (2026-10-26) ----------------------------
@@ -9320,11 +9325,26 @@ void GuiInputHandler::raise_batch_folders_delete() {
         render_player.refresh_remembered_renders();
         return;
     }
-    // A modal surface is opening over the main page, where the project's own
-    // audio may be playing: the shared modal stop (stop_playback_for_modal_
-    // open — its declaration owns the decision table and names this raise),
-    // past the one refusal above, as the rule demands.
-    playback_lifecycle.stop_playback_for_modal_open();
+    // A modal surface is opening, past the one refusal above, as the rule
+    // demands (stop_playback_for_modal_open's declaration owns the decision
+    // table and names this raise), THE OPENING STEP FORKING ON THE PLAYER
+    // (architect 2026-12-18). OVER THE STANDING PLAYER, in any of its lists:
+    // a live player transport is PAUSED through the player's own pause,
+    // exactly as the player's own delete question's raise does
+    // (render_player_delete; the recorded exception at that declaration) —
+    // the one stop body through the player's fork, the resume point kept,
+    // so a Cancel leaves the item paused where it stood. OVER THE MAIN PAGE,
+    // where the project's own audio may be playing: the shared modal stop.
+    // No question stands at either: on_key's prompt gate runs ahead of both
+    // this raise's arms (handle_mode_keys' and the player's router), and
+    // ui_key_tap refuses the key under a question.
+    if (app.render_player.active) {
+        if (app.render_player.transport ==
+            AppState::RenderPlayer::Transport::Live)
+            render_player.toggle_pause();
+    } else {
+        playback_lifecycle.stop_playback_for_modal_open();
+    }
     const std::string question = batch_folders_delete_question(folders);
     app.render_player.pending_batch_folders_delete = std::move(folders);
     // Through PromptState::present, the one raise route, so its new session
@@ -9335,22 +9355,39 @@ void GuiInputHandler::raise_batch_folders_delete() {
     viewport.invalidate_all();
 }
 
-// THE HOLD'S QUESTION'S DELETE: the parked folders through the one batch
-// folder removal (GuiRenderPlayer::remove_batch_folders: the bounds, the
-// remove, the failure notices), then THE REMEMBERED BITS REFRESHED, this
-// answer being one of their refreshes (the enumeration at
-// AppState::RenderPlayer::renders_to_play). The player stays down: nothing
-// opened, nothing listed, no notice of a success; the main page stands.
+// THE HOLD'S QUESTION'S DELETE, FORKING ON THE PLAYER (architect
+// 2026-12-18). The question's veil keeps the player standing or down as the
+// raise found it, so the arm here is the raise's.
+//   * THE PLAYER STANDING, in any of its lists: the player's own folder
+//     delete (GuiRenderPlayer::delete_batch_folders, its contract at the
+//     declaration) — a bound item in a folder about to go unloaded first,
+//     the one removal, the remembered bits refreshed, and the player's own
+//     frame after it: from the folder list or inside a folder the root
+//     re-listed with no row lit, from the archive's list that list kept as
+//     it stands, and the player closing itself where nothing is left to
+//     play in either list.
+//   * THE PLAYER DOWN: the one batch folder removal
+//     (GuiRenderPlayer::remove_batch_folders: the bounds, the remove, the
+//     failure notices), then THE REMEMBERED BITS REFRESHED, this answer
+//     being one of their refreshes (the enumeration at
+//     AppState::RenderPlayer::renders_to_play). Nothing opened, nothing
+//     listed, no notice of a success; the main page stands.
 void GuiInputHandler::confirm_batch_folders_delete() {
     const std::vector<std::filesystem::path> folders =
         std::move(app.render_player.pending_batch_folders_delete);
     app.render_player.pending_batch_folders_delete.clear();
+    if (app.render_player.active) {
+        render_player.delete_batch_folders(folders);
+        return;
+    }
     render_player.remove_batch_folders(folders);
     render_player.refresh_remembered_renders();
 }
 
 // THE HOLD'S QUESTION'S CANCEL: the parked folders dropped, nothing else; a
-// transport the raise stopped stays stopped, as under every question.
+// transport the raise stopped stays stopped, as under every question, and a
+// player transport it paused stays paused, as under the player's own
+// question's Cancel (cancel_render_player_delete).
 void GuiInputHandler::cancel_batch_folders_delete() {
     app.render_player.pending_batch_folders_delete.clear();
 }

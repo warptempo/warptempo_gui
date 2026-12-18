@@ -195,7 +195,7 @@ inline GuiFailure render_folder_creation_failure(
 // remove_batch_folders — the render player's Delete, the folders a listing
 // parked: the root's, the listed folder from inside it, a folder's last
 // render's; and the Play Renders key's hold, every folder of the root
-// listing, the player down, architect 2026-12-18), the load in
+// listing, the player down or standing, architect 2026-12-18), the load in
 // place's tail (load_render_entry_in_place, every folder under `tmp/` through
 // list_batch_folders below) and the unlisted folder's removal
 // (remove_batch_folder_if_unlisted below, whose comment lists its seats). No

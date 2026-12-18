@@ -190,10 +190,11 @@ void GuiPrompt::activate_response(char k) {
 
     if (trigger == DialogTrigger::BATCH_FOLDERS_DELETE_CONFIRM) {
         // THE PLAY RENDERS KEY'S HOLD (architect 2026-12-18): `d` Delete
-        // removes the parked batch folders through the input handler, the
-        // player staying down; Escape drops them. The prompt closes first
-        // either way, so the act runs on the main page's ordinary modal
-        // state.
+        // removes the parked batch folders through the input handler, which
+        // forks on the player standing or down; Escape drops them. The
+        // prompt closes first either way, so the act runs on the ordinary
+        // modal state of the page it was raised over, the main page or the
+        // standing player.
         if (k == 'd') {
             app.prompt.active = false;
             viewport.invalidate_all();

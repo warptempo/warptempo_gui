@@ -726,9 +726,12 @@ struct GuiInputHandler {
     // arms (bare `l` in handle_mode_keys, bare `'` in on_key — one chrome
     // key behind them, Play Renders), the player's
     // own key router (route_render_player_key), the OverlayAct and Scrub
-    // doors (on_ui_command), the load road, and the key's hold's answer
-    // (confirm_batch_folders_delete: the one removal and the remembered
-    // bits' refresh, the player down); the tick is main.cpp's.
+    // doors (on_ui_command), the load road, and the key's hold's raise and
+    // answer (raise_batch_folders_delete: the player's pause under the
+    // standing player, the refusal's refresh; confirm_batch_folders_delete:
+    // the player's folder delete with the player standing, the one removal
+    // and the remembered bits' refresh with it down); the tick is
+    // main.cpp's.
     GuiRenderPlayer&         render_player;
     // THE SCORE VIEWER (2026-10-26, score_viewer.h): wired in main.cpp after
     // both are constructed (the prompt's back-pointer shape, so the long
@@ -1904,11 +1907,17 @@ struct GuiInputHandler {
     // THE PLAY RENDERS KEY'S HOLD'S TWO ANSWERS (architect 2026-12-18),
     // called by GuiPrompt when BATCH_FOLDERS_DELETE_CONFIRM answers. Delete
     // hands the parked folders (AppState::RenderPlayer::
-    // pending_batch_folders_delete) to the one removal
-    // (GuiRenderPlayer::remove_batch_folders) and then refreshes the key's
-    // remembered bits (GuiRenderPlayer::refresh_remembered_renders), the
-    // player staying down, nothing listed, no notice of a success; Cancel
-    // drops the parked folders and does nothing else. The raise is
+    // pending_batch_folders_delete) on, forking on the player. THE PLAYER
+    // DOWN: to the one removal (GuiRenderPlayer::remove_batch_folders) and
+    // then the key's remembered bits refreshed
+    // (GuiRenderPlayer::refresh_remembered_renders), the player staying
+    // down, nothing listed, no notice of a success. THE PLAYER STANDING, in
+    // any of its lists: to the player's own folder delete
+    // (GuiRenderPlayer::delete_batch_folders — the bound item's unload, the
+    // removal, the refresh, the root re-listed with no row lit or the
+    // archive's list kept as it stands, the close where nothing is left to
+    // play). Cancel drops the parked folders and does nothing else, a player
+    // transport the raise paused staying paused. The raise is
     // raise_batch_folders_delete.
     void confirm_batch_folders_delete();
     void cancel_batch_folders_delete();
@@ -4172,9 +4181,10 @@ private:
     // stands, and it is the opener's chord (architect 2026-10-30: no
     // keyboard stands under the player, and the roster tap its veil admits
     // is the Play Renders key's): bare `l` closes it; every other key is
-    // consumed, Shift+L, the key's hold, among them (architect 2026-12-18:
-    // the hold is the main page's, not published under the player). The
-    // player's acts are its rows' taps, its controls row's buttons and the
+    // consumed, save Shift+L, the key's hold, which raises the delete of
+    // every batch folder (raise_batch_folders_delete; architect 2026-12-18,
+    // the hold acting under the player as on the main page). The player's
+    // other acts are its rows' taps, its controls row's buttons and the
     // car's head unit (on_media_command); ITS WAY OUT ON
     // GLASS IS THE LIT PLAY RENDERS KEY, whose tap is the bare `l` this
     // router closes on, the controls row carrying no Close (architect
@@ -4290,21 +4300,27 @@ private:
     // player would give. Similar to how the presets icon lets me reset the
     // trim"; every batch render goes, never the archive) — Shift+L
     // (is_delete_batch_renders_key), sent by the key's held tap alone,
-    // handle_mode_keys' arm, reached with the player down (its router
-    // ignores the chord while it stands) and past on_key's modal, editor and
-    // loading gates. The `h` view's allowlist does not admit it, read where
+    // reached through handle_mode_keys' arm with the player down and
+    // through the player's router while it stands, in any of its lists
+    // (route_render_player_key; architect 2026-12-18, "1, yes"), past
+    // on_key's prompt, progress, editor and loading gates. The `h` view's
+    // allowlist does not admit it, read where
     // the roster is published (history_mode_disables_button): the key stands
     // greyed in the view, so the held tap never arrives from there.
     // It reads THE ROOT LISTING'S FOLDERS FROM DISK AT THE PRESS
     // (GuiRendersDir::enumerate_batch_folders), parks them at
-    // AppState::RenderPlayer::pending_batch_folders_delete, takes the shared
-    // modal stop (the project's audio may be playing) and raises the
+    // AppState::RenderPlayer::pending_batch_folders_delete, takes its
+    // opening step — under the standing player a live player transport
+    // paused through the player's own pause, as its own delete question's
+    // raise does; with the player down the shared modal stop (the
+    // project's audio may be playing) — and raises the
     // player's own folders' question, word for word — "Delete all N
     // folders?", or "Delete '<folder name>'?" over one (one item is all,
     // RenderPlayerHintState::delete_shift_differs) — Cancel / Delete,
     // BATCH_FOLDERS_DELETE_CONFIRM. WITH NOTHING TO DELETE (a face gone
-    // stale) it cards the player's own "There is no folder to delete" and
-    // does nothing else. The two answers are confirm_batch_folders_delete /
+    // stale) it cards the player's own "There is no folder to delete",
+    // refreshes the key's remembered bits and does nothing else, a standing
+    // player's transport untouched. The two answers are confirm_batch_folders_delete /
     // cancel_batch_folders_delete (public, beside the player's).
     void raise_batch_folders_delete();
 

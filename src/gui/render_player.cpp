@@ -357,7 +357,12 @@ void GuiRenderPlayer::delete_batch_folders(
     // replay or car act reads a file that is gone. At the root nothing is
     // bound (up() unloads on the way there, open() binds none), and the
     // question's veil and the car's prompt guard keep the listing as it stood
-    // until this answer.
+    // until this answer. IN THE ARCHIVE'S LIST (the Play Renders key's hold
+    // answered there, architect 2026-12-18) the bound item, when one is, is
+    // an archived render — the archive lies outside every project folder
+    // (renders_dir.h's head), and the list was entered through
+    // toggle_archive, which unloads on the way — so no folder below matches
+    // it and it stays bound and paused as the question's rise left it.
     if (!rp.item.empty()) {
         for (const std::filesystem::path& f : folders) {
             if (rp.item.parent_path() == f) {
@@ -369,6 +374,14 @@ void GuiRenderPlayer::delete_batch_folders(
     // THE BOUNDS, THE REMOVE AND THE FAILURE NOTICES: the one removal of
     // parked batch folders (remove_batch_folders, below).
     remove_batch_folders(folders);
+    // THE KEY'S REMEMBERED ANSWERS, REFRESHED after the removal, whatever
+    // failed (architect 2026-12-18; the enumeration at
+    // AppState::RenderPlayer::renders_to_play): under the standing player
+    // the Play Renders key's hold reads the batch bit
+    // (delete_batch_renders_would_act), so the bit is true to the disk
+    // before the next publish, and the close below reads the same walk's
+    // answer — has_playable_render's two halves, walked once here.
+    refresh_remembered_renders();
     // THE LISTING FROM DISK AGAIN, whatever failed: a partial removal shows
     // what is left, and AFTER A DELETE NO ROW IS LIT (architect 2026-11-27:
     // "None" — "Like a file manager, for example, if I delete a file, it
@@ -379,18 +392,23 @@ void GuiRenderPlayer::delete_batch_folders(
     // THE SCROLL (the chrome's, folder_overlay.h's head): a delete in the
     // folder list keeps that list where it stood; a delete from inside a
     // folder lands in another listing, which rests at its top as every entry
-    // does.
-    enter(Folder::Root, {}, {});
+    // does. FROM THE ARCHIVE'S LIST (the Play Renders key's hold answered
+    // there, architect 2026-12-18: "the archive list stays as it is, since
+    // nothing on it changed") NOTHING IS RE-LISTED: no batch folder is a row
+    // of it, so its rows, its listing, the lit row, the scroll and a bound
+    // archived item all stand as they were.
+    if (rp.folder != Folder::Archive) enter(Folder::Root, {}, {});
     // NOTHING LEFT TO PLAY IN EITHER LIST CLOSES THE PLAYER (architect
     // 2026-10-01, the last folder gone; widened to the player's two lists,
     // 2026-12-08, the planner's derivation — the player stands while there
     // is anything to play in either list, has_playable_render, the one
-    // predicate): the player takes itself down through its own close act —
-    // the PLAYER key's road, the same unload and the same restore — rather
-    // than standing over two empty lists. WITH A RENDER IN THE ARCHIVE it
-    // stands on the root's empty list, the lamp dark, one press of the lamp
-    // showing the archive.
-    if (!has_playable_render()) close();
+    // predicate, read here off the refresh above): the player takes itself
+    // down through its own close act — the PLAYER key's road, the same
+    // unload and the same restore — rather than standing over two empty
+    // lists. WITH A RENDER IN THE ARCHIVE it stands on the root's empty
+    // list, the lamp dark, one press of the lamp showing the archive — or,
+    // from the archive's list, on that list as it stood.
+    if (!rp.renders_to_play) close();
 }
 
 // THE PARKED BATCH FOLDERS' REMOVAL (the contract is at the declaration).
@@ -1664,6 +1682,8 @@ bool GuiRenderPlayer::open(const GuiRenderedSeat& rendered) {
     // refuses, so the refusal below is met only where a render was removed
     // from outside the app while it ran, and from this press on the key
     // greys and its hold, the batch bit false with it, is not published.
+    // The batch bit written here is the one the standing player's hold
+    // reads from its first publish (delete_batch_renders_would_act).
     refresh_remembered_renders();
     if (!rp.renders_to_play) {
         // THE SENTENCE NAMES WHAT IS MISSING IN BOTH LISTS (2026-09-01; the
@@ -1846,10 +1866,11 @@ void GuiRenderPlayer::close() {
     viewport.invalidate_all();
     // THE KEY'S TWO REMEMBERED ANSWERS, REFRESHED (architect 2026-12-07):
     // the close answers everything the standing player did to `tmp/` and the
-    // archive (the enumeration at AppState::RenderPlayer::renders_to_play),
-    // so a player whose deletes or load in place left nothing closes onto a
-    // grey key, and one whose deletes left no batch folder closes onto a key
-    // whose hold is not published.
+    // archive that its folder delete's own refresh did not (the enumeration
+    // at AppState::RenderPlayer::renders_to_play: an archived render's
+    // delete, the load in place's wipe), so a player whose deletes or load
+    // in place left nothing closes onto a grey key, and one that left no
+    // batch folder closes onto a key whose hold is not published.
     refresh_remembered_renders();
     // THE CLOSE PUSHES NOTHING (architect 2026-09-17): with the car
     // transport standing behind this player, a push of the session INACTIVE
