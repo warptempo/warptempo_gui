@@ -2672,10 +2672,15 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     //     the painted step, the lattice origin), kept a double, carried
     //     through the same map under the playhead's own guards (carry's
     //     non-negative query, clamp_dest's double clamp before any int64
-    //     conversion); its column w / 2 at the ARRIVING painted step, the
-    //     start the follow scroll's centered start, t − (w / 2) · q
-    //     (Viewport::follow_scanner), which the Exact rest below paints at
-    //     w / 2 to its rounding — the music at the painted center holds it.
+    //     conversion); its column w / 2 at the ARRIVING painted step, read
+    //     at the kept level before clamp_viewport_start settles it (where
+    //     the arriving ceiling is lower the settled level shows the whole
+    //     song and the Exact rest parks the start at zero whatever was
+    //     subtracted), the start the follow scroll's centered start,
+    //     t − (w / 2) · q (Viewport::follow_scanner), which the Exact rest
+    //     below paints at w / 2 to its rounding (the start's integer
+    //     rounding plus the rest's lattice rounding, one frame in all) —
+    //     the music at the painted center holds it.
     // THE REASON: with the playhead off screen an anchor on its unseen column
     // moves the picture by the map's whole stretch between the view and the
     // playhead, and the switch lands far from anything that was shown; what
@@ -2732,8 +2737,9 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     //     that picture's basis) and the center column.
     // Every term is in-domain (the cursor in [0, total − 1], the start inside
     // the walls), so the column's int holds whatever the stored band says.
-    // Degenerate geometry (no width, a step of 0) keeps the playhead's arm
-    // at column 0, as ph_px is 0 above.
+    // Where the band's painted step is 0 (other_shown.q, 0 where the area
+    // has no width) the test is not asked: the playhead's arm stands, at
+    // column 0.
     const ViewState& other_band =
         (app.active_tab_view == 'B') ? app.tab_a : app.tab_b;
     const GuiBandAsShown other_shown =
@@ -2873,8 +2879,9 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     // The active tab's own slot is left stale on purpose — it resyncs at the
     // next stash boundary.
     // Playhead domain clamp on the domain flip, both tabs, applied to each
-    // translated value BEFORE its anchor math is computed
-    // from it: a nearbyint of a translated in-domain playhead can land
+    // translated cursor BEFORE its anchor math is computed from it (in
+    // either tab's on-screen arm the anchor's frame is the clamped cursor
+    // itself): a nearbyint of a translated in-domain playhead can land
     // exactly on the destination total (e.g. a playhead parked on the last
     // frame). The destination total is the post-flip live_total_frames —
     // active_audio_view flipped above, so this is exactly the total the
@@ -2925,13 +2932,19 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
         ViewState& other = (app.active_tab_view == 'B') ? app.tab_a : app.tab_b;
 
         const double arriving_q = view_band_as_shown(app, audio, other).q;
-        // THE CURSOR, the stored one translated and clamped as the active
-        // playhead is.
-        other.playhead_cursor_sample = clamp_dest(
-            carry(static_cast<double>(other.playhead_cursor_sample)));
+        // THE CURSOR, the SETTLED one (other_shown.cursor, the cursor its
+        // restore would seat in the leaving domain) translated and clamped as
+        // the active playhead is: the stored camera and the stored playhead
+        // speak one instant. A stored cursor a contraction made from the other
+        // tab left past the leaving end would otherwise go through the map's
+        // identity tail to another frame than the anchor's. For a stored cursor
+        // inside the leaving domain the settled cursor is the stored one.
+        const int64_t other_cursor =
+            clamp_dest(carry(static_cast<double>(other_shown.cursor)));
+        other.playhead_cursor_sample = other_cursor;
         // THE START, the anchor's one arithmetic: the pair's frame carried
-        // (the settled cursor through clamp_dest as the playhead's own
-        // translation rounds it, or the painted center through clamp_dest_d,
+        // (on screen the cursor just written, the anchor's frame being the
+        // settled cursor; off screen the painted center through clamp_dest_d,
         // kept a double), less its column at the arriving painted step
         // (view_band_as_shown asked again now, in the domain its restore
         // will find), rounded once and floored at zero. THE BAND STAYS
@@ -2944,7 +2957,7 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
         // in the domain it finds (a slowing map legitimately persists
         // positions past the source total).
         const double carried = other_playhead_on_screen
-            ? static_cast<double>(clamp_dest(carry(other_anchor_frame)))
+            ? static_cast<double>(other_cursor)
             : clamp_dest_d(carry(other_anchor_frame));
         other.viewport_start_sample = std::max<int64_t>(
             0, static_cast<int64_t>(std::nearbyint(
@@ -2956,8 +2969,9 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     // THE ANCHOR'S PAIR (the rule above): the playhead's translated frame
     // and its column in the level's spp where it was on screen, else the
     // carried painted center and the center column at the arriving painted
-    // step (painter_samples_per_pixel, read after the flip as new_spp is);
-    // the new start puts the frame back on its column.
+    // step (painter_samples_per_pixel, read after the flip as new_spp is, at
+    // the kept level before clamp_viewport_start below settles it: THE
+    // ANCHOR above); the new start puts the frame back on its column.
     app.playhead_cursor_sample = new_playhead;
     const double new_spp = current_samples_per_pixel(app, audio);
     const double anchor_frame = playhead_on_screen

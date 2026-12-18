@@ -1044,11 +1044,13 @@ int64_t centred_viewport_start(int64_t target, int64_t visible) {
 // NO ONE-COLUMN TOLERANCE (architect 2026-09-29): the S/T flip, whose
 // anchored start need not be the centring's, derives nothing (*"then just
 // remove that"*) and puts the bit out at the chokepoint. A tab parked
-// centred while the other tab flips has its start written by the anchor on
-// its playhead's column (switch_active_audio_view_to's other tab: the band
-// as its restore shows it, the column put back at the arriving step), which
-// keeps the centring's start to the frame where the arriving step is the
-// leaving one and no wall moves it: where it does not, it arrives dark, the
+// centred while the other tab flips has its start written by the anchor
+// (THE ANCHOR, switch_active_audio_view_to): on its playhead's column where
+// that playhead is on screen as its restore would show it, which keeps the
+// centring's start to the frame where the arriving step is the leaving one
+// and no wall moves it; on the painted center where a wall-moving edit from
+// the other tab has put it off screen. Where the arriving live start AND
+// live lattice origin are not the centring's rest it arrives dark, the
 // correct answer for a window that is not centred.
 bool hold_derived_on_arrival(const AppState& app, const GuiAudio& audio) {
     const GuiRect area = waveform_area(app);
