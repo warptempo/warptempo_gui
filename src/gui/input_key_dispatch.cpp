@@ -2335,16 +2335,17 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
         // chrome's two SKIP keys grey in this view through
         // playhead_end_jump_actionable, whose `h` arm reads this same
         // landing and the mode's diff-flag clear. The owner's clamp is
-        // idempotent on a value move_playhead_to would clamp anyway, so this
+        // idempotent on a value the skip's seat clamps anyway, so this
         // jump is byte-identical to the hand-spelled one.
-        viewport.move_playhead_to(
+        // THE CAMERA IS THE WALK'S, as on the main page (architect
+        // 2026-12-18, the rule at run_playhead_end_jump): the skip's seat,
+        // a movement with no viewport write, then the landing owner's walk
+        // over the landing — centered at the working zoom, arming the hold;
+        // elsewhere centered only off screen; the zoom never written. The
+        // view's diff-flag Tab walk lands by the same walk.
+        viewport.seat_playhead_on_skip(
             playhead_skip_landing_frame(app, audio, key == GuiKeys::End,
                                         /*whole_piece=*/false));
-        // THE CAMERA IS CENTER'S, as on the main page (architect
-        // 2026-12-03, the rule at run_playhead_end_jump): the centre key's
-        // act, whose mode arm, the focus just cleared, zooms to the working
-        // level and centres the playhead, arming the hold.
-        run_center_key_command();
         return true;
     }
 
@@ -9522,7 +9523,7 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
 // between with `whole_piece`: FALSE takes Viewport::trim_range's own bounds (the
 // bare pair), TRUE forces the piece's ends whatever the trim is (the shift
 // pair). Both come back pre-clamped, and the clamp is idempotent
-// on what move_playhead_to would clamp anyway.
+// on what the skip's seat (Viewport::seat_playhead_on_skip) clamps anyway.
 //
 // THE STEPS STILL RUN UNGATED past the head refusal: the audition stop and
 // the selection the skip leaves (its trim flag, or none) are written
@@ -9534,25 +9535,27 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
 // rule, 2026-08-30), so the grey, this body's refusal and the body are one
 // decision — the rule is at the skips' case in redesign_button_enabled.
 //
-// THE CAMERA IS CENTER'S (architect 2026-12-03, of the skips: "always, as
-// center does. Since we will be centering, then we should also include the
-// zoom to working level in the move. Otherwise, it becomes the one-off that
-// centers without going to working level"): past the landing the body runs
-// THE CENTRE KEY'S ACT itself (run_center_key_command), so the working zoom,
-// the centring on the playhead and the hold posture it arms are Center's
-// own, one body for both keys and never a second spelling. With the
-// markers' selection cleared just above, its fork takes the playhead's arm
-// (center_command_lands_on_focus is false: the focus is -1), its stop finds
-// nothing playing, and near a wall its clamp holds as Center's does. The
-// movement owner's keep-visible edge-align may page the camera on the way;
-// both writes sit inside the key's one act, whose end reads the camera as
-// the act left it, Center's landing, so the camera flies once from the
-// picture as shown (canvas_scroll.h's THE CAMERA IN FLIGHT). The greying
-// and this body's refusal stay the jump's own terms: a skip whose playhead
-// already rests on its landing, nothing playing and the selection already
-// the one it leaves (its flag alone, or nothing), is greyed and silent
-// though its camera may not be centred — Center is the
-// key beside it.
+// THE CAMERA IS THE WALK'S (architect 2026-12-18, of Go to Start and Go to
+// End, tap and hold: "They should follow the previous and next marker rule
+// ... treat 0 and EOF as well as begin and end trim flags as if they were
+// just regular flags being tabbed next or previous onto"): the landing is
+// seated by the skip's seat (Viewport::seat_playhead_on_skip), a movement
+// with no viewport write, and THE LANDING OWNER'S WALK over it is the act's
+// camera (Viewport::land_subject, LandingKind::Walk): at the working zoom,
+// as painted, the landing is CENTERED, on screen or not, arming the hold
+// posture; at every other zoom, finer or coarser, an on-screen landing
+// moves nothing and an off-screen one is centered, arming nothing. THE ZOOM
+// IS NEVER WRITTEN. Only the camera is the walk's: the landings, the stop
+// and the selection are the skips' own, and the walk keys still stop at
+// markers alone. Nothing else in the body writes the camera (the stop and
+// the selection's writes do not), so the act's end reads the walk's landing
+// and the camera flies once from the picture as shown (canvas_scroll.h's
+// THE CAMERA IN FLIGHT); near a wall the clamp stands it on the wall. The
+// greying and this body's refusal stay the jump's own terms: a skip whose
+// playhead already rests on its landing, nothing playing and the selection
+// already the one it leaves (its flag alone, or nothing), is greyed and
+// silent though its landing may stand off screen — Center is the key beside
+// it.
 void GuiInputHandler::run_playhead_end_jump(bool forward, bool whole_piece) {
     // A FORM THAT WOULD CHANGE NOTHING IS SILENT (architect 2026-08-31): a
     // benign one-dimensional refusal
@@ -9572,10 +9575,8 @@ void GuiInputHandler::run_playhead_end_jump(bool forward, bool whole_piece) {
     // selection and focus cleared, then the flag's), or, landing on no
     // flag's frame, nothing — the markers' clear, a trim flag's with it
     // (AppState::trim_flag_selected: it ends wherever a marker's does). It
-    // is written BEFORE the landing and Center's act, and neither writes a
-    // selection: the movement owner moves the cursor and the camera alone,
-    // and Center's fork reads the markers' focus, -1 here, so it takes the
-    // playhead's arm (repair_last_selected returning at once on -1). The
+    // is written BEFORE the landing, which writes no selection: the skip's
+    // seat moves the cursor and its walk the camera alone. The
     // flag's tone, corners, stem and the playhead's line are the trim
     // flags' comparator's damage (GuiPaintHandler::damage_trim_flags, at
     // the tick's end), as for its tap; rest and selection are one corner
@@ -9587,10 +9588,9 @@ void GuiInputHandler::run_playhead_end_jump(bool forward, bool whole_piece) {
         selection.select_trim_flag(lands_on);
         viewport.invalidate_waveform_area();
     }
-    viewport.move_playhead_to(
+    // The seat and the walk's camera (the paragraph above).
+    viewport.seat_playhead_on_skip(
         playhead_skip_landing_frame(app, audio, forward, whole_piece));
-    // Center's camera, whole (the paragraph above).
-    run_center_key_command();
 }
 
 // THE WAVEFORM-LANE PLAYHEAD STEP, one act owner: ONE STEP IN THE ACTIVE

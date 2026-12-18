@@ -15,8 +15,10 @@ class GuiPlayback;
 // SUBJECT (architect 2026-09-24). A REQUIRED argument with no default, the
 // same discipline as MarkerLandingFrame (app_state.h), so a new caller cannot
 // compile without saying which answers it means:
-//   * `Walk` — the Tab walk in both audio views, live and `h`, and the
-//     marker drop's landing (architect 2026-10-29): centered at
+//   * `Walk` — the Tab walk in both audio views, live and `h`, the
+//     marker drop's landing (architect 2026-10-29) and the skips' (Go to
+//     Start and Go to End, tap and hold, live and `h`; architect
+//     2026-12-18): centered at
 //     the working zoom, as painted, whether on screen or not; at every other
 //     zoom, finer or coarser, nothing on screen and centered off screen,
 //     arming no hold (architect 2026-12-08) (the
@@ -422,6 +424,17 @@ struct Viewport {
     // posture's third exemption; the rule and body are at the definition,
     // viewport.cpp).
     void seat_playhead_on_drop(int64_t new_sample);
+    // A skip's seat of the playhead (Go to Start and Go to End, tap and
+    // hold, live and in the `h` view; architect 2026-12-18): the movement's
+    // act with no keep-visible scroll — the audition's end, the hold put out
+    // where the cursor moves, as the walk's land puts it out — then the
+    // landing owner's walk over the seated playhead, the skips landing as
+    // Tab does (the rule and body at the definition, viewport.cpp).
+    void seat_playhead_on_skip(int64_t new_sample);
+    // The two seats' core: the cursor on the live-domain clamp and the
+    // whole waveform area's damage, no viewport write and no audition or
+    // hold term (the definition, viewport.cpp). Not an entry of its own.
+    void seat_playhead_unscrolled(int64_t new_sample);
     // THE RESEAT — the identical write with NO audition end, for the callers whose write
     // is not a movement (contract at the definition, viewport.cpp). Named rather
     // than spelled as a flag on the mover: "skip the rule this time" would be the

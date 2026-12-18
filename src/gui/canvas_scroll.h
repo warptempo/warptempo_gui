@@ -447,10 +447,11 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //   * AN ANIMATED WRITER RAN (GuiCameraFlight::animated_write, raised by the
 //     landing owners that land a subject: Viewport::land_subject — the walk,
 //     the restore (a Load in Place's landing among it), the drop's
-//     landing —, center_viewport_on_playhead — `c`
-//     and the skips, whose camera is Center's —, the reseat's keep-visible
-//     edge-align — a step that pages, a jump —, apply_zoom_change — `c`
-//     and the skips —, apply_zoom_to_start — the span framer: a
+//     landing, the skips' (Go to Start and Go to End, whose camera is the
+//     walk's, architect 2026-12-18) —, center_viewport_on_playhead — `c` —,
+//     the reseat's keep-visible
+//     edge-align — a step that pages —, apply_zoom_change — `c` —,
+//     apply_zoom_to_start — the span framer: a
 //     preset's apply, a group restore's zoom-out — and A MOVING FLAG'S
 //     HELD COLUMN, Viewport::hold_subject_column_after_nudge asked to fly by
 //     the marker nudge and by the undo / redo singleton restore whose focus

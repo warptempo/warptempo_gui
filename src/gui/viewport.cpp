@@ -287,7 +287,8 @@ void Viewport::invalidate_standing_scanner() {
 // it stood, so a movement is one of the posture's three movement-owner clears,
 // the two lands being the others — this owner at every call, the lands only
 // when they change the cursor (architect 2026-09-26: a land onto the sample
-// already held is no movement of the posture's subject). The three exemptions
+// already held is no movement of the posture's subject; the skip's seat,
+// seat_playhead_on_skip below, clears as the lands do). The three exemptions
 // are the nudge, which
 // keeps the bit across its whole act, the undo/redo singleton restore
 // under the hold, which holds the column after its land and re-arms the bit,
@@ -336,7 +337,8 @@ void Viewport::drag_playhead_to(int64_t new_sample) {
 // drop's landing follows the walk, one owner): the movement owner's act
 // (move_playhead_to above) — the A/B audition's end and the hold put out, at
 // every call — then the cursor on the live-domain clamp with the reseat's
-// no-scroll damage, the whole waveform area, and NO keep-visible edge-align,
+// no-scroll damage, the whole waveform area (seat_playhead_unscrolled, below,
+// the core it shares with the skip's seat), and NO keep-visible edge-align,
 // which would bring an off-screen seat to the edge column and the walk below
 // would then find it on screen; so THE LANDING OWNER DECIDES THE CAMERA, as
 // the walk's own seat leaves it to (land_playhead_on_marker,
@@ -390,11 +392,7 @@ void Viewport::seat_playhead_on_drop(int64_t new_sample) {
     const ItemViewportBasis painted = item_viewport_basis(app, audio);
     clear_audition_sequence(app);
     app.camera_hold = false;
-    if (audio.total_frames() > 0) {
-        app.playhead_cursor_sample =
-            clamp_playhead_to_live_domain(new_sample, app, audio);
-        invalidate_waveform_area();
-    }
+    seat_playhead_unscrolled(new_sample);
     (void)land_subject(app.playhead_cursor_sample, app.playhead_cursor_sample,
                        LandingKind::Walk);
     if (!held || app.camera_hold) return;
@@ -405,6 +403,54 @@ void Viewport::seat_playhead_on_drop(int64_t new_sample) {
                            painted.lattice_origin),
             /*flies=*/false);
     app.camera_hold = true;
+}
+
+// THE SKIP'S SEAT AND ITS CAMERA, the one owner for both skip bodies —
+// GuiInputHandler::run_playhead_end_jump (Go to Start and Go to End, tap and
+// hold, on the main page) and the `h` view's Home / End arm
+// (handle_history_mode_key) — THE SKIPS LAND AS THE WALK DOES (architect
+// 2026-12-18: "They should follow the previous and next marker rule ...
+// treat 0 and EOF as well as begin and end trim flags as if they were just
+// regular flags being tabbed next or previous onto"). THE SEAT IS A MOVEMENT
+// WITH NO VIEWPORT WRITE, the drop's shape (seat_playhead_on_drop above): the
+// A/B audition's end, then the cursor on the live-domain clamp with the
+// whole waveform area's damage (seat_playhead_unscrolled), and NO
+// keep-visible edge-align, which would page an off-screen landing to the edge
+// column and the walk below would then find it on screen; so THE LANDING
+// OWNER DECIDES THE CAMERA (land_subject, LandingKind::Walk, over the seated
+// playhead): AT THE WORKING ZOOM AS PAINTED the landing is CENTERED, on
+// screen or not, and the hold ARMED by the walk; at every other zoom, finer
+// or coarser, an on-screen landing moves nothing and an off-screen one is
+// centered, arming nothing (architect 2026-12-08). THE ZOOM IS NEVER WRITTEN.
+// A single sample always fits, so the verdict is dropped.
+// THE HOLD POSTURE IS THE WALK'S SEAT'S (land_playhead_on_marker,
+// input_pointer.cpp): put out where the cursor moves, kept where it does not
+// — a skip already on its landing that only stops a play or changes the
+// selection moves no subject of the posture, so a column it held stays held
+// (architect 2026-09-26, the land's rule); the walk re-arms it at the working
+// zoom. THE DROP'S HOLD EXEMPTION IS THE DROP'S ALONE: a skip has none. No
+// predictor resync: both bodies stop playback ahead of the seat.
+void Viewport::seat_playhead_on_skip(int64_t new_sample) {
+    clear_audition_sequence(app);
+    const int64_t cursor_before = app.playhead_cursor_sample;
+    seat_playhead_unscrolled(new_sample);
+    if (app.playhead_cursor_sample != cursor_before) app.camera_hold = false;
+    (void)land_subject(app.playhead_cursor_sample, app.playhead_cursor_sample,
+                       LandingKind::Walk);
+}
+
+// THE UNSCROLLED SEAT, the core of the two seats above (the drop's and the
+// skip's), each owning its own audition end and hold posture: the cursor on
+// the live-domain clamp (clamp_playhead_to_live_domain, idempotent on a
+// landing that comes pre-clamped) and the reseat's no-scroll damage, the
+// whole waveform area (the cursor's pixels are plate-registered; the rule at
+// playhead_pixel_x), with NO viewport write — the landing owner asked next
+// decides the camera. Nothing with no audio loaded.
+void Viewport::seat_playhead_unscrolled(int64_t new_sample) {
+    if (audio.total_frames() <= 0) return;
+    app.playhead_cursor_sample =
+        clamp_playhead_to_live_domain(new_sample, app, audio);
+    invalidate_waveform_area();
 }
 
 namespace {
@@ -483,8 +529,9 @@ int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
 //     trim's surfaces do not pass through here.
 // EVERY OTHER CALLER GOES THROUGH move_playhead_to — or, the bar's drag,
 // its twin drag_playhead_to — and inherits the audition end; THE MARKER
-// DROP'S SEAT takes neither (seat_playhead_on_drop above: the movement's
-// act, its camera the landing owner's walk).
+// DROP'S SEAT and THE SKIP'S SEAT take neither (seat_playhead_on_drop and
+// seat_playhead_on_skip above: the movement's act, its camera the landing
+// owner's walk).
 //
 // The [0, total - 1] live-domain clamp is the shared ruling spelled at
 // clamp_playhead_to_live_domain (app_state.h) — this gesture route funnels
@@ -496,8 +543,9 @@ void Viewport::reseat_playhead_to(int64_t new_sample) {
 
 // THE RESEAT'S ONE BODY (the contract above), for its two entries:
 // reseat_playhead_to, every reseat and — through move_playhead_to — every
-// discrete movement but the drop's seat (seat_playhead_on_drop, which
-// scrolls nothing), and drag_playhead_to, the bar's drag.
+// discrete movement but the drop's and the skip's seats
+// (seat_playhead_on_drop, seat_playhead_on_skip, which scroll nothing), and
+// drag_playhead_to, the bar's drag.
 // `own_columns` chooses THE NO-SCROLL BRANCH'S DAMAGE and nothing else: the
 // whole waveform area, or the playhead's own columns (the branch's comment).
 void Viewport::reseat_playhead(int64_t new_sample, bool own_columns) {
@@ -1550,7 +1598,9 @@ void Viewport::follow_scanner() {
 //     cycle_marker_focus), cycle_history_diff_flag_focus's Land arm
 //     (input_key_dispatch.cpp — the `h` view's Tab), and the marker drop's
 //     seat (seat_playhead_on_drop, above — every drop body, architect
-//     2026-10-29); each lands the cursor it has just seated (lo == hi), so
+//     2026-10-29), and the skip's seat (seat_playhead_on_skip, above — Go to
+//     Start and Go to End, tap and hold, live and in the `h` view, architect
+//     2026-12-18); each lands the cursor it has just seated (lo == hi), so
 //     the verdict is dropped;
 //   * RESTORE: the restore's visual tail's singleton arm
 //     (Undo::restore_visual_tail, undo.cpp: an undo's, a redo's and a Load

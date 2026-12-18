@@ -3218,11 +3218,11 @@ inline constexpr int kAuditionSwitchGapMs = 650;
 //         own conditional stops because the S/T flip has already taken the stop
 //         body ahead of them and no other caller reaches them with an act
 //         standing (the reachability argument is written out at both sites).
-//     (4) THE MOVEMENT OWNERS (architect 2026-08-26) — five call sites,
+//     (4) THE MOVEMENT OWNERS (architect 2026-08-26) — six call sites,
 //         each unconditional at its entry: Viewport::move_playhead_to, its
-//         drag-cadence twin drag_playhead_to and the marker drop's seat
-//         seat_playhead_on_drop, its act with no keep-visible scroll
-//         (viewport.cpp), and the two land
+//         drag-cadence twin drag_playhead_to, the marker drop's seat
+//         seat_playhead_on_drop and the skips' seat seat_playhead_on_skip,
+//         each its act with no keep-visible scroll (viewport.cpp), and the two land
 //         entry points
 //         land_playhead_on_marker / land_playhead_on_domain_frame
 //         (input_pointer.cpp), which do not wrap one another but share a seat
@@ -3463,7 +3463,7 @@ struct AppState {
     //
     // THE EXEMPT WRITERS KEEP OR RE-ARM THEIR BIT AFTER THE CHOKEPOINT, each
     // at its own site: the centring acts re-arm HOLD after their centring
-    // (bare `c`, the paired marches' steps, the skips' tail and the A/B
+    // (bare `c`, the paired marches' steps and the A/B
     // audition's three centrings at run_center_key_command, Ctrl+J at the tail of its own
     // jump_to_value_source after its closing `c`; the landing owner on
     // the WALK at the working zoom, inside Viewport::land_subject);
@@ -3494,9 +3494,7 @@ struct AppState {
     //     marches Ctrl+Tab and Ctrl+Shift+Tab (the main page's alone; each of
     //     their two steps runs run_center_key_command, 2026-09-26; both
     //     directions 2026-11-24), Ctrl+J (its closing
-    //     `c`), THE SKIPS (Go to Start and Go to End, tap and hold, live and
-    //     in the `h` view: their jump then run_center_key_command, architect
-    //     2026-12-03), THE A/B AUDITION'S THREE CENTRINGS (each runs
+    //     `c`), THE A/B AUDITION'S THREE CENTRINGS (each runs
     //     run_center_key_command, architect 2026-09-29: the act ends armed
     //     on the tab it centred last), and THE WALK'S CENTERING AT THE WORKING
     //     ZOOM BY THE LANDING OWNER
@@ -3504,15 +3502,18 @@ struct AppState {
     //     painted, on screen or not: the Tab walk in both audio views, and
     //     THE MARKER DROP, which lands as Tab does — architect 2026-10-29,
     //     Viewport::seat_playhead_on_drop — so a drop at the working zoom
-    //     arms the hold from dark as a Tab step does; its centering of an
+    //     arms the hold from dark as a Tab step does, and THE SKIPS, Go to
+    //     Start and Go to End, tap and hold, live and in the `h` view, which
+    //     land as Tab does too — architect 2026-12-18,
+    //     Viewport::seat_playhead_on_skip; its centering of an
     //     off-screen landing at every other zoom arms nothing, architect
     //     2026-12-08). A
     //     centring act that cannot centre (a wall) still arms: the bit means
     //     "hold the column the subject is in", not "the subject is at the
     //     centre". EVERY ARM IS AT THE WORKING ZOOM (architect 2026-09-28):
-    //     `c`, the marches, the skips, the audition and Ctrl+J write it, the
+    //     `c`, the marches, the audition and Ctrl+J write it, the
     //     walk (the
-    //     drop's included) arms only there, the tab switch derives it
+    //     drop's and the skips' included) arms only there, the tab switch derives it
     //     only there, and
     //     a zoom write that moves the level is a changed camera at the
     //     chokepoint, which clears the bit — so THE HOLD STANDS ONLY AT THE
@@ -3623,7 +3624,11 @@ struct AppState {
     //     (Viewport::move_playhead_to, land_playhead_on_marker,
     //     land_playhead_on_domain_frame) — play-then-stop leaves the hold
     //     standing, a moved playhead does not. THE TWO LANDS CLEAR ONLY WHEN
-    //     THEY MOVE THE CURSOR (architect 2026-09-26): a land onto the sample
+    //     THEY MOVE THE CURSOR (architect 2026-09-26), and so does the skips'
+    //     seat, the walk's own shape (Viewport::seat_playhead_on_skip: a
+    //     skip already on its landing that only stops a play or changes the
+    //     selection keeps the bit; its walk re-arms it at the working zoom
+    //     all the same): a land onto the sample
     //     the playhead already holds keeps the bit, so an editor opened on
     //     the marker under the playhead (Enter, the flag double-click, a
     //     bound cell, `m`) keeps the hold, and so do a marker click, a Tab
@@ -11195,8 +11200,9 @@ bool zoom_to_start_would_move(const AppState& a, const GuiAudio& audio,
 //    under move_playhead_to and reseat_playhead_to (the bar's drag
 //    takes the narrow shape there, above),
 //    the undo / redo restore's re-land (Viewport::translate_playhead_to;
-//    a Load in Place's among it), the marker drop's seat
-//    (Viewport::seat_playhead_on_drop),
+//    a Load in Place's among it), the marker drop's and the skips' seats
+//    (Viewport::seat_playhead_on_drop, seat_playhead_on_skip, through their
+//    core seat_playhead_unscrolled),
 //    and the live-domain cursor repair (clamp_display_state_to_live_domain). A
 //    full-area invalidate is ownership-window-proof by construction — it cannot
 //    ride the wrong epoch — and the repaint is affordable at the rate these
@@ -11403,7 +11409,8 @@ ZoomAnchorSeat zoom_anchor_seat_at(const AppState& app, const GuiAudio& audio,
 // THE RETURNED FRAME IS PRE-CLAMPED
 // through clamp_playhead_to_live_domain above: this function names a
 // LANDING, and a landing must be a frame the cursor can actually occupy. It
-// costs the act callers nothing, move_playhead_to clamping identically.
+// costs the act callers nothing, the skips' seat
+// (Viewport::seat_playhead_on_skip) clamping identically.
 int64_t playhead_skip_landing_frame(const AppState& a, const GuiAudio& audio,
                                     bool forward, bool whole_piece);
 
@@ -15186,11 +15193,11 @@ inline bool redesign_button_enabled(const AppState& a,
         // the jump moves nothing
         // (run_playhead_end_jump and the `h` arm, input_key_dispatch.cpp) —
         // which is why those side acts are terms of the owner: a greyed skip
-        // forgoes nothing of the jump. ITS CAMERA, CENTER'S (the skips'
-        // tail, architect 2026-12-03, at run_playhead_end_jump), IS NO TERM:
-        // a playhead already on its landing with its camera off the centre
-        // greys the skip all the same, the Center key beside it being the
-        // road to that camera. A live whole-piece jump keeps the face lit
+        // forgoes nothing of the jump. ITS CAMERA, THE WALK'S (architect
+        // 2026-12-18, at run_playhead_end_jump), IS NO TERM: a playhead
+        // already on its landing with the landing off screen, or off the
+        // centre at the working zoom, greys the skip all the same, the
+        // Center key beside it being the road to a centred camera. A live whole-piece jump keeps the face lit
         // with the long press reachable. NEITHER LOCK GREYS THEM (navigation:
         // read_only_key_blocked admits both forms, the iteration gate
         // inheriting the admission), and the `h` view needs nothing
