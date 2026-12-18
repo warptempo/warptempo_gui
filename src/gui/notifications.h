@@ -122,7 +122,9 @@
 //     2026-12-08) — which stays though its key greys where it would answer
 //     (architect 2026-12-07): the grey reads a remembered bit
 //     (AppState::RenderPlayer::renders_to_play), and a render removed from
-//     outside the app while it runs is seen by the opener's own walk alone —
+//     outside the app while it runs is seen by the opener's own walk, as a
+//     batch folder removed there is by the Play Renders key's hold's walk
+//     (raise_batch_folders_delete, its card below) —
 //     "A folder carries no recipe to load in place", the decode's rate /
 //     channel, empty and no-device sentences
 //     and the frozen reader's own words, "There is no folder to delete" /
@@ -261,8 +263,12 @@
 // pull's one partial failure, "Pull failed: the files were updated but the
 // branch did not move" (execute_history_pull — the clone left for the user
 // to finish by hand); the render player's "Could not delete '<folder>':
-// <system words>" (render_player.cpp, one card per folder, since files may
-// be half gone and the listing is all that says which) and its render's
+// <system words>" (GuiRenderPlayer::remove_batch_folders, one card per
+// folder, since files may be half gone in each and the card is what names
+// it: under the standing player its listing shows what is left, and over
+// the main page, the Play Renders key's hold's Delete answered with the
+// player down, nothing else names a folder the removal left standing,
+// architect 2026-12-18) and its render's
 // "Could not delete '<render>': <system words>" (one card for the render; a
 // final render in the archive's list named by its file's name, architect
 // 2026-12-08, GuiRenderPlayer::delete_archived_render);

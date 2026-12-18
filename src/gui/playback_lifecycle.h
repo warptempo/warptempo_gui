@@ -322,7 +322,7 @@ struct GuiPlaybackLifecycle {
 
     // THE MODAL-OPEN PLAYBACK STOP, ONE OWNER (architect 2026-07-28). Called
     // at the moment a modal surface ACTUALLY opens. THE CALLER INVENTORY —
-    // SEVENTEEN sites: THE LANE
+    // TWENTY-ONE sites: THE LANE
     // EDITORS' TWO OPENS (flag_editor.cpp: GuiFlagEditor::enter_text_edit,
     // the flag editor's one open chokepoint, and enter_iter_bound_edit, the
     // iteration bound editor's; architect 2026-11-20); in
@@ -341,7 +341,13 @@ struct GuiPlaybackLifecycle {
     // the stop already taken), the OPEN PROJECT PICKER
     // (open_project_picker), THE SETTINGS PAGE (open_settings_page, the
     // picker's second content, whose rows for the listed keys swap a value
-    // list in under the stop already taken) and the PULL confirmation
+    // list in under the stop already taken), THE PROJECTS PAGE'S RENAME
+    // EDITOR (open_project_rename_editor, opened as the page closes, the
+    // stop a no-op after the page's own), THE DROPS' THREE (the zip's
+    // project list, open_add_score_list; the WAV's name editor,
+    // open_drop_name_editor; and the copy's progress page,
+    // start_drop_copy, a no-op after the name editor's or the list's stop)
+    // and the PULL confirmation
     // (run_history_pull_press, Cancel / Pull) and THE PLAY RENDERS KEY'S
     // HOLD's question (GuiInputHandler::raise_batch_folders_delete, Cancel /
     // Delete, raised over the main page with the player down, architect

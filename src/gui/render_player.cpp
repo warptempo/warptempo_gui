@@ -1658,10 +1658,12 @@ bool GuiRenderPlayer::open(const GuiRenderedSeat& rendered) {
     // Up, whose view re-express (unload_item) may kill what the worker runs,
     // meet the target view's preview at most, and its Load in place never
     // races a render publishing into `tmp/`.
-    // THE TEST REFRESHES THE KEY'S REMEMBERED ANSWER (architect 2026-12-07;
-    // AppState::RenderPlayer::renders_to_play): the key greys where this
+    // THE TEST REFRESHES THE KEY'S TWO REMEMBERED ANSWERS (architect
+    // 2026-12-07; AppState::RenderPlayer::renders_to_play and
+    // batch_render_stands) and reads the first: the key greys where this
     // refuses, so the refusal below is met only where a render was removed
-    // from outside the app while it ran, and the key greys from this press on.
+    // from outside the app while it ran, and from this press on the key
+    // greys and its hold, the batch bit false with it, is not published.
     refresh_remembered_renders();
     if (!rp.renders_to_play) {
         // THE SENTENCE NAMES WHAT IS MISSING IN BOTH LISTS (2026-09-01; the
@@ -1842,11 +1844,12 @@ void GuiRenderPlayer::close() {
     // which IS the band's standing predicate answering false.
     app.folder_overlay = AppState::FolderOverlay{};
     viewport.invalidate_all();
-    // THE KEY'S REMEMBERED ANSWER, REFRESHED (architect 2026-12-07): the
-    // close answers everything the standing player did to `tmp/` and the
+    // THE KEY'S TWO REMEMBERED ANSWERS, REFRESHED (architect 2026-12-07):
+    // the close answers everything the standing player did to `tmp/` and the
     // archive (the enumeration at AppState::RenderPlayer::renders_to_play),
     // so a player whose deletes or load in place left nothing closes onto a
-    // grey key.
+    // grey key, and one whose deletes left no batch folder closes onto a key
+    // whose hold is not published.
     refresh_remembered_renders();
     // THE CLOSE PUSHES NOTHING (architect 2026-09-17): with the car
     // transport standing behind this player, a push of the session INACTIVE

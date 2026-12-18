@@ -1057,14 +1057,18 @@ inline bool is_trim_reset_key(GuiKey key, GuiInputState mods) {
 // (architect 2026-12-18: the Play Renders key's hold, its own letter under
 // the hold's shift, "the same prompt that a long press on delete inside the
 // render player would give", Reset Trim's shape). It arrives as the `l` key
-// plus the shift bit. One-shot. TWO READERS: handle_mode_keys' dispatch arm
+// plus the shift bit, and ONE PRODUCER sends it: the Play Renders key's held
+// tap (the hardware keyboard is closed for good, platform_android.cpp's key
+// arm). One-shot. TWO READERS: handle_mode_keys' dispatch arm
 // (input_key_dispatch.cpp, beside bare `l`'s) and the read-only allowlist
 // (read_only_key_blocked, which ADMITS it as it admits bare `l` — the
 // player and its deletes author nothing; the iteration lock inherits). The
 // `h` view's allowlist names it no more than bare `l`
-// (history_mode_key_blocked), so the view refuses it, the Play Renders key
-// greyed there. Under the standing player its router ignores it
-// (route_render_player_key): the hold is the main page's alone.
+// (history_mode_key_blocked), so the Play Renders key stands greyed in its
+// seat in the view (history_mode_disables_button, where the roster is
+// published) and the held tap never arrives from there. Under the standing
+// player its router ignores it (route_render_player_key): the hold is the
+// main page's alone.
 inline bool is_delete_batch_renders_key(GuiKey key, GuiInputState mods) {
     return key == GuiKeys::L && !mods.ctrl && mods.shift && !mods.alt;
 }

@@ -8746,15 +8746,17 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
 
     // `l` (no modifiers): "Play renders" — THE RENDER PLAYER (architect
     // design 2026-08-28): the in-app player over the project's `tmp/` batch
-    // cells, through the product's own engine. TWO PRODUCERS, ONE
-    // ROUTE: this key and the chrome's Play Renders key, which
-    // dispatches exactly this bare chord. The modal / editor / loading gates
-    // in on_key run before this handler, so `l` is inert while any of them
-    // owns the keyboard; the `h` view's allowlist REFUSES it (architect
-    // 2026-12-07, its key greyed there); inside the player the key is the
-    // mode's own closer (route_render_player_key) and never reaches here, so
-    // this arm opens. The opener's card refusals are its own
-    // (GuiRenderPlayer::open).
+    // cells, through the product's own engine. ONE PRODUCER: the chrome's
+    // Play Renders key, whose tap dispatches exactly this bare chord (the
+    // hardware keyboard is closed for good, platform_android.cpp's key arm).
+    // The modal / editor / loading gates in on_key run before this handler,
+    // so `l` is inert while any of them owns the keyboard. The `h` view's
+    // allowlist does not admit it (architect 2026-12-07), and is read where
+    // the roster is published (history_mode_disables_button), not here: the
+    // key stands greyed in its seat in the view, so its tap never arrives
+    // from there. Inside the player the key is the mode's own closer
+    // (route_render_player_key) and never reaches here, so this arm opens.
+    // The opener's card refusals are its own (GuiRenderPlayer::open).
     if (key == GuiKeys::L && !ctrl && !shift && !alt) {
         open_render_player();
         return true;
@@ -8766,13 +8768,16 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
     // reset the trim") — the delete of every batch folder of this project,
     // never the archive, after the player's own question, with the player
     // down (raise_batch_folders_delete, the contract at the declaration).
-    // TWO PRODUCERS, ONE ROUTE, bare `l`'s shape: this chord and the
-    // chrome's key's long press, which dispatches exactly it
-    // (redesign_button_shift_admits). The same gates stand ahead of it: the
-    // modal / editor / loading gates in on_key, the `h` view's allowlist,
-    // which refuses it (its key greyed there), and the standing player's
-    // router, which ignores it (route_render_player_key). Both locks admit
-    // it (read_only_key_blocked's is_delete_batch_renders).
+    // ONE PRODUCER, bare `l`'s shape: the chrome's key's held tap, which
+    // dispatches exactly this chord (redesign_button_shift_admits; the
+    // hardware keyboard is closed for good, platform_android.cpp's key arm).
+    // The modal / editor / loading gates in on_key stand ahead of it, and
+    // the standing player's router ignores it (route_render_player_key).
+    // The `h` view's allowlist does not admit it, and is read where the
+    // roster is published (history_mode_disables_button), not here: the key
+    // stands greyed in its seat in the view, so the held tap never arrives
+    // from there. Both locks admit it (read_only_key_blocked's
+    // is_delete_batch_renders).
     if (is_delete_batch_renders_key(key, mods)) {
         raise_batch_folders_delete();
         return true;
@@ -9304,12 +9309,15 @@ void GuiInputHandler::raise_batch_folders_delete() {
     // so NOTHING TO DELETE is a face gone stale — a held tap that crossed a
     // publish, or a folder removed from outside the app — answered with the
     // player's own card for the same command (render_player_delete's words)
-    // and nothing else.
+    // and THE REMEMBERED BITS REFRESHED, as the opener refreshes ahead of its
+    // own refusal (GuiRenderPlayer::open): the stale face is corrected at
+    // this press (the enumeration at AppState::RenderPlayer::renders_to_play).
     std::vector<std::filesystem::path> folders =
         renders_dir.enumerate_batch_folders();
     if (folders.empty()) {
         notifications.notify(AppState::NotificationClass::Normal,
                              "There is no folder to delete");
+        render_player.refresh_remembered_renders();
         return;
     }
     // A modal surface is opening over the main page, where the project's own

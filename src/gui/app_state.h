@@ -2607,8 +2607,8 @@ enum class DialogTrigger {
     // give the same prompt that a long press on delete inside the render
     // player would give"): the player's own folders' question, word for
     // word — "Delete all N folders?", or "Delete '<folder name>'?" over one
-    // (GuiInputHandler's batch_folders_delete_question, the words' one
-    // owner) — Cancel / Delete, raised over THE MAIN PAGE with the player
+    // (batch_folders_delete_question, a file-local function of
+    // input_key_dispatch.cpp, the words' one owner) — Cancel / Delete, raised over THE MAIN PAGE with the player
     // down by the key's hold (GuiInputHandler::raise_batch_folders_delete),
     // every batch folder of this project parked at AppState::RenderPlayer::
     // pending_batch_folders_delete, never the archive. Delete removes them
@@ -7935,9 +7935,11 @@ struct AppState {
         //     THINGS: the key's face, the opener's refusal and the player
         //     closing itself after a delete, GuiRenderPlayer::
         //     delete_batch_folders and delete_archived_render) — the
-        //     opener's own test, GuiRenderPlayer::has_playable_render. ONE
-        //     READER, the key's arm of redesign_button_enabled
-        //     (RedesignButton::IconListen), which greys where it is false;
+        //     opener's own test, GuiRenderPlayer::has_playable_render. TWO
+        //     READERS: the key's arm of redesign_button_enabled
+        //     (RedesignButton::IconListen), which greys where it is false,
+        //     and the opener's own refusal (GuiRenderPlayer::open), which
+        //     reads it just after its own refresh;
         //   `batch_render_stands` — whether a BATCH render stands under
         //     `tmp/`, a folder of the root listing, the archive not counted
         //     (GuiRenderPlayer::has_batch_render): what the key's hold would
@@ -7987,12 +7989,16 @@ struct AppState {
         //     confirm_batch_folders_delete, architect 2026-12-18): its
         //     Delete removes the batch folders with the player down, and
         //     refreshes after the removal, whatever failed.
-        //   * THE OPENER (GuiRenderPlayer::open), which refreshes ahead of
-        //     its own refusal. What no road above sees is a change made from
-        //     outside the app while it runs, no GUI use: a render removed
-        //     there meets the opener's refusal card, or the hold's "There is
-        //     no folder to delete", and an opener's press corrects both bits;
-        //     one added there lights the key at the next refresh.
+        //   * THE TWO PRESSES THAT READ THE DISK: THE OPENER
+        //     (GuiRenderPlayer::open), which refreshes ahead of its own
+        //     refusal, and THE KEY'S HOLD's raise (GuiInputHandler::
+        //     raise_batch_folders_delete), which refreshes in its refusal,
+        //     where it finds no folder to delete. What no road above sees is
+        //     a change made from outside the app while it runs, no GUI use: a
+        //     render removed there meets the opener's refusal card, or the
+        //     hold's "There is no folder to delete", and either press
+        //     corrects both bits; one added there lights the key at the next
+        //     refresh.
         bool                               renders_to_play = false;
         bool                               batch_render_stands = false;
     };

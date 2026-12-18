@@ -4289,9 +4289,12 @@ private:
     // give the same prompt that a long press on delete inside the render
     // player would give. Similar to how the presets icon lets me reset the
     // trim"; every batch render goes, never the archive) — Shift+L
-    // (is_delete_batch_renders_key), handle_mode_keys' arm, reached with the
-    // player down (its router ignores the chord while it stands) and past
-    // on_key's modal, editor and loading gates; the `h` view refuses it.
+    // (is_delete_batch_renders_key), sent by the key's held tap alone,
+    // handle_mode_keys' arm, reached with the player down (its router
+    // ignores the chord while it stands) and past on_key's modal, editor and
+    // loading gates. The `h` view's allowlist does not admit it, read where
+    // the roster is published (history_mode_disables_button): the key stands
+    // greyed in the view, so the held tap never arrives from there.
     // It reads THE ROOT LISTING'S FOLDERS FROM DISK AT THE PRESS
     // (GuiRendersDir::enumerate_batch_folders), parks them at
     // AppState::RenderPlayer::pending_batch_folders_delete, takes the shared
