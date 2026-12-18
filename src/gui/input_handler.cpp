@@ -158,7 +158,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // (2026-10-26) AND THE PICKER (2026-08-28: the project picker, the
     // settings page and the value list it swaps in, the trim presets list,
     // the BPM form) — ranked under the prompt (the player's load
-    // confirmation, the picker's Revert and the viewer's Reset are prompts
+    // confirmation, the picker's reopen and the viewer's Reset are prompts
     // and outrank them); at most one stands. While one stands ITS ROUTER IS
     // THE WHOLE VOCABULARY, and the vocabulary is its opener's chords
     // (architect 2026-10-30: no keyboard stands under an overlay, and the
@@ -767,11 +767,10 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // sits beside Open, the other act on the session as a whole, and the
     // placement is free on the same terms as Open's: every state that must
     // refuse it refuses it ABOVE this line (a standing prompt, the render
-    // player's and the score viewer's routers, the
+    // player's, the score viewer's and the picker's routers, each consuming
+    // it — no opener's hold under its own page, architect 2026-12-18 — the
     // loading gate, any keyboard-modal editor) or inside
-    // the act's own body. THE PICKER'S ROUTER ANSWERS IT ABOVE TOO, with this
-    // same body (2026-10-25, route_picker_key), so under the picker the act
-    // runs without reaching this line. The `h` view and both locks ADMIT it (their
+    // the act's own body. The `h` view and both locks ADMIT it (their
     // allowlists name the shared predicate). Ctrl+alt-exact through that
     // predicate (is_revert_project_key, gui_input.h).
     if (is_revert_project_key(key, mods)) {
@@ -1578,9 +1577,11 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // PRESETS key's hold, its own letter shifted)
     // — the maximizer, the RECOVERY route trim's absence from undo requires.
     // The one predicate is is_trim_reset_key (gui_input.h). ITS POINTER ROUTE
-    // IS THE PRESETS KEY'S LONG PRESS (redesign_button_shift_admits), and
-    // under the standing trim presets list the list's router runs this same
-    // body (route_picker_key); a sweep that ends where it began is the other
+    // IS THE PRESETS KEY'S LONG PRESS (redesign_button_shift_admits), on the
+    // main page alone: under the standing trim presets list the hold is not
+    // published and the list's router consumes the chord (no opener's hold
+    // under its own page, architect 2026-12-18; route_picker_key). A sweep
+    // that ends where it began is the other
     // road to the whole song (auto_clear_crossed_trim, input_trim.cpp).
     //
     // The playhead is neither an input nor an output of a trim write: none

@@ -346,9 +346,8 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // router closes on it (route_render_player_key, ranked above this
         // predicate's every reader). SHIFT+L DELETES EVERY BATCH FOLDER
         // after the player's own question (architect 2026-12-18, the Play
-        // Renders key's hold; is_delete_batch_renders_key below), on the
-        // main page and under the standing player alike (there its router
-        // runs it). Every other modified `l` binds nothing.
+        // Renders key's hold; is_delete_batch_renders_key below), with the
+        // player down. Every other modified `l` binds nothing.
         case GuiKeys::L: return bare || sh;
         // Bare `c` centres, in every state. NO MODIFIED `c` BINDS in the main
         // window (architect 2026-10-14: Copy Resolved Value is Ctrl+Shift+J,
@@ -415,8 +414,9 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // the picker's router closes on it (route_picker_key, ranked above
         // this predicate's every reader). SHIFT+T RESETS THE TRIM (architect
         // 2026-11-08, the PRESETS key's hold; is_trim_reset_key
-        // below), under the standing list too, the list staying. Every other
-        // modified `t` binds nothing.
+        // below), on the main page alone (no opener's hold under its own
+        // page, architect 2026-12-18). Every other modified `t` binds
+        // nothing.
         case GuiKeys::T: return bare || sh;
         // The history view's toggle — bound in BOTH modes, since it is what
         // opens the view and what closes it (handle_history_mode_key claims it
@@ -959,7 +959,11 @@ inline bool is_open_project_key(GuiKey key, GuiInputState mods) {
 // hold (architect 2026-10-07): run_roster_key turns the hold into this
 // chord's alt, so the spelling here stays
 // shift-free — the key's twin is the key road's, and Ctrl+Shift+O binds
-// nothing.
+// nothing. ON THE MAIN PAGE ALONE: under the standing Projects page the hold
+// is not published (architect 2026-12-18: no opener's hold under its own
+// page, redesign_button_hold_published), and the picker's router has no arm
+// for the chord (route_picker_key), so a held tap that crossed the page's
+// opening publish meets silence there.
 inline bool is_revert_project_key(GuiKey key, GuiInputState mods) {
     return key == GuiKeys::O && mods.ctrl && !mods.shift && mods.alt;
 }
@@ -1041,13 +1045,16 @@ inline bool is_waveform_magnification_key(GuiKey key, GuiInputState mods) {
 // no alt (architect 2026-11-08: the PRESETS key's hold, its own
 // letter under the hold's shift). It
 // arrives as the `t` key plus the shift bit: the roster's chord carries the
-// GuiKey and the modifier bits apart. One-shot. THREE READERS: on_key's dispatch arm (input_handler.cpp),
-// the trim presets list's router (route_picker_key, input_key_dispatch.cpp —
-// the hold under the standing list, the list staying) and the read-only
-// allowlist (read_only_key_blocked, which ADMITS it — trim is not marker
-// content). The `h` view's allowlist names it no more than bare `t`
+// GuiKey and the modifier bits apart. One-shot. TWO READERS: on_key's
+// dispatch arm (input_handler.cpp) and the read-only allowlist
+// (read_only_key_blocked, which ADMITS it — trim is not marker content).
+// The `h` view's allowlist names it no more than bare `t`
 // (history_mode_key_blocked), so the view refuses it, the PRESETS key
-// greyed there.
+// greyed there. UNDER THE STANDING TRIM PRESETS LIST THE HOLD IS NOT
+// PUBLISHED (architect 2026-12-18: no opener's hold under its own page,
+// redesign_button_hold_published), and the list's router has no arm for
+// the chord (route_picker_key), so a held tap that crossed the list's
+// opening publish meets silence there.
 inline bool is_trim_reset_key(GuiKey key, GuiInputState mods) {
     return key == GuiKeys::T && !mods.ctrl && mods.shift && !mods.alt;
 }
@@ -1060,17 +1067,19 @@ inline bool is_trim_reset_key(GuiKey key, GuiInputState mods) {
 // render player would give", Reset Trim's shape). It arrives as the `l` key
 // plus the shift bit, and ONE PRODUCER sends it: the Play Renders key's held
 // tap (the hardware keyboard is closed for good, platform_android.cpp's key
-// arm). One-shot. THREE READERS: handle_mode_keys' dispatch arm
-// (input_key_dispatch.cpp, beside bare `l`'s) on the main page, the
-// standing player's router (route_render_player_key, beside its bare `l`
-// close: the hold acts under the player too, architect 2026-12-18, as
-// PRESETS' Reset Trim does under its list) and the read-only allowlist
+// arm). One-shot. TWO READERS: handle_mode_keys' dispatch arm
+// (input_key_dispatch.cpp, beside bare `l`'s) and the read-only allowlist
 // (read_only_key_blocked, which ADMITS it as it admits bare `l` — the
 // player and its deletes author nothing; the iteration lock inherits). The
 // `h` view's allowlist names it no more than bare `l`
 // (history_mode_key_blocked), so the Play Renders key stands greyed in its
 // seat in the view (history_mode_disables_button, where the roster is
-// published) and the held tap never arrives from there.
+// published) and the held tap never arrives from there. Under the standing
+// player the hold is not published (no opener's hold under its own page,
+// architect 2026-12-18; redesign_button_hold_published) and the player's
+// router has no arm for the chord (route_render_player_key), so a held tap
+// that crossed the player's opening publish meets silence there: the hold
+// is the main page's alone.
 inline bool is_delete_batch_renders_key(GuiKey key, GuiInputState mods) {
     return key == GuiKeys::L && !mods.ctrl && mods.shift && !mods.alt;
 }

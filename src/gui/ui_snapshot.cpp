@@ -272,9 +272,10 @@ bool markers_differ_from_last_commit(const AppState& app,
 //                          is dropped, GuiInputHandler::ui_key_tap)
 //     u8  admits_hold      1 when the key's hold acts now
 //                          (redesign_button_hold_published: the structural
-//                          admission, redesign_button_shift_admits, less the
-//                          walk pair in the history view, where its hold does
-//                          nothing): its long click is sent with the
+//                          admission, redesign_button_shift_admits, less
+//                          where its hold does nothing now, every opener
+//                          under its own page among them): its long click
+//                          is sent with the
 //                          command's held bit; at 0 the long press is the
 //                          framework's, the key's tooltip
 //     u8  repeats          1 when the key repeats while held

@@ -350,8 +350,8 @@ struct GuiPlaybackLifecycle {
     // and the PULL confirmation
     // (run_history_pull_press, Cancel / Pull) and THE PLAY RENDERS KEY'S
     // HOLD's question (GuiInputHandler::raise_batch_folders_delete, Cancel /
-    // Delete, architect 2026-12-18), on its arm over the main page, the
-    // player down; THE SCORE VIEWER's open
+    // Delete, raised over the main page with the player down, architect
+    // 2026-12-18); THE SCORE VIEWER's open
     // (GuiScoreViewer::open, score_viewer.cpp); the TWO
     // prompt opens (prompt.cpp: unsaved, and Revert's confirmation); THE
     // RENDER PLAYER's open (GuiRenderPlayer::open, render_player.cpp — the
@@ -364,17 +364,14 @@ struct GuiPlaybackLifecycle {
     // refusal-gating rule below). Its one door is the settings page's rows,
     // the page's own open a caller of its own, so a row's editor open finds
     // playback already stopped.
-    // THREE MODAL OPENS ARE NOT CALLERS, AND ONE IS A CALLER ON ONE ARM
-    // ALONE, each a recorded exception rather than a gap: the PASTE_CONFIRM
-    // prompt is built outside prompt.cpp
+    // THREE MODAL OPENS ARE NOT CALLERS, and each is a recorded exception
+    // rather than a gap: the PASTE_CONFIRM prompt is built outside prompt.cpp
     // (PhaseResetPropagate::open_paste_confirmation, its one opener) and
     // stops through
     // stop_playback_if_playing directly, which is mechanically this same stop;
     // and the render player's two prompts — its LOAD_IN_PLACE_CONFIRM
     // (GuiInputHandler::render_player_load_in_place) and its DELETE question
-    // (render_player_delete, input_key_dispatch.cpp) — and THE PLAY RENDERS
-    // KEY'S HOLD's question raised over the standing player (its player arm,
-    // raise_batch_folders_delete, architect 2026-12-18) — each PAUSE the
+    // (render_player_delete, input_key_dispatch.cpp) — each PAUSE the
     // player's own transport through GuiRenderPlayer::toggle_pause, which
     // takes that same body through the player's fork — a stop that must keep
     // the resume point the ordinary modal stop would not — so the RULE holds

@@ -84,7 +84,9 @@ constexpr ToolbarChord kToolbarChords[] = {
     // OPEN PROJECT (architect 2026-10-07), the row's first button: Ctrl+O,
     // the project picker.
     // It admits SHIFT — Revert, a translated twin (run_roster_key's
-    // chord build) — and nothing else.
+    // chord build), on the main page alone (no opener's hold under its own
+    // page, architect 2026-12-18; redesign_button_hold_published) — and
+    // nothing else.
     {RedesignButton::OpenProject, GuiKeys::O,  true,  false, false},   // Ctrl+O (+Shift: Ctrl+Alt+O)
     // SAVE ADMITS SHIFT on the main page (architect 2026-11-24): its long
     // press is Ctrl+Shift+S, the publish chord — Save and Commit
@@ -147,8 +149,10 @@ constexpr ToolbarChord kToolbarChords[] = {
     // band). Under the standing list the key is lit and its tap is the
     // picker router's close (route_picker_key). IT ADMITS SHIFT
     // (architect 2026-11-08): its long press dispatches
-    // SHIFT+T, RESET TRIM (handle_trim_maximize) — under the standing list
-    // too, where the router runs the reset and the list stays.
+    // SHIFT+T, RESET TRIM (handle_trim_maximize) — on the main page alone,
+    // its hold not published under the standing list (no opener's hold
+    // under its own page, architect 2026-12-18;
+    // redesign_button_hold_published).
     {RedesignButton::IconTrimPresets, GuiKeys::T, false, false, false}, // bare t (+Shift: Shift+T)
     // THE ITERATION GROUP (architect 2026-09-04): BPM and grid iterations
     // are roster keys, two keys of the top row with Flatten after them
@@ -190,9 +194,10 @@ constexpr ToolbarChord kToolbarChords[] = {
     // be reachable in history"), the derived partition greying it there.
     // IT ADMITS SHIFT (architect 2026-12-18): its long press dispatches
     // SHIFT+L, the delete of every batch folder after the player's own
-    // question (raise_batch_folders_delete) — on the main page and under
-    // the standing player alike, published wherever a batch render stands
-    // (delete_batch_renders_would_act).
+    // question (raise_batch_folders_delete) — on the main page alone, its
+    // hold not published under the standing player (no opener's hold under
+    // its own page; redesign_button_hold_published,
+    // delete_batch_renders_would_act).
     {RedesignButton::IconListen, GuiKeys::L,   false, false, false},   // bare l (+Shift: Shift+L)
     // THE READ-ONLY TOGGLE (2026-08-14): bare
     // `o` toggles the ACTIVE tab's read-only bit. A TOGGLE like
@@ -4700,9 +4705,15 @@ void GuiInputHandler::run_roster_key(int index, int glyph, bool held) {
         // on nothing sends no held tap at all: the KEYS section publishes its
         // admits_hold 0, its long press is the framework's (its hover name
         // shown) and no tap follows, or, on a key that repeats, the start of
-        // its run of plain taps (redesign_button_repeats); a held tap that
-        // reaches here on such a key (one that crossed a publish) runs the
-        // plain act.
+        // its run of plain taps (redesign_button_repeats). A held tap that
+        // reaches here (one that crossed a publish) on a key outside the
+        // admission runs the plain act; on an admitted key whose hold is not
+        // published in the state (redesign_button_hold_published) it spells
+        // the twin's chord, and that state's own road answers it: the `h`
+        // view's dispatch consumes the walk pair's, on_key's no-piece gate
+        // Open's with no project, the raise's refusal cards Play Renders'
+        // with no batch render, and the standing overlay's router consumes
+        // its own opener's (architect 2026-12-18).
         const bool held_to_shift = redesign_button_shift_admits(tc.id) && held;
         // The shift term ORs the table's own (Redo's Ctrl+Shift+Z, PREV's
         // Shift+Tab) with the hold, so this one expression spells both

@@ -190,11 +190,10 @@ void GuiPrompt::activate_response(char k) {
 
     if (trigger == DialogTrigger::BATCH_FOLDERS_DELETE_CONFIRM) {
         // THE PLAY RENDERS KEY'S HOLD (architect 2026-12-18): `d` Delete
-        // removes the parked batch folders through the input handler, which
-        // forks on the player standing or down; Escape drops them. The
-        // prompt closes first either way, so the act runs on the ordinary
-        // modal state of the page it was raised over, the main page or the
-        // standing player.
+        // removes the parked batch folders through the input handler, the
+        // player staying down; Escape drops them. The prompt closes first
+        // either way, so the act runs on the main page's ordinary modal
+        // state.
         if (k == 'd') {
             app.prompt.active = false;
             viewport.invalidate_all();
@@ -426,7 +425,8 @@ void GuiPrompt::cancel_paste_confirmation() {
 // share identical behaviour; what differs between them is the target, seated
 // here for proceed — and, for Revert alone, the question a dirty session is
 // asked — and (2026-10-25) whether a standing picker comes down first
-// (the exit alone; the reopen and the revert are the picker's own questions).
+// (the exit alone; the reopen is the picker's own question, and the revert
+// meets no picker).
 void GuiPrompt::request_close(GuiCloseTarget target, bool question_asked) {
     if (app.prompt.active) return; // already gated; ignore re-entry
     // THE RENDER PLAYER COMES DOWN FIRST, on every road into this one: the
@@ -442,16 +442,19 @@ void GuiPrompt::request_close(GuiCloseTarget target, bool question_asked) {
     // overlay down with it. ON THE REOPEN AND REVERT ROADS IT STAYS
     // (architect 2026-10-25, one rule for the overlays: an overlay stays
     // standing under its own question, Cancel returning to it, the
-    // affirmative ending it): with a picker standing, those two targets are
+    // affirmative ending it): with a picker standing, the reopen is
     // reached only from the picker itself — its pick (open_project_commit),
     // its Rename of the open project (the page back under the question,
-    // handle_settings_editor_key's return; architect 2026-12-09), its
+    // handle_settings_editor_key's return; architect 2026-12-09) and its
     // Delete of the open project (which asks nothing, `question_asked`, so
-    // no question of it stands over the page) and its Ctrl+Alt+O
-    // (route_picker_key), the OPEN key's long press among its spellings —
-    // so the question is the picker's own, standing over the list, and the
-    // picker ends with its session when the reopen completes (AppState dies
-    // with run_project's frame, main.cpp). An exit is no question of the
+    // no question of it stands over the page) — so the question is the
+    // picker's own, standing over the list, and the picker ends with its
+    // session when the reopen completes (AppState dies with run_project's
+    // frame, main.cpp). The revert meets no picker: the OPEN key's hold is
+    // the main page's alone (no opener's hold under its own page, architect
+    // 2026-12-18; redesign_button_hold_published), the picker's router
+    // consuming its chord, and the pull's reload is raised by the Save
+    // key's press, which no overlay admits. An exit is no question of the
     // picker's — the platform's close — and takes it down before asking, as
     // it takes the player. A DROP'S CLOSE meets no overlay: the drop's
     // take-up left the standing one by its own leave act before its name was

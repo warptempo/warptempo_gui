@@ -368,8 +368,7 @@ struct GuiRenderPlayer {
     // A DELETE LEAVING NOTHING TO PLAY IN EITHER LIST (has_playable_render;
     // architect 2026-10-01, widened to the two lists 2026-12-08), in its two
     // bodies — a folder delete (delete_batch_folders, which a render's
-    // delete reaches for a folder's last render and the Play Renders key's
-    // hold reaches under the standing player) and an archived render's
+    // delete reaches for a folder's last render) and an archived render's
     // (delete_archived_render); and THE CLOSE ROAD — GuiPrompt::request_close, which
     // takes the mode down at its head, so the platform's close
     // (main.cpp's set_on_close)
@@ -472,14 +471,10 @@ struct GuiRenderPlayer {
     // A FOLDER DELETE, ANSWERED (architect 2026-09-29; from inside a folder
     // 2026-11-25) — the body the RENDER_PLAYER_DELETE_CONFIRM prompt's Delete
     // runs over parked folders, through
-    // GuiInputHandler::confirm_render_player_delete, the body a render's
-    // delete hands a folder's last render to (delete_render), and the body
-    // the Play Renders key's hold's Delete runs under the standing player,
-    // in any of its lists (GuiInputHandler::confirm_batch_folders_delete,
-    // architect 2026-12-18). `folders` are the paths the raise parked: off
-    // the listing's own rows, the root's Folder rows or the listed folder
-    // itself from inside it; or, for the key's hold, every folder of the
-    // root listing read from disk at the press. The removal
+    // GuiInputHandler::confirm_render_player_delete, and the body a render's
+    // delete hands a folder's last render to (delete_render). `folders` are
+    // the paths the raise parked off the listing's own rows: the root's
+    // Folder rows, or the listed folder itself from inside it. The removal
     // itself is remove_batch_folders' (below), this body its standing
     // player's frame around it. A BOUND ITEM
     // LIVING IN A FOLDER ABOUT TO GO IS UNLOADED FIRST (unload_item's Up
@@ -493,21 +488,16 @@ struct GuiRenderPlayer {
     // left alone, so nothing outside `tmp/` and never `tmp/` itself can go;
     // a filesystem failure cards CRITICAL naming the folder by its name, with
     // the full path and the system's words on stderr (failure.h's two
-    // clauses), and the walk goes on to the next folder. THE KEY'S
-    // REMEMBERED ANSWERS ARE REFRESHED after the removal, whatever failed
-    // (refresh_remembered_renders; the standing player's hold reads the
-    // batch bit, architect 2026-12-18). The ROOT listing is entered and
-    // rebuilt from disk after, whatever failed, NO ROW LIT (architect
-    // 2026-11-27: "None" — after a delete, no selection; rebuild_rows' seat
-    // names no folder) — save FROM THE ARCHIVE'S LIST, which stands as it
-    // is, nothing on it having changed (architect 2026-12-18). A success is
-    // silent: the rows leaving the listing are its answer — and when no
-    // batch folder is left and the archive holds no render either, the
-    // player closes itself through close(), its own close act (architect
+    // clauses), and the walk goes on to the next folder. The ROOT listing is
+    // entered and rebuilt from disk after, whatever failed, NO ROW LIT
+    // (architect 2026-11-27: "None" — after a delete, no selection;
+    // rebuild_rows' seat names no folder). A success is silent: the rows
+    // leaving the listing are its answer — and when the rebuilt root lists
+    // no folder at all and the archive holds no render either, the player
+    // closes itself through close(), its own close act (architect
     // 2026-10-01, widened to the two lists 2026-12-08; the rule is at the
     // body); with a render in the archive it stands on the root's empty
-    // list, the lamp dark, or on the archive's list where the delete was
-    // made there.
+    // list, the lamp dark.
     void delete_batch_folders(const std::vector<std::filesystem::path>& folders);
     // THE PARKED BATCH FOLDERS' REMOVAL, THE ONE BODY (architect
     // 2026-09-29; its second caller architect 2026-12-18): each folder
@@ -519,10 +509,10 @@ struct GuiRenderPlayer {
     // two clauses), and the walk goes on to the next folder. A success is
     // silent. It touches no listing, no transport and no remembered bit: its
     // callers frame it. TWO CALLERS: delete_batch_folders (above, the player
-    // standing: the unload before, the refresh, the re-list and the close
-    // after) and the Play Renders key's hold's answered Delete with the
-    // player down (GuiInputHandler::confirm_batch_folders_delete, which
-    // refreshes the remembered bits after it and opens nothing).
+    // standing: the unload before, the re-list and the close after) and the
+    // Play Renders key's hold's answered Delete with the player down
+    // (GuiInputHandler::confirm_batch_folders_delete, which refreshes the
+    // remembered bits after it and opens nothing).
     void remove_batch_folders(
         const std::vector<std::filesystem::path>& folders);
     // ONE RENDER'S DELETE, ANSWERED (architect 2026-11-25: "need way to delete
@@ -1116,9 +1106,8 @@ private:
     // either list): has_batch_render OR has_archived_render. Its readers:
     // refresh_remembered_renders (the key's face and the opener's refusal,
     // one body, which ORs the same two halves to keep its one walk of
-    // `tmp/` for both bits, and through it delete_batch_folders' close) and
-    // the archived render's delete, which closes the player when it answers
-    // false (delete_archived_render).
+    // `tmp/` for both bits) and the two deletes that close the player when
+    // it answers false (delete_batch_folders, delete_archived_render).
     bool has_playable_render() const;
     // THE BOUND ITEM'S FOLDER LESS `wav` (the two render deletes' shared
     // tail for a bound item that is ANOTHER render): the removed render

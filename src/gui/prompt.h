@@ -121,13 +121,16 @@ struct GuiPrompt {
     // unsaved-work prompt over a mode or an editor that is still up.
     // The platform's close, the Open project picker's open act and
     // Revert share the road; what differs is the target. THE PICKER STAYS
-    // UNDER THE REOPEN AND THE REVERT (architect 2026-10-25, an overlay
-    // stands under its own question): with a picker up, those two targets
-    // come only from the picker itself (its pick, its Delete and Rename of
-    // the open project — the Delete asking nothing, `question_asked` — and
-    // its Revert), so
-    // their question stands over its list, Cancel returns to it, and the
-    // completion ends it with the session.
+    // UNDER THE REOPEN (architect 2026-10-25, an overlay
+    // stands under its own question): with a picker up, the reopen comes
+    // only from the picker itself (its pick, its Delete and Rename of the
+    // open project — the Delete asking nothing, `question_asked`), so its
+    // question stands over its list, Cancel returns to it, and the
+    // completion ends it with the session. The revert never meets a picker:
+    // its roads are the Open Project key's hold on the main page (no
+    // opener's hold under its own page, architect 2026-12-18), and the
+    // pull's reload, raised by the Save key's press, which no overlay
+    // admits.
     //
     // THE REVERT TARGET ASKS A DIFFERENT QUESTION AND NOTHING ELSE: every step
     // above runs for it unchanged, and a dirty session is
