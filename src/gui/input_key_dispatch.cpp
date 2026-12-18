@@ -359,6 +359,13 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
     // refuses on a locked tab inside the player (the lock's rule, at the act).
     const bool is_play_renders =
         (!ctrl && !shift && !alt && key == GuiKeys::L);
+    // SHIFT+L — THE DELETE OF EVERY BATCH FOLDER, the Play Renders key's
+    // hold (architect 2026-12-18) — is admitted on bare `l`'s own standard:
+    // the renders under `tmp/` are output, never authored state, and the
+    // player's own deletes already run on a locked tab. Exact through the
+    // shared predicate the dispatch arm reads; the iteration lock inherits
+    // the admission (iteration_lock_key_blocked falls through to this list).
+    const bool is_delete_batch_renders = is_delete_batch_renders_key(key, mods);
     // THE VALUE PAIR — Ctrl+Shift+J and Ctrl+J (2026-08-29) — is
     // admitted on the header's own standard: neither authors anything. The
     // copy composes the focused marker's resolved value and hands it to the
@@ -461,7 +468,7 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
              is_save || is_publish || is_render || is_render_misc ||
              is_trim_maximize || is_trim_presets || is_trim_arm ||
              is_add_to_selection ||
-             is_play_renders ||
+             is_play_renders || is_delete_batch_renders ||
              is_copy_value || is_jump_to_value_source ||
              is_phase_reset_copy ||
              is_settings_page ||
@@ -2699,7 +2706,10 @@ bool history_mode_key_blocked(GuiKey key, GuiInputState mods,
     // RESET TRIM, Shift+T, the PRESETS key's hold, is not admitted: the
     // view names neither `t` chord — the key is greyed here, bare `t`'s
     // refusal its one road's — so the view refuses it as it refuses every
-    // trim write.
+    // trim write. SHIFT+L, the Play Renders key's hold (architect
+    // 2026-12-18), is not admitted either, on bare `l`'s own refusal
+    // (architect 2026-12-07: "render player doesn't need to be reachable in
+    // history"): the key is greyed here, tap and hold.
     // THE LOAD-IN-PLACE IS EITHER WALK'S ACT (architect 2026-08-08: a local
     // member is a STATE of
     // this session's timeline, and loading a state in place is exactly what the
@@ -8750,6 +8760,24 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
         return true;
     }
 
+    // SHIFT+L: THE PLAY RENDERS KEY'S HOLD (architect 2026-12-18: "on long
+    // press, give the same prompt that a long press on delete inside the
+    // render player would give. Similar to how the presets icon lets me
+    // reset the trim") — the delete of every batch folder of this project,
+    // never the archive, after the player's own question, with the player
+    // down (raise_batch_folders_delete, the contract at the declaration).
+    // TWO PRODUCERS, ONE ROUTE, bare `l`'s shape: this chord and the
+    // chrome's key's long press, which dispatches exactly it
+    // (redesign_button_shift_admits). The same gates stand ahead of it: the
+    // modal / editor / loading gates in on_key, the `h` view's allowlist,
+    // which refuses it (its key greyed there), and the standing player's
+    // router, which ignores it (route_render_player_key). Both locks admit
+    // it (read_only_key_blocked's is_delete_batch_renders).
+    if (is_delete_batch_renders_key(key, mods)) {
+        raise_batch_folders_delete();
+        return true;
+    }
+
     // `m` (no modifiers): THE SCORE VIEWER (architect 2026-10-26,
     // score_viewer.h) — TWO PRODUCERS, ONE ROUTE: this key and the chrome's
     // SCORE key, which dispatches exactly this bare chord. The modal /
@@ -8783,7 +8811,11 @@ void GuiInputHandler::open_render_player() {
 // it (the opener key the way out, architect 2026-10-25). Every other act the
 // player has is a row's tap or a button, reached through the chrome's RowTap
 // and OverlayAct commands (input_ui_commands.cpp), or the car's
-// (on_media_command), never here.
+// (on_media_command), never here. SHIFT+L, THE KEY'S HOLD, IS IGNORED HERE
+// (architect 2026-12-18; the asymmetry at delete_batch_renders_would_act,
+// app_state.h): under the standing player the hold is not published, the
+// page's own Delete carrying the delete holds, so a held tap that still
+// arrives (one that crossed a publish) does nothing.
 void GuiInputHandler::route_render_player_key(GuiKey key, GuiInputState mods) {
     if (key == GuiKeys::L && !mods.ctrl && !mods.shift && !mods.alt)
         render_player.close();
@@ -9085,6 +9117,23 @@ void GuiInputHandler::render_player_load_in_place() {
     viewport.invalidate_all();
 }
 
+// THE FOLDERS' QUESTION, ITS WORDS' ONE OWNER (architect 2026-09-29; one
+// item is all, architect 2026-12-02): over the batch folders a press parked,
+// "Delete all N folders?" for more than one, and for exactly one the folder
+// named by its own name, the path's last component, single-quoted and
+// spelled raw, "Delete '<folder name>'?" — the deletion is permanent and the
+// question its only safeguard, so the subject is named or counted. TWO
+// RAISES ASK IT: the render player's Delete over folders
+// (render_player_delete) and the Play Renders key's hold over every batch
+// folder (raise_batch_folders_delete, architect 2026-12-18: "the same
+// prompt"). `folders` is never empty (each raise cards an empty set first).
+static std::string batch_folders_delete_question(
+        const std::vector<std::filesystem::path>& folders) {
+    return folders.size() > 1
+               ? "Delete all " + std::to_string(folders.size()) + " folders?"
+               : "Delete '" + folders.front().filename().string() + "'?";
+}
+
 // THE RENDER PLAYER'S DELETE (architect 2026-09-29; in both lists
 // 2026-11-25; the contract is at the declaration). The raise: park the
 // subject, ask the question.
@@ -9187,11 +9236,12 @@ void GuiInputHandler::render_player_delete(bool all) {
     app.render_player.pending_delete_archived.clear();
     // THE QUESTION (a prompt is a question, notifications.h): the subject is
     // NAMED, SINGLE-QUOTED and spelled raw — a render by its entry id in its
-    // one spelling (render_entry_id, as the load question names it), a folder
-    // by its own name, the path's last component — because the deletion is
-    // permanent and the question is its only safeguard; the count is the
-    // rows the press parked. Cancel / Delete, the affirmative last: nothing
-    // takes a deletion back, so only the Delete answer's own press confirms.
+    // one spelling (render_entry_id, as the load question names it), folders
+    // in the folders' question (batch_folders_delete_question, its words'
+    // one owner) — because the deletion is permanent and the question is its
+    // only safeguard; the count is the rows the press parked. Cancel /
+    // Delete, the affirmative last: nothing takes a deletion back, so only
+    // the Delete answer's own press confirms.
     // Through PromptState::present, the one raise route, so its new session
     // names this question at the Answer door. ONE ITEM IS ALL (architect
     // 2026-12-02; RenderPlayerHintState::delete_shift_differs, app_state.h):
@@ -9204,11 +9254,8 @@ void GuiInputHandler::render_player_delete(bool all) {
     // (GuiRenderPlayer::delete_render: with one render listed it delegates to
     // delete_batch_folders before any per-file work).
     const std::string question =
-        render
-            ? "Delete '" + render_entry_id(*render) + "'?"
-        : folders.size() > 1
-            ? "Delete all " + std::to_string(folders.size()) + " folders?"
-            : "Delete '" + folders.front().filename().string() + "'?";
+        render ? "Delete '" + render_entry_id(*render) + "'?"
+               : batch_folders_delete_question(folders);
     app.prompt.present(question,
                        kPromptCancelDelete,
                        DialogTrigger::RENDER_PLAYER_DELETE_CONFIRM);
@@ -9243,6 +9290,61 @@ void GuiInputHandler::cancel_render_player_delete() {
     app.render_player.pending_delete.clear();
     app.render_player.pending_delete_render.reset();
     app.render_player.pending_delete_archived.clear();
+}
+
+// THE PLAY RENDERS KEY'S HOLD (architect 2026-12-18; the contract is at the
+// declaration). The raise: read the root's folders from disk, park them, ask
+// the player's own question.
+void GuiInputHandler::raise_batch_folders_delete() {
+    // THE FOLDER SET IS THE ROOT LISTING'S, READ AT THE PRESS through the
+    // listing's own enumeration (GuiRendersDir::enumerate_batch_folders, the
+    // one owner of "the root's folders"): every batch folder that lists a
+    // render, never the archive. The remembered bit the face reads is a
+    // memory of the same walk (AppState::RenderPlayer::batch_render_stands),
+    // so NOTHING TO DELETE is a face gone stale — a held tap that crossed a
+    // publish, or a folder removed from outside the app — answered with the
+    // player's own card for the same command (render_player_delete's words)
+    // and nothing else.
+    std::vector<std::filesystem::path> folders =
+        renders_dir.enumerate_batch_folders();
+    if (folders.empty()) {
+        notifications.notify(AppState::NotificationClass::Normal,
+                             "There is no folder to delete");
+        return;
+    }
+    // A modal surface is opening over the main page, where the project's own
+    // audio may be playing: the shared modal stop (stop_playback_for_modal_
+    // open — its declaration owns the decision table and names this raise),
+    // past the one refusal above, as the rule demands.
+    playback_lifecycle.stop_playback_for_modal_open();
+    const std::string question = batch_folders_delete_question(folders);
+    app.render_player.pending_batch_folders_delete = std::move(folders);
+    // Through PromptState::present, the one raise route, so its new session
+    // names this question at the Answer door.
+    app.prompt.present(question,
+                       kPromptCancelDelete,
+                       DialogTrigger::BATCH_FOLDERS_DELETE_CONFIRM);
+    viewport.invalidate_all();
+}
+
+// THE HOLD'S QUESTION'S DELETE: the parked folders through the one batch
+// folder removal (GuiRenderPlayer::remove_batch_folders: the bounds, the
+// remove, the failure notices), then THE REMEMBERED BITS REFRESHED, this
+// answer being one of their refreshes (the enumeration at
+// AppState::RenderPlayer::renders_to_play). The player stays down: nothing
+// opened, nothing listed, no notice of a success; the main page stands.
+void GuiInputHandler::confirm_batch_folders_delete() {
+    const std::vector<std::filesystem::path> folders =
+        std::move(app.render_player.pending_batch_folders_delete);
+    app.render_player.pending_batch_folders_delete.clear();
+    render_player.remove_batch_folders(folders);
+    render_player.refresh_remembered_renders();
+}
+
+// THE HOLD'S QUESTION'S CANCEL: the parked folders dropped, nothing else; a
+// transport the raise stopped stays stopped, as under every question.
+void GuiInputHandler::cancel_batch_folders_delete() {
+    app.render_player.pending_batch_folders_delete.clear();
 }
 
 // THE LOAD CONFIRMATION'S LOAD — ONE PROMPT BODY, TWO SUBJECTS (architect

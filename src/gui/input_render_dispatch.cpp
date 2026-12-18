@@ -280,10 +280,10 @@ void GuiInputHandler::finalize_render_run() {
     // failed cells and its unlisted folder already removed, a single run's
     // failed pair and its cell's unlisted folder too; both callers call this
     // after every add and every removal of theirs): the Play Renders key's
-    // remembered answer is refreshed here, every run's one terminal
+    // remembered answers are refreshed here, every run's one terminal
     // (architect 2026-12-07; the enumeration at
     // AppState::RenderPlayer::renders_to_play).
-    render_player.refresh_renders_to_play();
+    render_player.refresh_remembered_renders();
     // Worker is now idle — pump the deferred work. maybe_dispatch_pending
     // offers the beat to a parked archival command first, a slot no run
     // leaves armed (no render command arrives under the progress page the

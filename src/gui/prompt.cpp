@@ -25,13 +25,14 @@ void GuiPrompt::proceed(DialogTrigger t) {
     case DialogTrigger::LOAD_IN_PLACE_CONFIRM:
     case DialogTrigger::PULL_CONFIRM:
     case DialogTrigger::RENDER_PLAYER_DELETE_CONFIRM:
+    case DialogTrigger::BATCH_FOLDERS_DELETE_CONFIRM:
     case DialogTrigger::SCORE_RESET_CONFIRM:
     case DialogTrigger::SCORE_DELETE_CONFIRM:
     case DialogTrigger::TRIM_PRESET_DELETE_CONFIRM:
     case DialogTrigger::TRIM_PRESET_SAVE_CONFIRM:
     case DialogTrigger::DROP_REPLACE_CONFIRM:
     case DialogTrigger::PROJECT_DELETE_CONFIRM:
-        // All ten are dispatched directly by activate_response, outside
+        // All eleven are dispatched directly by activate_response, outside
         // proceed.
         break;
     }
@@ -85,9 +86,9 @@ void GuiPrompt::open_revert_confirm() {
 // unsaved-work question with its save-failed rung,
 // the phase reset paste's confirmation, the load confirmation, the revert
 // confirmation, the pull's confirmation, the render player's delete, the
-// score viewer's reset and delete, the trim presets' save and delete, the
-// drop's replace and the projects page's delete — DialogTrigger, app_state.h, the
-// one list.)
+// Play Renders key's hold's delete, the score viewer's reset and delete,
+// the trim presets' save and delete, the drop's replace and the projects
+// page's delete — DialogTrigger, app_state.h, the one list.)
 
 // Single-key response dispatch. The trigger captured at prompt-open
 // time selects which response set is in play; the key picks the
@@ -182,6 +183,27 @@ void GuiPrompt::activate_response(char k) {
             app.prompt.active = false;
             viewport.invalidate_all();
             if (input != nullptr) input->cancel_render_player_delete();
+            return;
+        }
+        return;
+    }
+
+    if (trigger == DialogTrigger::BATCH_FOLDERS_DELETE_CONFIRM) {
+        // THE PLAY RENDERS KEY'S HOLD (architect 2026-12-18): `d` Delete
+        // removes the parked batch folders through the input handler, the
+        // player staying down; Escape drops them. The prompt closes first
+        // either way, so the act runs on the main page's ordinary modal
+        // state.
+        if (k == 'd') {
+            app.prompt.active = false;
+            viewport.invalidate_all();
+            if (input != nullptr) input->confirm_batch_folders_delete();
+            return;
+        }
+        if (k == '\x1b') {
+            app.prompt.active = false;
+            viewport.invalidate_all();
+            if (input != nullptr) input->cancel_batch_folders_delete();
             return;
         }
         return;

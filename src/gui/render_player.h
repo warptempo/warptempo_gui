@@ -375,12 +375,14 @@ struct GuiRenderPlayer {
     // leaves the ordinary window standing before the unsaved-work
     // question is asked, and a Cancel answers over no player.
     void close();
-    // THE PLAY RENDERS KEY'S REMEMBERED ANSWER, REFRESHED: the opener's own
-    // test (has_playable_render) written into
-    // AppState::RenderPlayer::renders_to_play, whose declaration holds the
-    // rule and the one enumeration of its callers. One walk of `tmp/` and,
-    // where that finds no render, one of the archive, a call.
-    void refresh_renders_to_play();
+    // THE PLAY RENDERS KEY'S REMEMBERED ANSWERS, REFRESHED (architect
+    // 2026-12-07; the batch bit 2026-12-18): whether a batch render stands
+    // (has_batch_render) written into AppState::RenderPlayer::
+    // batch_render_stands, and the opener's own test (has_playable_render's
+    // two halves) into renders_to_play, whose declaration holds the rules
+    // and the one enumeration of the callers. One walk of `tmp/` and, where
+    // that finds no render, one of the archive, a call.
+    void refresh_remembered_renders();
 
     // -- The two lists (architect 2026-12-08; the head of this file) ----------
 
@@ -472,7 +474,9 @@ struct GuiRenderPlayer {
     // GuiInputHandler::confirm_render_player_delete, and the body a render's
     // delete hands a folder's last render to (delete_render). `folders` are
     // the paths the raise parked off the listing's own rows: the root's
-    // Folder rows, or the listed folder itself from inside it. A BOUND ITEM
+    // Folder rows, or the listed folder itself from inside it. The removal
+    // itself is remove_batch_folders' (below), this body its standing
+    // player's frame around it. A BOUND ITEM
     // LIVING IN A FOLDER ABOUT TO GO IS UNLOADED FIRST (unload_item's Up
     // tail, up()'s own road), so no transport, scrub, repeat or car act
     // reads a file that is gone — from inside a folder the item, when one is
@@ -495,6 +499,22 @@ struct GuiRenderPlayer {
     // body); with a render in the archive it stands on the root's empty
     // list, the lamp dark.
     void delete_batch_folders(const std::vector<std::filesystem::path>& folders);
+    // THE PARKED BATCH FOLDERS' REMOVAL, THE ONE BODY (architect
+    // 2026-09-29; its second caller architect 2026-12-18): each folder
+    // removed whole, BUT ONLY A DIRECTORY STANDING DIRECTLY UNDER THIS
+    // PROJECT'S `tmp/` (remove_batch_folder, renders_dir.h, against
+    // project_batch_root) — anything else is refused on stderr and left
+    // alone; a filesystem failure cards CRITICAL naming the folder by its
+    // name, with the full path and the system's words on stderr (failure.h's
+    // two clauses), and the walk goes on to the next folder. A success is
+    // silent. It touches no listing, no transport and no remembered bit: its
+    // callers frame it. TWO CALLERS: delete_batch_folders (above, the player
+    // standing: the unload before, the re-list and the close after) and the
+    // Play Renders key's hold's answered Delete with the player down
+    // (GuiInputHandler::confirm_batch_folders_delete, which refreshes the
+    // remembered bits after it and opens nothing).
+    void remove_batch_folders(
+        const std::vector<std::filesystem::path>& folders);
     // ONE RENDER'S DELETE, ANSWERED (architect 2026-11-25: "need way to delete
     // single render in the player") — the body the
     // RENDER_PLAYER_DELETE_CONFIRM prompt's Delete runs over a parked render,
@@ -1068,14 +1088,26 @@ private:
     void on_natural_end();
     // The wav rows of the live listing, in listing order.
     std::vector<AppState::FolderOverlayRow> listing_wavs() const;
+    // WHETHER A BATCH RENDER STANDS under this project's `tmp/` — a folder
+    // of the root listing (GuiRendersDir::enumerate_batch_folders), the
+    // archive not counted (architect 2026-12-18): what the Play Renders
+    // key's hold would delete. One walk of `tmp/`. Its readers:
+    // has_playable_render (its first half) and refresh_remembered_renders
+    // (the batch bit, and the first half of the opener's test).
+    bool has_batch_render() const;
+    // WHETHER THE ARCHIVE HOLDS A FINAL RENDER (architect 2026-12-08), one
+    // walk of the archive: has_playable_render's second half, and
+    // refresh_remembered_renders'.
+    bool has_archived_render() const;
     // WHETHER EITHER LIST HOLDS ANYTHING TO PLAY — a batch render under this
     // project's `tmp/` or a final render in the archive (architect
     // 2026-12-08; THE ONE PREDICATE FOR THREE THINGS, the planner's
     // derivation: the player stands while there is anything to play in
-    // either list). Its readers: refresh_renders_to_play (the key's face
-    // and the opener's refusal, one body) and the two deletes that close
-    // the player when it answers false (delete_batch_folders,
-    // delete_archived_render).
+    // either list): has_batch_render OR has_archived_render. Its readers:
+    // refresh_remembered_renders (the key's face and the opener's refusal,
+    // one body, which ORs the same two halves to keep its one walk of
+    // `tmp/` for both bits) and the two deletes that close the player when
+    // it answers false (delete_batch_folders, delete_archived_render).
     bool has_playable_render() const;
     // THE BOUND ITEM'S FOLDER LESS `wav` (the two render deletes' shared
     // tail for a bound item that is ANOTHER render): the removed render

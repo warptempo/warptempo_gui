@@ -2127,12 +2127,12 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // the GUI thread one queue push — everything else happens on the
             // worker while the user is still looking at the first frame.
             input_handler.kick_history_prefetch();
-            // THE PLAY RENDERS KEY'S REMEMBERED ANSWER, the project's open
-            // being one of its refreshes (architect 2026-12-07; the
+            // THE PLAY RENDERS KEY'S REMEMBERED ANSWERS, the project's open
+            // being one of their refreshes (architect 2026-12-07; the
             // enumeration at AppState::RenderPlayer::renders_to_play): the
             // source path is final here, and every road into a project
             // passes this one load.
-            render_player.refresh_renders_to_play();
+            render_player.refresh_remembered_renders();
             // THE SEAT PAST THE LOAD (architect 2026-12-17; GuiInputHandler::
             // settle_selection_on_playhead): the terms were unseen until now,
             // so this is a change, and the load leaving nothing selected,

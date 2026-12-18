@@ -127,7 +127,8 @@
 //     channel, empty and no-device sentences
 //     and the frozen reader's own words, "There is no folder to delete" /
 //     "There is no render to delete" (the latter in a folder's render list
-//     and the archive's),
+//     and the archive's; the former also the Play Renders key's hold's over
+//     a stale face, architect 2026-12-18, raise_batch_folders_delete),
 //     the row keys' taps with no row lit, "No render is selected" / "No
 //     folder is selected" (Delete, and Load in place's stale face), and
 //     every `Load in place refused: …`); the trim presets list's Render tap

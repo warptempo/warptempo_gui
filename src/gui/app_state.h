@@ -2603,6 +2603,22 @@ enum class DialogTrigger {
     // pending_delete. Cancel / Delete. The act destroys files and nothing
     // takes it back, so only the Delete answer's own press confirms.
     RENDER_PLAYER_DELETE_CONFIRM,
+    // THE PLAY RENDERS KEY'S HOLD (architect 2026-12-18: "on long press,
+    // give the same prompt that a long press on delete inside the render
+    // player would give"): the player's own folders' question, word for
+    // word — "Delete all N folders?", or "Delete '<folder name>'?" over one
+    // (GuiInputHandler's batch_folders_delete_question, the words' one
+    // owner) — Cancel / Delete, raised over THE MAIN PAGE with the player
+    // down by the key's hold (GuiInputHandler::raise_batch_folders_delete),
+    // every batch folder of this project parked at AppState::RenderPlayer::
+    // pending_batch_folders_delete, never the archive. Delete removes them
+    // through the one removal and refreshes the key's remembered bits,
+    // nothing opened (confirm_batch_folders_delete); Cancel drops them
+    // (cancel_batch_folders_delete). A TRIGGER OF ITS OWN, not the player's:
+    // that question's answers act on the standing player's listing, and its
+    // parked slots are reset at the player's every open and close. Nothing
+    // takes the act back, so only the Delete answer's own press confirms.
+    BATCH_FOLDERS_DELETE_CONFIRM,
     // THE SCORE VIEWER'S RANGE RESET (architect 2026-10-26: "a modal
     // confirmation because there's no undo"; its words architect 2026-12-10,
     // the planner's design agreed: "Agree to all"): "Clear the page range?",
@@ -2708,8 +2724,9 @@ enum class DialogTrigger {
 //        viewed walk member), the revert confirmation (Cancel / RELOAD), the
 //        pull's (Cancel / PULL), the score viewer's range reset (Cancel /
 //        CLEAR) and
-//        the deletes (the render player's, the trim presets', the
-//        projects page's and the score viewer's) and the trim preset's save (Cancel / DELETE or
+//        the deletes (the render player's, the Play Renders key's hold's,
+//        the trim presets', the projects page's and the score viewer's) and
+//        the trim preset's save (Cancel / DELETE or
 //        SAVE) and the drop's replace (Cancel / REPLACE).
 //   (ii) CANCEL IS EVERY QUESTION'S DISMISSAL, a button only where its table
 //        lists it: Back and a tap outside cancel the dialog (an alert
@@ -7898,22 +7915,40 @@ struct AppState {
         std::vector<std::filesystem::path> pending_delete;
         std::optional<RenderEntry>         pending_delete_render;
         std::filesystem::path              pending_delete_archived;
-        // THE PLAY RENDERS KEY'S REMEMBERED ANSWER (architect 2026-12-07):
-        // whether the player would have anything to play IN EITHER OF ITS
-        // TWO LISTS — a batch render under this project's `tmp/` OR a final
-        // render in the archive (architect 2026-12-08; the planner's
-        // derivation, ONE PREDICATE FOR THREE THINGS: the key's face, the
-        // opener's refusal and the player closing itself after a delete,
-        // GuiRenderPlayer::delete_batch_folders and delete_archived_render)
-        // — the opener's own test, GuiRenderPlayer::has_playable_render, as
-        // its last refresh found it, so the key's face and the open read one
-        // body. ONE READER, the key's arm of redesign_button_enabled
-        // (RedesignButton::IconListen), which greys where it is false; the
-        // tick never walks a folder. ONE WRITER, GuiRenderPlayer::
-        // refresh_renders_to_play: the two listings' walks once an event (a
-        // directory read of `tmp/`, of each batch folder in it and of the
-        // archive; no file is opened). It outlives the player's open and
-        // close, neither of which resets this struct whole. ITS REFRESHES,
+        // THE FOLDERS THE STANDING BATCH_FOLDERS_DELETE_CONFIRM PROMPT ASKS
+        // ABOUT (architect 2026-12-18, the Play Renders key's hold): every
+        // batch folder of the root listing, read from disk at the press
+        // (GuiRendersDir::enumerate_batch_folders). Parked by the raise
+        // (GuiInputHandler::raise_batch_folders_delete), consumed by its
+        // Delete, dropped by its Cancel. Its own slot, not pending_delete:
+        // the question stands over the main page with the player down, and
+        // the player's slots are its own, reset at its every open and close.
+        std::vector<std::filesystem::path> pending_batch_folders_delete;
+        // THE PLAY RENDERS KEY'S TWO REMEMBERED ANSWERS (architect
+        // 2026-12-07; the second 2026-12-18), each a walk's answer as its
+        // last refresh found it, so the key's faces and its acts read one
+        // body and the tick never walks a folder:
+        //   `renders_to_play` — whether the player would have anything to
+        //     play IN EITHER OF ITS TWO LISTS, a batch render under this
+        //     project's `tmp/` OR a final render in the archive (architect
+        //     2026-12-08; the planner's derivation, ONE PREDICATE FOR THREE
+        //     THINGS: the key's face, the opener's refusal and the player
+        //     closing itself after a delete, GuiRenderPlayer::
+        //     delete_batch_folders and delete_archived_render) — the
+        //     opener's own test, GuiRenderPlayer::has_playable_render. ONE
+        //     READER, the key's arm of redesign_button_enabled
+        //     (RedesignButton::IconListen), which greys where it is false;
+        //   `batch_render_stands` — whether a BATCH render stands under
+        //     `tmp/`, a folder of the root listing, the archive not counted
+        //     (GuiRenderPlayer::has_batch_render): what the key's hold would
+        //     delete (architect 2026-12-18). It implies renders_to_play (one
+        //     walk answers both). ONE READER, delete_batch_renders_would_act,
+        //     which the published hold and the hover name's hold line read.
+        // ONE WRITER FOR BOTH, GuiRenderPlayer::refresh_remembered_renders:
+        // the two listings' walks once an event (a directory read of `tmp/`,
+        // of each batch folder in it and, where those list no render, of the
+        // archive; no file is opened). They outlive the player's open and
+        // close, neither of which resets this struct whole. THEIR REFRESHES,
         // THE ONE ENUMERATION: a render is written or removed under `tmp/` or
         // in the archive on these roads alone, and each is answered (a final
         // render of ANOTHER piece cannot land in the archive while this piece
@@ -7923,8 +7958,8 @@ struct AppState {
         //     project's delete and its rename) builds a fresh object set
         //     around one load, gui_main's startup tick's
         //     GuiFileLoader::load_file, and the refresh follows its success.
-        //     Before it, and on a set with no piece, the `false` below
-        //     stands, under the no-piece grey (no_audio_to_dispatch_on).
+        //     Before it, and on a set with no piece, the `false`s below
+        //     stand, under the no-piece grey (no_audio_to_dispatch_on).
         //   * THE END OF EVERY ARCHIVAL RUN, GuiInputHandler::
         //     finalize_render_run, the one terminal of a single render (the
         //     deliverable — the archive's one writer, its publish or a
@@ -7944,15 +7979,22 @@ struct AppState {
         //     an archived render's delete, and the
         //     load in place's wipe, whose success closes the player after it
         //     (confirm_load_in_place). While the player stands the key is its
-        //     lit opener, answered by the overlays' arm ahead of this bit
-        //     (overlay_admits_button), so nothing reads the bit between those
-        //     acts and the close.
+        //     lit opener, answered by the overlays' arm ahead of both bits
+        //     (overlay_admits_button), and its hold is not published there
+        //     (delete_batch_renders_would_act), so nothing reads either bit
+        //     between those acts and the close.
+        //   * THE KEY'S HOLD, ANSWERED (GuiInputHandler::
+        //     confirm_batch_folders_delete, architect 2026-12-18): its
+        //     Delete removes the batch folders with the player down, and
+        //     refreshes after the removal, whatever failed.
         //   * THE OPENER (GuiRenderPlayer::open), which refreshes ahead of
         //     its own refusal. What no road above sees is a change made from
         //     outside the app while it runs, no GUI use: a render removed
-        //     there meets the refusal's card and the bit is corrected at that
-        //     press, and one added there lights the key at the next refresh.
+        //     there meets the opener's refusal card, or the hold's "There is
+        //     no folder to delete", and an opener's press corrects both bits;
+        //     one added there lights the key at the next refresh.
         bool                               renders_to_play = false;
+        bool                               batch_render_stands = false;
     };
     RenderPlayer render_player;
 
@@ -14122,6 +14164,29 @@ inline bool reset_trim_would_act(const AppState& a, int64_t total_frames) {
            !trim_is_full_window(a.trim, total_frames);
 }
 
+// WOULD SHIFT+L (THE DELETE OF EVERY BATCH FOLDER, PLAY RENDERS' HOLD,
+// architect 2026-12-18) ACT: the player NOT standing, a batch render
+// standing under `tmp/` (the remembered AppState::RenderPlayer::
+// batch_render_stands, never a walk per tick), and NOT the `h` view, whose
+// allowlist does not admit the chord (history_mode_key_blocked; the key
+// greyed there). ITS READERS: the published hold
+// (redesign_button_hold_published) and the hover name's hold line
+// (redesign_button_tooltip_forks), so the line and the long click stand
+// together; the act reads the disk itself at the press
+// (GuiInputHandler::raise_batch_folders_delete).
+// UNDER THE STANDING PLAYER THE HOLD IS NOT PUBLISHED AND DOES NOTHING, A
+// DELIBERATE ASYMMETRY with OPEN PROJECT's Revert and PRESETS' Reset Trim,
+// whose holds act under their own pages (the planner's choice, pending the
+// architect's word, 2026-12-18): what he asked for is the main page's hold
+// ("long press to clear, approve the prompt, then render elsewhere"), and
+// under the player the key is the lit opener, its press the close, and the
+// page's own Delete carries the delete holds there; a held tap that still
+// arrives is ignored by the player's router (route_render_player_key).
+inline bool delete_batch_renders_would_act(const AppState& a) {
+    return !a.render_player.active && a.render_player.batch_render_stands &&
+           !a.history_mode.active;
+}
+
 // THE COPY PHASE RESETS KEY'S LADDER TERM (architect 2026-10-24): true iff
 // phase_reset_copy_refusal (phase_reset_propagate.h) answers None — the warp
 // column, a selection, one consecutive run, something to capture, no struck
@@ -14352,7 +14417,8 @@ inline bool redesign_button_enabled(const AppState& a,
     // Play Renders stays live and its tap is bare `l`, which the player's
     // router answers with the player's own close (GuiRenderPlayer::close;
     // the player page's back arrow and the system's Back send that tap,
-    // PlayerSurface.java); while the PROJECT PICKER stands, Open Project
+    // PlayerSurface.java) — and its hold is not published there
+    // (delete_batch_renders_would_act, architect 2026-12-18); while the PROJECT PICKER stands, Open Project
     // stays live and its tap is Ctrl+O, which the picker's router answers
     // with close_picker, the act its Cancel runs — and its hold is
     // Ctrl+Alt+O, which that router answers with Revert (2026-10-25); while
@@ -14567,9 +14633,11 @@ inline bool redesign_button_enabled(const AppState& a,
         // PLAY RENDERS IGNORES THE LOCK (2026-08-28): the player plays a
         // rendered wav and authors
         // nothing, so the lock admits the chord and this face follows the key
-        // rather than greying under it — the read-only-legal set's own rule.
+        // rather than greying under it — the read-only-legal set's own rule;
+        // its hold's delete of the batch folders likewise (output, no
+        // authored state; read_only_key_blocked's is_delete_batch_renders).
         // NOTHING TO PLAY GREYS IT (architect 2026-12-07, the truthful-buttons
-        // rule; the key has no hold, so its face is the plain open's): where
+        // rule): where
         // the opener would refuse with "Nothing to play: no renders" — no
         // batch render under `tmp/` and no final render in the archive, the
         // player's two lists (architect 2026-12-08) — read off the
@@ -14590,6 +14658,12 @@ inline bool redesign_button_enabled(const AppState& a,
         // greyed every key (roster_greyed_whole, architect 2026-11-20). The
         // KEYS section, built on every tick, carries each refresh of the bit
         // onto the key.
+        // ITS HOLD, THE DELETE OF EVERY BATCH FOLDER (Shift+L, architect
+        // 2026-12-18), ADDS NOTHING HERE under the twin rule, PRESETS' Reset
+        // Trim shape: the hold acts only where a batch render stands
+        // (delete_batch_renders_would_act), a render the plain open would
+        // play, so the OR with it is this bit — one walk writes both
+        // (GuiRenderPlayer::refresh_remembered_renders).
         case RedesignButton::IconListen:
             return a.render_player.renders_to_play;
         // THE READ-ONLY TOGGLE (2026-08-14): bare `o` is always meaningful on
@@ -16089,8 +16163,13 @@ inline bool redesign_button_glyph_swapped(const AppState& a, RedesignButton b) {
 // nothing; a door — an overlay opener (THE DOORS, above) — may
 // carry a twin on its hold, his reason: "the fact that they're modal
 // guarantees that the lamp or their on state doesn't conflict with the
-// secondary action". The doors with twins: OPEN PROJECT's Revert and
-// PRESETS' Reset Trim (the TRIM lamp's hold was NOT taken for it). An ACT
+// secondary action". The doors with twins: OPEN PROJECT's Revert, PRESETS'
+// Reset Trim (the TRIM lamp's hold was NOT taken for it) and PLAY RENDERS'
+// delete of every batch folder (architect 2026-12-18: "the headphones icon
+// to, on long press, give the same prompt that a long press on delete inside
+// the render player would give. Similar to how the presets icon lets me
+// reset the trim"), the one twin not published under its own overlay
+// (delete_batch_renders_would_act's recorded asymmetry). An ACT
 // key is no lamp either — EDIT's editor session is a modal, not a lit
 // state — so its twin is lawful too, and so are NEXT and PREVIOUS MARKER's,
 // the marches, SAVE's, Save and Commit (2026-11-24), and UNDO's and REDO's,
@@ -16121,9 +16200,12 @@ inline bool redesign_button_glyph_swapped(const AppState& a, RedesignButton b) {
 // second gate here: the walk pair's holds in
 // the `h` view (architect 2026-11-24): the marches run on the main page
 // alone, and the view's own dispatch consumes both chords as nothing
-// (handle_history_mode_key). What follows the state is the advertised FACE:
+// (handle_history_mode_key), and Play Renders' hold under its own standing
+// player (architect 2026-12-18), the player's router ignoring the chord
+// (route_render_player_key). What follows the state is the advertised FACE:
 // the hover name's hold line, at the override below, and for the walk pair in
-// the view the hold the chrome is told of (redesign_button_hold_published).
+// the view, Open with no project and Play Renders where its hold would not
+// act, the hold the chrome is told of (redesign_button_hold_published).
 //
 // It lives here rather than as a column in the key tap's chord table
 // because it has THREE readers that must not drift: that table's shift rule,
@@ -16158,6 +16240,7 @@ inline constexpr bool redesign_button_shift_admits(RedesignButton b) {
            b == RedesignButton::Redo ||
            b == RedesignButton::Render ||
            b == RedesignButton::IconTrimPresets ||
+           b == RedesignButton::IconListen ||
            b == RedesignButton::HistoryOlder ||
            b == RedesignButton::HistoryNewer ||
            b == RedesignButton::TransportPlayStop ||
@@ -16218,6 +16301,9 @@ static_assert(redesign_button_shift_admits(RedesignButton::Undo) &&
 static_assert(redesign_button_shift_admits(RedesignButton::IconTrimPresets),
     "PRESETS (bare t) admits Shift, reaching Shift+T, Reset Trim (architect "
     "2026-11-08)");
+static_assert(redesign_button_shift_admits(RedesignButton::IconListen),
+    "PLAY RENDERS (bare l) admits Shift, reaching Shift+L, the delete of "
+    "every batch folder (architect 2026-12-18)");
 static_assert(redesign_button_shift_admits(RedesignButton::TransportSkipBack) &&
                   redesign_button_shift_admits(RedesignButton::TransportSkipForward),
     "Go to Start / Go to End (Home / End) admit Shift, reaching the whole "
@@ -16322,12 +16408,20 @@ static_assert(!redesign_button_repeats(RedesignButton::TransportWalk) &&
 // this one, on the bare page or under the Projects page, so Revert's chord
 // is never spelled there and its act (GuiInputHandler::revert_project) is
 // not reached without a project.
+// AND LESS PLAY RENDERS WHERE ITS HOLD WOULD NOT ACT (architect 2026-12-18;
+// delete_batch_renders_would_act, the one predicate): under the standing
+// player (the recorded asymmetry there), with no batch render under `tmp/`
+// (the archive alone, or nothing) and in the `h` view, so a long press there
+// is the key's tooltip, one line (redesign_button_tooltip_forks drops the
+// hold line on the same predicate), as Open's with no project.
 inline bool redesign_button_hold_published(const AppState& a,
                                            RedesignButton b) {
     if (a.history_mode.active && (b == RedesignButton::TransportWalk ||
                                   b == RedesignButton::TransportWalkPrevious))
         return false;
     if (b == RedesignButton::OpenProject && no_project_at_rest(a)) return false;
+    if (b == RedesignButton::IconListen && !delete_batch_renders_would_act(a))
+        return false;
     return redesign_button_shift_admits(b);
 }
 
@@ -16515,10 +16609,14 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
             return {"Flatten", nullptr};
         // PLAY RENDERS IS THE PLAYER'S ONE OPENER KEY (architect
         // 2026-09-01), and the LOAD IN PLACE is the
-        // history group's, whose arm greys it out here. One line: the button
-        // admits no modifier.
+        // history group's, whose arm greys it out here. Its second line
+        // (architect 2026-12-18) names the hold's twin, Shift+L, in the
+        // player's Delete key's own root words
+        // (render_player_button_shift_hint: "the same prompt that a long
+        // press on delete inside the render player would give"). The
+        // overload drops it where the hold would not act.
         case RedesignButton::IconListen:
-            return {"Play Renders", nullptr};
+            return {"Play Renders", "Hold to delete all folders"};
         // THE READ-ONLY TOGGLE (2026-08-14), one line: it has no twin. The
         // TEXT NAMES THE TOGGLE (the lamp rule at this table's head) while the
         // glyph and the lamp carry the state.
@@ -17161,6 +17259,17 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
             if (!reset_trim_would_act(a, total_frames))
                 return {redesign_button_tooltip(b).line1, nullptr};
             break;
+        // PLAY RENDERS' DELETE LINE DROPS WHERE THE HOLD WOULD NOT ACT
+        // (architect 2026-12-18): no batch render under `tmp/`, the `h` view,
+        // or the standing player — delete_batch_renders_would_act, the
+        // published hold's own predicate (redesign_button_hold_published),
+        // so the line drops exactly where the long press is left to the
+        // tooltip. The first line never forks here (its leave word under the
+        // player is the stateful overload's).
+        case RedesignButton::IconListen:
+            if (!delete_batch_renders_would_act(a))
+                return {redesign_button_tooltip(b).line1, nullptr};
+            break;
         // THE TWO SKIPS' SHIFT LINE DROPS WHERE THE TWO FORMS LAND ON ONE
         // FRAME (2026-10-24; the rule of 2026-08-30):
         // the compare is the landing owner's own (playhead_skip_landing_frame,
@@ -17381,8 +17490,12 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
 // IS UNTOUCHED, whatever the forks answer there (OPEN PROJECT's "Hold to
 // revert" under the picker, PRESETS' "Hold to reset trim" under its
 // list, dropping where the reset would not act): the hold's act under the
-// overlay is the one it names. A rename of a name, rule (1) at the forks'
-// head; no line is added. THE HISTORY VIEW is a view, not an overlay, and
+// overlay is the one it names. PLAY RENDERS IS THE ONE DOOR WHOSE HOLD DOES
+// NOT ACT UNDER ITS OWN OVERLAY (architect 2026-12-18, the planner's choice
+// pending his word; delete_batch_renders_would_act's recorded asymmetry),
+// so under the player the forks have already dropped its line and the leave
+// word stands alone. A rename of a name, rule (1) at the forks' head; no
+// line is added. THE HISTORY VIEW is a view, not an overlay, and
 // its key's words stand too.
 inline RedesignTooltipText redesign_button_tooltip(
         const AppState& a, const GuiAudio& audio, int64_t total_frames,

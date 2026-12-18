@@ -188,7 +188,12 @@ constexpr ToolbarChord kToolbarChords[] = {
     // (redesign_button_enabled), and dead in the `h` view, whose allowlist
     // does not name it (architect 2026-12-07: "render player doesn't need to
     // be reachable in history"), the derived partition greying it there.
-    {RedesignButton::IconListen, GuiKeys::L,   false, false, false},   // bare l
+    // IT ADMITS SHIFT (architect 2026-12-18): its long press dispatches
+    // SHIFT+L, the delete of every batch folder after the player's own
+    // question (raise_batch_folders_delete) — on the main page alone, its
+    // hold not published under the standing player
+    // (delete_batch_renders_would_act).
+    {RedesignButton::IconListen, GuiKeys::L,   false, false, false},   // bare l (+Shift: Shift+L)
     // THE READ-ONLY TOGGLE (2026-08-14): bare
     // `o` toggles the ACTIVE tab's read-only bit. A TOGGLE like
     // iteration — its lit bit reads the live bit its own chord flips —

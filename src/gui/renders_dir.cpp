@@ -319,6 +319,17 @@ GuiRendersDir::enumerate_render_entries() {
     return out;
 }
 
+// THE ROOT'S FOLDERS (the contract is at the declaration): the entries'
+// folders, each once — the enumeration lists a folder's cells together.
+std::vector<std::filesystem::path> GuiRendersDir::enumerate_batch_folders() {
+    std::vector<std::filesystem::path> out;
+    for (const AppState::RenderEntry& e : enumerate_render_entries()) {
+        if (!out.empty() && e.batch_folder == out.back()) continue;
+        out.push_back(e.batch_folder);
+    }
+    return out;
+}
+
 // THE ARCHIVE'S LISTING (the contract is at the declaration).
 std::vector<std::filesystem::path> GuiRendersDir::enumerate_archive_renders() {
     std::vector<std::filesystem::path> out;

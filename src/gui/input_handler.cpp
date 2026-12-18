@@ -435,7 +435,12 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     //                              a rendered wav and authors nothing; its
     //                              one authoring act, Load in place, refuses
     //                              inside the player on a locked tab
-    //   - ' (no mods), OUTSIDE   → the same render player (2026-09-01), the
+    //   - Shift+L (no ctrl/alt)  → the delete of every batch folder, the
+    //                              Play Renders key's hold (architect
+    //                              2026-12-18): its renders are output, no
+    //                              authored state, as the player's own
+    //                              deletes are on a locked tab
+    //   - ' (no mods), OUTSIDE  → the same render player (2026-09-01), the
     //     the `h` view              same act on a second key: the state selects
     //                              which act the chord is, so the gate asks the
     //                              mode bit the dispatch below asks. INSIDE the

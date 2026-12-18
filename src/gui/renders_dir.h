@@ -191,9 +191,11 @@ inline GuiFailure render_folder_creation_failure(
 // caller's path comes from that root's own listing or is composed under it
 // (project_batch_root, a batch's own folder), so no producer reaches
 // OutOfBounds, which each answers on stderr alone; Failed is IO.
-// THREE CALLERS: the render player's Delete (GuiRenderPlayer::
-// delete_batch_folders, the folders a listing parked — the root's, the
-// listed folder from inside it, a folder's last render's), the load in
+// THREE CALLERS: the parked batch folders' removal (GuiRenderPlayer::
+// remove_batch_folders — the render player's Delete, the folders a listing
+// parked: the root's, the listed folder from inside it, a folder's last
+// render's; and the Play Renders key's hold, every folder of the root
+// listing, the player down, architect 2026-12-18), the load in
 // place's tail (load_render_entry_in_place, every folder under `tmp/` through
 // list_batch_folders below) and the unlisted folder's removal
 // (remove_batch_folder_if_unlisted below, whose comment lists its seats). No
@@ -320,7 +322,8 @@ void remove_unlisted_batch_folders(const std::filesystem::path& batch_root);
 // The render player's two listings' scans and the per-entry .settings path
 // helper. THE BATCH SCAN, `<source parent>/tmp/<batch>/<basename>.wav`, and
 // THE ARCHIVE'S, `<archive>/<folder>.wav`, are the RENDER PLAYER's (its two
-// lists and its "is there anything to play" question, render_player.cpp);
+// lists and its "is there anything to play" question, render_player.cpp,
+// and the batch folders the Play Renders key's hold deletes);
 // the .settings helper is the load act's (load_render_entry_in_place,
 // input_key_dispatch.cpp). Reads only AppState (the source path); holds no
 // audio, playback, or view state.
@@ -330,6 +333,16 @@ struct GuiRendersDir {
     explicit GuiRendersDir(AppState& app_) : app(app_) {}
 
     std::vector<AppState::RenderEntry> enumerate_render_entries();
+    // THE ROOT'S FOLDERS, ONE OWNER (architect 2026-12-18): the batch
+    // folders the render player's root listing shows — every folder of the
+    // entry enumeration above, each once, in its order (the leading
+    // integer) — so a folder that lists no render is no folder here, and
+    // the archive is never one. THREE READERS: the root listing's rows
+    // (GuiRenderPlayer::rebuild_rows), the Play Renders key's hold, which
+    // parks exactly these at its press (GuiInputHandler::
+    // raise_batch_folders_delete), and the remembered bit of whether any
+    // stands (GuiRenderPlayer::has_batch_render, refresh_remembered_renders).
+    std::vector<std::filesystem::path> enumerate_batch_folders();
     // THE ARCHIVE'S LISTING (architect 2026-12-08, the render player's
     // second list): every `.wav` REGULAR FILE standing DIRECTLY in the
     // archive (render_output_directory, render_output_naming.h — every

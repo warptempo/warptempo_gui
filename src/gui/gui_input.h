@@ -334,13 +334,21 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
     // Open's own letter with alt added); Alt alone spells nothing.
     switch (key) {
         // -- letters, bare only, bound in EVERY state: the mode toggles (`i`
-        // iteration, `k` add to selection) and `l`, the render player's
-        // opener; `c`, the centring, and `f`, the follow lamp beside the two
-        // FLATTEN chords, have their own lines below.
+        // iteration, `k` add to selection); `l`, the render player's opener
+        // beside its hold, `c`, the centring, and `f`, the follow lamp beside
+        // the two FLATTEN chords, have their own lines below.
         case GuiKeys::I:
         case GuiKeys::K:
-        case GuiKeys::L:
             return bare;
+        // BARE `l` OPENS THE RENDER PLAYER (2026-08-28, the Play Renders
+        // key's chord), in both modes: the `h` view's allowlist refuses it
+        // there (its key greyed there), and under the standing player its own
+        // router closes on it (route_render_player_key, ranked above this
+        // predicate's every reader). SHIFT+L DELETES EVERY BATCH FOLDER
+        // after the player's own question (architect 2026-12-18, the Play
+        // Renders key's hold; is_delete_batch_renders_key below), with the
+        // player down. Every other modified `l` binds nothing.
+        case GuiKeys::L: return bare || sh;
         // Bare `c` centres, in every state. NO MODIFIED `c` BINDS in the main
         // window (architect 2026-10-14: Copy Resolved Value is Ctrl+Shift+J,
         // below); the text editors' own Ctrl+C is their
@@ -652,12 +660,13 @@ static_assert(!chord_is_bound(GuiKeys::J, GuiInputState{}, false) &&
               "Ctrl+J jumps to the focused value's defining marker and "
               "Ctrl+Shift+J copies its resolved value; bare `j`, Shift+J and "
               "Ctrl+Alt+Shift+J bind nothing");
-// `l` binds bare only, so its anchor witnesses the "only" whole: the one
-// positive, then EVERY non-bare combination of the three modifiers as a
-// negative. A widening onto any of them trips here.
+// `l` binds bare — the render player (2026-08-28) — and shifted — the
+// delete of every batch folder, the Play Renders key's hold (architect
+// 2026-12-18) — in both modes, and no other modifier spells anything on it.
 static_assert(chord_is_bound(GuiKeys::L, GuiInputState{}, false) &&
-                  !chord_is_bound(GuiKeys::L,
-                                  GuiInputState{false, true, false}, false) &&
+                  chord_is_bound(GuiKeys::L, GuiInputState{}, true) &&
+                  chord_is_bound(GuiKeys::L,
+                                 GuiInputState{false, true, false}, false) &&
                   !chord_is_bound(GuiKeys::L,
                                   GuiInputState{true, false, false}, false) &&
                   !chord_is_bound(GuiKeys::L,
@@ -670,8 +679,9 @@ static_assert(chord_is_bound(GuiKeys::L, GuiInputState{}, false) &&
                                   GuiInputState{false, true, true}, false) &&
                   !chord_is_bound(GuiKeys::L,
                                   GuiInputState{true, true, true}, false),
-              "`l` binds bare only — the render player — and none of the "
-              "seven modifier combinations spells anything");
+              "`l` binds bare — the render player — and Shift+L, the delete "
+              "of every batch folder; none of the six other modifier "
+              "combinations spells anything");
 // `m` binds bare only — the score viewer (2026-10-26) — in both modes, and
 // no modifier spells anything on it.
 static_assert(chord_is_bound(GuiKeys::M, GuiInputState{}, false) &&
@@ -1039,6 +1049,24 @@ inline bool is_waveform_magnification_key(GuiKey key, GuiInputState mods) {
 // greyed there.
 inline bool is_trim_reset_key(GuiKey key, GuiInputState mods) {
     return key == GuiKeys::T && !mods.ctrl && mods.shift && !mods.alt;
+}
+
+// True for the chord that DELETES EVERY BATCH FOLDER of this project, after
+// the render player's own question (GuiInputHandler::
+// raise_batch_folders_delete): SHIFT+L exactly — shift, no ctrl, no alt
+// (architect 2026-12-18: the Play Renders key's hold, its own letter under
+// the hold's shift, "the same prompt that a long press on delete inside the
+// render player would give", Reset Trim's shape). It arrives as the `l` key
+// plus the shift bit. One-shot. TWO READERS: handle_mode_keys' dispatch arm
+// (input_key_dispatch.cpp, beside bare `l`'s) and the read-only allowlist
+// (read_only_key_blocked, which ADMITS it as it admits bare `l` — the
+// player and its deletes author nothing; the iteration lock inherits). The
+// `h` view's allowlist names it no more than bare `l`
+// (history_mode_key_blocked), so the view refuses it, the Play Renders key
+// greyed there. Under the standing player its router ignores it
+// (route_render_player_key): the hold is the main page's alone.
+inline bool is_delete_batch_renders_key(GuiKey key, GuiInputState mods) {
+    return key == GuiKeys::L && !mods.ctrl && mods.shift && !mods.alt;
 }
 
 // THE TAB PAIR'S TWO KEYS (architect 2026-11-24, the chrome's third
