@@ -439,7 +439,7 @@ void GuiPrompt::request_close(GuiCloseTarget target, bool question_asked) {
     render_player.close();
     // AND SO DOES A STANDING PICKER ON THE EXIT ROAD (2026-08-28), the same
     // shape one mode over — one close body, close_picker, which takes the
-    // overlay down with it. ON THE REOPEN AND REVERT ROADS IT STAYS
+    // overlay down with it. ON THE REOPEN ROAD IT STAYS
     // (architect 2026-10-25, one rule for the overlays: an overlay stays
     // standing under its own question, Cancel returning to it, the
     // affirmative ending it): with a picker standing, the reopen is

@@ -5828,8 +5828,10 @@ bool GuiInputHandler::route_modal_editor_key(
 // is_active guards, so the
 // chain is a no-op when nothing stands. THE PICKER IS NOT AN EDITOR and is
 // not here: the close road's exit takes it down through close_picker beside
-// the player's line, one close body each (a reopen or a revert asked from the
-// picker leaves it standing under its question, GuiPrompt::request_close).
+// the player's line, one close body each (a reopen asked from the picker, a
+// row's pick or the open project's rename, leaves it standing under its
+// question, GuiPrompt::request_close; the revert is asked over the main page
+// and meets no picker).
 void GuiInputHandler::close_modal_editors_no_commit() {
     flag_editor.exit_top_flag_edit_no_commit();
     // A DROPPED FILE'S NAME'S EDITOR IS ABANDONED BY ITS OWN EXIT BODY, the
@@ -8801,8 +8803,9 @@ void GuiInputHandler::open_render_player() {
 // its reason at redesign_button_hold_published, app_state.h): the player's
 // page covers the key, so under the standing player the hold has no
 // producer and is not published, and a held tap that crossed the player's
-// opening publish meets silence here. Inside the player every batch folder
-// goes by Up and the folder list's Delete hold.
+// opening publish meets silence here. Inside the player the batch folders go
+// by its own Delete (the way there at delete_batch_renders_would_act,
+// app_state.h).
 void GuiInputHandler::route_render_player_key(GuiKey key, GuiInputState mods) {
     if (key == GuiKeys::L && !mods.ctrl && !mods.shift && !mods.alt)
         render_player.close();

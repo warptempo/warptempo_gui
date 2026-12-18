@@ -14185,8 +14185,17 @@ inline bool reset_trim_would_act(const AppState& a, int64_t total_frames) {
 // ITS PLAYER TERM IS THE INSTANCE OF NO OPENER'S HOLD UNDER ITS OWN PAGE
 // (architect 2026-12-18: "A"; the rule and its reason at
 // redesign_button_hold_published): the hold is the main page's alone, and
-// inside the player every batch folder goes by Up and the folder list's
-// Delete hold. The term stands here as well so that nothing reads the batch
+// inside the player every batch folder goes by the folder list's Delete hold
+// (render_player_delete: the hold over folders takes every folder listed).
+// THE WAY TO THAT LIST DEPENDS ON THE LIST STANDING (architect 2026-12-18:
+// "Inside the player it remains two presses: Up, then long press on Delete",
+// true inside a batch folder): the folder list itself needs the hold alone;
+// inside a folder Up (render_player_up_actionable) reaches the list first, the
+// folder's own Delete hold taking that folder alone; in the archive's list Up
+// is greyed and Delete acts on an archived render alone, so the Archive
+// lamp's press comes first (GuiRenderPlayer::toggle_archive, returning by
+// batch_lists_seat to the newest batch folder where one stands, else to the
+// folder list). The term stands here as well so that nothing reads the batch
 // bit while the player stands, the player refreshing it at its close (the
 // enumeration at AppState::RenderPlayer::renders_to_play).
 inline bool delete_batch_renders_would_act(const AppState& a) {
@@ -16440,11 +16449,12 @@ static_assert(!redesign_button_repeats(RedesignButton::TransportWalk) &&
 // OPEN PROJECT's Revert, PRESETS' Reset Trim and PLAY RENDERS' delete of
 // every batch folder (redesign_button_shift_admits' A LAMP CARRIES NO
 // SECOND ACTION), are the main page's alone, and inside the render player
-// every batch folder goes by Up and the folder list's Delete hold. The
-// hover name's hold line drops on the same predicate (the stateful
-// redesign_button_tooltip), and no overlay's router has an arm for its
-// opener's held chord (route_picker_key, route_render_player_key), so a held
-// tap that crossed the page's opening publish meets silence there.
+// the batch folders go by the player's own Delete (the way there at
+// delete_batch_renders_would_act). The hover name's hold line drops on the
+// same predicate (the stateful redesign_button_tooltip), and no overlay's
+// router has an arm for its opener's held chord (route_picker_key,
+// route_render_player_key), so a held tap that crossed the page's opening
+// publish meets silence there.
 inline bool redesign_button_hold_published(const AppState& a,
                                            RedesignButton b) {
     if (a.history_mode.active && (b == RedesignButton::TransportWalk ||
