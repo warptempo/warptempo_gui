@@ -173,8 +173,10 @@ struct GuiPrompt {
     // the RENDER PLAYER (a single render's success opens nothing, architect
     // 2026-12-21), which raises no modal over the user's work: it
     // REPLACES the progress modal that has stood since the render's press
-    // (GuiInputHandler::swap_batch_progress_for_player), the held press on
-    // that modal dropped and the hint hidden before the player opens.
+    // (GuiInputHandler::swap_batch_progress_for_player): the native side
+    // resets the progress model and opens the player model, and the Java
+    // side shows the player page and dismisses the progress dialog in the
+    // same apply pass (OVERLAY before MODAL).
 
     // Real abandon for an active PASTE_CONFIRM prompt: dismiss the
     // prompt and clear the pending paste anchor, which is the phase reset

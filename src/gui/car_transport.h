@@ -110,9 +110,12 @@ struct GuiInputHandler;
 // command is DROPPED under a prompt (a question on screen is answered there,
 // the player's own rule), under THE PROGRESS PAGE (2026-10-14: a commanded
 // render's modal, a single one's or a batch's since 2026-12-08, stopped
-// playback at its open and covers the waveform; the render player it swaps
-// to at the render's success takes the commands from there, the
-// hook's fork), while the folder overlay stands (the Open project
+// playback at its open and covers the waveform; a COMPLETE BATCH's success
+// swaps it for the render player, which takes the commands from there, the
+// hook's fork; a single render's success closes the page alone and opens no
+// player (2026-12-21), so the console is back on the project's transport,
+// and at rest Previous / Next are undo / redo under their ordinary gates),
+// while the folder overlay stands (the Open project
 // picker — the player is forked ahead at the hook, so its owner tag never
 // reaches this test), while THE SCORE VIEWER stands (2026-10-26: its open
 // stopped playback and nothing plays under it), under ANY EDITOR

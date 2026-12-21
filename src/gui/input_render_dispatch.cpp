@@ -809,7 +809,8 @@ void GuiInputHandler::dispatch_next_batch_entry() {
         // THE PROGRESS MODAL'S END, LAST — after the run is finalized, so the
         // player opens over no standing run (GuiRenderPlayer::open's head).
         // A COMPLETE batch swaps the modal for the render player
-        // on the batch's folder, the held press dropped first; a cancelled or
+        // on the batch's folder (the progress model reset, then the player
+        // opened); a cancelled or
         // short one closes it back to the main window, the short one under
         // its "Rendered N of M" card above, a cancelled one keeping every
         // cell it published.

@@ -225,7 +225,7 @@
 // COMPLETE BATCH reaches it at its terminal (AppState::BatchProgress's
 // head): the progress page that stood from the press is replaced by the
 // player on the batch's folder, the newest, which is the open's own seat
-// below, no row lit, with the held press dropped first
+// below, no row lit, the progress model reset first
 // (GuiInputHandler::swap_batch_progress_for_player; architect 2026-10-14).
 // A SINGLE RENDER OPENS NOTHING (architect 2026-12-21: "make the render
 // button stop opening the player on a single miscellaneous render. have it
