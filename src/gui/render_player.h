@@ -56,7 +56,7 @@
 // THE PLAYER HAS TWO LISTS, AND THE ARCHIVE LAMP SAYS WHICH STANDS (architect
 // 2026-12-08: "the icon alone gets you in and out of archive"):
 //   THIS PROJECT'S BATCH FOLDERS, `tmp/`'s — the list the player OPENS ON,
-//     the lamp dark, at every open but the final render's end. THE LIST LIVES INSIDE `tmp/` AND NEVER RISES ABOVE IT
+//     the lamp dark, at every open. THE LIST LIVES INSIDE `tmp/` AND NEVER RISES ABOVE IT
 //     (architect 2026-09-01): `tmp/` IS ITS ROOT, its batch folders the
 //     root's rows and their cells a folder's, and NO LISTING CARRIES A `..`
 //     ROW: going up is a BUTTON of the foot row (Up a Folder), its act up(),
@@ -77,12 +77,9 @@
 //   NO ARCHIVE ROW STANDS AMONG THE FOLDERS (his words: "I don't like the
 //   archive being mingled in with the other folders ... presented as a
 //   sibling to folders that it's not a sibling at all to"): the lamp alone
-//   switches, toggle_archive. THE LAMP IS DARK AT EVERY OPEN BY THE PLAY
-//   RENDERS KEY (his pick "A"), never remembered from one open to the next;
-//   THE FINAL RENDER'S END IS THE ONE OPEN THAT COMES UP ON THE ARCHIVE, THE
-//   LAMP LIT (architect 2026-12-08: "creating an archival render with the
-//   long press should open the render player onto the archival"; open()'s
-//   seat, GuiRenderedSeat) — the lamp still the list read, no second bit —
+//   switches, toggle_archive. THE LAMP IS DARK AT EVERY OPEN (his pick
+//   "A"), never remembered from one open to the next — the Play Renders
+//   key's and a batch's end alike, the two roads in (open()'s contract) —
 //   and the page's title stays
 //   `Renders` in both lists ("renders can stand for both"). The two lists
 //   are `AppState::RenderPlayer::Folder`'s three places (the root, a batch
@@ -223,18 +220,18 @@
 // the head unit's state republished instead of the scanner teardown), so the
 // one stop rule and the fence-before-rebind ordering hold by construction.
 //
-// ENTER AND LEAVE. open() is the ONE opener — the Play Renders key's tap
-// (its chord bare `l`) reaches
-// it through on_key, and EVERY COMMANDED RENDER'S SUCCESS reaches it at its
-// terminal (AppState::BatchProgress's head: a single render and a batch
-// alike stand under the progress page, architect 2026-12-08): the page that
-// stood from the press is replaced by the player on what was rendered, with
-// the held press dropped first
-// (GuiInputHandler::swap_batch_progress_for_player; architect 2026-10-14) —
-// a batch on its folder, the newest, which is the open's own seat below, no
-// row lit; a single render on THE RENDER IT NAMES (GuiRenderedSeat), its row
-// lit: a cell in the newest batch folder, the open's own seat, or the final
-// render in THE ARCHIVE'S LIST, THE LAMP LIT.
+// ENTER AND LEAVE. open() is the ONE opener, with TWO ROADS IN — the Play
+// Renders key's tap (its chord bare `l`) reaches it through on_key, and A
+// COMPLETE BATCH reaches it at its terminal (AppState::BatchProgress's
+// head): the progress page that stood from the press is replaced by the
+// player on the batch's folder, the newest, which is the open's own seat
+// below, no row lit, with the held press dropped first
+// (GuiInputHandler::swap_batch_progress_for_player; architect 2026-10-14).
+// A SINGLE RENDER OPENS NOTHING (architect 2026-12-21: "make the render
+// button stop opening the player on a single miscellaneous render. have it
+// only open the player automatically on batch renders that currently
+// already open the player", the final render's hold with it): its success
+// closes the progress page and the main page stands.
 // The LOAD IN PLACE button lives in the history group (its roster
 // entry, app_state.h). It refuses with "Nothing to play: no renders" when
 // NEITHER LIST holds a render — `tmp/` no cell and the archive no final
@@ -251,14 +248,12 @@
 // never a filesystem timestamp), the root listing the fallback when there is
 // none or the newest holds no playable wav — THE BATCH LISTS' SEAT
 // (batch_lists_seat), which the Archive lamp's return reads too; THE LAMP
-// DARK AT EVERY OPEN BUT ONE (architect 2026-12-08, his pick "A"; the one,
-// the final render's end, which comes up on the archive), so a project with
+// DARK AT EVERY OPEN (architect 2026-12-08, his pick "A"), so a project with
 // no batch render and a render in the archive opens by the key on the
 // root's empty list, one press of the lamp showing the archive; NO ROW IS
-// LIT BUT THE RENDER AN OPEN NAMES
-// (folder_overlay.h's head, architect 2026-11-27: the render just written,
-// at the open its end makes), entering being
-// memory-less, and with none lit the listing rests at its top. The open takes the
+// LIT AT THE OPEN (folder_overlay.h's head, architect 2026-11-27: a row is
+// lit only where it reflects something, and nothing is bound), entering
+// being memory-less, and the listing rests at its top. The open takes the
 // modal-open stop, the mode bit, a fresh modal session, that one listing and
 // a whole-window damage. close() takes the panel down around
 // unload_item(), which is THE ONE OWNER of the ordering the engine's pointer
@@ -302,22 +297,6 @@
 // comparator, and main.cpp's hook forks the commands between the two on this
 // player's mode bit. The platform is held for exactly those two calls.
 
-// THE RENDER AN OPEN NAMES (architect 2026-12-08: "I suppose creating an
-// archival render with the long press should open the render player onto the
-// archival"; A SINGLE RENDER OPENS THE PLAYER WITH ITS OWN ROW LIT, his
-// agreement to the planner's reading of A ROW IS LIT ONLY WHERE IT REFLECTS
-// SOMETHING) — the one seat a render's end hands GuiRenderPlayer::open
-// through GuiInputHandler::swap_batch_progress_for_player: `wav` the file
-// just written, EMPTY FOR NONE (the Play Renders key's open, and a batch's
-// end, which opens on its folder with no row lit); `archive` whether it is
-// the final render, the archive's list, else a batch cell in the newest
-// batch folder (the miscellaneous cell, a trim preset's cell). Composed by
-// the dispatch from the request it ran, never found by a walk.
-struct GuiRenderedSeat {
-    std::filesystem::path wav;
-    bool                  archive = false;
-};
-
 struct GuiRenderPlayer {
     AppState&             app;
     const GuiAudio&       audio;
@@ -351,12 +330,13 @@ struct GuiRenderPlayer {
           notifications(notifications_) {}
 
     // THE OPENER (the contract above). Returns whether the mode opened; a
-    // refusal has already raised its card or has nothing to say. Its roads:
-    // on_key's (bare `l`, the Play Renders key's tap), naming no render, and
-    // a commanded render's success (swap_batch_progress_for_player,
-    // 2026-10-14 for a batch, which names none; 2026-12-08 for a single
-    // render, which names its wav in `rendered`).
-    bool open(const GuiRenderedSeat& rendered = GuiRenderedSeat{});
+    // refusal has already raised its card or has nothing to say. Its two
+    // roads: on_key's (bare `l`, the Play Renders key's tap) and a complete
+    // batch's terminal (swap_batch_progress_for_player, architect
+    // 2026-10-14); a single render opens nothing (architect 2026-12-21).
+    // Either way the open is the same: the batch lists' seat, the lamp
+    // dark, no row lit.
+    bool open();
     // THE CLOSER (the contract above). A no-op when the mode is down.
     //
     // ITS CAUSES, FIVE CALL SITES (the foot row has no Close button:
@@ -1003,9 +983,8 @@ private:
     // (the RowTap session), and the highlight through THE SEAT RULE'S THREE
     // ARMS —
     // the transport's item's row if it is here, else `seat`'s row if
-    // the caller named one and it is here — up()'s folder, or the render a
-    // render's end names at the open (GuiRenderedSeat, architect
-    // 2026-12-08) — else NONE (a row is lit only
+    // the caller named one and it is here — up()'s folder, its one namer —
+    // else NONE (a row is lit only
     // where it reflects something, folder_overlay.h's head, architect
     // 2026-11-27); the chrome scrolls a new listing (PlayerSurface.java),
     // a lit row centered.
@@ -1017,8 +996,7 @@ private:
     // TWO CALLERS RESEAT AFTER IT: one render's delete (delete_render) and an
     // archived render's (delete_archived_render), each lighting no row over
     // a bound item's (architect 2026-11-27: no row lit after a delete).
-    // `seat` IS REQUIRED AND IS EMPTY EVERYWHERE BUT UP AND THE OPEN A
-    // RENDER'S END MAKES: entering a
+    // `seat` IS REQUIRED AND IS EMPTY EVERYWHERE BUT UP: entering a
     // folder is memory-less by ruling, so a caller must state that it names
     // none rather than inherit a default (the rule and the architect's words
     // are at the seat block, render_player.cpp).

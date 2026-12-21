@@ -2344,18 +2344,18 @@ private:
     //   damages nothing (the page is the Material chrome's, ModalSurface.java).
     // tick_render_progress (declared among the tick's public members,
     //   beside tick_file_drop): the running render's bar on every tick.
-    // close_batch_progress: the CANCELLED and SHORT (a single render's
-    //   FAILED) terminals' close, a parked command's cancel and a parked
-    //   command whose late-bound folder cannot be made
+    // close_batch_progress: every single render's end (its success
+    //   included: a single render opens no player, architect 2026-12-21),
+    //   a batch's CANCELLED and SHORT terminals' close, a parked command's
+    //   cancel and a parked command whose late-bound folder cannot be made
     //   (dispatch_pending_archival_command) — the state reset and a
     //   whole-window damage, as a prompt's answer takes.
-    // swap_batch_progress_for_player: the COMPLETE terminal's swap, a batch's
-    //   and a single render's, THE ONE ROAD — the page closes and the render
-    //   player opens on what was rendered (GuiRenderPlayer::open's seat,
-    //   `rendered`): a batch passes none and the player opens on the newest
-    //   batch folder, which is this batch's (the highest leading index, the
-    //   number the sweep minted its folder with); a single render names its
-    //   wav.
+    // swap_batch_progress_for_player: a COMPLETE BATCH's terminal swap, the
+    //   one commanded render whose end opens the player — the page closes
+    //   and the render player opens on the newest batch folder
+    //   (GuiRenderPlayer::open's seat), which is this batch's (the highest
+    //   leading index, the number the sweep minted its folder with), no row
+    //   lit.
     // cancel_batch_progress: CANCEL'S ACT — the page's Cancel (the
     //   ProgressCancel door, input_ui_commands.cpp): the render cancel road
     //   (cancel_archival_session, which also disarms a parked command), and,
@@ -2364,7 +2364,7 @@ private:
     void open_batch_progress(int total);
     void set_batch_progress_index(int index);
     void close_batch_progress();
-    void swap_batch_progress_for_player(const GuiRenderedSeat& rendered);
+    void swap_batch_progress_for_player();
     void cancel_batch_progress();
 
     // Finalize the current single-render-or-batch run on the GUI thread:
@@ -2387,10 +2387,10 @@ private:
     // names, session bookkeeping, and an on_done that removes a failed final
     // render's pair, removes a batch cell's folder that lists nothing once
     // the cell ends Cancelled or Failed (remove_batch_folder_if_unlisted,
-    // renders_dir.h), finalizes the run and ends the page at the batch's three
-    // terminals with one entry — the player on this render, the failure's
-    // card, or nothing after a cancel accepted (a success under it keeping
-    // its file).
+    // renders_dir.h), finalizes the run and ends the page — closed alone on
+    // a success (no player, architect 2026-12-21) or a cancel accepted (a
+    // success under it keeping its file), under the failure's card on a
+    // failure.
     // Caller must have verified the worker is idle.
     void dispatch_single_archival_render(RenderRequest req);
 
@@ -3148,9 +3148,10 @@ private:
     //       folder, else a new `<N>_presets/` (allocate_trim_preset_cell),
     //       the folder and the number late-bound at the pump on the busy
     //       road; no cell is overwritten; it runs under the progress page,
-    //       one entry, and ends in the player on that cell, its row lit
-    //       (dispatch_single_archival_render; architect 2026-12-08: "Every
-    //       render goes to the progress page."). THE HOLD (`all` true) is RENDER
+    //       one entry (dispatch_single_archival_render; architect 2026-12-08:
+    //       "Every render goes to the progress page."), and its success
+    //       closes the page alone, no player (architect 2026-12-21), the
+    //       list closed at the dispatch (below). THE HOLD (`all` true) is RENDER
     //       ALL: every preset, one cell each in the list's order numbered
     //       from 1, into a NEW presets folder through the batch runner
     //       (start_render_batch: the progress page, its Cancel, the player at

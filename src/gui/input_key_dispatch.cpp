@@ -4872,10 +4872,11 @@ void GuiInputHandler::card_trim_fallback_if_any(int64_t begin_frame,
 //                                             `<project folder>.wav` into
 //                                             the archive
 //
-// EVERY ONE STANDS UNDER THE PROGRESS PAGE FROM THE PRESS TO ITS END AND ENDS
-// IN THE PLAYER (architect 2026-12-08; the rule at AppState::BatchProgress's
-// head): the two single renders through dispatch_single_archival_render, the
-// sweep through start_render_batch. THEIR SHARED REFUSALS: a blank piece (no
+// EVERY ONE STANDS UNDER THE PROGRESS PAGE FROM THE PRESS TO ITS END
+// (architect 2026-12-08; the rule at AppState::BatchProgress's head): the two
+// single renders through dispatch_single_archival_render, their success
+// closing the page alone, no player (architect 2026-12-21), the sweep through
+// start_render_batch, its complete end in the player. THEIR SHARED REFUSALS: a blank piece (no
 // source) is each arm's first line, silent; NEITHER CHORD ARRIVES IN THE
 // HISTORY VIEW — both are off that view's allowlist, which is also where the
 // key's grey in there comes from (the view's Force Save and Commit is the
@@ -6929,8 +6930,9 @@ void GuiInputHandler::trim_presets_render(bool all) {
     // THE COUNT (architect 2026-12-08: "Every render goes to the progress
     // page."): the list closes at the dispatch, BEFORE the progress page
     // opens with one entry (dispatch_single_archival_render, or the park),
-    // and the render's end opens the render player on its folder with this
-    // cell's row lit — or, failed or cancelled, the main page, the list gone.
+    // and the render's end is the main page, the list gone, whatever the
+    // render answered — a single render opens no player (architect
+    // 2026-12-21), so its success closes the page alone.
     const GuiTrimPreset& p = subjects.front();
     if (async_renderer.is_busy()) {
         RenderRequest req = request_for(p, std::string(), std::string());

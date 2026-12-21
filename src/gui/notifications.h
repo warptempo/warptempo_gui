@@ -447,7 +447,9 @@
 //     the misleading thing is fixed where it can be. So: a render's
 //     completion ("that would get annoying") and a cancelled one — a
 //     complete BATCH's answer is the render player opening on its folder,
-//     a cancelled one's the progress modal closing (2026-10-14); THE SAVE,
+//     a single render's success and a cancelled render's the progress page
+//     closing (2026-10-14; the single render's, architect 2026-12-21: only
+//     a batch opens the player); THE SAVE,
 //     the dirty mark going out being its answer (architect 2026-08-30: "the
 //     disc writes — there is something that paints"), the Save button
 //     greying and its dot going out (plain_save_actionable,

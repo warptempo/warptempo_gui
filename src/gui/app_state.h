@@ -7118,11 +7118,13 @@ struct AppState {
     // THE PROGRESS MODAL (architect 2026-10-10 evening) — A MEMBER OF THE
     // MODAL FAMILY (modal_page_stands, below). EVERY RENDER THE USER COMMANDS,
     // A SINGLE ONE AS A BATCH, STANDS UNDER IT FROM ITS PRESS TO ITS END
-    // (architect 2026-12-08: "Every usage of the render button, whether long
-    // press or normal, opens up the dialog and then pops the user into the
-    // render player. Leaving it is just a single tap on the player. Costs
-    // nothing. Maintains cohesiveness."; "Every render goes to the progress
-    // page."). THE RULE'S ONE STATEMENT; its producers:
+    // (architect 2026-12-08: "Every render goes to the progress page."), AND
+    // ONLY A BATCH'S END OPENS THE RENDER PLAYER (architect 2026-12-21: "make
+    // the render button stop opening the player on a single miscellaneous
+    // render. have it only open the player automatically on batch renders
+    // that currently already open the player"; the Render key's hold, the
+    // final render, stops too, his choice). THE RULE'S ONE STATEMENT; its
+    // producers:
     //   THE SINGLE RENDERS, THREE, one entry each — the Render key's tap (the
     //     miscellaneous cell), its hold (the final render) — the table at
     //     GuiInputHandler::handle_render_dispatch_keys — and the trim
@@ -7162,14 +7164,17 @@ struct AppState {
     //              serves.
     // ITS END IS THE RUN'S TERMINAL, one of three (dispatch_next_batch_entry
     // owns a batch's, dispatch_single_archival_render's completion a single
-    // render's): COMPLETE — every entry rendered, a single render's success,
-    // a reuse rung's included — swaps the modal for THE RENDER PLAYER
-    // (GuiInputHandler::swap_batch_progress_for_player, the one road): a
-    // batch on its folder with no row lit, a single render on what it wrote,
-    // its row lit (GuiRenderPlayer::open's seat); CANCELLED closes it back to
-    // the main window, no player; SHORT — fewer cells than counted, the
-    // failure road — closes it under the existing "Rendered N of M" card, and
-    // a single render's FAILED under its "Render failed: ..." card, no player.
+    // render's): COMPLETE — every entry rendered, a reuse rung's included —
+    // for A BATCH swaps the modal for THE RENDER PLAYER on its folder with no
+    // row lit (GuiInputHandler::swap_batch_progress_for_player, the one road;
+    // GuiRenderPlayer::open's seat), and for A SINGLE RENDER's success
+    // closes it back to the main window and nothing more — no player, no
+    // notice (a render's completion is not notified, notifications.h; the
+    // Play Renders key is the road to what it wrote); CANCELLED closes it
+    // back to the main window, no player; SHORT — fewer cells than counted,
+    // the failure road — closes it under the existing "Rendered N of M" card,
+    // and a single render's FAILED under its "Render failed: ..." card, no
+    // player.
     // A CANCEL ACCEPTED IS THE CANCELLED TERMINAL WHATEVER THE ENTRY
     // ANSWERED: a Cancel that lands after the running entry's last
     // cancellation read (the render pipeline's reread for the cache, its

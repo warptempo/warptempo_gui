@@ -333,8 +333,7 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
     // WHICH FOLDER THIS REQUEST PUBLISHES INTO, read before the move: an empty
     // batch_folder selects the deliverable naming convention inside do_render
     // (`<archive>/<project folder>.wav`), a set one a batch cell under `tmp/`. It is
-    // the whole of the failed render's removal's membership below and of the
-    // player's list at the end —
+    // the whole of the failed render's removal's membership below —
     // the Render key's hold, the final render,
     // is the deliverable arm, and its tap's miscellaneous cell and
     // the trim presets list's Render's cell (architect 2026-11-25), which
@@ -355,16 +354,6 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
                   render_output_directory(req.source_audio_path),
                   render_output_stem(req.source_audio_path))
             : std::filesystem::path();
-    // THE RENDER THE PLAYER NAMES AT THE END (GuiRenderedSeat,
-    // render_player.h): the wav this request publishes, the deliverable's
-    // above or the cell's, composed through the same owner the cell's file
-    // set reads (batch_cell_file_set, renders_dir.h), before the move.
-    const GuiRenderedSeat rendered{
-        publishes_deliverable
-            ? deliverable_wav
-            : compose_render_output_path(
-                  std::filesystem::path(req.batch_folder), req.batch_basename),
-        publishes_deliverable};
     // THE CELL'S FOLDER, read before the move as the captures above are: a
     // batch cell's folder (empty for the deliverable), which the completion
     // asks whether it lists anything once the cell has ended short of a
@@ -373,7 +362,7 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
         publishes_deliverable ? std::filesystem::path()
                               : std::filesystem::path(req.batch_folder);
     async_renderer.dispatch(std::move(req),
-        [this, publishes_deliverable, deliverable_wav, rendered, cell_folder](
+        [this, publishes_deliverable, deliverable_wav, cell_folder](
                 RenderOutcome o, const GuiFailure& failure) {
             const bool success = (o == RenderOutcome::Success);
             // THE CANCEL ACCEPTED, read before finalize_render_run clears it:
@@ -498,9 +487,9 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
             if (o == RenderOutcome::Failed && !cancel_accepted) {
                 // THE FAILURE'S CARD (architect 2026-09-02): an act finishing
                 // badly is an EVENT (notifications.h), and the progress page
-                // closing is no answer of its own — a cancel closes it too —
-                // so the page closes under this card, no player opening
-                // (architect 2026-12-08). The reason is do_render's own
+                // closing is no answer of its own — a cancel closes it too,
+                // and so does a success (architect 2026-12-21) — so the page
+                // closes under this card. The reason is do_render's own
                 // composition,
                 // ITS DISPLAY CLAUSE (GuiFailure, failure.h — the worker
                 // printed the diagnostic with the full paths on its `Render
@@ -522,26 +511,29 @@ void GuiInputHandler::dispatch_single_archival_render(RenderRequest req) {
                               lowercase_initial(failure.display));
                 return;
             }
-            // THE PAGE'S END, the batch's three terminals with one entry
+            // THE PAGE'S END, the batch's terminals with one entry
             // (AppState::BatchProgress's head; dispatch_next_batch_entry's
-            // order: after the run is finalized, so the player's open meets no
-            // standing run). FAILED closed it above under its card; CANCELLED
-            // closes it and nothing more — the cancel is his deliberate act
-            // and the page leaving is its answer — and so do a SUCCESS
-            // WHOSE CANCEL WAS ACCEPTED, its file kept, the batch's own
-            // answer to a cancel that finds an entry published, and a FAILED
-            // one, its pair removed and no card; SUCCESS, a
-            // render made or served by a reuse rung alike, re-establishes a
-            // cold/stale target buffer (maybe_reestablish_target_buffer has
-            // the full rationale) and gives the page way to THE RENDER PLAYER
-            // NAMING THIS RENDER (swap_batch_progress_for_player, the one
-            // road for a single and a batch).
-            if (!success || cancel_accepted) {
-                close_batch_progress();
-                return;
-            }
-            maybe_reestablish_target_buffer();
-            swap_batch_progress_for_player(rendered);
+            // order: after the run is finalized). FAILED closed it above
+            // under its card; CANCELLED closes it and nothing more — the
+            // cancel is his deliberate act and the page leaving is its
+            // answer — and so do a SUCCESS WHOSE CANCEL WAS ACCEPTED, its
+            // file kept, the batch's own answer to a cancel that finds an
+            // entry published, and a FAILED one, its pair removed and no
+            // card. SUCCESS, a render made or served by a reuse rung alike,
+            // re-establishes a cold/stale target buffer
+            // (maybe_reestablish_target_buffer has the full rationale) and
+            // CLOSES THE PAGE AND NOTHING MORE (architect 2026-12-21: "make
+            // the render button stop opening the player on a single
+            // miscellaneous render. have it only open the player
+            // automatically on batch renders that currently already open
+            // the player", the final render's hold with it): no player and
+            // no notice — the page leaving is the answer, a render's
+            // completion is not notified (notifications.h), and the Play
+            // Renders key, refreshed by finalize_render_run above, is the
+            // road to what was written. ONLY A BATCH OPENS THE PLAYER
+            // (swap_batch_progress_for_player).
+            if (success && !cancel_accepted) maybe_reestablish_target_buffer();
+            close_batch_progress();
         });
 }
 
@@ -689,18 +681,16 @@ void GuiInputHandler::close_batch_progress() {
     viewport.invalidate_all();
 }
 
-void GuiInputHandler::swap_batch_progress_for_player(
-        const GuiRenderedSeat& rendered) {
+void GuiInputHandler::swap_batch_progress_for_player() {
     close_batch_progress();
-    // THE RENDER PLAYER ON WHAT WAS JUST RENDERED (GuiRenderPlayer::open's
-    // seat): a batch names nothing and open() enters the newest batch folder
+    // THE RENDER PLAYER ON THE BATCH JUST RENDERED (GuiRenderPlayer::open's
+    // seat; a complete batch's terminal alone, architect 2026-12-21: a single
+    // render opens no player): open() enters the newest batch folder
     // (max_renders_batch_index, renders_dir.h), which is this batch's — the
     // sweep minted its folder with that very next index, and nothing can
-    // write a newer one under the page — with no row lit; a single render
-    // names its wav, a cell in the newest folder the same way or the final
-    // render in the archive's list, its row lit. Its refusals card as they do
-    // on every road; the run is finalized ahead of this call.
-    render_player.open(rendered);
+    // write a newer one under the page — with no row lit. Its refusals card
+    // as they do on every road; the run is finalized ahead of this call.
+    render_player.open();
 }
 
 void GuiInputHandler::cancel_batch_progress() {
@@ -823,9 +813,10 @@ void GuiInputHandler::dispatch_next_batch_entry() {
         // short one closes it back to the main window, the short one under
         // its "Rendered N of M" card above, a cancelled one keeping every
         // cell it published.
-        // A BATCH NAMES NO RENDER: the player opens on its folder with no
-        // row lit (architect 2026-12-08: a batch opens with no row lit).
-        if (complete) swap_batch_progress_for_player(GuiRenderedSeat{});
+        // THE PLAYER OPENS ON ITS FOLDER WITH NO ROW LIT (architect
+        // 2026-12-08); a batch is the one commanded render whose end opens
+        // the player (architect 2026-12-21).
+        if (complete) swap_batch_progress_for_player();
         else          close_batch_progress();
         return;
     }
