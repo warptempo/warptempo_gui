@@ -81,17 +81,19 @@ const TargetWarpFrameMapCache& target_view_warp_frame_map_cached(
     return c;
 }
 
-int64_t tempo_cents_placing_frame(const std::vector<MarkerForRender>& resolved,
-                                  const std::vector<std::size_t>& carriers,
-                                  int64_t frame, double wanted,
-                                  int64_t lo_cents, int64_t hi_cents,
-                                  double scale, long sample_rate,
-                                  long total_frames) {
+TempoCentsPlacement tempo_cents_placing_frame(
+    const std::vector<MarkerForRender>& resolved,
+    const std::vector<std::size_t>& carriers, int64_t frame, double wanted,
+    int64_t lo_cents, int64_t hi_cents, double scale, long sample_rate,
+    long total_frames) {
     // The rule, the monotonicity and the cost are at the declaration.
+    const auto single = [&](int64_t cents) {
+        return TempoCentsPlacement{cents, cents, cents, wanted, wanted};
+    };
     if (carriers.empty() || carriers.front() >= resolved.size())
-        return lo_cents;   // no governor's slot: the caller's begin refuses first
+        return single(lo_cents);   // no governor's slot: the begin refuses first
     const int64_t standing = resolved[carriers.front()].tempo_cents;
-    if (lo_cents >= hi_cents) return lo_cents;
+    if (lo_cents >= hi_cents) return single(lo_cents);
     std::vector<MarkerForRender> trial = resolved;
     bool refused = false;
     const auto image = [&](int64_t cents) {
@@ -108,13 +110,24 @@ int64_t tempo_cents_placing_frame(const std::vector<MarkerForRender>& resolved,
     // THE WALLS FIRST: the candidate's image falls as the cents rise (the
     // list's monotonicity under one binding, the declaration), so the highest
     // cent's image is the leftmost place there is and the lowest's the
-    // rightmost.
+    // rightmost. PAST A WALL THE PAIR IS THE WALL'S CENT AND ITS INNER
+    // NEIGHBOR, one more build for the neighbor's image.
     const double at_hi = image(hi_cents);
-    if (refused) return standing;
-    if (at_hi >= wanted) return hi_cents;
+    if (refused) return single(standing);
+    if (at_hi >= wanted) {
+        const double at_in = image(hi_cents - 1);
+        if (refused) return single(standing);
+        return TempoCentsPlacement{hi_cents, hi_cents - 1, hi_cents, at_in,
+                                   at_hi};
+    }
     const double at_lo = image(lo_cents);
-    if (refused) return standing;
-    if (at_lo <= wanted) return lo_cents;
+    if (refused) return single(standing);
+    if (at_lo <= wanted) {
+        const double at_in = image(lo_cents + 1);
+        if (refused) return single(standing);
+        return TempoCentsPlacement{lo_cents, lo_cents, lo_cents + 1, at_lo,
+                                   at_in};
+    }
     // THE BISECTION, its invariant image(below) > wanted >= image(above):
     // it ends on two neighboring cents with the wanted place between their
     // images, and the nearer is the answer.
@@ -125,7 +138,7 @@ int64_t tempo_cents_placing_frame(const std::vector<MarkerForRender>& resolved,
     while (above - below > 1) {
         const int64_t mid    = below + (above - below) / 2;
         const double  at_mid = image(mid);
-        if (refused) return standing;
+        if (refused) return single(standing);
         if (at_mid > wanted) {
             below    = mid;
             at_below = at_mid;
@@ -134,7 +147,22 @@ int64_t tempo_cents_placing_frame(const std::vector<MarkerForRender>& resolved,
             at_above = at_mid;
         }
     }
-    return (at_below - wanted) <= (wanted - at_above) ? below : above;
+    return TempoCentsPlacement{
+        (at_below - wanted) <= (wanted - at_above) ? below : above, below,
+        above, at_below, at_above};
+}
+
+std::vector<WarpFrameMapSegment> tempo_candidate_map(
+    const std::vector<MarkerForRender>& resolved,
+    const std::vector<std::size_t>& carriers, int64_t cents, double scale,
+    long sample_rate, long total_frames) {
+    // The rule is at the declaration.
+    std::vector<MarkerForRender> trial = resolved;
+    for (std::size_t slot : carriers)
+        if (slot < trial.size()) trial[slot].tempo_cents = cents;
+    auto map = build_warp_frame_map(trial, scale, sample_rate, total_frames);
+    if (!map) return {};
+    return std::move(*map);
 }
 
 uint64_t warp_frame_map_hash(const std::vector<WarpFrameMapSegment>& map) {

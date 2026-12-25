@@ -101,7 +101,14 @@ const TargetWarpFrameMapCache& target_view_warp_frame_map_cached(
 // THE TEMPO DRAG'S CENT — THE ONE FUNCTION (architect 2026-12-24; the rule at
 // the head of tempo_drag.h): of the cents in [lo_cents, hi_cents], THE ONE
 // WHOSE IMAGE OF `frame` STANDS NEAREST `wanted` on the target timeline, a
-// tie going to the lower. PURE: it reads its arguments and writes nothing.
+// tie going to the lower (`nearest`), AND THE TWO NEIGHBORING CENTS WHOSE
+// IMAGES BRACKET `wanted` (`below`, `above` = below + 1, with the
+// candidates' images of `frame` under each, `at_below` >= `at_above`): the
+// pair the drag's picture is mixed from (tempo_drag.h's THE PICTURE). Past
+// a wall the pair is the wall's cent and its inner neighbor and `wanted`
+// lies outside their images; where the walls leave one cent, or a build is
+// refused, `below` == `above`. PURE: it reads its arguments and writes
+// nothing.
 //
 // THE IMAGE IS THE MAP'S OWN BUILDER'S, never a second map arithmetic: each
 // candidate is `resolved` — the resolver's output the live map was built
@@ -142,9 +149,11 @@ const TargetWarpFrameMapCache& target_view_warp_frame_map_cached(
 //   * THIS SEARCH'S CANDIDATE PARTS FROM THE LIVE MAP: the cent found is the
 //     nearest under the begin's binding, and the store's truth is never this
 //     function's;
-//   * THE TEMPO DRAG'S FLAG CAN JUMP AWAY FROM THE PEN: it still stands on
-//     the image of the cent that stands in the store, where the live map
-//     puts it, and that place is no longer a cent's width from the pen;
+//   * THE TEMPO DRAG'S PICTURE UNDER THE HAND STAYS THE CANDIDATES' (its
+//     mix's share is read from the two maps themselves, tempo_drag.h's THE
+//     PICTURE), the flag within a cent of the pen, AND THE JUMP COMES AT ITS
+//     LIFT: the picture glides from that mix to the live map, where the
+//     store's cent truly puts the flag, by up to the reference's piece;
 //   * THE NUDGE'S LEFT CAN MOVE THE FLAG LATER, AND ITS RIGHT EARLIER, the
 //     press being that one cent.
 // IT IS THE GOVERNOR'S OWN CENT STEP DOING WHAT UP / DOWN ON THAT MARKER
@@ -171,12 +180,28 @@ const TargetWarpFrameMapCache& target_view_warp_frame_map_cached(
 // list. A candidate the builder refuses (none from a resolved list with an
 // in-bracket tempo replaced: a tripwire) answers the cents standing in the
 // governor's slot of `resolved`, the first of `carriers`.
-int64_t tempo_cents_placing_frame(const std::vector<MarkerForRender>& resolved,
-                                  const std::vector<std::size_t>& carriers,
-                                  int64_t frame, double wanted,
-                                  int64_t lo_cents, int64_t hi_cents,
-                                  double scale, long sample_rate,
-                                  long total_frames);
+struct TempoCentsPlacement {
+    int64_t nearest  = 0;
+    int64_t below    = 0;
+    int64_t above    = 0;
+    double  at_below = 0.0;
+    double  at_above = 0.0;
+};
+TempoCentsPlacement tempo_cents_placing_frame(
+    const std::vector<MarkerForRender>& resolved,
+    const std::vector<std::size_t>& carriers, int64_t frame, double wanted,
+    int64_t lo_cents, int64_t hi_cents, double scale, long sample_rate,
+    long total_frames);
+
+// ONE CANDIDATE'S MAP, the search's own build said once more for the pair's
+// two cents (the drag's mix needs the maps, the search their images alone):
+// `resolved` with `cents` in every slot of `carriers`, through
+// build_warp_frame_map, under the begin's binding as every candidate is.
+// Empty where the builder refuses (the tripwire, above).
+std::vector<WarpFrameMapSegment> tempo_candidate_map(
+    const std::vector<MarkerForRender>& resolved,
+    const std::vector<std::size_t>& carriers, int64_t cents, double scale,
+    long sample_rate, long total_frames);
 
 // A MAP'S IDENTITY: FNV-1a over every breakpoint's two doubles' bits, 0 for
 // the empty map — the cache's `hash` above (its one computation, this) and

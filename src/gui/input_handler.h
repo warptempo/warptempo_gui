@@ -1300,6 +1300,15 @@ struct GuiInputHandler {
     // lift is the program's, architect 2026-12-07). The force-end
     // (finalize_active_drags: a resize, the close) commits alone, at once.
     void lift_value_drag();
+    // THE TEMPO DRAG'S LIFT (on_button_release's and the lost button's arms;
+    // TempoDragOps::commit the gesture's one end owner; architect
+    // 2026-12-24, tempo_drag.h's THE LIFT): the commit, then the hand lets
+    // go of the map's blend's share and the picture glides from the mix as
+    // painted to the live map on the blend's own spring, from rest
+    // (canvas_scroll.h's THE HAND-HELD SHARE). The force-end
+    // (finalize_active_drags) commits alone, and the blend's step lands the
+    // hold at once. Defined in canvas_scroll.cpp beside the blend's bodies.
+    void lift_tempo_drag();
     // THE SLIDE (architect 2026-12-03; the rule at canvas_scroll.h's THE
     // SLIDE, the bodies in canvas_scroll.cpp):
     //   * slide_tab_switch — every road whose switch of tab slides (the

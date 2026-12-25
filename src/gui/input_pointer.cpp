@@ -4067,6 +4067,17 @@ void GuiInputHandler::create_marker_at_empty_lane(double click_rel_x) {
             : warpops.drop_copy_previous_at_playhead();
     if (refusal)
         notifications.notify(AppState::NotificationClass::Normal, *refusal);
+    // THE DROP'S GLIDE, ASKED HERE BECAUSE THIS PRESS IS NO ACT
+    // (canvas_scroll.h's THE DROP AND THE DELETE; architect 2026-12-24): a
+    // warp drop in target view raised the ask, which an act's end would
+    // answer; a pointer's press runs inside no act, so the start is asked
+    // now — from the map as painted to the live map, under the camera the
+    // drop's seat left. Nothing aims through the glide: this press arms
+    // nothing after the create.
+    if (app.map_blend.glide_asked) {
+        app.map_blend.glide_asked = false;
+        (void)start_map_blend();
+    }
 }
 
 // `mods` HAS ONE READER, the held bit at the top. No button is
@@ -4200,9 +4211,9 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
         // THE TEMPO DRAG'S OWN END (tempo_drag.h's THE LIFT): the release
         // commits what the motion wrote — the one undo entry and the
         // preview's trigger where the governor's tempo netted a change —
-        // and moves nothing, the picture standing on the live map already,
-        // so no blend is asked here as the value drag's lift asks one.
-        tempo_drag.commit();
+        // and the picture glides from the mix the pen held to the live map,
+        // the nearest cent's (lift_tempo_drag).
+        lift_tempo_drag();
         return;
     }
     if (!app.drag.active) return;
@@ -4253,9 +4264,11 @@ void GuiInputHandler::finalize_active_drags() {
     // a resize or the window's close leaves the value the hand had
     // reached and, on the tempo arm, the one undo entry that takes it back.
     if (app.value_drag.active) value_drag.commit();
-    // THE TEMPO DRAG COMMITS TOO (2026-12-24) — the release path exactly:
-    // the governor's tempo stands where the pen had put it, with the one
-    // undo entry that takes it back.
+    // THE TEMPO DRAG COMMITS TOO (2026-12-24) — the release's commit
+    // exactly: the governor's tempo stands on the cent nearest where the pen
+    // had put the flag, with the one undo entry that takes it back; the
+    // picture's last half cent is landed at once by the blend's step (a held
+    // blend with no drag standing), where the release glides it.
     if (app.tempo_drag.active) tempo_drag.commit();
     // THE SWEEP wrote the trim live; the force-end COMMITS it exactly as the
     // release would, through the gesture's one end owner. Trim is history-less
@@ -5646,8 +5659,9 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         // rule at the head of tempo_drag.h): a flag's horizontal gesture
         // there is the warp and moves no marker — it
         // steps the tempo of the surviving marker before the grabbed one to
-        // the cent whose image of the flag stands nearest the pen
-        // (tempo_drag.h's THE COUNT, with its one exception). The return is
+        // the cent whose image of the flag stands nearest the pen, the
+        // picture a mix of that cent's and its neighbor's so the flag stands
+        // under the pen (tempo_drag.h's THE PICTURE). The return is
         // unconditional, as
         // the value drag's above: a flag with no governor the gesture may
         // step
@@ -5714,7 +5728,7 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
     // two beside it by construction, the crossing beginning at most one.
     if (app.tempo_drag.active) {
         if (!mods.primary_button_held) {
-            tempo_drag.commit();
+            lift_tempo_drag();
             return;
         }
         tempo_drag.apply_motion(at.rx);

@@ -30,7 +30,7 @@ ONE PRODUCT, THE TABLET'S LIBRARY: CMake has NO OPTIONS, a non-Android configura
 
 ## Dependencies
 
-The APK's native half: every library static from the gitignored `deps/prebuilt/`, cross-built by `deps/*.sh`, the NDK / build-tools / JDK fetched by `deps/toolchain/`; the platform's own libraries are the nine of `apk/build_apk.sh`'s DT_NEEDED check. The Java half: Material Components 1.14.0 over AppCompat, 54 files pinned by sha256 (`deps/toolchain/material_closure.txt`). THE BUILD RENDERS NOTHING AND BUNDLES NO FACE AND NO DRAWING OF ITS OWN: one asset (`assets/device_config_defaults`), an XML launcher icon, Material Symbols as vector drawables. Audio I/O is in-tree and WAV-only. C++23, `-Wall -Wextra`. No Pango, SDL, GTK, GLFW; nothing asks fontconfig. targetSdk 34 (`deps/toolchain/00_env.sh`). Licences and ported code: `THIRD_PARTY.md`.
+The APK's native half: every library static from the gitignored `deps/prebuilt/`, cross-built by `deps/*.sh`, the NDK / build-tools / JDK fetched by `deps/toolchain/`; the platform's own libraries are the nine of `apk/build_apk.sh`'s DT_NEEDED check. The Java half: Material Components 1.14.0 over AppCompat, 54 files pinned by sha256 (`deps/toolchain/material_closure.txt`). THE BUILD RENDERS NOTHING AND BUNDLES NO FACE AND NO DRAWING OF ITS OWN: one asset (`assets/device_config_defaults`), an XML launcher icon, Material Symbols as vector drawables. Audio I/O is in-tree and WAV-only. `-Wall -Wextra`. No Pango, SDL, GTK, GLFW; nothing asks fontconfig. targetSdk 34 (`deps/toolchain/00_env.sh`). Licences and ported code: `THIRD_PARTY.md`.
 
 ## Testing / Verification
 
@@ -149,7 +149,7 @@ THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.
 - THE COINCIDENCE RULE IS ONE RULE: an act changing the lane shown or the picture and ending with nothing selected selects the marker on the playhead; the playhead's moves and the skips never do (`settle_selection_on_playhead`).
 - THE WARP COINCIDENCE IS THE PARSER'S (`warp_coincident_members`); PHASE RESETS: ANYTHING GOES.
 - THE GROUP VERBS: Toggle Inherit acts on every selected marker; the positional verbs collapse to the focus (position_nudge.h's head).
-- THE WARP COLUMN AUTHORS IN BOTH AUDIO VIEWS: ITS SIDEWAYS DRAG AND NUDGE PLACE IN SOURCE VIEW AND WARP IN TARGET VIEW, stepping the governor's tempo, the picture at once under the pen (`horizontal_gesture_warps`; tempo_drag.h's head).
+- THE WARP COLUMN AUTHORS IN BOTH AUDIO VIEWS: ITS SIDEWAYS DRAG AND NUDGE PLACE IN SOURCE VIEW AND WARP IN TARGET VIEW, stepping the governor's tempo, continuous under the pen, seated at the lift (`horizontal_gesture_warps`; tempo_drag.h's head).
 - THE TWO DOUBLE TAPS: on a flag its editor, on the empty flags' strip a new marker; Android's window and slop (`DoubleClickSurface`, `double_tap_at`). NO HOLD ON THE WAVEFORM.
 - THE MARKER'S HOVER IS THE CANVAS'S OWN, on the chrome's own motion (`AppState::FaceFades`). THE CANVAS'S HOVER GATE: every hover follows the platform's hover alone; AFTER A LIFT HOVER RETURNS AT ONCE (`hover_admitted`).
 - THE WAVEFORM'S HOVER IS MATERIAL'S HOVER STATE LAYER: a 4 U band, and its bar in the lane, where a tap would move the playhead (`AppState::HoverLine`, `render_hover_line`).

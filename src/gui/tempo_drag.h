@@ -14,9 +14,9 @@ struct GuiTargetRender;
 // reconsider."). IN TARGET VIEW ON THE WARP COLUMN, THE VALUE DRAG LAMP DARK
 // (tempo_drag_posture, app_state.h), a plain flag press-and-drag past the
 // drag gate is THE PREVIOUS MARKER'S CENT STEP, THE COUNT READ FROM THE PEN'S
-// PLACE: the flag follows the pen sideways because the tempo of the marker
-// before it is stepped to the cent whose image of the flag stands nearest
-// the pen (THE COUNT, below, and its one exception).
+// PLACE: the flag stands under the pen because the picture is a mix of the
+// two neighboring tempos of the marker before it whose images bracket the
+// pen, the nearer of them in the store (THE COUNT and THE PICTURE, below).
 //
 // IT MOVES NO MARKER. The grabbed marker's time_frame is never written, so
 // the drag is no placement: horizontal placement of a warp marker is the
@@ -62,55 +62,71 @@ struct GuiTargetRender;
 // warp_tempo_step_move / warp_tempo_step_write, so the bracket and a
 // deviation chain's last term wall it, in silence.
 //
-// THE COUNT. M's wanted place is its place on the target timeline at the
+// THE COUNT. M's wanted place, W, is its place on the target timeline at the
 // begin plus the pen's travel from THE PRESS, in target frames at the zoom
-// standing at the begin; the governor takes THE CENT WHOSE IMAGE OF M STANDS
-// NEAREST THE WANTED PLACE, within the step's walls
-// (tempo_cents_placing_frame, warp_frame_map_view.h, the one function: a
-// monotone search over the map's own builder). ABSOLUTE AGAINST THE BEGIN,
-// never an accumulation of per-event deltas: a drag out to a wall and back
-// lands where it started. So the flag is never off its arithmetic — it
-// stands on the image of the cent that stands in the store — and that image
-// is a cent's width from the pen at most, and at a wall (the bracket's end,
-// or the governor's deviation chain's last term's where it is nearer) it
-// stops while the pen goes on. THE ONE EXCEPTION TO "A CENT'S WIDTH FROM THE
-// PEN" IS AN ENVELOPE CROSSING (2026-12-24; stated in full at
-// tempo_cents_placing_frame's declaration, warp_frame_map_view.h): where
-// the governor defines a label, or a pass that inherits it does, and a
-// reference to it stands before the governor, the one cent that takes that
-// reference's implied tempo across the resolver's envelope rebinds it in
-// the live map and not in the search's candidates, and the flag jumps away
-// from the pen by up to that reference's piece, either way. It still stands
-// on the image of the cent in the store; it is the governor's own cent step
-// doing what Up / Down on that marker does at that cent, and the drag back
-// across the cent restores it.
+// standing at the begin. ABSOLUTE AGAINST THE BEGIN, never an accumulation
+// of per-event deltas: a drag out to a wall and back lands where it started.
+// THE ONE FUNCTION (tempo_cents_placing_frame, warp_frame_map_view.h: a
+// monotone search over the map's own builder) finds THE TWO NEIGHBORING
+// CENTS WHOSE IMAGES OF M BRACKET W, within the step's walls (the bracket's
+// ends, or the governor's deviation chain's last term's where it is nearer).
 //
-// THE PICTURE FOLLOWS AT ONCE, UNDER THE HAND (CLAUDE.md, Doctrine, ANIMATE
-// BY DEFAULT: under the hand everything is at once). Each motion that changes
-// the cent takes the tempo write's target-view answer at once: the plate
-// re-warped to the live map and the flags re-laid (Viewport::
-// kick_waveform_sync), and the playhead re-landed on M's image as a
-// TRANSLATION with no keep-visible scroll (Viewport::tow_playhead_to: the
-// camera stands under a pen that is down). NO SPRING: the map's blend is the
-// program's motion and none starts while this drag stands
-// (GuiInputHandler::start_map_blend's term; canvas_scroll.h's THE MAP'S
-// BLEND). So this gesture is NO MEMBER OF THE DISPLAYED-BASIS FREEZE
-// (displayed_basis_frozen, app_state.h, which argues it): it is a drag that
-// writes the store from the pen's place at every motion with the picture
-// painted from the store — the trim flag's drag's class, and the value
-// drag's opposite, whose hand moves vertically and whose picture holds until
-// its lift. AT MOST ONE RE-WARP A PAINTED FRAME, however many motions arrive
-// in it: the kick only OWES the rebuild, and the pre-paint hook pays it once
-// from the latest state.
+// THE STORE HOLDS THE NEAREST CENT of the two, written when the nearest
+// changes (the governor's number ticks over under the hand), so the live map
+// is always the map of one of the pair.
+//
+// THE PICTURE IS CONTINUOUS UNDER THE PEN (architect 2026-12-24, of the drag
+// as first built: "the left to right drag is quantized. It is the only
+// quantized drag on the waveform ... everything else in the GUI is animated
+// and smooth and glides now"; the third of three ways put to him: "Let's do
+// C."). His standing pattern: smooth under the hand, the true value seated
+// at the landing. THE PICTURE IS A MIX OF THE PAIR'S TWO MAPS — the other
+// cent's candidate map and the live map, blend_warp_frame_maps
+// (warp_frame_map_view.h, the one function: each source instant at (1 − s)
+// of the one place and s of the other, so M's image is linear in s) — AT THE
+// SHARE THAT STANDS THE GRABBED FLAG EXACTLY ON W, under the pen as grabbed;
+// past a wall the share is whole, the flag at the wall's image while the pen
+// goes on. IT IS THE MAP'S BLEND HELD BY THE HAND (hold_map_blend;
+// canvas_scroll.h's THE HAND-HELD SHARE, which says how each of the blend's
+// rules holds of it): the one road by which a picture is shown through a map
+// other than the live one, so the plate, the flags and their hit boxes, the
+// trim's scrim and flags and the lead-in's band follow with no code of
+// theirs. THE PEN SETS THE SHARE, NO SPRING: under the hand everything is at
+// once, and at once means exactly where the pen is. THE BARS are cut through
+// the live map as a blend's are — a new cut where the nearest cent changes,
+// as a re-warp's first render — and placed stretched between. ONE REBUILD A
+// PAINTED FRAME, however many motions arrive in it (the frame is owed, the
+// pre-paint hook pays it once); a motion that stays inside the pair builds
+// no map at all, one that leaves it pays the search and the pair's two maps.
+// THE PLAYHEAD'S LINE rides the grabbed flag's place on the shown map (the
+// blend's `line`); THE STORED CURSOR is M's image under the live map, towed
+// there at each write as a TRANSLATION with no keep-visible scroll
+// (Viewport::tow_playhead_to: the camera stands under a pen that is down),
+// so every decision reads the stored state. This gesture is NO MEMBER OF THE
+// DISPLAYED-BASIS FREEZE (displayed_basis_frozen, app_state.h, which argues
+// it): its picture follows the pen.
+//
+// UNDER "REMOVE ANIMATIONS" THE DRAG IS THE SAME: the hand's own motion is
+// no animation (a pan runs there too); its lift is then at once.
+//
+// AT AN ENVELOPE CROSSING (stated in full at tempo_cents_placing_frame's
+// declaration: a label reference the governor's tempo prices rebinds in the
+// live map at one cent and not in the candidates) THE PICTURE UNDER THE HAND
+// STAYS THE CANDIDATES': the share is read from the two maps themselves, so
+// past that cent the mix is almost wholly the neighboring cent's candidate
+// and the flag stays within a cent of the pen, while the store holds the
+// nearest cent and its labels (the struck reference) show at once. THE TRUTH
+// ARRIVES AT THE LIFT, on the glide, a long one there: the governor's own
+// cent step doing what Up / Down on that marker does at that cent.
 //
 // THE SONG'S END. A squeeze that brings the song's end inside the window
-// moves the camera under the pen, the one case: the kick's reclamp
-// (clamp_viewport_start, the chokepoint) rests the viewport at the right
-// wall of the shorter song, and where the whole song then fits the window
-// parks it at 0 at the fit zoom. So the song's end holds the window's right
-// edge, what lies before the governor slides right on the glass, and the
-// grabbed flag — its image moved left by what the song lost — stands where
-// it was on the glass or lags the pen by the camera's shift. THE COUNT
+// moves the camera under the pen, the one case: at each write the kick's
+// reclamp (clamp_viewport_start, the chokepoint) rests the viewport at the
+// right wall of the shorter song, and where the whole song then fits the
+// window parks it at 0 at the fit zoom. THE WALLS ARE THE STORE'S, so there
+// the camera still steps by the cent, the nearest cent's total, while the
+// picture between two steps is the mix; the grabbed flag stands where the
+// mix puts it on that camera, off the pen by the camera's shift. THE COUNT
 // CANNOT FEED BACK: it is the pen's travel in target frames at the begin's
 // zoom (TempoDragState::frames_per_px), read from no camera, so the cent and
 // the store are what the pen's travel alone says, and a drag back to the
@@ -132,17 +148,22 @@ struct GuiTargetRender;
 // blend — never the governor, whose row is the one the drag wrote. And on
 // that changed path THE PREVIEW
 // TRIGGER ONCE — never per motion: in target view a trigger kills the
-// running preview and dispatches another (GuiTargetRender::trigger). NOTHING
-// ON SCREEN MOVES AT THE LIFT: the picture already stands on the live map,
-// so the lift kicks nothing and starts no blend. THE VALUE DRAG LAMP IS NOT
-// READ AND NOT SPENT.
+// running preview and dispatches another (GuiTargetRender::trigger). THE
+// PICTURE GLIDES THE REST OF THE WAY (GuiInputHandler::lift_tempo_drag, the
+// release's and the lost button's): the store already holds the nearest
+// cent, the hand lets go of the share, and the map's blend runs from the mix
+// as painted to the live map on its own spring, from rest — half a cent of
+// travel at most (but past an envelope crossing, above), at once where that
+// is under the blend's at-rest quarter of a px or the system's animations
+// are off. The force-end commits alone and the blend's step lands the hold
+// at once. THE VALUE DRAG LAMP IS NOT READ AND NOT SPENT.
 //
 // IT IS A UNIT OF ITS OWN beside its two siblings because it is neither's
 // arm: the marker drag proposes a POSITION in an overlay and writes a frame
 // at its commit, and this drag writes no frame; the value drag steps the
 // PRESSED cell by a count of vertical travel under the displayed-basis
 // freeze, and this drag writes another marker from a horizontal place with
-// the picture live. What it shares with the value drag is the write and the
+// the picture following the pen. What it shares with the value drag is the write and the
 // commit, and those are bodies both call.
 struct TempoDragOps {
     AppState&        app;

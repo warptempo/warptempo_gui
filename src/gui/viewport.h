@@ -211,10 +211,12 @@ struct Viewport {
     //    focus's governor; architect 2026-12-24) and the VALUE
     //    DRAG's commit (value_drag.cpp, once at the release, the drag having
     //    written the store per motion under the displayed-basis freeze) —
-    //    THE TEMPO DRAG'S MOTIONS (TempoDragOps::apply_motion, tempo_drag.cpp;
-    //    architect 2026-12-24), each that moves its governor's cent, kicking
-    //    in its own event with no tail and no blend (the picture under the
-    //    hand is at once; AXIS 2 below says what its cadence costs),
+    //    THE TEMPO DRAG'S WRITES (TempoDragOps::apply_motion, tempo_drag.cpp;
+    //    architect 2026-12-24), each motion that moves its governor's nearest
+    //    cent, kicking in its own event with no tail (between two writes the
+    //    picture is the map's blend held by the pen, whose frames owe the
+    //    plate through owe_camera_frame and no reclamp; AXIS 2 below says
+    //    what its cadence costs),
     //    undo/redo
     //    (Undo::restore_history_entry), and THE LOAD-IN-PLACE
     //    FAMILY, which reaches this through its ONE shared body

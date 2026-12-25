@@ -239,13 +239,21 @@ struct Undo {
     // the item basis as painted (the singleton's held column), and the
     // playhead's own musical instant in SOURCE frames (THE MAP-CHANGE
     // RE-LAND's subject, restore_history_entry, which re-reads it after its
-    // tab switch). Read by read_restore_head.
+    // tab switch). Read by read_restore_head. AND ONE TERM THE STEP ITSELF
+    // WRITES, after its stores' swap (`held_unwritten`; architect
+    // 2026-12-24): the entry's identity hint names ONE marker and the step
+    // left that marker's row exactly as it was — the entry of a target-view
+    // nudge or of a tempo drag, whose hand held one marker and wrote its
+    // governor (the hints' reason (c), restore_touched_indices,
+    // app_state.h). Under the hold posture such a step does not pin the
+    // held marker's column (restore_visual_tail's THE HOLD POSTURE).
     struct RestoreHead {
         char              tab        = 'A';
         char              audio_view = 'S';
         int64_t           cursor     = 0;
         ItemViewportBasis painted{};
         int64_t           instant    = 0;
+        bool              held_unwritten = false;
     };
     RestoreHead read_restore_head() const;
     // A LOAD IN PLACE LANDS AS A REDO OF ITS OWN ENTRY (architect

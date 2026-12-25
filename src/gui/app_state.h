@@ -660,10 +660,24 @@ struct TempoDragState {
     int64_t min_cents = 0;
     int64_t max_cents = 0;
     // THE CENT THE LAST MOTION LANDED ON, the begin's seed until one moves
-    // it: a motion whose cent has not moved writes nothing and owes nothing
+    // it: a motion whose NEAREST cent has not moved writes no store
     // (ValueDragState's last_steps), so a pass governor is frozen at the
     // first cent that differs, never by the crossing alone.
     int64_t last_cents = 0;
+    // THE PAIR THE PICTURE IS MIXED FROM (tempo_drag.h's THE PICTURE;
+    // architect 2026-12-24): the two neighboring cents whose candidate images
+    // of M bracket the wanted place (tempo_cents_placing_frame's `below` and
+    // `above`, `at_below` >= `at_above`), and their candidate maps
+    // (tempo_candidate_map), kept while the wanted place stays between the
+    // two images — or past the wall the pair touches — so a motion inside
+    // the pair builds no map at all. `pair` false until the first motion.
+    bool    pair     = false;
+    int64_t below    = 0;
+    int64_t above    = 0;
+    double  at_below = 0.0;
+    double  at_above = 0.0;
+    std::vector<WarpFrameMapSegment> map_below;
+    std::vector<WarpFrameMapSegment> map_above;
     // WHAT THE CENT IS FOUND ON (tempo_cents_placing_frame,
     // warp_frame_map_view.h): the live map's own resolved list as it stood
     // at the begin (TargetWarpFrameMapCache::resolved, the resolver's output
@@ -3628,7 +3642,7 @@ struct AppState {
     //     lengthens the domain under that standing level and camera, a tempo
     //     step, a target-view nudge or a Value Drag, whose tail re-seats the
     //     focus
-    //     (warp_tempo_write_tail), or a tempo drag's motion, whose kick
+    //     (warp_tempo_write_tail), or a tempo drag's write, whose kick
     //     re-validates the camera and whose tow scrolls nothing
     //     (TempoDragOps::apply_motion), settles the same five-field camera at the
     //     chokepoint and so keeps the bit, at a level then neither the working
@@ -5082,8 +5096,8 @@ struct AppState {
     // the flags still on screen. THE PROMOTE IS NOT BEHIND THE DISPLAYED-BASIS
     // FREEZE, unlike the basis pair's: the flag SURFACE blits unconditionally
     // (a marker or value drag rebuilds it at every motion and the dragged flag
-    // must move on screen; a tempo drag stands outside the freeze, its kick
-    // rebuilding plate and flags together), so the stash that describes it
+    // must move on screen; a tempo drag stands outside the freeze, its owed
+    // frames rebuilding plate and flags together), so the stash that describes it
     // promotes with it. The
     // rebuild's own damage is every cue it changed and the playhead's line
     // where its stem record changed (2026-11-16, maybe_rebuild_flag_cache's
@@ -9570,8 +9584,8 @@ inline int64_t snap_authored_frame(double frame) {
 // own derivation — the absolute painted-subject drag, the pending that
 // aims it, and the value drag, which is there for the opposite reason (it
 // writes the live store per motion and its picture holds until its lift;
-// the tempo drag writes it per motion too and is NO member, its picture
-// following at once) — and answers a different question ("the displayed paint basis
+// the tempo drag writes it at each cent too and is NO member, its picture
+// following the pen, the map's blend held by the hand) — and answers a different question ("the displayed paint basis
 // may not move", not "some pointer gesture is live"). Each states its own
 // membership; neither reads the other.
 inline bool any_pointer_gesture_active(const AppState& app) {
@@ -9614,12 +9628,15 @@ inline bool any_pointer_gesture_active(const AppState& app) {
 //     The governor and what it may be have one owner for both
 //     (tempo_governor_of, below), and its walls are the cent step's: the
 //     tempo bracket's ends, or its deviation chain's last term's where that
-//     is nearer (warp_tempo_step_move). "LEFT EARLIER" AND THE FLAG UNDER
-//     THE PEN HOLD AT EVERY CENT BUT ONE, the cent at which a label
+//     is nearer (warp_tempo_step_move). THE DRAG'S PICTURE IS CONTINUOUS
+//     UNDER THE PEN, a mix of two neighboring cents' maps with the nearer in
+//     the store (tempo_drag.h's THE PICTURE). "LEFT EARLIER" HOLDS AT EVERY
+//     CENT BUT ONE, the cent at which a label
 //     reference the governor's tempo prices crosses the resolver's envelope
 //     (the one statement at tempo_cents_placing_frame's declaration,
 //     warp_frame_map_view.h): there the image jumps, either way, as it does
-//     under Up / Down on the governor at that cent.
+//     under Up / Down on the governor at that cent — at the nudge's press,
+//     and for the drag at its lift.
 // HORIZONTAL PLACEMENT OF A WARP MARKER STAYS THE SOURCE VIEW'S ALONE: in
 // target view nothing writes a standing warp marker's time_frame (the drop
 // there creates one at the playhead's source instant and moves none). The
@@ -18510,9 +18527,11 @@ act_painted_target_map(const AppState& app, const GuiAudio& audio);
 // so in target view every motion changes the target map's hash, and without
 // the freeze the tick's dirty-detect would dispatch a full waveform render per
 // step of travel and publish a NEW map (and a rebuilt flag row) under
-// the hand. (The tempo drag writes the same field per motion and is the
+// the hand. (The tempo drag writes the same field as the pen crosses each
+// cent and is the
 // value drag's OPPOSITE here: its hand moves sideways, along the axis the
-// map moves the picture on, and the re-warp under it is what it shows; this
+// map moves the picture on, and the picture moving under it, exactly where
+// the pen is, is what it shows (canvas_scroll.h's THE HAND-HELD SHARE); this
 // hand moves vertically, and a picture sliding sideways under it is what
 // the freeze keeps off the screen.) The freeze protects the SCREEN from the store, which is what makes
 // the gesture's own ruling true: motion damages the cues its step changed
@@ -18531,8 +18550,8 @@ act_painted_target_map(const AppState& app, const GuiAudio& audio);
 // check of its own, and the grep that it has no in-freeze caller is at its
 // definition (waveform_cache.cpp). The marker drag's playhead tow writes
 // through Viewport::tow_playhead_to and scrolls nothing. (The tempo drag's
-// kick runs outside it: that drag begins at the crossing, which has cleared
-// the pending, and is no member.)
+// kick and its held blend's frames run outside it: that drag begins at the
+// crossing, which has cleared the pending, and is no member.)
 inline bool displayed_basis_frozen(const AppState& app) {
     return app.drag.active ||
            app.value_drag.active ||

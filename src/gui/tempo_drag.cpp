@@ -1,6 +1,7 @@
 #include "tempo_drag.h"
 
 #include "audio.h"
+#include "canvas_scroll.h"
 #include "target_render.h"
 #include "warp_frame_map_view.h"
 #include "warpmarkers.h"
@@ -153,45 +154,95 @@ void TempoDragOps::apply_motion(double mouse_x) {
     // write itself moves cannot feed back (the head's THE SONG'S END).
     const double wanted =
         st.origin_target + (mouse_x - st.press_x) * st.frames_per_px;
-    // THE CENT, FOUND BY THE ONE FUNCTION (tempo_cents_placing_frame,
-    // warp_frame_map_view.h): of the cents inside the step's walls, the one
-    // whose image of M stands nearest the wanted place. Its cost is the
-    // motion's: at most 11 builds of the resolved list.
-    const int64_t cents = tempo_cents_placing_frame(
-        st.resolved, st.carriers, grabbed, wanted, st.min_cents, st.max_cents,
-        app.engine_settings.scale, audio.sample_rate(),
-        static_cast<long>(audio.total_frames()));
-    // A MOTION WHOSE CENT HAS NOT MOVED WRITES NOTHING AND OWES NOTHING: the
-    // flag stands on the image of the cent in the store, and the pen is
-    // within that cent's reach of it (or past a wall; or, at an envelope
-    // crossing, off it by a rebound reference's piece — the head's THE
-    // COUNT).
-    if (cents == st.last_cents) return;
-    st.last_cents = cents;
-    // THE WRITE, THE POINTER'S ONE BODY (warp_tempo_drag_write,
-    // warpmarkers_ops.h, the value drag's tempo arm's): the governor's tempo
-    // through the step's own move and write owners, a pass frozen here at
-    // its first write.
-    if (!warp_tempo_drag_write(app, st.governor, st.start_cents,
-                               st.start_scale, cents))
+    const long sr    = audio.sample_rate();
+    const long total = static_cast<long>(audio.total_frames());
+    // THE PAIR (the head's THE PICTURE): the two neighboring cents whose
+    // candidate images of M bracket the wanted place, found by THE ONE
+    // FUNCTION (tempo_cents_placing_frame, warp_frame_map_view.h) and kept
+    // with their candidate maps while the wanted place stays between the
+    // two images, or past the wall the pair touches. So a motion inside the
+    // pair builds nothing; one that leaves it pays the search (at most 12
+    // builds of the resolved list) and the pair's two maps.
+    const bool inside =
+        st.pair &&
+        (wanted <= st.at_below || st.below == st.min_cents) &&
+        (wanted >= st.at_above || st.above == st.max_cents);
+    if (!inside) {
+        const TempoCentsPlacement found = tempo_cents_placing_frame(
+            st.resolved, st.carriers, grabbed, wanted, st.min_cents,
+            st.max_cents, app.engine_settings.scale, sr, total);
+        st.pair     = true;
+        st.below    = found.below;
+        st.above    = found.above;
+        st.at_below = found.at_below;
+        st.at_above = found.at_above;
+        st.map_below = tempo_candidate_map(st.resolved, st.carriers,
+                                           st.below, app.engine_settings.scale,
+                                           sr, total);
+        st.map_above =
+            st.above == st.below
+                ? st.map_below
+                : tempo_candidate_map(st.resolved, st.carriers, st.above,
+                                      app.engine_settings.scale, sr, total);
+    }
+    // THE NEAREST CENT OF THE PAIR, a tie going to the lower: the cent the
+    // store holds (the head's THE STORE HOLDS THE NEAREST CENT).
+    const int64_t cents =
+        (st.at_below - wanted) <= (wanted - st.at_above) ? st.below
+                                                         : st.above;
+    if (cents != st.last_cents) {
+        st.last_cents = cents;
+        // THE WRITE, THE POINTER'S ONE BODY (warp_tempo_drag_write,
+        // warpmarkers_ops.h, the value drag's tempo arm's): the governor's
+        // tempo through the step's own move and write owners, a pass frozen
+        // here at its first write. THEN THE STORE'S ANSWER, the two halves
+        // of warp_tempo_write_tail's own (warpmarkers_ops.cpp) in the
+        // hand's form. THE KICK reclamps the camera on the live total (the
+        // one road by which the camera can move under the pen, the head's
+        // THE SONG'S END) and owes the plate's rebuild, whose bars are cut
+        // through the new live map from here on and whose flags carry the
+        // governor's new number. THE RE-LAND is a TRANSLATION of the stored
+        // cursor onto M's image under the live map, and it is the TOW, not
+        // the tail's reseat: no keep-visible scroll runs under a pen that is
+        // down (Viewport::tow_playhead_to). Every decision reads that stored
+        // frame; the line on the glass rides the flag (below).
+        if (warp_tempo_drag_write(app, st.governor, st.start_cents,
+                                  st.start_scale, cents)) {
+            viewport.kick_waveform_sync();
+            viewport.tow_playhead_to(
+                source_frame_to_active_domain(app, audio, grabbed));
+        }
+    }
+    // THE PICTURE, EXACTLY WHERE THE PEN IS (the head's THE PICTURE): the
+    // mix of the pair's other cent's candidate map and the live map — the
+    // nearest cent's, the store's — at the share that stands M's image on
+    // the wanted place, read from those two maps themselves, held between 0
+    // and 1 (past a wall the share is 1: the live map, the flag at the
+    // wall's image while the pen goes on). It is the map's blend held by
+    // the hand (hold_map_blend, canvas_scroll.h): no spring, the frame owed
+    // where the mix moved, one rebuild a painted frame. THE LINE rides M's
+    // flag while the stored cursor stands on M's image, the land's own
+    // equality.
+    const std::vector<WarpFrameMapSegment>& other =
+        cents == st.below ? st.map_above : st.map_below;
+    if (st.below == st.above || other.empty()) {
+        land_map_blend(viewport);
         return;
-    // THE PICTURE, AT ONCE (the head's THE PICTURE FOLLOWS): the tempo
-    // write's target-view answer, the two halves of warp_tempo_write_tail's
-    // own (warpmarkers_ops.cpp) with the hand's two differences. THE KICK
-    // re-warps the plate to the live map and re-lays the flags — it OWES the
-    // rebuild, which the pre-paint hook pays once a frame from the latest
-    // state (Viewport::kick_waveform_sync), so several motions in a frame
-    // cost one re-warp; no map's blend starts under it, this drag standing
-    // (GuiInputHandler::start_map_blend). Its reclamp is the one road by
-    // which the camera can move under the pen (the head's THE SONG'S END).
-    // THE RE-LAND is a TRANSLATION onto M's image under the live map, and
-    // it is the TOW, not the tail's reseat: no keep-visible scroll runs
-    // under a pen that is down (Viewport::tow_playhead_to). The kick's
-    // damage is the whole canvas column's, so the governor's rewritten
-    // label, the flags the map moved and the playhead's line are inside it.
-    viewport.kick_waveform_sync();
-    viewport.tow_playhead_to(
-        source_frame_to_active_domain(app, audio, grabbed));
+    }
+    const std::vector<WarpFrameMapSegment>& live =
+        target_view_warp_frame_map_cached(app, sr, total).warp_frame_map;
+    const double y_other =
+        map_source_to_target(static_cast<double>(grabbed), other);
+    const double y_live =
+        map_source_to_target(static_cast<double>(grabbed), live);
+    const double share =
+        y_live == y_other
+            ? 1.0
+            : std::clamp((wanted - y_other) / (y_live - y_other), 0.0, 1.0);
+    hold_map_blend(viewport, other, share,
+                   /*line=*/app.playhead_cursor_sample ==
+                       source_frame_to_active_domain(app, audio, grabbed),
+                   /*line_frame=*/grabbed);
 }
 
 void TempoDragOps::commit() {
@@ -213,9 +264,11 @@ void TempoDragOps::commit() {
         return;
     // THE PREVIEW, ONCE A DRAG AND HERE (the head's THE LIFT): in target
     // view a trigger kills the running preview and dispatches another, so
-    // no motion calls it. NOTHING ELSE: the picture already stands on the
-    // live map and the playhead on M's image, so the lift kicks nothing,
-    // re-lands nothing and starts no blend, and the value drag lamp is
-    // neither read nor written.
+    // no motion calls it. NOTHING ELSE HERE: the stored cursor already
+    // stands on M's image under the live map, so this body kicks nothing and
+    // re-lands nothing, and the value drag lamp is neither read nor
+    // written. The picture's glide from the mix the pen held to the live map
+    // is the lift's (GuiInputHandler::lift_tempo_drag); a force-end, which
+    // calls this alone, leaves the hold for the blend's step to land.
     target_render.trigger();
 }

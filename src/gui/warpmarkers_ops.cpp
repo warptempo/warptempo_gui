@@ -255,7 +255,16 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     // with its like. The kick asks nothing of which case it is: it owes one
     // rebuild from the live map. Source view needs nothing: no plate there
     // depends on the map.
-    if (app.active_audio_view == 'T') viewport.kick_waveform_sync();
+    // AND THE GLIDE IS ASKED (architect 2026-12-24: "a drop or a delete
+    // happens instantly, but then causes a gliding motion so that the
+    // waveform catches up"; canvas_scroll.h's THE DROP AND THE DELETE): the
+    // act's end — or, for the double tap, its own body — starts the map's
+    // blend from the map as painted to the live map also where the seat
+    // below moves the camera.
+    if (app.active_audio_view == 'T') {
+        viewport.kick_waveform_sync();
+        app.map_blend.glide_asked = true;
+    }
     // Seat the playhead on the just-dropped marker. The drop is authored
     // AT the playhead (drop_copy_previous_at_playhead — the `s` command, the
     // Drop key and the empty-lane double tap). In SOURCE view
@@ -293,12 +302,14 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     // BLEND): in target view the drop's map is another than the one its act
     // began on — by its hash, the new breakpoint's, even where the mapping
     // stood — which is another picture for the camera, so a camera the
-    // seat's walk moved lands AT ONCE and the map with it. THE ONE DROP THAT
-    // LEAVES THE HASH STANDING, onto the frame-0 seed (above), is the same
-    // picture, and its camera may fly as in source view. Where the camera
-    // stood, the map's blend starts at the act's end and shows the travel a
-    // cut reference's or a cut definition's piece made (none where every
-    // instant kept its place).
+    // seat's walk moved lands AT ONCE; and THE PICTURE THEN GLIDES, the
+    // map's blend started under that camera by the ask above, from the map
+    // as painted to the live map: it shows the travel a cut reference's or
+    // a cut definition's piece made, the new flag and the playhead's line
+    // on it arriving in the column the camera chose, and nothing where
+    // every instant kept its place. THE ONE DROP THAT LEAVES THE HASH
+    // STANDING, onto the frame-0 seed (above), is the same picture: no
+    // blend, and its camera may fly as in source view.
 
     // The view-independent preview trigger: a warp edit changes the rendered
     // target buffer in either audio view.
@@ -534,9 +545,13 @@ void GuiWarpMarkersOps::delete_selected_body(bool with_references) {
     // delete reshapes the map from the deleted marker onward, so in W+target
     // the plate re-warps and the PLAYHEAD re-lands — on its own musical
     // instant, captured above, because the delete clears the selection and
-    // leaves no focus whose image could be the subject.
+    // leaves no focus whose image could be the subject. AND THE GLIDE IS
+    // ASKED, the drop's clause (architect 2026-12-24; canvas_scroll.h's THE
+    // DROP AND THE DELETE): the act's end starts the map's blend also where
+    // the re-land below pages the camera.
     if (app.active_audio_view == 'T') {
         viewport.kick_waveform_sync();
+        app.map_blend.glide_asked = true;
         viewport.reseat_playhead_to(
             source_frame_to_active_domain(app, audio, playhead_source_frame));
     }

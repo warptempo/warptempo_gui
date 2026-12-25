@@ -854,6 +854,25 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     app.warpmarkers.markers_mut()    = std::move(entry.snapshot);
     app.phaseresetmarkers.markers_mut() = std::move(entry.phase_reset_snapshot);
 
+    // THE HELD MARKER THE STEP LEFT AS IT WAS (RestoreHead::held_unwritten;
+    // architect 2026-12-24): the entry hints ONE warp row on both sides and
+    // that row is equal, field for field, before and after the step. Only
+    // the two sideways gestures of target view push such an entry (the
+    // hints' reason (c), restore_touched_indices: the hand held one marker
+    // and the governor's row was written); every other hinted row is one
+    // its entry changed. The visual tail reads it under the hold posture.
+    if (entry.op_mode == 'W' && entry.touched_snapshot.size() == 1 &&
+        entry.touched_live.size() == 1) {
+        const std::vector<GuiWarpMarker>& after_w = app.warpmarkers.markers();
+        const int a = entry.touched_snapshot.front();
+        const int b = entry.touched_live.front();
+        head.held_unwritten =
+            a >= 0 && a < static_cast<int>(after_w.size()) && b >= 0 &&
+            b < static_cast<int>(before_w.size()) &&
+            !warp_row_fields_differ(before_w[static_cast<std::size_t>(b)],
+                                    after_w[static_cast<std::size_t>(a)]);
+    }
+
     // THE FLAGS' MOTIONS (architect 2026-12-04; FlagWidthMotions, render.h,
     // the rule; ask_flag_restore, app_state.h, the pairing): the active
     // column's store before the step against the one just restored, its rows
@@ -1265,6 +1284,22 @@ void Undo::apply_post_restore_selection(
 //     the cursor's pre-restore frame on the item basis, both read ahead of
 //     the restore's first write (`from`, RestoreHead). A restore that moved
 //     no cursor moves no camera and keeps the bit.
+//   * BUT A STEP THAT LEFT ITS HELD MARKER'S ROW AS IT WAS DOES NOT PIN THE
+//     COLUMN (architect 2026-12-24, on his glass, of an undo of a
+//     target-view nudge after Center: "undoing holds that marker in center
+//     and changes around it"; the cure he agreed to): the entry of a
+//     target-view nudge or of a tempo drag names the marker the hand held
+//     and wrote its GOVERNOR's tempo (`from.held_unwritten`, written by
+//     restore_history_entry: the hint's one row is equal before and after),
+//     so its undo or redo IS THE GESTURE RUN BACKWARD, OR FORWARD AGAIN: the
+//     land on the held marker, THE CAMERA STANDING (the landing owner's
+//     Restore, which moves nothing while the marker is on screen, as with
+//     the hold dark), everything before the governor standing, and the
+//     held marker's flag gliding to its restored place on the map's blend,
+//     which the act's end starts because its camera stood. The bit is
+//     re-armed as the nudge's dispatch keeps it. Every other singleton
+//     entry pins the column as above: its focus is a row the step moved or
+//     rewrote.
 //   * A RESTORE THAT CROSSED THE TAB OR THE AUDIO VIEW NEVER HOLDS THE
 //     COLUMN (architect 2026-09-29): the held column was painted in the
 //     view the restore left, so the arm reads the tab and the audio view
@@ -1341,7 +1376,21 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
                 app.active_audio_view != from.audio_view;
             const NudgeCamera camera = nudge_camera(app);
             land_playhead_on_marker(app, viewport.audio, viewport, t);
-            if (camera == NudgeCamera::HoldColumn && !crossed) {
+            if (camera == NudgeCamera::HoldColumn && !crossed &&
+                from.held_unwritten) {
+                // THE HOLD STANDS AND THE STEP LEFT ITS HELD MARKER'S ROW AS
+                // IT WAS (a target-view nudge's or a tempo drag's entry;
+                // the rule above): no column is pinned. The camera is the
+                // dark hold's, the landing owner's Restore (nothing while
+                // the marker is on screen), so the act's end starts the
+                // map's blend and the flag glides to its restored place;
+                // the bit, which the land put out where it moved the
+                // cursor, is re-armed.
+                (void)viewport.land_subject(app.playhead_cursor_sample,
+                                            app.playhead_cursor_sample,
+                                            LandingKind::Restore);
+                app.camera_hold = true;
+            } else if (camera == NudgeCamera::HoldColumn && !crossed) {
                 // THE HOLD STANDS: the nudge's camera on the column the
                 // cursor painted in before the restore, then the re-arm.
                 // WHERE THE FOCUS IS A FLAG THIS STEP MOVES it is the

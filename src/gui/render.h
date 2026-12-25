@@ -2243,7 +2243,10 @@ struct FlagCornerMorphs {
 //     key's camera move and FLIES (canvas_scroll.h's THE CAMERA IN FLIGHT;
 //     Viewport::hold_subject_column_after_nudge raises the animated mark for
 //     the nudge and for the singleton restore whose focus the step moves,
-//     hold_flag_move seating the record), and while THE ACT'S OWN FLIGHT
+//     hold_flag_move seating the record; a restore whose entry left its
+//     held marker's row as it was, a target-view nudge's or a tempo drag's,
+//     pins no column at all and its flag goes with the map's blend,
+//     Undo::restore_visual_tail's THE HOLD POSTURE), and while THE ACT'S OWN FLIGHT
 //     stands — the flight this act started or retargeted (GuiCameraFlight::
 //     act the Move's own `act`; each repeat tap a new act that retargets the
 //     flight and carries the Move on under its own stamp), its landing the

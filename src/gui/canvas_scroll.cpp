@@ -1677,15 +1677,13 @@ void GuiInputHandler::step_canvas_fade(int64_t frame_ns) {
 // the live map written into the displayed one where the blend's picture
 // stands warm (the map the next frame paints, the brain's from this instant:
 // inside an act the displayed map reads live), and the frame owed.
-void land_map_blend(Viewport& viewport) {
+namespace {
+// THE LIVE MAP PAINTED AT ONCE, the landing's second half and the lift's
+// where nothing glides (lift_tempo_drag): written into the displayed map
+// where the blend's picture stands warm, and the frame owed.
+void paint_live_map_at_once(Viewport& viewport, const GuiMapBlend& b) {
     AppState&       app   = viewport.app;
     const GuiAudio& audio = viewport.audio;
-    GuiMapBlend&    b     = app.map_blend;
-    if (!b.live) return;
-    b.live = false;
-    b.spring.land(1.0);
-    b.shown.clear();
-    b.shown_hash = 0;
     if (app.active_audio_view == 'T' && app.active_tab_view == b.tab_view &&
         app.history_mode.active == b.history && !app.loading &&
         audio.total_frames() > 0 &&
@@ -1697,6 +1695,59 @@ void land_map_blend(Viewport& viewport) {
                 .warp_frame_map;
     viewport.owe_camera_frame();
 }
+}  // namespace
+
+void land_map_blend(Viewport& viewport) {
+    GuiMapBlend& b = viewport.app.map_blend;
+    if (!b.live) return;
+    b.live = false;
+    b.held = false;
+    b.spring.land(1.0);
+    b.shown.clear();
+    b.shown_hash = 0;
+    paint_live_map_at_once(viewport, b);
+}
+
+// THE BLEND HELD BY THE HAND (the declaration, canvas_scroll.h; the rule's
+// THE HAND-HELD SHARE). `to` is the live map read here, at the call, so the
+// step's comparator ("a live map that is not the one it runs to") holds of
+// the held state by rule: the drag calls this in the event of its own store
+// write, after it. The spring is landed on the share: it runs nothing while
+// the pen holds, and an act's entry that seats this blend finds no velocity
+// to carry.
+void hold_map_blend(Viewport& viewport,
+                    const std::vector<WarpFrameMapSegment>& other,
+                    double share, bool line, int64_t line_frame) {
+    AppState&       app   = viewport.app;
+    const GuiAudio& audio = viewport.audio;
+    GuiMapBlend&    b     = app.map_blend;
+    const TargetWarpFrameMapCache& live = target_view_warp_frame_map_cached(
+        app, audio.sample_rate(), static_cast<long>(audio.total_frames()));
+    if (app.active_audio_view != 'T' || other.empty() ||
+        live.warp_frame_map.empty() || !(share < 1.0)) {
+        land_map_blend(viewport);
+        return;
+    }
+    std::vector<WarpFrameMapSegment> shown = blend_warp_frame_maps(
+        other, live.warp_frame_map, std::max(0.0, share));
+    const uint64_t shown_hash = warp_frame_map_hash(shown);
+    const bool same = b.live && b.held && b.shown_hash == shown_hash &&
+                      b.to_hash == live.hash;
+    b.live       = true;
+    b.held       = true;
+    b.spring.land(share);
+    b.from       = other;
+    b.to         = live.warp_frame_map;
+    b.to_hash    = live.hash;
+    b.shown      = std::move(shown);
+    b.shown_hash = shown_hash;
+    b.tab_view   = app.active_tab_view;
+    b.history    = app.history_mode.active;
+    b.line       = line;
+    b.line_frame = line_frame;
+    b.cursor     = app.playhead_cursor_sample;
+    if (!same) viewport.owe_camera_frame();
+}
 
 // THE ACT'S ENTRY (the rule's WHAT LANDS IT AT ONCE): a running blend landed
 // for the act's decisions, the map as painted, the share's velocity and the
@@ -1704,6 +1755,7 @@ void land_map_blend(Viewport& viewport) {
 // again from there — the clock read before the landing clears it.
 void GuiInputHandler::seat_map_blend() {
     GuiMapBlend& b = app.map_blend;
+    b.glide_asked     = false;   // an ask is one act's (THE DROP AND THE DELETE)
     b.seated          = b.live;
     b.seated_velocity = 0.0;
     b.seated_clock    = GuiSpringClock{};
@@ -1717,7 +1769,10 @@ void GuiInputHandler::seat_map_blend() {
 
 // THE ACT'S END (the rule's WHERE IT STARTS and ONE ANIMATION AN ACT): the
 // start asked where the act's own terms hold — no flight stood at its entry
-// (a.flying), it moved no camera, no slide stands, it switched no lane and
+// (a.flying) and it moved no camera, OR IT ASKED THE GLIDE WHATEVER ITS
+// CAMERA DID (the warp drop and the warp delete, the rule's THE DROP AND THE
+// DELETE: the ask read and lowered here), no slide stands, it switched no
+// lane and
 // its picture is the one it began on but for the map —; where it changed
 // the map and no blend starts, its Moves land (a re-render: each flag at its
 // committed place, the plate's). The seat is spent either way.
@@ -1726,7 +1781,10 @@ void GuiInputHandler::settle_map_blend(const GuiCameraAct& a, uint64_t act,
     GuiMapBlend& b = app.map_blend;
     const GuiCameraPicture now = camera_picture(app, audio);
     const FlagWidthMotions::Lane& lane = app.flag_widths.lane;
-    const bool stood = !a.flying && !moved && !app.canvas_slide.live &&
+    const bool asked = b.glide_asked;
+    b.glide_asked = false;
+    const bool stood = (asked || (!a.flying && !moved)) &&
+                       !app.canvas_slide.live &&
                        !(lane.live && lane.act == act) &&
                        now.tab_view == a.picture.tab_view &&
                        now.audio_view == a.picture.audio_view &&
@@ -1746,8 +1804,9 @@ void GuiInputHandler::settle_map_blend(const GuiCameraAct& a, uint64_t act,
 // (act_painted_target_map, app_state.h: the seat's, where the act's entry
 // landed a running blend, else the displayed map; the Moves' start reads the
 // same) to the live map, where every term the rule names holds;
-// false, and nothing written, otherwise. Its two callers are settle_map_blend
-// and lift_value_drag.
+// false, and nothing written, otherwise. Its four callers: settle_map_blend
+// (an act's end), lift_value_drag, lift_tempo_drag and the empty strip's
+// double-tap drop (create_marker_at_empty_lane, no act).
 bool GuiInputHandler::start_map_blend() {
     GuiMapBlend& b = app.map_blend;
     // (THE TEMPO DRAG'S TERM, the rule's WHERE IT STARTS: the drag re-warps
@@ -1844,7 +1903,29 @@ bool GuiInputHandler::start_map_blend() {
 // ITS FRAMES): the waveform's area from the surface's first row, the lane's
 // flags and the playhead's bar with it. Nothing at rest.
 void GuiInputHandler::tick_map_blend() {
-    if (app.map_blend.live) viewport.invalidate_waveform_area();
+    // A SPRING'S FRAMES ALONE: the held share's frames are the pen's
+    // motions', each owing its own (hold_map_blend), and a pen at rest asks
+    // none.
+    if (app.map_blend.live && !app.map_blend.held)
+        viewport.invalidate_waveform_area();
+}
+
+// THE TEMPO DRAG'S LIFT (the declaration, input_handler.h; tempo_drag.h's
+// THE LIFT): the commit, then THE HAND LETS GO OF THE SHARE — the hold
+// dropped with no landing, and the blend started as any is (start_map_blend,
+// from rest), from the map AS PAINTED, which is the mix the last painted
+// frame showed, to the live map, the nearest cent's. Where the start's terms
+// refuse (nothing travels, the system's animations are off, a page stands
+// over the lanes) the live map is painted at once.
+void GuiInputHandler::lift_tempo_drag() {
+    tempo_drag.commit();
+    GuiMapBlend& b = app.map_blend;
+    if (!b.live || !b.held) return;
+    b.live = false;
+    b.held = false;
+    b.shown.clear();
+    b.shown_hash = 0;
+    if (!start_map_blend()) paint_live_map_at_once(viewport, b);
 }
 
 // ONE FRAME (the rule's WHAT LANDS IT AT ONCE, the comparator, and THE STEP
@@ -1856,13 +1937,25 @@ void GuiInputHandler::tick_map_blend() {
 void GuiInputHandler::step_map_blend(int64_t frame_ns) {
     GuiMapBlend& b = app.map_blend;
     if (!b.live) return;
+    // THE COMPARATOR'S TERMS OF EVERY BLEND, a spring's and the hand's, AND
+    // THE HELD STATE'S OWN: the hold is the tempo drag's, so a held blend
+    // with no drag standing (the force-end's commit alone,
+    // finalize_active_drags) is landed here, at once.
     if (app.active_audio_view != 'T' || app.active_tab_view != b.tab_view ||
         app.history_mode.active != b.history || app.playhead_scanner_active ||
-        !gui_animators_enabled() ||
         canvas_scroll_veiled(app, audio, keyboard_modal_editor_active()) ||
         target_view_warp_frame_map_cached(
             app, audio.sample_rate(), static_cast<long>(audio.total_frames()))
-                .hash != b.to_hash) {
+                .hash != b.to_hash ||
+        (b.held && !app.tempo_drag.active)) {
+        land_map_blend(viewport);
+        return;
+    }
+    // THE PEN SETS THE SHARE: no spring steps a held blend, and the system's
+    // animations going off, the next term, stops a SPRING alone (the hand's
+    // own motion is no animation).
+    if (b.held) return;
+    if (!gui_animators_enabled()) {
         land_map_blend(viewport);
         return;
     }
