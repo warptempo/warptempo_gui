@@ -290,23 +290,28 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     // EOF wall — return above, before the insert. So a refused drop reaches
     // neither the insert nor the seat.
     // THE CAMERA AND THE MAP'S BLEND ARE THE ACT'S, with no code here
-    // (canvas_scroll.h's THE CAMERA IN FLIGHT, THE LADDER and THE MAP'S
-    // BLEND): in target view the drop's map is another than the one its act
-    // began on — by its hash, the new breakpoint's, even where the mapping
-    // stood — which is another picture for the camera, so a camera the
-    // seat's walk moved lands AT ONCE; and THE PICTURE THEN GLIDES, as after
-    // every act that changed the map (architect 2026-12-24: "a drop or a
-    // delete happens instantly, but then causes a gliding motion so that the
-    // waveform catches up"; the rule for every act 2026-12-25): the map's
-    // blend started under that camera by the act's end, which finds the
-    // map's word changed — or, for the double tap, which is no act, by its
-    // own body (create_marker_at_empty_lane) —, from the map as painted to
-    // the live map: it shows the travel a cut reference's or a cut
-    // definition's piece made, the new flag and the playhead's line on it
-    // arriving in the column the camera chose, and nothing where every
-    // instant kept its place. THE ONE DROP THAT LEAVES THE HASH STANDING,
-    // onto the frame-0 seed (above), is the same picture: no blend, and its
-    // camera may fly as in source view.
+    // (canvas_scroll.h's THE CAMERA IN FLIGHT, THE LADDER's THE CAMERA RIDES
+    // THE BLEND and THE MAP'S BLEND): in target view the drop's map is
+    // another than the one its act began on — by its hash, the new
+    // breakpoint's, even where the mapping stood — and THE PICTURE GLIDES,
+    // as after every act that changed the map (architect 2026-12-24: "a
+    // drop or a delete happens instantly, but then causes a gliding motion
+    // so that the waveform catches up"; the rule for every act 2026-12-25),
+    // A CAMERA THE SEAT'S WALK MOVED GLIDING WITH IT, ONE MOTION ON ONE
+    // SHARE (architect 2026-12-25): the act's end, which finds the map's
+    // word changed, starts the map's blend from the map as painted to the
+    // live map and flies the camera shown to its landing on that blend's
+    // share. It shows the travel a cut reference's or a cut definition's
+    // piece made, the new flag and the playhead's line on it arriving in
+    // the column the camera chose; where every instant kept its place the
+    // motion is the camera's own travel (the blend's a rounding's residue,
+    // or the picture simply the same one and the camera flying by its
+    // marks), the new flag entering alike. FOR THE DOUBLE TAP, WHICH IS NO
+    // ACT, the blend is started by its own body
+    // (create_marker_at_empty_lane) and a camera the seat moved stands at
+    // once. THE ONE DROP THAT LEAVES THE HASH STANDING, onto the frame-0
+    // seed (above), is the same picture: no blend, and its camera may fly
+    // as in source view.
 
     // The view-independent preview trigger: a warp edit changes the rendered
     // target buffer in either audio view.

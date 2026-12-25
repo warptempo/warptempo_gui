@@ -4224,10 +4224,13 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
 // THE VALUE DRAG'S LIFT (the declaration, input_handler.h): the commit, then
 // the map's blend asked OUTRIGHT, WHATEVER THE COMMIT'S CAMERA DID (architect
 // 2026-12-25; canvas_scroll.h's THE MAP'S BLEND, WHERE IT STARTS). The step
-// and the drag are one act with two hands (warp_tempo_write_tail's head), so
-// a lift whose re-land pages the camera to keep the focus in view glides
-// under the paged camera as Up / Down's act does; the lift is no act, so it
-// asks the start itself, as the empty strip's double tap does. WHAT THE
+// and the drag are one write with two hands (warp_tempo_write_tail's head),
+// so a lift whose re-land pages the camera to keep the focus in view glides
+// its re-warp as Up / Down's act does; the lift is no act, so it asks the
+// start itself, as the empty strip's double tap does, and the paged camera
+// stands at once under the glide (an act's camera rides its blend,
+// canvas_scroll.h's THE CAMERA RIDES THE BLEND; a contact's end flies none).
+// WHAT THE
 // START READS HERE, each read at this instant: THE FREEZE HAS ENDED — the
 // commit clears app.value_drag ahead of its tail, the pending press was
 // cleared at the crossing that began the drag, and no marker drag stands

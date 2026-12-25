@@ -2213,6 +2213,12 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // movement, no second render. The displayed-basis freeze covers the
         // same window on the worker side (displayed_basis_frozen, app_state.h),
         // and this gate is its live-total twin.
+        // UNDER A CAMERA IN FLIGHT THAT CARRIES THE MAP'S BLEND the camera in
+        // the fields is the camera shown, a camera of the shown map's domain
+        // (canvas_scroll.h's THE CAMERA RIDES THE BLEND), and the clamp below
+        // measures it against that domain's total (camera_total_frames): the
+        // act that changed the live total clamped its landing itself, so the
+        // tick after it finds the total moved and moves no camera.
         if (!app.value_drag.active) {
             const int64_t lt = live_total_frames(app, audio);
             if (app.last_tick_live_total != lt) {
@@ -2742,7 +2748,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // flight and a fling never stand together (the flight's start ends a
         // fling, a contact's down ends both), and with no flight standing the
         // step returns at its first test, so the fling's and the stretch's
-        // own frames are what they are without it.
+        // own frames are what they are without it. WHERE THE FLIGHT CARRIES
+        // THE MAP'S BLEND (canvas_scroll.h's THE CAMERA RIDES THE BLEND) THIS
+        // STEP IS THE BLEND'S TOO: its one share makes the shown map, then
+        // places the camera in that map's domain.
         input_handler.step_camera_flight(gui.painting_vsync_frame_ns());
         // THE WAVEFORM'S FLING AND STRETCH AT THIS FRAME'S OWN TIME
         // (architect 2026-11-29; GuiInputHandler::step_canvas_scroll,
@@ -2784,7 +2793,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // owed on a frame that moved it — beside Magnify's step, ahead of
         // every return below and of the owed rebuild's flush, which pays it
         // with whatever else the frame moves, and ahead of the flags' steps
-        // below, whose Moves it runs in unison with.
+        // below, whose Moves it runs in unison with. A blend a flight
+        // carries was stepped in the flight's step above; here its
+        // comparator alone runs.
         input_handler.step_map_blend(gui.painting_vsync_frame_ns());
         // THE TRIM'S SCRIM AT THIS FRAME'S OWN TIME (architect 2026-12-03;
         // GuiInputHandler::step_trim_scrim, AppState::trim_scrim): the one

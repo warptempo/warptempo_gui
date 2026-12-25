@@ -1251,10 +1251,12 @@ struct GuiInputHandler {
     //     the entry seats the landing for the act's decisions, lowers the
     //     act's two marks, names the act for the flags' records
     //     (FlagWidthMotions' `act`) and seats the map's blend
-    //     (seat_map_blend, below); the end settles the map's blend
-    //     (settle_map_blend), then flies the act's camera,
-    //     retargets, goes on or lands, by the rule's WHICH MOVES, and where
-    //     it flies lands the act's flag motions (THE LADDER);
+    //     (seat_map_blend, below); the end puts back a flown blend the act
+    //     left untouched, else settles the map's blend (settle_map_blend)
+    //     and, on its verdict, flies the act's camera with the blend's share
+    //     (THE LADDER's THE CAMERA RIDES THE BLEND) or by the rule's WHICH
+    //     MOVES — retargets, goes on or lands —, and where an act that wrote
+    //     no map flies lands its flag motions (THE LADDER);
     //   * land_camera_for_reading / restore_camera_after_reading — around
     //     the snapshot's publish: the landing seated for its reads, and the
     //     camera shown put back;
@@ -1275,14 +1277,19 @@ struct GuiInputHandler {
     // THE MAP'S BLEND, the bodies in canvas_scroll.cpp; its landing the free
     // land_map_blend there):
     //   * seat_map_blend — begin_camera_act's: a running blend landed for the
-    //     act's decisions, the map as painted and its velocity kept;
-    //   * settle_map_blend — end_camera_act's, with the act's entry, its name
-    //     and whether its camera moved: the start WHERE THE ACT CHANGED THE
-    //     MAP, WHATEVER ITS CAMERA DID (architect 2026-12-25; derived there
-    //     from the map's word at the act's two ends, raised by no body), or
-    //     where it changed none and its camera stood (a running blend goes
-    //     on); where it changed the map and no blend starts its Moves land,
-    //     and where one starts its held Move is let go of the hold;
+    //     act's decisions, the map as painted, its share's velocity and
+    //     clock and whether a flight carried it kept;
+    //   * settle_map_blend — end_camera_act's, with the act's entry and its
+    //     name: the start asked where the picture's terms stand
+    //     (map_blend_stands_over), WHATEVER THE ACT'S CAMERA DID (architect
+    //     2026-12-25), and its verdict handed to the camera (GuiMapSettle:
+    //     whether the act changed the map, derived from the map's word at
+    //     the act's two ends and raised by no body; whether the terms stood;
+    //     the start's answer); where the act changed the map and a term
+    //     refuses the start its Moves land;
+    //   * map_blend_may_run, map_blend_picture_left — the start's standing
+    //     terms and the step's comparator, each said once for the blend's
+    //     bodies and the flight's;
     //   * start_map_blend — the start's one body (its call sites enumerated
     //     at the rule's WHERE IT STARTS, there alone): from the map as
     //     painted to the live map where the rule's terms hold — none while
@@ -1290,13 +1297,18 @@ struct GuiInputHandler {
     //     whether it started, and if not whether nothing travels or a term
     //     refused (GuiMapBlendStart, canvas_scroll.h);
     //   * tick_map_blend — the tick's, ahead of its early returns: while a
-    //     SPRING's blend lives the damage that invites the next frame (a
-    //     blend held by the pen asks none: its motions owe their own);
+    //     blend on ITS OWN SPRING lives the damage that invites the next
+    //     frame (a blend held by the pen asks none: its motions owe their
+    //     own; one a flight carries is invited by the flight's tick);
     //   * step_map_blend — the pre-paint hook's, at the frame's own time
     //     `frame_ns` (0: now): the comparator's landings, the share stepped,
-    //     the shown map and the plate's rebuild owed, or its rest landed.
+    //     the shown map and the plate's rebuild owed, or its rest landed; a
+    //     share the flight sets is stepped in the flight's step.
     void seat_map_blend();
-    void settle_map_blend(const GuiCameraAct& a, uint64_t act, bool moved);
+    GuiMapSettle settle_map_blend(const GuiCameraAct& a, uint64_t act);
+    bool map_blend_stands_over(const GuiCameraAct& a, uint64_t act) const;
+    bool map_blend_may_run() const;
+    bool map_blend_picture_left() const;
     GuiMapBlendStart start_map_blend();
     void tick_map_blend();
     void step_map_blend(int64_t frame_ns);
@@ -1305,9 +1317,9 @@ struct GuiInputHandler {
     // the commit, then the map's blend asked outright, whatever the commit's
     // re-land did to the camera (start_map_blend; canvas_scroll.h's THE
     // MAP'S BLEND: the re-warp at the lift is the program's, architect
-    // 2026-12-07, and glides under a paged camera as the tempo step's act
-    // does, 2026-12-25). The force-end (finalize_active_drags: a resize, the
-    // close) commits alone, at once.
+    // 2026-12-07, and glides under a camera the re-land paged, 2026-12-25;
+    // that camera stands at once, the lift being no act). The force-end
+    // (finalize_active_drags: a resize, the close) commits alone, at once.
     void lift_value_drag();
     // THE TEMPO DRAG'S LIFT (on_button_release's and the lost button's arms;
     // TempoDragOps::commit the gesture's one end owner; architect
@@ -2298,10 +2310,13 @@ private:
     // stopped where it stands under a contact, and the test for a writer
     // outside an act having moved the camera (the landing written back is a
     // free function, land_camera_flight_now, for the seats outside this
-    // class).
+    // class). `with_blend`: the flight takes the share of the map's blend
+    // the act's end has just started (canvas_scroll.h's THE CAMERA RIDES THE
+    // BLEND).
     GuiCameraAct seat_camera_landing(bool owe);
     void         fly_camera(const GuiCameraPose& shown,
-                            const GuiCameraPose& landing, bool was_flying);
+                            const GuiCameraPose& landing, bool was_flying,
+                            bool with_blend);
     void         place_camera_frame(double share);
     bool         stop_camera_flight();
     bool         camera_flight_overtaken();

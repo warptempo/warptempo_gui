@@ -890,11 +890,11 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // below). Where the step's
     // camera flies, the act's end lands every motion asked here, the flight
     // the one motion shown (canvas_scroll.h's THE LADDER; the held column's
-    // Move, the singleton arm's below, excepted) — WHICH A STEP THAT CHANGES
-    // THE MAP NEVER DOES: its camera stands at once where the tail moves
-    // it, and every motion asked here runs with the map's blend under that
-    // camera (architect 2026-12-25; canvas_scroll.h's THE MAP'S BLEND, THE
-    // ACT THAT CHANGED THE MAP). A STEP THAT SWITCHES
+    // Move, the singleton arm's below, excepted) — BUT A STEP THAT CHANGES
+    // THE MAP KEEPS THEM RUNNING: a camera its tail moves rides the map's
+    // blend, one motion on one share, and every motion asked here runs with
+    // both (architect 2026-12-25; canvas_scroll.h's THE LADDER, THE CAMERA
+    // RIDES THE BLEND). A STEP THAT SWITCHES
     // THE PICTURE ASKS NOTHING HERE: the tab (switched above), the column or
     // the audio view (switched below, each switch landing every record) —
     // nothing enters after a switch of picture (architect 2026-12-04); a
@@ -916,13 +916,13 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // GuiInputHandler::settle_map_blend). The re-aim moves the spring's end
     // alone (the pending one where a running Move went on): nothing has
     // stepped since the head asked. THE SAME UNDER A CAMERA THE WALK'S ONE
-    // DECISION MOVED (architect 2026-12-25: the walk's last map's blend
-    // runs whatever its camera did): the head's starts and these ends are
-    // places of the displayed domain, which no camera enters, so each Move
-    // leaves from its flag's place under the map as painted, seen from the
-    // camera the walk lands on, as the plate does; the head's painted basis
-    // gives the held column's x alone, and a held Move is let go where the
-    // blend starts (settle_map_blend).
+    // DECISION MOVED (architect 2026-12-25: that camera rides the walk's
+    // last map's blend, canvas_scroll.h's THE CAMERA RIDES THE BLEND): the
+    // head's starts and these ends are places of the displayed domain,
+    // which no camera enters, and the motion's first frame is drawn from
+    // the camera shown, so each Move leaves from the x its flag was painted
+    // at before the walk, as the plate does; the head's painted basis gives
+    // the held column's x, and a held Move rides the flight's share.
     if (walk != nullptr) {
         if (walk->last && walk->flags_asked) {
             FlagWidthMotions& m = app.flag_widths;
@@ -966,12 +966,13 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
         // and the plate leave from one picture) to its committed place on the
         // live map (`to_map`), in unison with the map's blend, which lays
         // every other flag, the enters' and the exits' records among them,
-        // ALSO UNDER A CAMERA THIS STEP'S TAIL MOVES (both places are the
-        // displayed domain's: the start is seen from the new camera, where
-        // the first frame's plate has the flag);
-        // where the blend does not run the act's end lands the Moves with it
-        // (GuiInputHandler::settle_map_blend). Unchanged, the two maps paint
-        // alike.
+        // ALSO UNDER A CAMERA THIS STEP'S TAIL MOVES, which rides the blend
+        // (both places are the displayed domain's, and the first frame's
+        // camera is the camera shown: the flag leaves from where it was
+        // painted);
+        // where a term refuses the blend the act's end lands the Moves with
+        // the map (GuiInputHandler::settle_map_blend). Unchanged, the two
+        // maps paint alike.
         const std::vector<WarpFrameMapSegment>* live_map = nullptr;
         if (app.active_audio_view == 'T') {
             const std::vector<WarpFrameMapSegment>& live =
@@ -1298,15 +1299,20 @@ void Undo::apply_post_restore_selection(
 //     the cursor's pre-restore frame on the item basis, both read ahead of
 //     the restore's first write (`from`, RestoreHead). A restore that moved
 //     no cursor moves no camera and keeps the bit. WHERE THE STEP CHANGED
-//     THE MAP (target view) THAT CAMERA NEVER FLIES, and the picture glides
-//     under it (architect 2026-12-25; canvas_scroll.h's THE MAP'S BLEND, THE
-//     ACT THAT CHANGED THE MAP): the column is held AT ONCE, and the first
-//     frame shows the picture as painted from that camera, so the restored
-//     focus's flag and the playhead's line on it stand where the old map
-//     had that instant and glide into the held column with the picture —
-//     a flag the step moves on its Move, let go of the hold at the act's
-//     end (render.h's A MOVE UNDER A MAP CHANGE), any other laid through
-//     the blend's shown map.
+//     THE MAP (target view) THAT CAMERA RIDES THE MAP'S BLEND, WHICHEVER
+//     MARK ITS WRITE CARRIES (architect 2026-12-25; canvas_scroll.h's THE
+//     LADDER, THE CAMERA RIDES THE BLEND): the brain's camera holds the
+//     column at once, and on the glass the camera shown runs to it on the
+//     blend's share. WHERE THE RESTORED FOCUS IS THE MARKER THE PLAYHEAD
+//     RESTED ON, its flag and the playhead's line on it STAND IN THE HELD
+//     COLUMN from the first frame to the last while the picture changes
+//     around them — a flag the step moves on its Move, held and riding the
+//     share (render.h's A MOVE UNDER A MAP CHANGE), any other laid through
+//     the blend's shown map, the instant under the playhead and the camera
+//     traveling as one; WHERE IT IS ANOTHER MARKER (an Undo pressed from
+//     elsewhere), the line stands at once on that marker's place on the
+//     picture and flag, line and picture come into the held column
+//     together.
 //   * BUT A STEP THAT LEFT ITS HELD MARKER'S ROW AS IT WAS DOES NOT PIN THE
 //     COLUMN (architect 2026-12-24, on his glass, of an undo of a
 //     target-view nudge after Center: "undoing holds that marker in center
@@ -1324,12 +1330,11 @@ void Undo::apply_post_restore_selection(
 //     GOVERNOR DEFINES (or a pass that inherits it defines) standing
 //     earlier, which re-times with the step and glides too, forward and on
 //     the undo. WHERE THE RESTORED PLACE IS OFF SCREEN the Restore centers
-//     it, at once (a camera move on a changed map never flies), AND THE
-//     PICTURE GLIDES UNDER THAT CAMERA TOO (architect 2026-12-25;
-//     canvas_scroll.h's THE MAP'S BLEND, THE ACT THAT CHANGED THE MAP): the
-//     first frame shows the picture as painted from the centered camera,
-//     the marker's flag where the old map had it, and flag, line and
-//     picture glide to the restored place at the center. The bit
+//     it, AND THAT CAMERA RIDES THE MAP'S BLEND (architect 2026-12-25;
+//     canvas_scroll.h's THE LADDER, THE CAMERA RIDES THE BLEND): the first
+//     frame shows the picture as painted from the camera it was painted
+//     from, and flag, line and picture travel together to the restored
+//     place at the center. The bit
 //     is re-armed either way, as the nudge's dispatch keeps it. Every other
 //     singleton entry pins the column as above: its focus is a row the
 //     step moved or rewrote.
@@ -1415,11 +1420,11 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
                 // IT WAS (a target-view nudge's or a tempo drag's entry;
                 // the rule above): no column is pinned. The camera is the
                 // dark hold's, the landing owner's Restore: nothing while
-                // the marker is on screen, centered at once where it is
-                // not; either way the act's end starts the map's blend
-                // under that camera and the flag glides to its restored
-                // place. The bit, which the land put out where it moved the
-                // cursor, is re-armed.
+                // the marker is on screen, centered where it is not;
+                // either way the act's end starts the map's blend, a
+                // camera the centering moved riding it, and the flag glides
+                // to its restored place. The bit, which the land put out
+                // where it moved the cursor, is re-armed.
                 (void)viewport.land_subject(app.playhead_cursor_sample,
                                             app.playhead_cursor_sample,
                                             LandingKind::Restore);
@@ -1434,12 +1439,13 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
                 // held column, the picture scrolling under it; where the
                 // restore moved no flag the subject is the playhead
                 // alone, which never slides, and the hold stands at once.
-                // A STEP THAT CHANGED THE MAP FLIES NOTHING, whichever of
-                // the two it is (another picture for the camera): the
-                // column is held at once, the act's end starts the map's
-                // blend under it and lets go of a hold seated below, and
-                // flag, line and picture glide into the column together
-                // (the rule above).
+                // A STEP THAT CHANGED THE MAP RIDES ITS BLEND, whichever of
+                // the two it is: the act's end flies the camera shown to
+                // the held column on the blend's share, a hold seated below
+                // riding it, and the playhead, its flag and its line stand
+                // in the column while the picture changes around them, or
+                // come into it with the picture where the restore landed on
+                // another marker (the rule above).
                 const CueKey focus_key{
                     marker_lane_listing(app),
                     active_marker_time_frame(app, t),
@@ -1680,15 +1686,16 @@ void Undo::do_redo() {
 //     as they and the lands left it, never holding the column. The walk is
 //     inside the one act of the key's tap (begin_camera_act /
 //     end_camera_act), so the act's end flies from the picture shown to that
-//     one landing, or stands at once where the walk ends on another picture
+//     one landing, or stands at once where the walk ends on another tab,
+//     audio view or history bit
 //     (canvas_scroll.h's THE PICTURE IS THE SAME); the marks are the last
 //     step's alone, as the single press's are (THE LADDER). A WALK THAT
-//     ENDS ON ANOTHER MAP in the view it began in is such another picture:
-//     its camera stands at once on that landing and THE WALK'S LAST MAP'S
-//     BLEND RUNS UNDER IT, its flags' motions with it (architect
-//     2026-12-25; canvas_scroll.h's THE MAP'S BLEND, THE ACT THAT CHANGED
-//     THE MAP) — the first frame the picture before the walk seen from the
-//     landing, one glide for the whole walk.
+//     ENDS ON ANOTHER MAP in the view it began in ends in ONE MOTION FOR THE
+//     WHOLE WALK: its camera flies from the picture shown to that landing
+//     WHILE THE WALK'S LAST MAP BLENDS, on the one share, its flags' motions
+//     with both (architect 2026-12-25; canvas_scroll.h's THE LADDER, THE
+//     CAMERA RIDES THE BLEND) — the first frame the picture before the walk
+//     as it stood on the glass.
 // The card is the caller's, once (GuiInputHandler::run_undo_redo_command).
 void Undo::walk_history(bool redo) {
     std::vector<UndoEntry>& from =

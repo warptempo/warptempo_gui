@@ -392,7 +392,9 @@ void Viewport::drag_playhead_to(int64_t new_sample) {
 // bit kept), THE HELD COLUMN IS THE LAST WORD: its write follows the walk's
 // in the one act, and its at-once mark outranks the walk's animated one, so
 // the act's camera stands at once on the held column (canvas_scroll.h's THE
-// CAMERA IN FLIGHT), the playhead in the column it was held in.
+// CAMERA IN FLIGHT), the playhead in the column it was held in. (Where the
+// drop's map moves the picture the camera rides that blend whatever its
+// mark: canvas_scroll.h's THE CAMERA RIDES THE BLEND.)
 // A dark bit off the working zoom leaves the movement and the walk's answer.
 void Viewport::seat_playhead_on_drop(int64_t new_sample) {
     const bool held = app.camera_hold;
@@ -1306,6 +1308,10 @@ void Viewport::invalidate_all() {
 // motion; WHERE THE SUBJECT IS THE PLAYHEAD ALONE (the waveform lane's
 // playhead step, the drop's seat, a restore that moved no flag) it never
 // slides (THE PLAYHEAD IS THE SLIDER'S HANDLE), and the hold stands at once.
+// THE MARK IS READ WHERE THE ACT'S PICTURE IS THE SAME: where the act's map
+// moves the picture, the held column's camera rides that blend under either
+// mark, and a playhead left on its instant stands in its column while the
+// picture moves under it (canvas_scroll.h's THE CAMERA RIDES THE BLEND).
 void Viewport::hold_subject_column_after_nudge(double prior_x, bool flies) {
     if (audio.total_frames() <= 0) return;
     const GuiRect area = waveform_area(app);

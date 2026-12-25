@@ -1945,7 +1945,9 @@ struct FlagCornerMorphs {
 //     view's exit it ends with brings them onto the live lane on the lane's
 //     motion.
 //     Each of these motions lands at once where its own act's camera flies
-//     (THE LARGER MOTION, below; canvas_scroll.h's THE LADDER).
+//     over a map that act did not write (THE LARGER MOTION, below;
+//     canvas_scroll.h's THE LADDER), and runs with the map's blend where it
+//     did, the camera riding that blend.
 //   AN ENTER is a record keyed by the flag's CueKey, its spring the SHARE s
 //     of the flag's laid width, from 0 to 1, started by the first pass that
 //     lays the asked key out with a pixel on the lane (`asked`, read and
@@ -2247,8 +2249,8 @@ struct FlagCornerMorphs {
 //     held marker's row as it was, a target-view nudge's or a tempo drag's,
 //     pins no column at all and its flag goes with the map's blend,
 //     Undo::restore_visual_tail's THE HOLD POSTURE; AND AN ACT THAT CHANGED
-//     THE MAP FLIES NO CAMERA, its held Move let go of the hold or landed
-//     at its end, A MOVE UNDER A MAP CHANGE below), and while THE ACT'S OWN
+//     THE MAP FLIES ITS CAMERA ON ITS BLEND'S SHARE, the same flight for
+//     this rule, A MOVE UNDER A MAP CHANGE below), and while THE ACT'S OWN
 //     FLIGHT
 //     stands — the flight this act started or retargeted (GuiCameraFlight::
 //     act the Move's own `act`; each repeat tap a new act that retargets the
@@ -2285,9 +2287,10 @@ struct FlagCornerMorphs {
 //     DELETE OF IT collapsing its exit from the box as painted at its shown
 //     place (FlagWidthMotions::Exit's `shown`) —, EVERY STORE WRITE THAT
 //     ASKS NOTHING (the stores' generations, land_enters_and_exits: a label's
-//     write, a drag's commit), A FLIGHT OF ITS OWN ACT'S CAMERA, the held
-//     column's excepted (THE LARGER MOTION, below), and A MAP CHANGE OF ITS
-//     OWN ACT THAT NO BLEND SHOWS (below); an act that asks on
+//     write, a drag's commit), A FLIGHT OF ITS OWN ACT'S CAMERA OVER A MAP
+//     THAT ACT DID NOT WRITE, the held column's excepted (THE LARGER MOTION,
+//     below), and A MAP CHANGE OF ITS OWN ACT WHOSE BLEND A TERM REFUSES
+//     (below); an act that asks on
 //     another frame (a drop elsewhere) leaves its key naming its marker, and
 //     it runs on, as it runs through a later act's flight; AN UNDO OR A REDO
 //     OF IT, OR A NUDGE OF IT AGAIN, goes on from where it stands with its
@@ -2316,22 +2319,24 @@ struct FlagCornerMorphs {
 //     pass lays a moving flag at its Move's place alone, so none moves
 //     twice; where the blend does not run (a slide, a lane's switch, the
 //     start's own refusals) they land at the act's end with the map, a
-//     re-render (GuiInputHandler::settle_map_blend). UNDER A CAMERA THAT
-//     ACT MOVED AT ONCE THE MOVES RUN ALL THE SAME, WITH THE BLEND
-//     (architect 2026-12-25: a re-warp glides whatever its act's camera
-//     did): both of a Move's places are the displayed domain's, so it
-//     starts at its flag's place under the map as painted SEEN FROM THE
-//     CAMERA AS THE ACT LEFT IT, where the first frame's plate, drawn
-//     through that map from that camera, has it — no flag ahead of the
-//     picture, none moving twice; only the x it was painted at (`x_from`,
-//     the old camera's) is the held column's term, and NO HOLD STANDS
-//     THERE: a map change is another picture for the camera, so no flight
-//     is that act's to ride (nor does its end land its records, THE LARGER
-//     MOTION below), and the act's end LETS GO OF THE HOLD where the blend
-//     starts (settle_map_blend), the Move running as asked — an undo's or a
-//     redo's singleton under the hold posture has its camera hold the
-//     focus's column at once, and flag, line and picture glide into that
-//     column together from where the old map had them.
+//     re-render (GuiInputHandler::settle_map_blend). WHERE THAT ACT MOVED
+//     ITS CAMERA, THE CAMERA RIDES THE BLEND AND THE MOVES RUN WITH BOTH
+//     (architect 2026-12-25; canvas_scroll.h's THE LADDER, THE CAMERA RIDES
+//     THE BLEND, the rule): a Move's two places are the displayed domain's
+//     and the first frame's camera is the camera shown, so its flag leaves
+//     from the x it was painted at and reaches its committed place with
+//     the picture — no flag ahead of the picture, none moving twice. A MOVE
+//     OF THE HOLD POSTURE STAYS HELD THERE and rides the flight's share as
+//     under any flight of its own act (THE HOLD POSTURE, above): an undo's
+//     or a redo's singleton under the hold has flag, stem and line on that
+//     share from the x the flag was painted at to the held column — standing
+//     still where the playhead rested on that flag — while the picture comes
+//     to them. WHERE THE BLEND RUNS AND NO CAMERA RIDES IT (the act moved none,
+//     or one with no visible travel) the act's end lets a held Move go of
+//     its hold (GuiInputHandler::end_camera_act) and it runs as asked from
+//     its place under the map as painted. A MOVE ASKED FRESH IN AN ACT THAT
+//     MET A MOVING PICTURE starts on the share's clock (the same body), its
+//     first frame stepping with the picture's.
 //     THE COST: a moving frame re-lays and repaints the flags' strip once on
 //     the CPU (a pan's frame of the lane: every flag the iterator admits laid
 //     and painted, the moved flag's boxes declared by the narrow road), and
@@ -2340,7 +2345,8 @@ struct FlagCornerMorphs {
 //     GPU's road. In the hold posture the frames are the camera flight's own.
 //     At rest nothing: no frame asked, no damage.
 //   THE LARGER MOTION (canvas_scroll.h's THE LADDER, the rule's one
-//     statement; architect 2026-12-04): WHERE AN ACT'S OWN CAMERA FLIES,
+//     statement; architect 2026-12-04): WHERE AN ACT THAT WROTE NO MAP
+//     FLIES ITS OWN CAMERA,
 //     EVERY RECORD THAT ACT ASKED LANDS AT ONCE at the act's end (land_act,
 //     GuiInputHandler::end_camera_act) — its asks and enters, its exits (at
 //     0), its resizes, its Moves (each flag at its committed place, riding
@@ -2349,7 +2355,10 @@ struct FlagCornerMorphs {
 //     MOVE, THE HOLD POSTURE). Every record and ask carries the act it was
 //     asked in (`act`, raised by each act's entry, 0 outside an act; a pass
 //     inside an act stamps a resize it starts, an enter taking its ask's),
-//     so another act's record stands. A LABEL THE ACT CHANGED that a pass
+//     so another act's record stands. AN ACT THAT WROTE THE MAP KEEPS ITS
+//     RECORDS RUNNING, with its blend, whether its camera rides that blend
+//     or flies over a map under which nothing travels (canvas_scroll.h's
+//     THE CAMERA RIDES THE BLEND). A LABEL THE ACT CHANGED that a pass
 //     after it finds lands whole: the relabel seat (`relabel_seat`), raised
 //     with the landing and lowered by the pre-paint hook after the next
 //     frame's passes (GuiInputHandler::lower_flag_seats), starts no resize
@@ -3295,10 +3304,17 @@ inline WaveformFadeBand waveform_fade_band(double q, int64_t column) {
 // landing (every ratio 1).
 // MAGNIFY LIT: the rows are the picture's own store's, and in the lamp's
 // flight both stores' mixed, as at rest (mix_magnified_rows).
+// THE CAMERA IS THE FRAME'S OWN INPUT beside the two maps: a knot's place on
+// screen is its shown place seen from the frame's camera, so a camera that
+// rides the blend (canvas_scroll.h's THE CAMERA RIDES THE BLEND: the camera
+// and the shown map on one share) is placed by this same body, its start a
+// frame of the shown map's domain and its step the pieces' q.
 // THE COST, a moving frame: the knots' places (one map lookup a
 // breakpoint), the bars that enter, the rows copied to the list and sent to
 // the GPU once a frame (a row a run a band, the records of its run sharing
-// it), one record a piece a band; no producer pass past the first frame.
+// it), one record a piece a band; no producer pass past the first frame
+// under a camera standing, and under one that rides the blend the bars its
+// travel brings in, a pan's or a zoom's own.
 
 
 // THE OPAQUE PIXEL WORD for a palette color: cairo ARGB32 is a native-endian

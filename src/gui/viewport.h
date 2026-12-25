@@ -358,7 +358,8 @@ struct Viewport {
     // Its callers are the flight's bodies (canvas_scroll.cpp): the landing
     // seated for an act, a flight begun or going on, each frame, the rest;
     // AND THE MAP'S BLEND'S (canvas_scroll.h's THE MAP'S BLEND), whose start,
-    // moving frames and landing change the plate's map and move no camera,
+    // moving frames and landing change the plate's map and write no camera
+    // of their own (a camera that rides the blend is the flight's frame's),
     // so they owe the same frame and no reclamp.
     // The generic viewport jumps' class of the caller inventory above.
     void owe_camera_frame() {

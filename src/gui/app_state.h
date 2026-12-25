@@ -3969,9 +3969,13 @@ struct AppState {
     // POSE BY ITS ONE WRITER, seat_camera_pose (canvas_scroll.h), so a
     // camera and the song it is a camera of are seated together and a
     // re-validation between two seats (a kick's Keep clamp, the tick's
-    // live-total backstop) measures the camera against its own walls. Every
-    // pose seated is a camera of the live domain, and every writer of the
-    // live fields beside the seat writes a live-domain camera: it stands 0.
+    // live-total backstop) measures the camera against its own walls. OVER
+    // 0 ONLY WHILE THE CAMERA SHOWN OF A FLIGHT THAT CARRIES THE MAP'S BLEND
+    // IS IN THE FIELDS (canvas_scroll.h's THE CAMERA RIDES THE BLEND): that
+    // camera stands in the shown map's domain, whose total runs between the
+    // painted map's and the live one's, and each frame seats it. Every
+    // landing, every seat for a decision and every writer of the live fields
+    // beside the seat writes a camera of the live domain, under a 0.
     int64_t camera_domain_total = 0;
 
     // WAVEFORM MAGNIFICATION — the lamp on the bare backtick (architect
@@ -17984,7 +17988,8 @@ inline void ask_flag_exits(AppState& app, const MarkerVec& before,
 // (`anchored`) — to its committed paint sample; none where the two places paint
 // alike, none under "Remove animations"; each record carries the act
 // standing (THE LARGER MOTION: dropped at the act's end where its camera
-// flies, the held one excepted). THE ASKER LANDS the records on the rows'
+// flies over a map the act did not write, the held one excepted). THE ASKER
+// LANDS the records on the rows'
 // frames first (land_flags_on) and records the stores' generations.
 // Defined in app_state.cpp.
 struct FlagMoveRow {
@@ -18090,8 +18095,10 @@ inline void hold_flag_move(AppState& app, const CueKey& key) {
 //     that's what happens to the trim markers. We could use something like
 //     that for the undo move"; motions that would stack or follow one another
 //     are combined into one, never dropped; and where the step's camera
-//     flies, every motion asked here lands at the act's end, the flight the
-//     one motion shown, render.h's THE LARGER MOTION), each row spent once,
+//     flies over a map the step did not write, every motion asked here lands
+//     at the act's end, the flight the one motion shown, render.h's THE
+//     LARGER MOTION; where the step wrote the map they run with its blend,
+//     the camera riding it), each row spent once,
 //     in order:
 //       (0) A ONE-SIDED HINT NAMES ITS ROWS: where the entry fills one side
 //           alone, those rows are the step's removals (a drop's undo, its
@@ -18495,7 +18502,9 @@ displayed_or_live_target_map(const AppState& app, const GuiAudio& audio);
 // (FlagMoveBasis::map at each asker — the restore, the walk's head, the
 // nudge's tail — and the nudge's held column, finish_position_nudge), so a
 // Move's flag and the plate the act's end starts again leave from one
-// picture and no flag moves twice. The act's DECISIONS read
+// picture and no flag moves twice (the put-back of a blend a flight carried
+// takes the seat's own map back as the shown one, GuiInputHandler::
+// end_camera_act). The act's DECISIONS read
 // displayed_or_live_target_map, which inside an act reads live.
 const std::vector<WarpFrameMapSegment>&
 act_painted_target_map(const AppState& app, const GuiAudio& audio);
