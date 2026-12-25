@@ -1321,12 +1321,15 @@ struct GuiInputHandler {
     void step_map_blend(int64_t frame_ns);
     // THE VALUE DRAG'S LIFT (on_button_release's and the lost button's arms;
     // value_drag.cpp's ValueDragOps::commit, the gesture's one end owner):
-    // the commit INSIDE ONE ACT FOR THE CAMERA (architect 2026-12-25;
-    // canvas_scroll.h's THE PEN'S TWO ENDS THAT ARE ACTS): the re-warp at
-    // the lift is the program's and glides (architect 2026-12-07), and a
-    // camera the commit's re-land moved rides that blend, as the tempo
-    // step's act's does. The force-end (finalize_active_drags: a resize,
-    // the close) commits alone, at once.
+    // the hand lets go of the map's blend's share where its tempo arm held
+    // one (target view; canvas_scroll.h's THE HAND-HELD SHARE), then the
+    // commit INSIDE ONE ACT FOR THE CAMERA (architect 2026-12-25;
+    // canvas_scroll.h's THE PEN'S TWO ENDS THAT ARE ACTS): the picture
+    // glides from the map as painted to the live map, the nearest cent's,
+    // and a camera the commit's re-land moved rides that blend, as the
+    // tempo step's act's does. The force-end (finalize_active_drags: a
+    // resize, the close) commits alone, and the blend's step lands the hold
+    // at once. Defined in canvas_scroll.cpp beside the tempo drag's lift.
     void lift_value_drag();
     // THE TEMPO DRAG'S LIFT (on_button_release's and the lost button's arms;
     // TempoDragOps::commit the gesture's one end owner; architect

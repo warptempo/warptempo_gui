@@ -94,9 +94,9 @@ WarpTempoStart warp_tempo_step_start(const GuiWarpMarker& m,
 
 // THE ABSOLUTE TEMPO WRITE — ONE BODY FOR THE THREE HANDS THAT LAND ONE
 // MARKER'S TEMPO ON A NAMED CENT (2026-12-24): the VALUE DRAG's payload arm
-// (ValueDragOps::apply_motion,
-// value_drag.cpp), whose cent is the pressed marker's start plus a count of
-// vertical steps; THE TEMPO DRAG (TempoDragOps::apply_motion,
+// (ValueDragOps::apply_tempo_motion,
+// value_drag.cpp), whose cent is the one nearest the pressed marker's start
+// plus the hand's vertical travel; THE TEMPO DRAG (TempoDragOps::apply_motion,
 // tempo_drag.cpp), whose cent is its governor's, found from the pen's place;
 // and THE TARGET-VIEW NUDGE (GuiWarpMarkersOps::nudge_governor_tempo), whose
 // cent is its governor's seed and one cent the pressed way (tempo_nudge_step,
@@ -113,9 +113,10 @@ WarpTempoStart warp_tempo_step_start(const GuiWarpMarker& m,
 // the marker already stands writes nothing and bumps no generation (the pass's
 // freeze excepted, a change even where the cents do not move). The whole
 // argument is at the definition. WHAT EACH OWES AFTER A WRITE IS ITS
-// OWN: the value drag's cues alone under the displayed-basis freeze, the
-// tempo drag's re-warp at once, the nudge's the step's own tail
-// (warp_tempo_write_tail above).
+// OWN: the value drag's in target view the kick, the tow and the picture
+// held between two cents, and in source view its cues alone under the
+// displayed-basis freeze; the tempo drag's the kick, the tow and its held
+// picture; the nudge's the step's own tail (warp_tempo_write_tail above).
 bool warp_tempo_drag_write(AppState& app, int idx, int64_t start_cents,
                            const std::optional<double>& start_scale,
                            int64_t target_cents);

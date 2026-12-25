@@ -2197,42 +2197,34 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // same chokepoint in its own event, TempoDragOps::apply_motion, so
         // this tick finds the total moved and the geometry already clamped)
         // or self-clamping
-        // (load / load-in-place) — WITH ONE NAMED EXCEPTION, THE VALUE DRAG,
-        // which defers its map re-land to its commit and is answered by the
-        // gate below — so no NAMED asynchronous case remains —
+        // (load / load-in-place), THE VALUE DRAG's tempo arm in target view
+        // with them since 2026-12-25 (it kicks at each write as the tempo
+        // drag does, ValueDragOps::apply_motion: its picture follows the
+        // pen) — so no NAMED asynchronous case remains —
         // preview
         // completion repaints the plate but never touches the live map. This
         // stays cheap belt-and-braces insurance (a silent-wrong-geometry guard)
         // for any future path that moves the total without clamping.
         //
-        // THERE IS EXACTLY ONE NAMED LIVE-MAP MUTATION THAT REACHES THIS TICK
-        // UNCLAMPED BEFORE ITS COMMIT, AND THE GATE IS HOW IT IS ANSWERED
-        // (2026-09-10):
-        // the VALUE DRAG writes tempo cents into the live warp store on every
-        // motion event, so in target view the total moves under a held button.
-        // (THE TEMPO DRAG writes them per motion too and needs no gate: it
-        // clamps as it writes, above, the camera's move at the song's end
-        // being its own stated answer — tempo_drag.h's THE SONG'S END.)
-        // The backstop DEFERS for the gesture rather than clamping into it — a
-        // synchronous clamp+rebuild mid-drag would page the viewport sideways
-        // under a hand that is moving vertically, which is precisely what the
-        // gesture's "a step repaints the cues it changed and nothing else"
-        // rule forbids (value_drag.cpp). Nothing is lost by waiting: the commit clears
-        // app.value_drag and then runs warp_tempo_write_tail, whose
-        // kick_waveform_sync reclamps through this same chokepoint and renders
-        // the final geometry in one shot, so the first tick AFTER the release
-        // finds last_tick_live_total stale by exactly one gesture, re-reads the
-        // FINAL total once, and finds the geometry already clamped — no
-        // movement, no second render. The displayed-basis freeze covers the
-        // same window on the worker side (displayed_basis_frozen, app_state.h),
-        // and this gate is its live-total twin.
+        // THE GATE IS THE DISPLAYED-BASIS FREEZE'S LIVE-TOTAL TWIN FOR THE
+        // VALUE DRAG THAT STANDS UNDER IT (value_drag_freezes, app_state.h,
+        // the one term of both; 2026-09-10): a drag whose picture stands
+        // through the gesture — every arm in source view, the two bound
+        // arms — is never clamped into, since a synchronous clamp+rebuild
+        // mid-drag would move the picture under a hand whose gesture's rule
+        // is "a step repaints the cues it changed and nothing else"
+        // (value_drag.cpp). NEITHER OF THOSE ARMS MOVES THE LIVE TOTAL
+        // TODAY (source view's domain is the identity's, and a bound writes
+        // no map), so the gate defers nothing in fact and stands as the
+        // freeze's statement on this side; the commit clears app.value_drag
+        // and the first tick after the release reads the total as ever.
         // UNDER A CAMERA IN FLIGHT THAT CARRIES THE MAP'S BLEND the camera in
         // the fields is the camera shown, a camera of the shown map's domain
         // (canvas_scroll.h's THE CAMERA RIDES THE BLEND), and the clamp below
         // measures it against that domain's total (camera_total_frames): the
         // act that changed the live total clamped its landing itself, so the
         // tick after it finds the total moved and moves no camera.
-        if (!app.value_drag.active) {
+        if (!value_drag_freezes(app)) {
             const int64_t lt = live_total_frames(app, audio);
             if (app.last_tick_live_total != lt) {
                 app.last_tick_live_total = lt;

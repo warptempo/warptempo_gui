@@ -186,10 +186,23 @@ struct GuiTargetRender;
 // IT IS A UNIT OF ITS OWN beside its two siblings because it is neither's
 // arm: the marker drag proposes a POSITION in an overlay and writes a frame
 // at its commit, and this drag writes no frame; the value drag steps the
-// PRESSED cell by a count of vertical travel under the displayed-basis
-// freeze, and this drag writes another marker from a horizontal place with
-// the picture following the pen. What it shares with the value drag is the write and the
-// commit, and those are bodies both call.
+// PRESSED cell by a count of vertical travel, under the lamp, in every view
+// and on the bound cells too, and this drag writes another marker from a
+// horizontal place. WHAT IT SHARES WITH THE VALUE DRAG'S TEMPO ARM
+// (architect 2026-12-25, that arm made continuous in target view,
+// value_drag.h's THE TEMPO ARM IN TARGET VIEW): the write and the commit
+// (warp_tempo_drag_write, warp_tempo_drag_commit, warpmarkers_ops.h), the
+// carriers' walk and one candidate's map (tempo_carrier_slots,
+// tempo_candidate_map, warp_frame_map_view.h), and in target view THE
+// PICTURE'S ROAD — the store on the nearest cent, the kick and the tow at a
+// write, the map's blend held by the hand between two cents
+// (hold_map_blend) and let go at the lift —, each a body both call. WHAT
+// EACH KEEPS: this drag finds its cents from the pen's PLACE (the search,
+// tempo_cents_placing_frame) and sets the share that stands the grabbed
+// flag under the pen; the value drag counts its cents off the hand's
+// vertical travel and sets the share at the fraction between two cents; this
+// drag's lift is no act and moves no camera, the value drag's is one, its
+// commit's tail re-landing the focus.
 struct TempoDragOps {
     AppState&        app;
     const GuiAudio&  audio;

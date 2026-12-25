@@ -981,7 +981,10 @@ void GuiWarpMarkersOps::flatten_tempo_deviations() {
 // itself, so where its own image moved — the label-definition case above, a
 // group step's earlier member — the hold goes out with the re-land
 // (Viewport::reseat_playhead_on_written_focus), and where the image stands
-// it stays. The target-view nudge is the hold's own case: its re-land keeps
+// it stays. (The value drag in target view has towed the cursor onto the
+// image at each write and put the bit out at the first tow that moved it,
+// ValueDragOps::apply_tempo_motion; this re-land then finds the cursor
+// standing and its keep-visible is the page at the lift.) The target-view nudge is the hold's own case: its re-land keeps
 // the bit, the cursor changing columns with its marker.
 //
 // NO REGION WORK AT ALL, and none is owed: the region is the trim, whose

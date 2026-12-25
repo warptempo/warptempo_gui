@@ -765,11 +765,11 @@ void GuiPaintHandler::maybe_enqueue_waveform_render() {
     // DERIVES it and is not restated here: in short, an absolute drag on a
     // painted subject, every pending press that aims one (the freeze
     // contract's "the one job in flight at the grab" means the AIMED PRESS,
-    // not the grab-gate crossing), and the value drag, whose own motion would
-    // otherwise DRIVE the publication (it writes the live store per motion,
-    // so in target view the desired fingerprint's map hash changes every few
-    // pixels and this gate is what keeps a full render off the worker until
-    // the commit). The actives
+    // not the grab-gate crossing), and the value drag where its picture
+    // stands through the gesture (every arm but its tempo arm in target
+    // view, which rides the picture and kicks as the tempo drag does:
+    // value_drag_freezes, app_state.h), whose step repaints the cues it
+    // changed and nothing else. The actives
     // freeze the displayed paint basis for the whole gesture (the
     // DragState "no per-drag map copy" contract), so no waveform job may be
     // DISPATCHED or PUBLISHED from the aimed press to the release:
@@ -795,8 +795,9 @@ void GuiPaintHandler::maybe_enqueue_waveform_render() {
     // own SYNCHRONOUS per-frame renders (kick_waveform_sync, which drains this
     // worker rather than queuing behind it) and must keep rendering, as does
     // THE TEMPO DRAG, whose every motion that moves the cent kicks the same
-    // way (the owed-rebuild stand-down below is what keeps this tick's
-    // dispatch off its back); and THE
+    // way, and THE VALUE DRAG'S TEMPO ARM IN TARGET VIEW with it (the
+    // owed-rebuild stand-down below is what keeps this tick's
+    // dispatch off their backs); and THE
     // SWEEP (region_drag) writes the trim from a
     // FIXED anchor to the live pointer, so there is no grabbed subject for a
     // basis swap to slide, only the ordinary one-epoch lag every painted
@@ -1258,7 +1259,10 @@ bool GuiPaintHandler::live_plate_published() const {
 // touch window has one owner; a press arms one gesture), a resize force-ends before it
 // catches up, the tick's live-total repair finds no total change under a
 // marker drag (it writes no live map) and stands down for the
-// value drag, the value drag clears itself before its commit's kick, the
+// value drag that stands under the freeze (value_drag_freezes; the value
+// drag's tempo arm in target view kicks under the pen and is NO MEMBER, its
+// pending cleared at the crossing that began it), the value drag clears
+// itself before its commit's kick, the
 // marker drag clears itself before its commit's land, a touch pinch begins
 // only from the pan zone's window (nothing delivered) or a single-finger nav
 // (no press), so no pending press stands beside its first zoom, and the marker press's acts — the select and the land, a direct

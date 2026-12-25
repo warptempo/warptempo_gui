@@ -10,28 +10,8 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <optional>
-#include <set>
 #include <utility>
 #include <vector>
-
-namespace {
-
-// THE RESOLVED LIST'S SLOT ON A FRAME, or none: the resolver's output stands
-// on strictly increasing whole frames (its output invariant,
-// warp_frame_map_build.h), and a surviving marker that is no member of a
-// coincident run stands in it on its own frame, alone — a marker sharing a
-// frame is a member by definition. So the frame names the slot.
-std::optional<std::size_t> resolved_slot_on_frame(
-        const std::vector<MarkerForRender>& resolved, int64_t frame) {
-    const auto it = std::lower_bound(
-        resolved.begin(), resolved.end(), frame,
-        [](const MarkerForRender& m, int64_t f) { return m.time_frame < f; });
-    if (it == resolved.end() || it->time_frame != frame) return std::nullopt;
-    return static_cast<std::size_t>(it - resolved.begin());
-}
-
-}  // namespace
 
 bool TempoDragOps::begin(int marker, double press_x) {
     const std::vector<GuiWarpMarker>& mv = app.warpmarkers.markers();
@@ -101,33 +81,16 @@ bool TempoDragOps::begin(int marker, double press_x) {
         warp_tempo_step_move(start.cents, g.tempo_deviation_cents, span).cents;
 
     // THE SLOTS THAT CARRY THE GOVERNOR'S TEMPO in the resolved list
-    // (tempo_cents_placing_frame's `carriers`): its own, then each PASS'S
-    // THAT INHERITS IT, which the resolver materialized with its value and
-    // would again at every cent. The walk is the resolver's own inheritance
-    // rule read forward (resolve_inherited_tempo, warp_frame_map_build.h): a
-    // disabled marker is out of the render, a label reference is skipped,
-    // and the run ends at the next owner — an enabled coincident member
-    // among them, which renders as a plain 1.00 owner. A governor that is
-    // itself a pass carries the same run once its first write has frozen
-    // it. The passes matter where one DEFINES A LABEL a reference before M
-    // holds: that reference takes the definition's duration, so it moves M.
+    // (tempo_cents_placing_frame's `carriers`), by the walk the value drag's
+    // tempo arm takes for its pressed marker (tempo_carrier_slots,
+    // warp_frame_map_view.h, where its terms are stated): the governor's own
+    // slot, then each pass's that inherits it. The passes matter where one
+    // DEFINES A LABEL a reference before M holds: that reference takes the
+    // definition's duration, so it moves M. No slot on the governor's frame
+    // refuses the begin.
     st.resolved = live.resolved;
-    const std::optional<std::size_t> gov_slot =
-        resolved_slot_on_frame(st.resolved, g.time_frame);
-    if (!gov_slot) return false;
-    st.carriers.push_back(*gov_slot);
-    const std::set<int>& members =
-        warp_red_flag_set_cached(app, sr, total).collapsed;
-    for (int i = gov + 1; i < n; ++i) {
-        const GuiWarpMarker& m = mv[static_cast<std::size_t>(i)];
-        if (effective_disabled(mv, i)) continue;
-        if (members.count(i)) break;
-        if (!m.label_ref.empty()) continue;
-        if (!m.tempo_inherits) break;
-        if (const std::optional<std::size_t> slot =
-                resolved_slot_on_frame(st.resolved, m.time_frame))
-            st.carriers.push_back(*slot);
-    }
+    st.carriers = tempo_carrier_slots(app, st.resolved, gov, sr, total);
+    if (st.carriers.empty()) return false;
 
     // THE UNDO PAYLOAD, captured at the BEGIN because that is where the
     // pre-gesture store still stands: the crossing runs before the first

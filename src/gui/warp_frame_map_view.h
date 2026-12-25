@@ -30,12 +30,14 @@
 // normalization stderr lines, here or in the frozen parser (2026-07-29, an
 // explicit surgical freeze approval from the architect), because no caller
 // RESOLVES a hypothetical never-live candidate store that would want silence.
-// THE ONE CALLER THAT BUILDS CANDIDATE MAPS, the tempo drag's cent
-// (tempo_cents_placing_frame, below; architect 2026-12-24), resolves nothing:
-// it hands build_warp_frame_map, which does not log, the live resolve's own
-// output with a tempo replaced. `resolved_out`, when non-null, receives that
+// THE TWO BODIES THAT BUILD CANDIDATE MAPS, the tempo drag's cent
+// (tempo_cents_placing_frame, below; architect 2026-12-24) and one
+// candidate's map (tempo_candidate_map, below, the value drag's tempo arm
+// its second caller; architect 2026-12-25), resolve nothing: each hands
+// build_warp_frame_map, which does not log, the live resolve's own output
+// with a tempo replaced. `resolved_out`, when non-null, receives that
 // output — the list this map was built from, empty on a failed build — which
-// the cache below keeps for exactly that caller. The parser-side inventory of
+// the cache below keeps for exactly those two drags. The parser-side inventory of
 // the resolve call sites is recorded at that function's declaration.
 std::vector<WarpFrameMapSegment> build_target_view_warp_frame_map(
     const std::vector<GuiWarpMarker>& markers,
@@ -69,9 +71,11 @@ struct TargetWarpFrameMapCache {
     // THE RESOLVED LIST THE MAP WAS BUILT FROM (resolve_warp_markers_for_render's
     // output for the live store, the builder's input), kept beside the map
     // it gave so a reader that needs both takes them from one resolve; empty
-    // on a failed build. ITS ONE READER is the tempo drag's begin
-    // (TempoDragOps::begin, tempo_drag.cpp), which copies it as the list its
-    // candidate maps are built from.
+    // on a failed build. ITS TWO READERS are the begins of the two drags
+    // that build candidate maps — the tempo drag's (TempoDragOps::begin,
+    // tempo_drag.cpp) and the value drag's tempo arm in target view
+    // (ValueDragOps::begin, value_drag.cpp) —, each copying it as the list
+    // its candidates are built from.
     std::vector<MarkerForRender> resolved;
 
     // Empty when the last rebuild succeeded; otherwise the
@@ -200,11 +204,42 @@ TempoCentsPlacement tempo_cents_placing_frame(
 // two cents (the drag's mix needs the maps, the search their images alone):
 // `resolved` with `cents` in every slot of `carriers`, through
 // build_warp_frame_map, under the begin's binding as every candidate is.
-// Empty where the builder refuses (the tripwire, above).
+// Empty where the builder refuses (the tripwire, above). ITS TWO CALLERS:
+// the tempo drag's motion, for the pair the search found, and the value
+// drag's tempo arm in target view, for the two cents around the hand's real
+// value (ValueDragOps, value_drag.cpp; architect 2026-12-25), which runs no
+// search: its cents come from the hand's travel.
 std::vector<WarpFrameMapSegment> tempo_candidate_map(
     const std::vector<MarkerForRender>& resolved,
     const std::vector<std::size_t>& carriers, int64_t cents, double scale,
     long sample_rate, long total_frames);
+
+// THE SLOTS THAT CARRY ONE MARKER'S TEMPO IN A RESOLVED LIST — the
+// `carriers` of the two functions above, ONE WALK FOR THE TWO DRAGS THAT
+// BUILD CANDIDATE MAPS (architect 2026-12-24, the tempo drag's governor;
+// 2026-12-25, the value drag's pressed marker): marker `index`'s own slot,
+// then each PASS'S THAT INHERITS IT, which the resolver materialized with
+// its value and would again at every cent. THE SLOT IS NAMED BY THE FRAME:
+// the resolver's output stands on strictly increasing whole frames (its
+// output invariant, warp_frame_map_build.h), and a surviving marker that is
+// no member of a coincident run stands in it on its own frame, alone. THE
+// WALK is the resolver's own inheritance rule read forward
+// (resolve_inherited_tempo, warp_frame_map_build.h): a disabled marker is
+// out of the render, a label reference is skipped, and the run ends at the
+// next owner — an enabled coincident member among them, which renders as a
+// plain 1.00 owner (warp_red_flag_set_cached's `collapsed`). A marker that
+// is itself a pass carries the same run once its first write has frozen it,
+// and its slot already holds the effective pair that write freezes it at.
+// The passes matter where one DEFINES A LABEL a reference elsewhere holds:
+// that reference takes the definition's duration. `resolved` is the live
+// map's own list (TargetWarpFrameMapCache::resolved) as the drag's begin
+// took it. EMPTY where no slot stands on the marker's frame. THE CALLER
+// ANSWERS FOR THE MARKER ITSELF: the walk does not ask whether `index` is
+// disabled or a coincident member (the tempo drag's governor is neither,
+// tempo_governor_of; the value drag asks both ahead of the call).
+std::vector<std::size_t> tempo_carrier_slots(
+    const AppState& app, const std::vector<MarkerForRender>& resolved,
+    int index, int sample_rate, long total_frames);
 
 // A MAP'S IDENTITY: FNV-1a over every breakpoint's two doubles' bits, 0 for
 // the empty map — the cache's `hash` above (its one computation, this) and

@@ -1203,8 +1203,9 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
     // THE CAMERA RIDES THE BLEND (THE LADDER): where the blend that started
     // MOVES THE PICTURE'S MAP AT THIS END — the act changed the map, or the
     // map as painted is not the live one and no blend ran at the entry (the
-    // value drag's lift: its motions wrote the store under the frozen
-    // picture) —, a camera the act moved BY ANY WRITER — an
+    // value drag's lift: its motions wrote the store, and its hand let go
+    // of the share ahead of the entry, lift_value_drag) —, a camera the act
+    // moved BY ANY WRITER — an
     // animated one, the held column's at-once write, the kick's reclamp,
     // which carries no mark — and a flight standing at its entry; where a
     // blend its entry landed merely goes on, the camera this
@@ -1571,7 +1572,8 @@ bool GuiInputHandler::stop_camera_flight() {
 // REACHES IT WITH A FLIGHT STANDING: an act's change is landed at its entry
 // and ended at its end, the pen's two ends that are acts among them (the
 // value drag's lift, the double-tap drop); the pointer's other writers —
-// the tempo drag's motions and its commit, a marker drag's — each
+// the tempo drag's motions and its commit, the value drag's motions where
+// its tempo arm rides the picture, a marker drag's — each
 // follow a contact's down, which stopped the flight (catch_canvas_scroll);
 // a second contact's pinch beside the pen of a double-tap drop is the one
 // writer that can meet a flight, and ends it here;
@@ -2052,7 +2054,8 @@ void land_map_blend(Viewport& viewport) {
 // THE BLEND HELD BY THE HAND (the declaration, canvas_scroll.h; the rule's
 // THE HAND-HELD SHARE). `to` is the live map read here, at the call, so the
 // step's comparator ("a live map that is not the one it runs to") holds of
-// the held state by rule: the drag calls this in the event of its own store
+// the held state by rule: each of the two drags that hold it (the
+// declaration's enumeration) calls this in the event of its own store
 // write, after it. The spring is landed on the share: it runs nothing while
 // the pen holds, and an act's entry that seats this blend finds no velocity
 // to carry.
@@ -2289,6 +2292,21 @@ void GuiInputHandler::tick_map_blend() {
     if (b.live && !b.held && !b.flown) viewport.invalidate_waveform_area();
 }
 
+namespace {
+// THE HAND LETS GO OF THE SHARE (the two drags' lifts, below): the hold
+// dropped WITH NO LANDING, so the displayed map stays the mix the last
+// painted frame showed and a start made after it runs from the map as
+// painted. Returns whether a hold stood.
+bool let_go_of_map_hold(GuiMapBlend& b) {
+    if (!b.live || !b.held) return false;
+    b.live = false;
+    b.held = false;
+    b.shown.clear();
+    b.shown_hash = 0;
+    return true;
+}
+}  // namespace
+
 // THE TEMPO DRAG'S LIFT (the declaration, input_handler.h; tempo_drag.h's
 // THE LIFT): the commit, then THE HAND LETS GO OF THE SHARE — the hold
 // dropped with no landing, and the blend started as any is (start_map_blend,
@@ -2299,13 +2317,50 @@ void GuiInputHandler::tick_map_blend() {
 void GuiInputHandler::lift_tempo_drag() {
     tempo_drag.commit();
     GuiMapBlend& b = app.map_blend;
-    if (!b.live || !b.held) return;
-    b.live = false;
-    b.held = false;
-    b.shown.clear();
-    b.shown_hash = 0;
+    if (!let_go_of_map_hold(b)) return;
     if (start_map_blend() != GuiMapBlendStart::Started)
         paint_live_map_at_once(viewport, b);
+}
+
+// THE VALUE DRAG'S LIFT (the declaration, input_handler.h): THE HAND LETS GO
+// OF THE SHARE, THEN THE COMMIT INSIDE ONE ACT FOR THE CAMERA (architect
+// 2026-12-25; canvas_scroll.h's THE CAMERA IN FLIGHT, THE PEN'S TWO ENDS
+// THAT ARE ACTS, and THE MAP'S BLEND's AT THE VALUE DRAG'S LIFT). The step
+// and the drag are one write with two hands (warp_tempo_write_tail's head),
+// so the lift ends as Up / Down's act does: the picture glides the rest of
+// the way to the live map, the nearest cent's, and a camera the commit's
+// tail moved — the reseat's page to keep the focus in view where the flag
+// rode the picture off the window, the kick's reclamp of a shortened song —
+// rides that blend from the camera shown.
+// THE HOLD IS LET GO AHEAD OF THE ACT'S ENTRY, AND WITH NO LANDING, as the
+// tempo drag's lift lets go of it: the entry then seats no blend, so the
+// act's end starts from THE MAP AS PAINTED (the displayed map: the mix the
+// last painted frame showed where the tempo arm rode the picture in target
+// view, half a cent of travel at most where the last motion's mix was
+// painted; the map the drag stood frozen on otherwise) and the start is no
+// hand-over, which is what lets a camera moved by ANY writer ride it
+// (end_camera_act's `map_moves`: an entry that seated the held mix would
+// mark the start handed, and only a marked camera would ride). THE MAP'S
+// WORD DOES NOT CHANGE INSIDE THIS ACT (the motions wrote the store), so
+// the blend's start answers from the two maps themselves; the tail's kicks
+// only STAGE a basis, which a frame promotes; the travel is read at the
+// live zoom, which no drag writes. WHAT THE ACT'S END READS: the gesture
+// has ended — the commit clears app.value_drag ahead of its tail —, so no
+// freeze stands and no hand holds the share. A lift that wrote no map (a
+// bound's drag, a drag in source view) finds the two maps' words equal,
+// starts nothing and moves no camera; a riding drag brought back to the
+// begin's cent still glides the fraction of a cent the pen held. WHERE THE HOLD WAS LET
+// GO AND NO BLEND STARTED (a term refuses: the system's animations off, a
+// page over the lanes), the live map is painted at once, the tempo drag's
+// lift's own answer. A force-end commits alone (finalize_active_drags) and
+// the blend's step lands the hold at once.
+void GuiInputHandler::lift_value_drag() {
+    GuiMapBlend& b = app.map_blend;
+    const bool held = let_go_of_map_hold(b);
+    const GuiCameraAct act = begin_camera_act();
+    value_drag.commit();
+    end_camera_act(act);
+    if (held && !b.live) paint_live_map_at_once(viewport, b);
 }
 
 // ONE FRAME (the rule's WHAT LANDS IT AT ONCE, the comparator, and THE STEP
@@ -2357,9 +2412,10 @@ void GuiInputHandler::step_map_blend(int64_t frame_ns) {
 // the flight's — AND THE HELD STATE'S OWN (the rule's WHAT LANDS IT AT ONCE):
 // a switch of tab, of audio view or of the history view; a play standing; a
 // page over the lanes, no audio or a load; a live map that is not the one it
-// runs to; and the hold with no tempo drag standing (the force-end's commit
-// alone, finalize_active_drags). Read each frame by the blend's step, and by
-// the flight's step for a blend it carries.
+// runs to; and the hold with no hand holding it (map_blend_hand_holds,
+// app_state.h: neither the tempo drag nor the value drag's riding arm
+// stands — the force-end's commit alone, finalize_active_drags). Read each
+// frame by the blend's step, and by the flight's step for a blend it carries.
 bool GuiInputHandler::map_blend_picture_left() const {
     const GuiMapBlend& b = app.map_blend;
     return app.active_audio_view != 'T' || app.active_tab_view != b.tab_view ||
@@ -2370,20 +2426,21 @@ bool GuiInputHandler::map_blend_picture_left() const {
                app, audio.sample_rate(),
                static_cast<long>(audio.total_frames()))
                    .hash != b.to_hash ||
-           (b.held && !app.tempo_drag.active);
+           (b.held && !map_blend_hand_holds(app));
 }
 
 // THE START'S STANDING TERMS (the rule's WHERE IT STARTS): target view, no
-// play standing, no freeze of the displayed basis, no tempo drag standing
-// (the drag re-warps the picture at once at every motion, under the hand,
-// and is no member of the freeze beside it, so it is named here — an act
-// that ends while it stands, a car console's press refused mid-gesture,
-// starts nothing between a motion's write and the frame that paints it), no
-// page over the lanes, and the system animates. Read by the start and by
-// the put-back of a flown blend at an act's end.
+// play standing, no freeze of the displayed basis, no hand holding the
+// share (map_blend_hand_holds, app_state.h: the tempo drag and the value
+// drag's riding arm re-warp the picture at once at every motion, under the
+// hand, and are no members of the freeze beside it, so they are named here —
+// an act that ends while one stands, a car console's press refused
+// mid-gesture, starts nothing between a motion's write and the frame that
+// paints it), no page over the lanes, and the system animates. Read by the
+// start and by the put-back of a flown blend at an act's end.
 bool GuiInputHandler::map_blend_may_run() const {
     return app.active_audio_view == 'T' && !app.playhead_scanner_active &&
-           !displayed_basis_frozen(app) && !app.tempo_drag.active &&
+           !displayed_basis_frozen(app) && !map_blend_hand_holds(app) &&
            !canvas_scroll_veiled(app, audio, keyboard_modal_editor_active()) &&
            gui_animators_enabled();
 }

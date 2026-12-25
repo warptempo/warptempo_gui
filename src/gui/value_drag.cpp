@@ -1,11 +1,16 @@
 #include "value_drag.h"
 
 #include "audio.h"
+#include "canvas_scroll.h"
 #include "phaseresetmarkers.h"
 #include "target_render.h"
+#include "warp_frame_map_view.h"
 #include "warpmarkers.h"
 #include "warpmarkers_ops.h"
 
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <utility>
 #include <vector>
@@ -70,6 +75,48 @@ bool ValueDragOps::begin(int marker, MarkerCell cell, double origin_y) {
             audio.sample_rate(), audio.total_frames());
         st.start_value = start.cents;
         st.start_scale = start.scale;
+        st.last_cents  = start.cents;
+        // THE WALLS, ASKED OF THE STEP'S MOVE OWNER and spelled nowhere else
+        // (warp_tempo_step_move, app_state.h; the tempo drag's begin asks
+        // its governor's the same way): where a step of the whole bracket's
+        // width, down and up, lands this marker — the bracket's ends, or
+        // nearer where a deviation chain's last term walls first. The
+        // hand's real value is held to them (apply_motion).
+        const GuiWarpMarker& m = mv[static_cast<size_t>(marker)];
+        const int64_t span = kTempoMaxCents - kTempoMinCents;
+        st.min_cents =
+            warp_tempo_step_move(start.cents, m.tempo_deviation_cents, -span)
+                .cents;
+        st.max_cents =
+            warp_tempo_step_move(start.cents, m.tempo_deviation_cents, span)
+                .cents;
+        // IN TARGET VIEW THE ARM RIDES THE PICTURE (the head's THE TEMPO ARM
+        // IN TARGET VIEW; ValueDragState::rides): the live map's own
+        // resolved list, as the tempo drag's begin takes it, and the slots
+        // in it that carry THIS marker's tempo — its own, then each pass's
+        // that inherits it (tempo_carrier_slots, warp_frame_map_view.h, the
+        // two drags' one walk; a pressed pass's slot already holds the
+        // effective pair its first write freezes it at). A MARKER WHOSE
+        // TEMPO MOVES NO PICTURE HAS NO CARRIERS and nothing is mixed for
+        // it, the label ticking as ever: a disabled marker is out of the
+        // render, and a coincident member renders 1.00 whatever it holds
+        // (the slot on its frame is its run's 1.00 owner, never its own);
+        // so does a live map that did not build.
+        if (app.active_audio_view == 'T') {
+            st.rides = true;
+            const int  sr    = audio.sample_rate();
+            const long total = static_cast<long>(audio.total_frames());
+            const TargetWarpFrameMapCache& live =
+                target_view_warp_frame_map_cached(app, sr, total);
+            if (sr > 0 && total > 0 && !live.warp_frame_map.empty() &&
+                !live.resolved.empty() && !effective_disabled(mv, marker) &&
+                !warp_red_flag_set_cached(app, sr, total)
+                     .collapsed.count(marker)) {
+                st.resolved = live.resolved;
+                st.carriers =
+                    tempo_carrier_slots(app, st.resolved, marker, sr, total);
+            }
+        }
         // THE UNDO PAYLOAD, captured at the BEGIN because that is where the
         // pre-gesture store still stands: the crossing runs before the first
         // motion writes anything, and nothing can mutate the store between the
@@ -98,6 +145,130 @@ bool ValueDragOps::begin(int marker, MarkerCell cell, double origin_y) {
     return true;
 }
 
+// THE TEMPO ARM'S MOTION (apply_motion's Payload arm; the count's rule and
+// the picture's are at that body and at the head of value_drag.h). `steps`
+// is the hand's real travel in steps, up positive.
+void ValueDragOps::apply_tempo_motion(double steps) {
+    ValueDragState& st = app.value_drag;
+    const std::vector<GuiWarpMarker>& mv = app.warpmarkers.markers();
+    if (st.marker < 0 || st.marker >= static_cast<int>(mv.size())) return;
+    // THE HAND'S REAL VALUE, ABSOLUTE AGAINST THE ORIGIN AND HELD TO THE
+    // STEP'S WALLS: the begin's cents plus the real travel, a real number
+    // of cents. Past a wall it is the wall's cent while the hand goes on.
+    const double value =
+        std::clamp(static_cast<double>(st.start_value) + steps,
+                   static_cast<double>(st.min_cents),
+                   static_cast<double>(st.max_cents));
+    // THE TWO NEIGHBORING CENTS AROUND IT, and THE NEAREST, a tie going to
+    // the lower (the tempo drag's rule): the cent the store holds. At a
+    // wall, or where the walls leave one cent, the pair is one cent.
+    const int64_t below = std::clamp(
+        static_cast<int64_t>(std::floor(value)), st.min_cents, st.max_cents);
+    const int64_t above = std::min(below + 1, st.max_cents);
+    const int64_t cents =
+        (value - static_cast<double>(below)) <= 0.5 ? below : above;
+    const int64_t grabbed = mv[static_cast<size_t>(st.marker)].time_frame;
+    if (cents != st.last_cents) {
+        st.last_cents = cents;
+        // THE TEMPO WRITE, THROUGH THE POINTER'S ONE WRITE BODY
+        // (warp_tempo_drag_write, warpmarkers_ops.h — the step's own move
+        // and write owners, a pass frozen at its first write, the bracket
+        // and a deviation chain's last term walling it in silence), which
+        // the tempo drag calls too (tempo_drag.cpp): the two write the same
+        // field of a warp marker and differ only in which marker and in how
+        // the cent is found, here the pressed marker's start plus the
+        // hand's travel, to the nearest. A cent that lands where the marker
+        // stands wrote nothing, and owes nothing below.
+        if (warp_tempo_drag_write(app, st.marker, st.start_value,
+                                  st.start_scale, cents)) {
+            if (st.rides) {
+                // THE STORE'S ANSWER IN TARGET VIEW, THE TEMPO DRAG'S OWN
+                // (TempoDragOps::apply_motion; the two halves of
+                // warp_tempo_write_tail in the hand's form). THE KICK
+                // reclamps the camera on the live total — the one road by
+                // which the camera moves under this pen, a squeeze that
+                // brings the song's end inside the window (tempo_drag.h's
+                // THE SONG'S END) — and owes the plate's rebuild, whose
+                // bars are cut through the new live map from here on and
+                // whose flags carry the new number. THE TOW is the stored
+                // cursor translated onto the pressed marker's image under
+                // the live map, with no keep-visible scroll under a pen
+                // that is down (Viewport::tow_playhead_to): the image
+                // stands unless a reference before the marker takes its
+                // definition's duration, and where it moves the flag rides
+                // the picture, the line on it, and THE PAGE COMES AT THE
+                // LIFT (the commit's tail). THE HOLD POSTURE GOES OUT AT
+                // THE FIRST TOW THAT MOVES THE CURSOR (architect
+                // 2026-12-25, the rule at AppState::camera_hold: the hold
+                // belongs to the held marker's place on screen, and this
+                // write moved it): the lift's reseat finds the cursor
+                // already on the image and would not see the move
+                // (Viewport::reseat_playhead_on_written_focus); a wander
+                // back to the begin's cent leaves the bit out.
+                viewport.kick_waveform_sync();
+                const int64_t cursor_before = app.playhead_cursor_sample;
+                viewport.tow_playhead_to(
+                    source_frame_to_active_domain(app, audio, grabbed));
+                if (app.playhead_cursor_sample != cursor_before)
+                    app.camera_hold = false;
+            } else {
+                // SOURCE VIEW: THE CUES THE STEP CHANGED AND NOTHING ELSE
+                // (apply_motion's tail, the bound arms' too): no picture
+                // there reads the tempo.
+                viewport.refresh_flag_cache();
+            }
+        }
+    }
+    if (!st.rides) return;
+    // THE PICTURE, AT THE HAND'S REAL VALUE (the head's THE TEMPO ARM IN
+    // TARGET VIEW): the mix of the candidate map of the pair's OTHER cent
+    // and the live map — the nearest cent's, the store's — at the share of
+    // the live one, 1 less the distance from the real value to the nearest
+    // cent, so half at the midpoint between two cents and whole on a cent
+    // (and at a wall, and on a marker whose tempo moves no picture: no mix,
+    // the one landing). It is the map's blend held by the hand
+    // (hold_map_blend, canvas_scroll.h's THE HAND-HELD SHARE): no spring,
+    // the frame owed where the mix moved, one rebuild a painted frame. NO
+    // SEARCH RUNS: the cents are the hand's travel's, where the tempo drag
+    // finds its pair from the pen's place (tempo_cents_placing_frame). THE
+    // LINE rides the pressed flag while the stored cursor stands on its
+    // image, the land's own equality.
+    const double share =
+        1.0 - std::fabs(value - static_cast<double>(cents));
+    if (st.carriers.empty() || below == above || !(share < 1.0)) {
+        land_map_blend(viewport);
+        return;
+    }
+    // THE PAIR'S TWO CANDIDATE MAPS, kept while the value stays between the
+    // two cents; a value that crosses into the next pair keeps the map of
+    // the cent the two pairs share and builds one.
+    if (!st.pair || st.below != below) {
+        const long sr    = audio.sample_rate();
+        const long total = static_cast<long>(audio.total_frames());
+        const auto candidate = [&](int64_t c) {
+            return tempo_candidate_map(st.resolved, st.carriers, c,
+                                       app.engine_settings.scale, sr, total);
+        };
+        if (st.pair && below == st.below + 1) {
+            st.map_below = std::move(st.map_above);
+            st.map_above = candidate(above);
+        } else if (st.pair && below == st.below - 1) {
+            st.map_above = std::move(st.map_below);
+            st.map_below = candidate(below);
+        } else {
+            st.map_below = candidate(below);
+            st.map_above = candidate(above);
+        }
+        st.pair  = true;
+        st.below = below;
+    }
+    hold_map_blend(viewport, cents == below ? st.map_above : st.map_below,
+                   share,
+                   /*line=*/app.playhead_cursor_sample ==
+                       source_frame_to_active_domain(app, audio, grabbed),
+                   /*line_frame=*/grabbed);
+}
+
 void ValueDragOps::apply_motion(double mouse_y) {
     if (!app.value_drag.active) return;
     // ONE STEP PER value_drag_px_per_step() DEVICE PX (half the platform's
@@ -111,14 +282,31 @@ void ValueDragOps::apply_motion(double mouse_y) {
     // far the hand has risen since the drag began", and the sign of the step
     // count is the sign of the value change. THE TRAVEL IS REAL (architect
     // 2026-11-15, the no-grid arc): the pointer's real y against the
-    // origin's, so a step lands where the pen crosses its line.
+    // origin's.
     const double travel = app.value_drag.origin_y - mouse_y;
-    // THE COUNT TRUNCATES TOWARD ZERO, which is what this gesture
-    // wants: the count is SYMMETRIC about the origin — the first step up and
-    // the first step down are both a full per_step away — so a hand wobbling
-    // inside the dead band around the crossing writes nothing in either
-    // direction. Flooring instead would make the downward half fire a step
-    // just below the origin.
+    // THE COUNT HAS TWO RULES, ONE AN ARM, AND THE ASYMMETRY IS DELIBERATE
+    // (architect 2026-12-25).
+    // THE TEMPO ARM, IN BOTH AUDIO VIEWS, TAKES THE NEAREST CENT: the
+    // hand's travel is a real number of cents, the store holds the nearest
+    // whole one (written when the nearest changes, so the label ticks at
+    // the half step, the first cent half a step from the crossing either
+    // way), and in target view the picture stands at the real value
+    // between two cents — "value drag should stretch the waveform
+    // continuously and then round at the end". The hand's travel writes
+    // the same cent whichever view shows it.
+    // THE TWO BOUND ARMS TRUNCATE TOWARD ZERO, as they always have: the
+    // count is SYMMETRIC about the origin — the first step up and the first
+    // step down are both a full per_step away — so a hand wobbling inside
+    // the dead band around the crossing writes nothing in either direction
+    // (flooring instead would make the downward half fire a step just below
+    // the origin). WHY THEY KEEP IT: a bound has no picture to stand
+    // between two values, so nothing of it is continuous and nothing is
+    // rounded at an end; the tempo arm's picture is, and its store takes
+    // the cent the picture stands nearest.
+    if (app.value_drag.cell == MarkerCell::Payload) {
+        apply_tempo_motion(travel / per_step);
+        return;
+    }
     const int64_t steps =
         static_cast<int64_t>(std::trunc(travel / per_step));
     if (steps == app.value_drag.last_steps) return;
@@ -130,20 +318,7 @@ void ValueDragOps::apply_motion(double mouse_y) {
     const int64_t target = app.value_drag.start_value + steps;
 
     const int idx = app.value_drag.marker;
-    if (app.value_drag.cell == MarkerCell::Payload) {
-        // THE TEMPO WRITE, THROUGH THE POINTER'S ONE WRITE BODY
-        // (warp_tempo_drag_write, warpmarkers_ops.h — the step's own move
-        // and write owners, a pass frozen at its first write, the bracket
-        // and a deviation chain's last term walling it in silence), which
-        // the tempo drag calls too (tempo_drag.cpp): the two write the same
-        // field of a warp marker and differ only in which marker and in how
-        // the cent is found, here the pressed marker's start plus the step
-        // count. A cent that lands where the marker stands wrote nothing,
-        // and owes nothing below.
-        if (!warp_tempo_drag_write(app, idx, app.value_drag.start_value,
-                                   app.value_drag.start_scale, target))
-            return;
-    } else if (app.value_drag.column == 'P') {
+    if (app.value_drag.column == 'P') {
         const std::vector<GuiPhaseResetMarker>& pv =
             app.phaseresetmarkers.markers();
         if (idx < 0 || idx >= static_cast<int>(pv.size())) return;
@@ -178,11 +353,12 @@ void ValueDragOps::apply_motion(double mouse_y) {
         if (GuiWarpMarker* m = app.warpmarkers.marker_mut(idx))
             iter_bound_step_write(*m, cell, landing);
     }
-    // THE CUES THE STEP CHANGED AND NOTHING ELSE, per step (architect
-    // 2026-11-16, the beats: a step's frame repaints what it changed, so it
-    // is a small repaint, less of the canvas redrawn and uploaded; the GPU
-    // draws every frame whole, GuiPlatform::present). The flag's
-    // number (or its cell's) is what moved —
+    // THE CUES THE STEP CHANGED AND NOTHING ELSE, per step — THE BOUND ARMS'
+    // ANSWER HERE, AND THE TEMPO ARM'S IN SOURCE VIEW (apply_tempo_motion's
+    // same call) (architect 2026-11-16, the beats: a step's frame repaints
+    // what it changed, so it is a small repaint, less of the canvas redrawn
+    // and uploaded; the GPU draws every frame whole, GuiPlatform::present).
+    // The flag's number (or its cell's) is what moved —
     // and with it, off the same store, whatever other label reads it: a
     // tie follower's cells (the leader's bracket), a strike entering or
     // leaving the red set, this marker's or another's — and every one of
@@ -197,27 +373,16 @@ void ValueDragOps::apply_motion(double mouse_y) {
     // reads the reset's frame and the seed lattice, never a bracket); the
     // KEYS that read the value — the arrows at a bracket's wall, INHERIT at
     // a pass's freeze, a top-row key that asks the store — are the KEYS
-    // section's, published at the tick. And NO MAP IS RE-LAID: in target view the
-    // flags keep sitting on the DISPLAYED basis until the commit's own tail
-    // re-warps the plate (the release's, which moves from the frozen map to
-    // the live one on the map's blend where its terms hold:
-    // GuiInputHandler::lift_value_drag, canvas_scroll.h's THE MAP'S BLEND)
-    // — the marker drag's precedent exactly, where the
-    // proposal paints on the frozen basis and the map re-lands at the
-    // release; the trim's scrim and the ruler sit on that same frozen basis
-    // (the item basis and its displayed map, promoted only by a frame the
-    // freeze lets promote; the plate's), so a tempo step that moves the LIVE
-    // map moves no painted column.
-    // WHAT MAKES THAT TRUE IS NOT THIS FUNCTION'S RESTRAINT (2026-09-10):
-    // the write above lands in the LIVE store, so the target
-    // map's hash moves with it and the per-tick dirty-detect would dispatch a
-    // full waveform render — and publish its map and rebuild the flags — every
-    // step of travel (value_drag_px_per_step). The gesture is a member of displayed_basis_frozen
-    // (app_state.h), which shuts the worker's dispatch AND its publication for
-    // the drag's life, and the tick's live-total backstop (main.cpp) is gated
-    // on the same bit, so no clamp can page the viewport sideways under a hand
-    // moving vertically. Both gates lift at the commit, which clears the state
-    // before it runs the tail.
+    // section's, published at the tick. AND NO MAP MOVES UNDER THESE ARMS:
+    // a bound writes none, and in source view no picture reads the tempo.
+    // THEY STAND UNDER THE DISPLAYED-BASIS FREEZE (value_drag_freezes and
+    // displayed_basis_frozen, app_state.h, which argue it): the worker's
+    // dispatch and its publication are shut for the drag's life, and the
+    // tick's live-total backstop (main.cpp) is gated on the same term, so
+    // nothing re-lays the picture under a hand that is stepping a value.
+    // Both gates lift at the commit, which clears the state before it runs
+    // its tail. (THE TEMPO ARM IN TARGET VIEW is no member: its picture
+    // follows the pen, apply_tempo_motion.)
     // THE REBUILD, IN THE EVENT (Viewport::refresh_flag_cache,
     // fingerprint-guarded, no plate render — the marker drag's own call):
     // the damage above is its tail's, so it is declared before this event
@@ -233,7 +398,9 @@ void ValueDragOps::commit() {
     // READ, CLEAR, THEN ACT — the release bodies' standing shape, so the tail
     // below runs with no gesture live (follow's scroll asks
     // any_pointer_gesture_active, and this body's own tail moves the
-    // camera through the reseat).
+    // camera through the reseat), under no freeze of the displayed basis and
+    // with no hand on the map's blend (value_drag_freezes,
+    // map_blend_hand_holds, app_state.h).
     ValueDragState st = std::move(app.value_drag);
     app.value_drag = ValueDragState{};
     // THE LAMP IS SPENT (architect 2026-10-11): a value drag BEGAN — this
@@ -273,21 +440,31 @@ void ValueDragOps::commit() {
                                 /*held=*/st.marker))
         return;
     // THE VIEWPORT'S LANES AND THE WAVEFORM, WHOLE, ONCE, AT THE GESTURE'S
-    // END: one wide frame a gesture, at the lift, with the freeze cleared
-    // above — where the motion's steps each damaged their changed cues alone
-    // (apply's tail). NOT FOR THE STEM: the stem is the playhead's line in
-    // its flag's fill (paint_playheads), so a tempo write moves none and
-    // recolors none. A value that puts a marker in or out of
-    // the RED set (one that normalizes to the 1.00 fallback) changes its
-    // label's STRIKE, a cue of the flag cache's surface, and the step that
-    // wrote it damaged that cue. In target view the tail's kick below
-    // re-warps and repaints the plate beside it.
+    // END: one wide frame a gesture, at the lift, with the gesture's state
+    // cleared above — where the motion's steps in source view each damaged
+    // their changed cues alone (apply's tail), and in target view each
+    // kicked (apply_tempo_motion). NOT FOR THE STEM: the stem is the
+    // playhead's line in its flag's fill (paint_playheads), so a tempo
+    // write moves none and recolors none. A value that puts a marker in or
+    // out of the RED set (one that normalizes to the 1.00 fallback) changes
+    // its label's STRIKE, a cue of the flag cache's surface, and the step
+    // that wrote it damaged that cue.
     viewport.invalidate_waveform_area();
     // AND THE TEMPO WRITE'S SHARED TAIL — the target-view re-warp, the focus's
     // re-land on its post-write image and the preview trigger — through the
     // ONE body the two keyboard step arms call (warp_tempo_write_tail,
     // warpmarkers_ops.h). The step and the drag write the same field, so they
-    // owe the same tail and must not spell it twice.
+    // owe the same tail and must not spell it twice. WHAT IT DOES IN TARGET
+    // VIEW, WHERE THE MOTIONS ALREADY KICKED AND TOWED: its kick finds the
+    // camera clamped and re-validates it; its reseat finds the cursor on the
+    // marker's image (the tow's) and writes it the value it holds, so the
+    // hold's test there is the motion's, made at the tow; and ITS
+    // KEEP-VISIBLE IS THE PAGE AT THE LIFT — where the flag rode the
+    // picture off the window under the pen, the camera comes to it now, and
+    // rides the lift's blend (GuiInputHandler::lift_value_drag). THE
+    // PREVIEW'S TRIGGER IS HERE AND ONCE A DRAG, never a motion's: in
+    // target view a trigger kills the running preview and dispatches
+    // another (GuiTargetRender::trigger).
     warp_tempo_write_tail(app, audio, viewport, target_render,
                           TempoTailHold::OutWhereTheImageMoves);
 }

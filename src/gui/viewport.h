@@ -330,10 +330,13 @@ struct Viewport {
         // The tick backstop (main.cpp) remains cheap belt-and-braces insurance
         // for any future total-changing path that skips this reclamp — with
         // every edit tail synchronous, no NAMED asynchronous case drives
-        // it, and the one edit that defers its re-land to a gesture's commit
-        // (the value drag) is gated out of that backstop for the gesture's
-        // life, so it reaches the tick exactly once, here, through this call.
-        // UNDER THE TEMPO DRAG THIS RECLAMP IS THE ONE ROAD BY WHICH THE
+        // it: the value drag's tempo arm in target view kicks through this
+        // call at each write, as the tempo drag does, and the value drag's
+        // other arms, which stand under the displayed-basis freeze and are
+        // gated out of that backstop (value_drag_freezes, app_state.h),
+        // move no live total.
+        // UNDER THE TEMPO DRAG, AND UNDER THE VALUE DRAG'S TEMPO ARM IN
+        // TARGET VIEW, THIS RECLAMP IS THE ONE ROAD BY WHICH THE
         // CAMERA MOVES UNDER A PEN THAT IS DOWN: a squeeze that brings the
         // song's end inside the window walls the viewport at the shorter
         // song (tempo_drag.h's THE SONG'S END says what the picture does,

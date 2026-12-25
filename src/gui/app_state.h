@@ -519,7 +519,10 @@ struct DragState {
 // posture's whole contract lives)
 // a plain flag press-and-drag steps a value VERTICALLY — one step per
 // value_drag_px_per_step() device px of travel, UP = INCREASE, measured from
-// the y where the drag gate was crossed (2026-09-29) — and THE HORIZONTAL
+// the y where the drag gate was crossed (2026-09-29), the tempo's the cent
+// NEAREST the hand's real travel and a bound's the whole steps it has
+// passed (the two counts and why they differ at
+// ValueDragOps::apply_motion, value_drag.cpp) — and THE HORIZONTAL
 // MARKER DRAG IS OFF ON EVERY FLAG (the
 // architect: "we never allow multi-axis dragging; flags move up and down or
 // not at all"). What it steps is the cell the press landed on, through the
@@ -543,7 +546,9 @@ struct DragState {
 // IT IS THE MARKER DRAG'S SIBLING, NOT ITS STATE: DragState above holds a
 // POSITION proposal in the displayed domain with walls, an overlay and a
 // commit-time column snap, and none of that has a meaning here — a value has
-// no map, no column and no reorder. The flag's drags never stand together (the
+// no column and no reorder, and the one map this gesture reads is the tempo
+// arm's in target view, where the picture is mixed from the two neighboring
+// cents' maps under the pen (`rides`, below). The flag's drags never stand together (the
 // crossing forks on the postures and begins at most one of the three), and each
 // keeps its own record so none has to carry a field another reads.
 //
@@ -590,10 +595,49 @@ struct ValueDragState {
     // which is what makes the conversion lossless. Neither bound arm reads it
     // (a bound is one integer and carries no scale).
     std::optional<double> start_scale;
-    // The step count the last applied motion landed on. The motion arm returns
+    // The step count the last applied motion landed on, THE BOUND ARMS' (the
+    // count that truncates, value_drag.cpp). The motion arm returns
     // early when the count has not moved, so a hand wandering inside one step's
     // value_drag_px_per_step() writes nothing and damages nothing.
     int64_t    last_steps  = 0;
+    // THE TEMPO ARM'S CENT, IN BOTH AUDIO VIEWS (architect 2026-12-25; the
+    // count's rule at ValueDragOps::apply_motion): the cent the last motion
+    // landed on — the NEAREST whole cent to the hand's real value, the
+    // begin's seed until one moves it (TempoDragState's last_cents) — and
+    // THE STEP'S WALLS for this marker, asked of the step's move owner at
+    // the begin as the tempo drag asks its governor's (warp_tempo_step_move:
+    // the bracket, and a deviation chain's last term), which the real value
+    // is held to.
+    int64_t    last_cents = 0;
+    int64_t    min_cents  = 0;
+    int64_t    max_cents  = 0;
+    // THE TEMPO ARM IN TARGET VIEW RIDES THE PICTURE (architect 2026-12-25:
+    // "value drag should stretch the waveform continuously and then round at
+    // the end, just like horizontal drag of the next marker does right
+    // now"; the rule at the head of value_drag.h): set at the begin for the
+    // Payload cell in target view, and it holds for the drag's life (no key
+    // arrives mid-gesture, so no view switches under it). Where it is set
+    // the gesture is NO MEMBER OF THE DISPLAYED-BASIS FREEZE
+    // (value_drag_freezes, beside displayed_basis_frozen) and holds the
+    // map's blend (map_blend_hand_holds, with it; canvas_scroll.h's THE
+    // HAND-HELD SHARE).
+    bool       rides = false;
+    // WHAT THE RIDING ARM'S PICTURE IS MIXED FROM (TempoDragState's fields,
+    // for the pressed marker in the governor's place): the live map's own
+    // resolved list as it stood at the begin, the slots in it that carry
+    // the pressed marker's tempo (tempo_carrier_slots, warp_frame_map_view.h;
+    // EMPTY for a marker whose tempo moves no picture — a coincident member,
+    // a disabled marker — and then nothing is mixed), and THE PAIR: the two
+    // neighboring cents around the hand's real value, `below` and
+    // `below` + 1, with their candidate maps (tempo_candidate_map), kept
+    // while the value stays between them; `pair` false until a motion needs
+    // one.
+    std::vector<MarkerForRender> resolved;
+    std::vector<std::size_t>     carriers;
+    bool    pair  = false;
+    int64_t below = 0;
+    std::vector<WarpFrameMapSegment> map_below;
+    std::vector<WarpFrameMapSegment> map_above;
     // The undo payload of the TEMPO arm, captured at the begin and pushed by
     // the commit iff the field netted a change — the tempo's
     // tempo_inherits/tempo_cents PAIR (a pass converted and dragged back to its
@@ -18581,6 +18625,28 @@ displayed_or_live_target_map(const AppState& app, const GuiAudio& audio);
 const std::vector<WarpFrameMapSegment>&
 act_painted_target_map(const AppState& app, const GuiAudio& audio);
 
+// THE VALUE DRAG THAT STANDS UNDER THE FREEZE (displayed_basis_frozen's
+// term, argued there): a value drag whose picture does not follow the pen —
+// every arm but the tempo arm in target view (ValueDragState::rides). ITS
+// OTHER READER is the tick's live-total backstop (main.cpp), which defers
+// for exactly these drags: the riding arm clamps as it writes (its kick),
+// and no other arm moves the live total in the view it runs in.
+inline bool value_drag_freezes(const AppState& app) {
+    return app.value_drag.active && !app.value_drag.rides;
+}
+
+// A HAND HOLDS THE MAP'S BLEND (canvas_scroll.h's THE HAND-HELD SHARE;
+// architect 2026-12-24, the tempo drag; 2026-12-25, the value drag's tempo
+// arm in target view): one of the two drags whose pen sets the share
+// stands. ITS READERS, the one enumeration (canvas_scroll.cpp): the blend's
+// comparator, which lands a held share no hand holds (map_blend_picture_left:
+// a force-end's commit alone), and the start's standing terms, under which
+// no spring starts while a hand holds (map_blend_may_run).
+inline bool map_blend_hand_holds(const AppState& app) {
+    return app.tempo_drag.active ||
+           (app.value_drag.active && app.value_drag.rides);
+}
+
 // displayed_basis_frozen: THE DISPLAYED-BASIS FREEZE'S MEMBERSHIP — the ONE
 // owner (2026-08-22) of which pointer states freeze the waveform worker's
 // dispatch AND its publication (maybe_enqueue_waveform_render /
@@ -18599,9 +18665,10 @@ act_painted_target_map(const AppState& app, const GuiAudio& audio);
 // drag on a PAINTED subject — the marker drag — or ANY
 // PENDING PRESS WHOSE STORED POINT A LATER STEP CONVERTS THROUGH THE DISPLAYED
 // BASIS, i.e. a press that AIMS one (pending_marker_press, 2026-09-24), OR
-// — the value drag, argued in full at the bottom of this block — a drag that
-// writes the LIVE STORE per motion event, where the freeze runs the other way
-// and protects the screen from the store. THE FREEZE STARTS AT THE AIMED
+// — the value drag where it does not ride the picture, argued in full at the
+// bottom of this block — a drag that writes the LIVE STORE per motion event
+// while its picture stands, where the freeze runs the other way and protects
+// the screen from the store. THE FREEZE STARTS AT THE AIMED
 // PRESS, not at the grab-gate crossing: the crossing CONVERTS the press's STORED
 // press_x through the then-current displayed basis (the marker path's
 // begin_drag), so the epoch the
@@ -18641,42 +18708,50 @@ act_painted_target_map(const AppState& app, const GuiAudio& audio);
 // consumer of it: that predicate answers "some pointer gesture is live", this
 // one "the displayed paint basis may not move".
 //
-// THE VALUE DRAG IS HERE FOR THE OPPOSITE REASON TO EVERY OTHER MEMBER
-// (2026-09-10). They are absolute drags on a painted subject, or the presses
-// that aim them, and the freeze protects the GESTURE from a basis that moves
-// under it. This one writes THE LIVE STORE per motion — the marker drag's proposal
-// is an overlay, this drag's cents land in the warp store as the hand moves —
-// so in target view every motion changes the target map's hash, and without
-// the freeze the tick's dirty-detect would dispatch a full waveform render per
-// step of travel and publish a NEW map (and a rebuilt flag row) under
-// the hand. (The tempo drag writes the same field as the pen crosses each
-// cent and is the
-// value drag's OPPOSITE here: its hand moves sideways, along the axis the
-// map moves the picture on, and the picture moving under it, exactly where
-// the pen is, is what it shows (canvas_scroll.h's THE HAND-HELD SHARE); this
-// hand moves vertically, and a picture sliding sideways under it is what
-// the freeze keeps off the screen.) The freeze protects the SCREEN from the store, which is what makes
-// the gesture's own ruling true: motion damages the cues its step changed
-// alone (the flag cache's rebuild in the event, value_drag.cpp), the flags
-// keep sitting on the DISPLAYED basis, and the map re-lands ONCE, at the
-// commit, through the tempo write's shared tail (value_drag.cpp). The commit
-// clears app.value_drag BEFORE it runs that tail, so the tail's synchronous
-// rebuild lands in the ordinary unfrozen way, and the staged pair the deferral
-// held promotes at the first frame that carries the repair damage — the marker
-// drag's own road out. (Its own PENDING press is already a member
-// above: the same pending arms every flag drag, so the freeze covers this gesture
-// from the press through the crossing and on to the release with no gap.)
+// THE VALUE DRAG IS HERE WHERE IT DOES NOT RIDE THE PICTURE, AND FOR THE
+// OPPOSITE REASON TO EVERY OTHER MEMBER (2026-09-10; value_drag_freezes,
+// above, its term). They are absolute drags on a painted subject, or the
+// presses that aim them, and the freeze protects the GESTURE from a basis
+// that moves under it. This one writes THE LIVE STORE per motion — the marker
+// drag's proposal is an overlay, this drag's values land in the store as the
+// hand moves — and the freeze protects the SCREEN from the store: motion
+// damages the cues its step changed alone (the flag cache's rebuild in the
+// event, value_drag.cpp) and the flags keep sitting on the DISPLAYED basis.
+// ITS ARMS THAT STAND UNDER IT: EVERY ARM IN SOURCE VIEW, where no picture
+// reads the tempo, and THE TWO BOUND ARMS in both columns and both audio
+// views, a bound changing no map. The commit clears app.value_drag before
+// its tail, so whatever the tail rebuilds lands in the ordinary unfrozen
+// way, and a staged pair the deferral held promotes at the first frame that
+// carries the repair damage — the marker drag's own road out.
+// ITS TEMPO ARM IN TARGET VIEW IS NO MEMBER (architect 2026-12-25: "value
+// drag should stretch the waveform continuously and then round at the end,
+// just like horizontal drag of the next marker does right now";
+// ValueDragState::rides, the rule at the head of value_drag.h). It stands
+// OUT IN THE TEMPO DRAG'S CLASS, for that drag's reasons, above: it writes
+// the store — the pressed marker's tempo — at each motion that moves the
+// nearest cent and kicks there, so the plate is re-warped to the live map
+// and the flags re-laid at once, and between two cents the picture is the
+// mix the pen holds (canvas_scroll.h's THE HAND-HELD SHARE): the basis MUST
+// move under it, that moving picture being the gesture. Its count is the
+// hand's vertical travel, converted through no map and no camera, and it
+// holds no overlay across the motions. THE PICTURE DOES MOVE SIDEWAYS UNDER
+// A HAND THAT MOVES VERTICALLY THERE, and that is the ruling: the stretch
+// the hand is making, shown as it is made. (Its own PENDING press is a
+// member like every flag press's, so the picture stands from the aimed
+// press to the crossing; for the riding arm the freeze ends there, for the
+// others it runs on to the release with no gap.)
 //
 // NO GESTURE PATH REACHES A SYNCHRONOUS PLATE REBUILD WHILE THIS HOLDS
 // (architect 2026-09-24): force_synchronous_waveform_rebuild carries no freeze
 // check of its own, and the grep that it has no in-freeze caller is at its
 // definition (waveform_cache.cpp). The marker drag's playhead tow writes
 // through Viewport::tow_playhead_to and scrolls nothing. (The tempo drag's
-// kick and its held blend's frames run outside it: that drag begins at the
-// crossing, which has cleared the pending, and is no member.)
+// kick and its held blend's frames run outside it, and so do the riding
+// value drag's: each begins at the crossing, which has cleared the pending,
+// and is no member.)
 inline bool displayed_basis_frozen(const AppState& app) {
     return app.drag.active ||
-           app.value_drag.active ||
+           value_drag_freezes(app) ||
            app.pending_marker_press.active;
 }
 

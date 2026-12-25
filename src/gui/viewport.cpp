@@ -591,7 +591,11 @@ void Viewport::reseat_playhead_to(int64_t new_sample) {
 // label paste among it (flag_editor.cpp). NOT THE HOLD'S OWN CASES, which
 // keep the plain reseat or the tow and the bit lit, the cursor changing
 // columns with its marker: the target-view nudge (warp_tempo_write_tail's
-// GoesWithTheMarker) and the tempo drag (tow_playhead_to). NOT DELETE, whose
+// GoesWithTheMarker) and the tempo drag (tow_playhead_to). THE VALUE DRAG'S
+// MOTIONS IN TARGET VIEW TOW TOO, and make this body's test themselves, at
+// the tow (ValueDragOps::apply_tempo_motion: the bit out at the first tow
+// that moves the cursor), so its lift's call here finds the cursor standing
+// on the image and only its keep-visible is left to act. NOT DELETE, whose
 // re-land is the playhead's own instant with no marker left to hold, nor
 // the history view's warp revert (the reseat's other routes, above).
 void Viewport::reseat_playhead_on_written_focus(int64_t image) {
@@ -800,7 +804,11 @@ void Viewport::translate_playhead_to(int64_t new_sample) {
 // (TempoDragOps::apply_motion), so the plate DOES move, the kick's own
 // damage is the whole area's and covers these columns, the rebuild is the
 // kick's to owe, and the clamp here re-validates a camera the kick has
-// already settled.
+// already settled. THE VALUE DRAG'S TOW IN TARGET VIEW (architect
+// 2026-12-25; ValueDragOps::apply_tempo_motion) is that same call in that
+// same place, after its kick, onto the PRESSED marker's image, which moves
+// only where a reference before the marker takes its definition's duration;
+// that caller puts the hold posture out where the cursor moved.
 void Viewport::tow_playhead_to(int64_t new_sample) {
     if (audio.total_frames() <= 0) return;
     if (!plate_playhead_column_) {

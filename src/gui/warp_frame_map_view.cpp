@@ -12,6 +12,8 @@
 #include <cstdint>
 #include <iterator>
 #include <limits>
+#include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -163,6 +165,48 @@ std::vector<WarpFrameMapSegment> tempo_candidate_map(
     auto map = build_warp_frame_map(trial, scale, sample_rate, total_frames);
     if (!map) return {};
     return std::move(*map);
+}
+
+namespace {
+
+// THE RESOLVED LIST'S SLOT ON A FRAME, or none (tempo_carrier_slots'
+// declaration says why the frame names the slot).
+std::optional<std::size_t> resolved_slot_on_frame(
+        const std::vector<MarkerForRender>& resolved, int64_t frame) {
+    const auto it = std::lower_bound(
+        resolved.begin(), resolved.end(), frame,
+        [](const MarkerForRender& m, int64_t f) { return m.time_frame < f; });
+    if (it == resolved.end() || it->time_frame != frame) return std::nullopt;
+    return static_cast<std::size_t>(it - resolved.begin());
+}
+
+}  // namespace
+
+std::vector<std::size_t> tempo_carrier_slots(
+    const AppState& app, const std::vector<MarkerForRender>& resolved,
+    int index, int sample_rate, long total_frames) {
+    // The rule and the walk's terms are at the declaration.
+    std::vector<std::size_t> carriers;
+    const std::vector<GuiWarpMarker>& mv = app.warpmarkers.markers();
+    const int n = static_cast<int>(mv.size());
+    if (index < 0 || index >= n) return carriers;
+    const std::optional<std::size_t> own = resolved_slot_on_frame(
+        resolved, mv[static_cast<std::size_t>(index)].time_frame);
+    if (!own) return carriers;
+    carriers.push_back(*own);
+    const std::set<int>& members =
+        warp_red_flag_set_cached(app, sample_rate, total_frames).collapsed;
+    for (int i = index + 1; i < n; ++i) {
+        const GuiWarpMarker& m = mv[static_cast<std::size_t>(i)];
+        if (effective_disabled(mv, i)) continue;
+        if (members.count(i)) break;
+        if (!m.label_ref.empty()) continue;
+        if (!m.tempo_inherits) break;
+        if (const std::optional<std::size_t> slot =
+                resolved_slot_on_frame(resolved, m.time_frame))
+            carriers.push_back(*slot);
+    }
+    return carriers;
 }
 
 uint64_t warp_frame_map_hash(const std::vector<WarpFrameMapSegment>& map) {

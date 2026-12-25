@@ -4209,8 +4209,9 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
     if (app.value_drag.active) {
         // THE VALUE DRAG'S OWN END, beside the marker drag's below and on the
         // same rule: the release commits what the motion wrote — the tempo
-        // arm's one undo entry, or nothing at all on a bound — and its
-        // re-warp moves (lift_value_drag).
+        // arm's one undo entry, or nothing at all on a bound — and in target
+        // view the picture glides from the mix the pen held to the live
+        // map, the nearest cent's (lift_value_drag, canvas_scroll.cpp).
         lift_value_drag();
         return;
     }
@@ -4226,33 +4227,6 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
     if (!app.drag.active) return;
     // The marker reposition drag's own end.
     marker_drag.commit_drag();
-}
-
-// THE VALUE DRAG'S LIFT (the declaration, input_handler.h): THE COMMIT, INSIDE
-// ONE ACT FOR THE CAMERA (architect 2026-12-25; canvas_scroll.h's THE CAMERA
-// IN FLIGHT, THE PEN'S TWO ENDS THAT ARE ACTS). The step and the drag are
-// one write with two hands (warp_tempo_write_tail's head), so the lift ends
-// as Up / Down's act does: the re-warp glides, and a camera the commit's
-// tail moved — the reseat's page to keep the focus in view, the kick's
-// reclamp of a shortened song — rides that blend from the camera shown.
-// WHAT THE ACT'S END READS HERE, each read at this instant: THE FREEZE HAS
-// ENDED — the commit clears app.value_drag ahead of its tail, the pending
-// press was cleared at the crossing that began the drag, and no marker drag
-// stands beside it (displayed_basis_frozen's three members) —; THE MAP AS
-// PAINTED IS THE MAP THE DRAG STOOD FROZEN ON (the displayed map: the
-// contact's down landed any blend, so the act's entry seats none, and the
-// tail's kicks only STAGE a basis, which a frame promotes), which is the
-// picture on the glass and so the blend's `from`; THE MAP'S WORD DID NOT
-// CHANGE INSIDE THIS ACT (the motions wrote the store), so the blend's start
-// answers from the two maps themselves and the camera rides it as under any
-// map that moves the picture (end_camera_act's `map_moves`); the travel is
-// read at the live zoom, which no drag writes. A lift that wrote no map (a
-// bound's drag, a wander back to the start, a drag in source view) finds
-// the two maps' words equal, starts nothing and moves no camera.
-void GuiInputHandler::lift_value_drag() {
-    const GuiCameraAct act = begin_camera_act();
-    value_drag.commit();
-    end_camera_act(act);
 }
 
 // END every in-flight pointer gesture THROUGH ITS OWN RELEASE BODY. The one
@@ -4284,9 +4258,12 @@ void GuiInputHandler::finalize_active_drags() {
     // becomes the store) and pushes the one undo entry iff the drag netted a
     // change — the release path exactly, so Undo reverts it.
     if (app.drag.active) marker_drag.commit_drag();
-    // THE VALUE DRAG COMMITS TOO (2026-09-10) — the release path exactly, so
-    // a resize or the window's close leaves the value the hand had
-    // reached and, on the tempo arm, the one undo entry that takes it back.
+    // THE VALUE DRAG COMMITS TOO (2026-09-10) — the release's commit
+    // exactly, so a resize or the window's close leaves the value the hand
+    // had reached and, on the tempo arm, the one undo entry that takes it
+    // back; where that arm held the map's blend (target view) the picture's
+    // last half cent is landed at once by the blend's step (a held blend
+    // with no hand holding it), where the release glides it.
     if (app.value_drag.active) value_drag.commit();
     // THE TEMPO DRAG COMMITS TOO (2026-12-24) — the release's commit
     // exactly: the governor's tempo stands on the cent nearest where the pen
