@@ -1285,7 +1285,8 @@ struct GuiInputHandler {
     // land_map_blend there):
     //   * seat_map_blend — begin_camera_act's: a running blend landed for the
     //     act's decisions, the map as painted, its share's velocity and
-    //     clock and whether a flight carried it kept;
+    //     clock and whether a flight carried it kept, and of a paced share
+    //     the time it still had; the act's run bit lowered;
     //   * settle_map_blend — end_camera_act's, with the act's entry and its
     //     name: the start asked where the picture's terms stand
     //     (map_blend_stands_over), WHATEVER THE ACT'S CAMERA DID (architect
@@ -1296,13 +1297,19 @@ struct GuiInputHandler {
     //     refuses the start its Moves land;
     //   * map_blend_may_run, map_blend_picture_left — the start's standing
     //     terms and the step's comparator, each said once for the blend's
-    //     bodies and the flight's;
+    //     bodies and the flight's; `paced` waives the one term a held key's
+    //     run does not answer to, the system's animations (the rule's THE
+    //     PACED SHARE);
     //   * start_map_blend — the start's one body (its call sites enumerated
     //     at the rule's WHERE IT STARTS, there alone): from the map as
     //     painted to the live map where the rule's terms hold — none while
-    //     a tempo drag stands, whose picture is the hand's; its answer says
-    //     whether it started, and if not whether nothing travels or a term
-    //     refused (GuiMapBlendStart, canvas_scroll.h);
+    //     a hand holds the share, whose picture is the hand's; its answer
+    //     says whether it started, and if not whether nothing travels or a
+    //     term refused (GuiMapBlendStart, canvas_scroll.h).
+    //     `act_changed_map`, the act's end's own derivation
+    //     (settle_map_blend), decides with the act's run bit whether the
+    //     start is PACED (the rule's THE PACED SHARE); the tempo drag's
+    //     lift, no act, passes false;
     //   * tick_map_blend — the tick's, ahead of its early returns: while a
     //     blend on ITS OWN SPRING lives the damage that invites the next
     //     frame (a blend held by the pen asks none: its motions owe their
@@ -1310,13 +1317,14 @@ struct GuiInputHandler {
     //   * step_map_blend — the pre-paint hook's, at the frame's own time
     //     `frame_ns` (0: now): the comparator's landings, the share stepped,
     //     the shown map and the plate's rebuild owed, or its rest landed; a
-    //     share the flight sets is stepped in the flight's step.
+    //     share the flight sets is stepped in the flight's step; a paced
+    //     share is stepped by its pace, in either.
     void seat_map_blend();
     GuiMapSettle settle_map_blend(const GuiCameraAct& a, uint64_t act);
     bool map_blend_stands_over(const GuiCameraAct& a) const;
-    bool map_blend_may_run() const;
+    bool map_blend_may_run(bool paced = false) const;
     bool map_blend_picture_left() const;
-    GuiMapBlendStart start_map_blend();
+    GuiMapBlendStart start_map_blend(bool act_changed_map);
     void tick_map_blend();
     void step_map_blend(int64_t frame_ns);
     // THE VALUE DRAG'S LIFT (on_button_release's and the lost button's arms;

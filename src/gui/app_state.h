@@ -2618,6 +2618,18 @@ inline int64_t long_press_timeout_ms() {
     return platform_gestures().long_press_timeout_ms;
 }
 
+// THE PERIOD OF A HELD KEY'S RUN, in seconds: the platform's key-repeat
+// delay, ViewConfiguration.getKeyRepeatDelay() (platform_gestures.h, which
+// says how it relates to the chrome's own reading of the same call,
+// UiKeys.Repeat). CARRIED, NOT RETUNED: no number of ours stands for it.
+// Its one reader is the start of the map's blend's paced share
+// (GuiInputHandler::start_map_blend; canvas_scroll.h's THE PACED SHARE),
+// the time one step of a run takes the picture.
+inline double key_repeat_period_s() {
+    return static_cast<double>(platform_gestures().key_repeat_delay_ms) /
+           1000.0;
+}
+
 // THE DRAG GATE — THE ONE TRAVEL THAT MAKES ANY PRESS OF THE CANVAS ITS DRAG
 // (architect 2026-11-30): the platform's touch slop,
 // ViewConfiguration.getScaledTouchSlop(), device px as the platform scaled
@@ -16764,7 +16776,10 @@ static_assert(redesign_button_shift_admits(RedesignButton::TransportSkipBack) &&
 // run; it carries the run bit, and the run's end is a command of its own
 // (KeyRunEnd, ui_command.h), which tell the target render a run stands: its
 // preview's render waits for the release (GuiTargetRender's THE HELD KEY'S
-// RUN, target_render.h). A run stops where the key greys (EVERY BUTTON IS
+// RUN, target_render.h); and each step's run bit, it alone, tells the map's
+// blend, whose share a step that re-warps the picture in target view paces
+// at the run's own period in place of the spring (canvas_scroll.h's THE
+// PACED SHARE). A run stops where the key greys (EVERY BUTTON IS
 // TRUTHFUL), the chrome ending it on a disabled key. Its steps arrive inside
 // the undo's tap window on a stock system, so a held run is one undo entry as
 // a burst of taps is (undo.h's head). A repeating key's hover name keeps its

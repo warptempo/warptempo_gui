@@ -38,7 +38,16 @@
 //     detector's span slop, twice touch_slop_px);
 //   * long_press_timeout_ms — ViewConfiguration.getLongPressTimeout(): the
 //     undo's tap-coalesce window (long_press_timeout_ms, app_state.h;
-//     tap_coalesce_ms, undo.h).
+//     tap_coalesce_ms, undo.h);
+//   * key_repeat_delay_ms — ViewConfiguration.getKeyRepeatDelay(): the
+//     period of a held key's run, the pace at which the picture rides from
+//     cent to cent under a run of tempo steps in target view (architect
+//     2026-12-25; key_repeat_period_s, app_state.h; canvas_scroll.h's THE
+//     PACED SHARE). THE CHROME READS THE SAME CALL AT EACH RUN'S START
+//     (UiKeys.Repeat's `delay`, the period its steps are posted at), and
+//     this one is read once, as the five above: a change of the system's
+//     number inside a launch would reach the chrome's next run and the
+//     canvas at the next launch.
 // The canvas's other thresholds, and why no platform value is their twin,
 // are stated at their own owners (the zoom's rate, kNavZoomPxPerLevel; the
 // value drag's step, value_drag_px_per_step, half the touch slop).
@@ -48,6 +57,7 @@ struct GuiPlatformGestures {
     int  double_tap_timeout_ms = 0;
     int  min_scaling_span_px   = 0;
     int  long_press_timeout_ms = 0;
+    int  key_repeat_delay_ms   = 0;
     bool sent                  = false;
 };
 
@@ -62,10 +72,12 @@ namespace platform_gestures_detail {
 inline void set_platform_gestures(int touch_slop_px, int double_tap_slop_px,
                                   int double_tap_timeout_ms,
                                   int min_scaling_span_px,
-                                  int long_press_timeout_ms) {
+                                  int long_press_timeout_ms,
+                                  int key_repeat_delay_ms) {
     platform_gestures_detail::g_platform_gestures = GuiPlatformGestures{
         touch_slop_px, double_tap_slop_px, double_tap_timeout_ms,
-        min_scaling_span_px, long_press_timeout_ms, true};
+        min_scaling_span_px, long_press_timeout_ms, key_repeat_delay_ms,
+        true};
 }
 
 // THE READ, every gesture gate's (the accessors in app_state.h). Unchecked:
@@ -84,7 +96,7 @@ inline const GuiPlatformGestures& platform_gestures() {
 // platform's. Otherwise ONE LINE names what the start took: the display's
 // density as the percent the canvas's scale applied (`density_percent`,
 // gui_main's display_density_percent(), render.h's GUI scale block) and the
-// five gesture numbers received (stderr, which the platform routes to
+// six gesture numbers received (stderr, which the platform routes to
 // logcat under the app's tag, as the start's other lines), so the glass can
 // read what One UI hands an app.
 inline void announce_platform_gestures(int density_percent) {
@@ -99,8 +111,8 @@ inline void announce_platform_gestures(int density_percent) {
                  "warptempo_gui: the platform's numbers: density %d %%, "
                  "touch slop %d px, double-tap slop %d px, double-tap "
                  "timeout %d ms, minimum scaling span %d px, long-press "
-                 "timeout %d ms\n",
+                 "timeout %d ms, key repeat %d ms\n",
                  density_percent, g.touch_slop_px, g.double_tap_slop_px,
                  g.double_tap_timeout_ms, g.min_scaling_span_px,
-                 g.long_press_timeout_ms);
+                 g.long_press_timeout_ms, g.key_repeat_delay_ms);
 }

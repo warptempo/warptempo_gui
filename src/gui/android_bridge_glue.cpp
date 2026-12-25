@@ -125,15 +125,17 @@
 //                                              int doubleTapSlopPx,
 //                                              int doubleTapTimeoutMs,
 //                                              int minScalingSpanPx,
-//                                              int longPressTimeoutMs);
+//                                              int longPressTimeoutMs,
+//                                              int keyRepeatDelayMs);
 //       THE CANVAS'S GESTURE NUMBERS (architect 2026-11-30; platform_gestures.h
 //       owns the rule): from onCreate ONCE, beside nativeDisplayDensity and
 //       BEFORE nativeCreate (the same happens-before): the activity's
 //       ViewConfiguration.get(this).getScaledTouchSlop() and
 //       getScaledDoubleTapSlop(), DEVICE PX as the platform scaled them,
 //       ViewConfiguration.getDoubleTapTimeout(), ms, and
-//       getScaledMinimumScalingSpan(), DEVICE PX, and
-//       ViewConfiguration.getLongPressTimeout(), ms. Stored by
+//       getScaledMinimumScalingSpan(), DEVICE PX,
+//       ViewConfiguration.getLongPressTimeout(), ms, and
+//       ViewConfiguration.getKeyRepeatDelay(), ms. Stored by
 //       set_platform_gestures; gui_main checks and logs them at its start.
 //       Nothing is sent later.
 //   private native void nativeCreate(android.content.res.AssetManager assets,
@@ -686,12 +688,14 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_warptempo_gui_MainActivity_nativeViewConfiguration(
     JNIEnv* /*env*/, jclass /*clazz*/, jint touch_slop_px,
     jint double_tap_slop_px, jint double_tap_timeout_ms,
-    jint min_scaling_span_px, jint long_press_timeout_ms) {
+    jint min_scaling_span_px, jint long_press_timeout_ms,
+    jint key_repeat_delay_ms) {
     set_platform_gestures(static_cast<int>(touch_slop_px),
                           static_cast<int>(double_tap_slop_px),
                           static_cast<int>(double_tap_timeout_ms),
                           static_cast<int>(min_scaling_span_px),
-                          static_cast<int>(long_press_timeout_ms));
+                          static_cast<int>(long_press_timeout_ms),
+                          static_cast<int>(key_repeat_delay_ms));
 }
 
 extern "C" JNIEXPORT void JNICALL

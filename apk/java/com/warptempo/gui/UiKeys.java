@@ -148,7 +148,14 @@ final class UiKeys {
      *   long click sends ONE STEP AT ONCE, the pointer still down, then one
      *   more every {@link ViewConfiguration#getKeyRepeatDelay()} ms, THE
      *   SYSTEM'S KEY-REPEAT RATE (50 ms unless the system's setting says
-     *   otherwise), read when the run starts. No setting and no device key:
+     *   otherwise), read when the run starts. THE CANVAS PACES ITS PICTURE BY
+     *   THAT SAME CALL: under a run of steps that re-warp the picture it
+     *   moves one step's travel a period, and its period is this number as
+     *   the activity sent it once at the start (MainActivity's
+     *   nativeViewConfiguration; src/gui/platform_gestures.h's
+     *   key_repeat_delay_ms; src/gui/canvas_scroll.h's THE PACED SHARE). Each
+     *   step is posted one period after the last one ran, so the steps come
+     *   no faster than that pace. No setting and no device key:
      *   the arrows are the on-screen form of the arrow keys, so Android's
      *   rule for a held arrow key is the nearest stock answer (the platform,
      *   level 3 of the order of authority; Material's spec and library have

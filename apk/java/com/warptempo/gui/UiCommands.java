@@ -83,8 +83,10 @@ final class UiCommands {
      * run bit, every step of the run its first included (UiKeys.Repeat, the
      * roster's Binding). The native side is told the run stands, which holds
      * the preview's render back until the run's end (GuiTargetRender's THE
-     * HELD KEY'S RUN, src/gui/target_render.h), and judges the step as any
-     * tap.
+     * HELD KEY'S RUN, src/gui/target_render.h) and, where the step re-warps
+     * the picture, moves it at the run's even pace in place of a tap's
+     * spring (src/gui/canvas_scroll.h's THE PACED SHARE), and judges the
+     * step as any tap.
      */
     static void keyRunStep(int key, int glyph) {
         nativeCommand(KIND_KEY_TAP, 0L, key, glyph, FLAG_RUN, null);

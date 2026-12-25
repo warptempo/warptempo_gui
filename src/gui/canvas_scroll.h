@@ -607,7 +607,9 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // start at one act's end THE FLIGHT'S SPRING IS THE SHARE OF BOTH
 // (GuiCameraFlight::carries_blend), and the blend's own spring does not run
 // (GuiMapBlend::flown: the flight sets its share, as the pen sets a held
-// one's). Each frame the flight steps makes the shown map at its share, then
+// one's; under a held key's run that share is PACED, the flight's spring
+// carrying it and the run's pace stepping it, THE MAP'S BLEND's THE PACED
+// SHARE). Each frame the flight steps makes the shown map at its share, then
 // places the camera at it. So at s = 0 the frame is the camera shown over
 // the map as painted — the picture on the glass, its bars cut again on the
 // live map's lattice (render.h's THE PLATE'S BARS UNDER THE MAP'S BLEND) —,
@@ -1709,7 +1711,8 @@ void land_canvas_fade(Viewport& viewport);
 // and nothing travels); the live map built; no play standing (the scanner,
 // above); no page of the chrome over the lanes (canvas_scroll_veiled); the
 // system
-// animates (gui_animators_enabled); NO HAND HOLDING THE SHARE
+// animates (gui_animators_enabled; the one term a PACED start does not
+// answer to, THE PACED SHARE, below); NO HAND HOLDING THE SHARE
 // (map_blend_hand_holds, app_state.h: the tempo drag, or the value drag's
 // tempo arm in target view — a spring starts under no pen that holds the
 // share, THE HAND-HELD SHARE); and some instant
@@ -1900,6 +1903,108 @@ void land_canvas_fade(Viewport& viewport);
 // flight at once, land it on the same frame; an act's entry lands it beside
 // the flight's seated landing, and the act's end puts both back as they
 // stood, retargets both, or leaves it landed, by THE CAMERA RIDES THE BLEND.
+// (Where a held key's run paces the share, the flight's spring only carries
+// it: THE PACED SHARE, next.)
+//   THE PACED SHARE — UNDER A HELD KEY'S RUN THE PICTURE MOVES AT ONE EVEN
+// SPEED FROM CENT TO CENT (architect 2026-12-25, of the held tempo step: "it
+// should move fluidly when key repeat is held, though it should continue to
+// step when a single step is given"; GuiMapBlend::paced; THE RULE'S ONE
+// STATEMENT, its bodies start_map_blend and step_paced_share,
+// canvas_scroll.cpp). A key that repeats while held
+// (redesign_button_repeats, app_state.h; the chrome's run, UiKeys.Repeat)
+// sends a step every period of the system's key repeat, and a spring started
+// again at each step ripples the picture's speed, the period beating against
+// the frame. So WHERE AN ACT IS A STEP OF A RUN AND CHANGED THE MAP — Up and
+// Down's tempo step and the Left / Right nudge of target view, through their
+// one tail (warp_tempo_write_tail) and by no line of their own: the term is
+// the act's, never a key's — THE SHARE IS PACED. THE RUN'S RIDE IS UNDER THE
+// HAND, AS A DRAG IS, SO IT RIDES NO SPRING (the Doctrine's ANIMATE BY
+// DEFAULT: under the hand everything is at once), AND ITS PACE IS THE
+// SYSTEM'S, NO NUMBER OF OURS (key_repeat_period_s, app_state.h:
+// ViewConfiguration's key-repeat delay, the period the chrome posts the
+// steps at).
+//   * A STEP IS STILL AN ACT, AT ONCE: the store, the label, the cursor,
+//     the brain's camera and its landing stand on the live map from each
+//     step's instant, every decision as ever; no step is delayed and none
+//     dropped. ONLY THE PICTURE'S ROAD from the map as shown to the live map
+//     changes: an even pace in place of a spring started again at each step.
+//   * THE START (start_map_blend, at the step's act's end; the act's bit,
+//     GuiMapBlend::run_step, raised by the commands' door on the KeyTap's
+//     run bit): the share from 0 on the map as shown to 1 on the live map
+//     in the time T, at the pace 1 / T. T IS ONE PERIOD AFTER THE TIME THE
+//     RIDE IT LANDS ON STILL HAD (the seat's; nothing from rest), so the
+//     picture reaches each cent one period after the cent before, whatever
+//     the steps' own jitter; AND WHERE THAT RIDE HAD RUN OUT BEFORE THE
+//     STEP CAME — the chrome posts each step a period after the last one
+//     ran, so the steps come a little slower than the pace — one period
+//     after this instant, counted from the ride's clock: the leg is
+//     stretched and the pace falls to the steps' own, no frame standing
+//     still. ITS CLOCK is the seated one, the last painted frame's, so its
+//     first frame steps from the map as shown; from rest it is the step's
+//     instant. THE STEADY STATE OF A RUN IS THE SECOND CASE: each step comes
+//     just after the ride before it was due on its cent, and usually before
+//     a frame has painted that arrival, so the seat finds the ride still
+//     live at the last painted frame's share, a fraction of a cent short;
+//     the leg starts there, on that frame's clock, and takes the time since
+//     that clock and one period. Where a frame did paint inside the wait
+//     the ride has landed on its cent, and the leg starts from rest at the
+//     step's instant and takes one period. OVER A SPRING'S BLEND IN MOTION (a glide the run begins
+//     inside; the car's Previous under a run, an undo's glide) THE STEP
+//     TAKES THAT GLIDE'S REST WITH ITS OWN CENT IN ITS ONE PERIOD.
+//   * EACH FRAME (step_map_blend; step_camera_flight where a camera rides)
+//     moves the share by the pace times the frame time since its clock,
+//     HELD AT 1, NEVER PASSING THE STORE'S CENT, where it lands as any
+//     blend lands: a run whose next step has not come (the wall where the
+//     key greys; the wait for a late step with a frame inside it) stands on
+//     the store's cent, and the next step starts from rest. THE TICK
+//     INVITES ITS FRAMES as a moving blend's (tick_map_blend, or the
+//     flight's): no timer of ours.
+//   * WHERE THE SHARE LIVES: in the spring that carries it, the blend's own
+//     or the flight's (THE FLOWN SHARE, above: a paced share may be flown),
+//     its velocity the pace and its clock the last frame's; the bit says
+//     who steps it. So the seat's velocity and clock, a retarget's rate, a
+//     held Move's place and the camera's placement read it with no term of
+//     their own, and A CAMERA A STEP MOVED RIDES THE SAME SHARE, ONE MOTION
+//     (THE LADDER's THE CAMERA RIDES THE BLEND, unchanged in which camera
+//     rides: the keep-visible edge-align of a re-land, the kick's reclamp
+//     of a shortened song, the held column), the flight taking the start's
+//     pace and clock in place of its least squares (fly_camera). A FAR MOVE
+//     OF THE CAMERA BY A RUN'S STEP — the playhead off screen when the hold
+//     begins, the first step's keep-visible bringing it in — therefore
+//     takes one period, where a tap flies it.
+//   * THE RUN'S END TELLS THE BLEND NOTHING (KeyRunEnd is the target
+//     render's alone, GuiInputHandler::on_ui_command): THE RIDE GOES ON TO
+//     THE STORE'S CENT AND STANDS THERE, as it does at a wall, and no spring
+//     takes it. So every run ends the same way: the picture reaches the
+//     last cent at the even pace and stops on it. WHY NO SPRING SETTLES IT:
+//     the chrome learns of the release only at the next step's own time
+//     (UiKeys.Repeat's run() finds the button no longer pressed), so the
+//     end reaches the door about one period after the last step, which is
+//     when the ride arrives on its cent, each leg ending one period after
+//     its step. A spring handed the share there would carry the whole pace
+//     with nothing, or a varying fraction of a frame's travel, left to go,
+//     and would pass the cent and come back by an amount that changes from
+//     run to run. And the run's ride is under the hand: it rides no spring,
+//     to its end.
+//   * "REMOVE ANIMATIONS" STOPS NO PACED SHARE (the hand's own motion is no
+//     animation, as a pan and a held share are none): the start waives that
+//     one term (map_blend_may_run) and neither step lands on it. The ride
+//     runs to its cent there too; nothing of it is a spring's at any time.
+//   * EVERY OTHER RULE HERE HOLDS OF IT AS OF ANY BLEND: the start's other
+//     terms (a slide, a play, a page, a hand holding the share) refuse it
+//     and the live map is painted at once; the one landing lowers the bit;
+//     an act's entry (the car's keys under a run) lands it and keeps the map
+//     as shown, the pace as its velocity and its clock, with the time it
+//     still had; AN ACT THAT CHANGES NO MAP LETS IT GO ON PACED in that time
+//     (a flown one is put back as it stood, the bit with it), and one that
+//     changes the map and is no step of the run starts the spring from the
+//     map as shown with the pace carried, as over any moving blend; a
+//     contact on the canvas lands it, and the door then refuses the run's
+//     steps; the comparator lands it at a play, a page or a switch.
+//   * A SINGLE TAP IS NO RUN: its KeyTap carries no run bit, the act's bit
+//     stays down and the start is the spring's.
+// THE STORE LEADS THE PICTURE by up to one cent after a step; every act's
+// entry lands the ride, so no decision reads a picture behind the store.
 //   A RE-WARP WHILE ONE MOVES (Magnify's toggle mid-flight the precedent: never
 // restarted from rest) starts again FROM THE MAP AS SHOWN, the motion's
 // velocity carried — the old share's velocity on its travel, re-based on the
@@ -1950,7 +2055,9 @@ void land_canvas_fade(Viewport& viewport);
 //     switch of tab, of audio view or of the history view; a play standing;
 //     a live map that is not the one it runs to (a load, a store write
 //     outside an act); a page over the lanes, no audio or a load; the
-//     system's animations going off; and its own rest;
+//     system's animations going off (a spring's term: neither a held nor a
+//     paced share lands on it); and its own rest, or a paced share's
+//     arrival at its cent;
 //   * THE FLIGHT THAT CARRIES IT, at its rest and at each of its own
 //     landings at once (land_camera_flight_now), where a writer outside
 //     an act overtakes it (camera_flight_overtaken), and in its step where
@@ -1977,7 +2084,10 @@ void land_canvas_fade(Viewport& viewport);
 // the waveform's area (tick_map_blend), which invites each frame. A FLOWN
 // SHARE'S FRAMES ARE THE FLIGHT'S (THE FLOWN SHARE, above): stepped in the
 // flight's step, ahead in the hook, the shown map made there with the
-// camera's placement. THE PLATE
+// camera's placement. A PACED SHARE'S FRAMES ARE THESE SAME FRAMES, in
+// whichever of the two steps carries it, the share moved by its pace in
+// place of the spring and its first frame stepping at once (THE PACED
+// SHARE, above). THE PLATE
 // MOVES AS THE ZOOM MOVES IT (architect 2026-12-07, on his glass of this
 // motion: "I feel like I see some pixelation. Is it using the same engine as
 // the zoom for example would? Because if not, it should. That engine has
@@ -2026,6 +2136,23 @@ struct GuiMapBlend {
     // blend's own spring does not run; `from`, `to` and `shown` are as ever.
     // Raised by fly_camera, cleared by the one landing.
     bool      flown = false;
+    // PACED BY A HELD KEY'S RUN (the rule's THE PACED SHARE; architect
+    // 2026-12-25): the share advances at an even pace of frame time and no
+    // SpringForce runs. It says WHO STEPS the share, not where it lives: the
+    // share stays in the spring that carries it — `spring` below, or the
+    // flight's where `flown` — its `velocity` the pace (share a second) and
+    // its clock the last frame's (step_paced_share). Raised by the start
+    // (start_map_blend), put back with a flown blend an act left untouched
+    // (end_camera_act), lowered by the one landing alone, its arrival on
+    // the store's cent among that landing's callers (the run's end tells
+    // the blend nothing). Never with `held`.
+    bool      paced = false;
+    // THIS ACT IS A STEP OF A HELD KEY'S RUN (the rule's THE PACED SHARE):
+    // raised by the commands' door on a KeyTap that carries the run bit
+    // (GuiInputHandler::on_ui_command), lowered at every act's entry
+    // (seat_map_blend) and at its end (settle_map_blend, the put-back), read
+    // by the start between them.
+    bool      run_step = false;
     // (NO FIELD SAYS AN ACT CHANGED THE MAP: the act's end derives it from
     // the map's word at its two ends, the rule's THE ACT THAT CHANGED THE
     // MAP, settle_map_blend.)
@@ -2082,8 +2209,14 @@ struct GuiMapBlend {
     // map: the picture
     // standing; `seated` then stays false, so the start is a fresh one, from
     // rest). The one reader hands it out only while that picture stands.
+    // OF A PACED SHARE THE SEAT KEEPS TWO MORE (the rule's THE PACED
+    // SHARE): that the blend landed was a run's ride (`seated_paced`), and
+    // the time that ride still had at its clock, in seconds (`seated_left`:
+    // what was left of its share over its pace).
     bool      seated          = false;
     bool      seated_flown    = false;
+    bool      seated_paced    = false;
+    double    seated_left     = 0.0;
     double    seated_velocity = 0.0;
     GuiSpringClock seated_clock{};
     std::vector<WarpFrameMapSegment> seated_painted;

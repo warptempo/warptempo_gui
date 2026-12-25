@@ -360,13 +360,16 @@ public class MainActivity extends AppCompatActivity {
     // THE CANVAS'S GESTURE NUMBERS (from onCreate ONCE, before nativeCreate):
     // the activity's touch slop and double-tap slop in device px as the
     // platform scaled them, the double-tap timeout in ms, the minimum
-    // scaling span in device px, and the long-press timeout in ms
-    // (src/gui/platform_gestures.h, the rule's owner).
+    // scaling span in device px, the long-press timeout in ms, and the
+    // key-repeat period in ms, the pace of a held key's run on the canvas
+    // (src/gui/platform_gestures.h, the rule's owner; UiKeys.Repeat reads
+    // the same call at each run's start).
     static native void nativeViewConfiguration(int touchSlopPx,
                                                int doubleTapSlopPx,
                                                int doubleTapTimeoutMs,
                                                int minScalingSpanPx,
-                                               int longPressTimeoutMs);
+                                               int longPressTimeoutMs,
+                                               int keyRepeatDelayMs);
     // ONCE, from onCreate, after nativeCanvasScheme, nativeDisplayDensity,
     // nativePanelTopRate and nativeViewConfiguration and before every native
     // below: `this`
@@ -632,7 +635,8 @@ public class MainActivity extends AppCompatActivity {
                                 gestures.getScaledDoubleTapSlop(),
                                 ViewConfiguration.getDoubleTapTimeout(),
                                 gestures.getScaledMinimumScalingSpan(),
-                                ViewConfiguration.getLongPressTimeout());
+                                ViewConfiguration.getLongPressTimeout(),
+                                ViewConfiguration.getKeyRepeatDelay());
 
         // THE LOOP'S THREAD STARTS HERE (the contract: once, from onCreate,
         // after the scheme, the density, the panel's top rate and the gesture

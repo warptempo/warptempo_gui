@@ -958,6 +958,12 @@ void GuiWarpMarkersOps::flatten_tempo_deviations() {
 // keyboard — the one divergence the gesture must never have. The step and the
 // drag are the same act with two hands.
 //
+// UNDER A HELD KEY'S RUN (Up and Down's, and Left / Right's in target view)
+// THIS TAIL IS WHAT IT IS AT A TAP, every step: the picture's road from each
+// step's re-warp is the map's blend's to choose at the act's end, an even
+// pace in place of a tap's spring (canvas_scroll.h's THE PACED SHARE), and
+// no line here knows a run.
+//
 // THE RE-LAND IS A TRANSLATION, NOT A MOVEMENT, which is why it goes through
 // reseat_playhead_to and never through a movement owner: the focus did not
 // change and the playhead did not leave it — the marker's IMAGE moved under a

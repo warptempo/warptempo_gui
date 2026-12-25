@@ -122,7 +122,12 @@ struct GuiSpring {
     //     scrolls at one level, from rest in s otherwise;
     //   * the map's blend (GuiMapBlend, canvas_scroll.h): a start from rest
     //     is fresh; A START OVER A BLEND THE ACT'S ENTRY LANDED is a hand-over,
-    //     re-basing the share on the new travel from the map as shown;
+    //     re-basing the share on the new travel from the map as shown; A
+    //     PACED START (a step of a held key's run) is a hand-over on its own
+    //     clock, its velocity the run's pace: the spring then CARRIES the
+    //     share and do_frame never steps it, the pace taking it to its
+    //     landing (canvas_scroll.h's THE PACED SHARE; step_paced_share), and the
+    //     flight that takes such a share carries it the same way;
     //   * the slide (GuiCanvasSlide, canvas_scroll.h): a new slide is fresh;
     //     ITS TURN is a hand-over, running the share back from where it
     //     stands with its velocity negated;
