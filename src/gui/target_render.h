@@ -33,7 +33,9 @@ std::vector<uint8_t> compute_live_render_fingerprint(const AppState& app,
 // Target-view live target render orchestrator. Owns the cancel-restart
 // dispatch helper called from every output-affecting mutation site (marker
 // edits, phase reset edits, trim hotkeys, undo/redo, tab
-// switches, S→T view toggle). The helper:
+// switches). The entry into target view (the S→T toggle) is not such a
+// site: it goes through ensure_ready(), which calls the helper only where a
+// preview is owed. The helper:
 //
 //   - In source view: marks the recipe dirty and advances the dirty
 //     generation (so a later entry into target view owes a preview of this
@@ -80,8 +82,11 @@ struct GuiTargetRender {
 
     // Output-affecting mutation hook. Called from every site that mutates
     // engine input (markers, phase resets, trim, output-affecting settings,
-    // undo/redo apply, tab switch, view-domain toggle into target). In
-    // source view it marks the recipe dirty and advances the dirty
+    // undo/redo apply, tab switch). The view-domain toggle into target is
+    // not one: it goes through ensure_ready() below, which reaches this
+    // hook only where a preview is owed (the buffer dirty or empty and no
+    // dispatch standing for the current generation) and otherwise rebinds
+    // the current buffer. In source view it marks the recipe dirty and advances the dirty
     // generation, then returns: no dispatch, nothing parked. Idempotent
     // under rapid repeat calls — each call cancels the previous in-flight
     // target render.

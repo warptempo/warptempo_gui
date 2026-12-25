@@ -1508,9 +1508,13 @@ void Undo::apply_post_restore_selection(
 //     dark-hold singleton's (below; architect 2026-12-25): the bit seated
 //     back stands where the final cursor is the head's (`from.cursor`) and
 //     falls where it is not — an earlier step's land, or in target view the
-//     map's re-land, having moved it — so the walk ends with the hold the
-//     picture it shows says, as many single presses would where their lands
-//     moved the cursor. Where a Move's flag on the
+//     map's re-land, having moved it — so the walk's bit answers to where
+//     the playhead ends against where it stood at the head, whatever its
+//     steps' lands did on the way. That agrees with as many single presses
+//     where the walk ends off the head's sample (their first land put the
+//     bit out); where the walk leaves the sample and returns to it, the walk
+//     keeps the bit and the single presses have lost it at their first land,
+//     nothing re-arming it. Where a Move's flag on the
 //     playhead is not the one it selects (a coinciding stack's later
 //     member), the selection's publish lets that Move's line go
 //     (release_flag_moves_line) after this tail's line seat below.
