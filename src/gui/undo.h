@@ -259,6 +259,13 @@ struct Undo {
     // entry's own store (restore_history_entry, after its tab switch) —,
     // and `focus_stood`, written after the restore's selection: the one
     // marker it selected was, before the restore, one of those rows.
+    // AND `walk_head` (architect 2026-12-25; walk_history's THE CAMERA
+    // ONCE): this is the head of a walk of several steps, the picture its
+    // last step decides against, written there by restore_history_entry —
+    // so where that step ends in the tab and the audio view the walk began
+    // in (its camera and hold bit seated back from the head), the tail
+    // judges the bit against this cursor and not against the one an earlier
+    // step's land left (restore_visual_tail's dark-hold arm).
     struct RestoreHead {
         char              tab        = 'A';
         char              audio_view = 'S';
@@ -268,6 +275,7 @@ struct Undo {
         bool              held_unwritten = false;
         std::vector<int64_t> stood_frames;
         bool              focus_stood = false;
+        bool              walk_head = false;
     };
     RestoreHead read_restore_head() const;
     // THE MARKERS THE PLAYHEAD STANDS ON IN `column` ('W' or 'P'), as their

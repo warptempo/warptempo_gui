@@ -240,7 +240,9 @@ void GuiTargetRender::trigger() {
     // THE ONE STAMP OF THE DISPATCHED GENERATION: from this line a dispatch
     // stands for the generation the mutation above made — parked in pending_
     // on the busy branch, handed to the worker (or resolved on a reuse rung)
-    // by dispatch_render_now on the idle one — and ensure_ready honours it
+    // by dispatch_render_now on the idle one, save under a held key's run,
+    // where the idle branch parks it too until the run's end — and
+    // ensure_ready honours it
     // instead of redispatching (the contract at the counters, target_render.h).
     dispatched_generation_ = dirty_generation_;
     if (async_renderer.is_busy()) {
@@ -566,9 +568,10 @@ void GuiTargetRender::on_render_done(RenderOutcome outcome) {
         // THE RE-PUMP BELOW IS WHAT MAKES ensure_ready'S GENERATION GUARD SAFE
         // (architect 2026-09-02): a cancelled render whose successor is
         // parked in pending_ for the current generation dispatches from
-        // maybe_dispatch_pending at the tail of this callback, so an
-        // ensure_ready that honoured that pending_ instead of redispatching
-        // still gets its render. Every state the guard can meet, with
+        // maybe_dispatch_pending at the tail of this callback (under a held
+        // key's run it stays parked there, and the run's end pumps it,
+        // key_run_ended), so an ensure_ready that honoured that pending_
+        // instead of redispatching still gets its render. Every state the guard can meet, with
         // in_flight_ just fallen here or standing elsewhere. Five columns:
         // D = is_dirty_, F = in_flight_,
         // P = pending_, G = dispatched_generation_ == dirty_generation_ (the
@@ -608,14 +611,18 @@ void GuiTargetRender::on_render_done(RenderOutcome outcome) {
         //               ARCHIVAL PRIORITY STRETCHES: the pump may hand the
         //               idle beat to a parked command first, leaving pending_
         //               parked behind it, and the buffer then lands at that
-        //               command's own finalize pump.
+        //               command's own finalize pump. AND THE ROW A HELD
+        //               KEY'S RUN STRETCHES: under the run the pump returns
+        //               with the worker idle, pending_ stays parked, and the
+        //               run's end dispatches it (key_run_ended).
         //   1 1 0 0 0   an older recipe in flight with nothing standing for
         //               the new one (a source-view edit bumped the generation,
         //               or the T->S leg voided the stamp and dropped
         //               pending_): ensure_ready -> trigger() -> busy ->
         //               cancel + a re-stamped pending_, which this re-pump
-        //               dispatches; the obsolete render's own completion
-        //               discards on its way through.
+        //               dispatches (under a held key's run, the run's end);
+        //               the obsolete render's own completion discards on its
+        //               way through.
         //   1 1 1 0 -   impossible, the F=0 row's reason exactly.
         //
         // P=1 FORCES I=0 WHILE F=1, which is why no row above carries both:
@@ -638,7 +645,8 @@ void GuiTargetRender::on_render_done(RenderOutcome outcome) {
     }
 
     // A new trigger() may have fired during render. Pump the pending
-    // dispatch now that the worker is idle.
+    // dispatch now that the worker is idle (under a held key's run the pump
+    // leaves it parked for the run's end: THE HELD KEY'S RUN).
     maybe_dispatch_pending();
 }
 

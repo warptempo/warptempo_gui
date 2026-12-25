@@ -1287,6 +1287,7 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
         decided_from.audio_view = walk->view0;
         decided_from.cursor     = walk->cursor0;
         decided_from.painted    = walk->painted0;
+        decided_from.walk_head  = !walk->single;
     }
     restore_visual_tail(decided_from,
                         /*decides=*/walk == nullptr || walk->last);
@@ -1530,6 +1531,12 @@ void Undo::apply_post_restore_selection(
 //     lands' own rule, AppState::camera_hold: a land onto the sample the
 //     playhead already holds keeps the bit): the column held is still the
 //     playhead's, and the marker now on it is the next nudge's subject.
+//     A WALK'S LAST STEP that decides in the tab and the audio view the
+//     walk began in asks the same question of THE WALK'S HEAD, not of the
+//     cursor an earlier step left: the bit seated back from the head stands
+//     where the final cursor is the head's (`from.cursor`) and falls where
+//     it is not (walk_history's THE CAMERA ONCE). A walk of one step is the
+//     single press and asks its land, as above.
 //   * A SINGLETON RESTORE OF THE HELD MARKER, THE HOLD STANDING, IS A NUDGE
 //     FOR THE
 //     CAMERA'S PURPOSES: the land runs as with the hold dark, and then, if
@@ -1656,6 +1663,9 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
                 app.active_tab_view   != from.tab ||
                 app.active_audio_view != from.audio_view;
             const NudgeCamera camera = nudge_camera(app);
+            // The bit before the land: on a walk's last step deciding in the
+            // view it began in, the one seated back from the walk's head.
+            const bool hold_seated = app.camera_hold;
             land_playhead_on_marker(app, viewport.audio, viewport, t);
             const bool held_marker = camera == NudgeCamera::HoldColumn &&
                                      !crossed && from.focus_stood;
@@ -1741,6 +1751,22 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
                 // cursor, kept where the restored marker's image is the
                 // sample the playhead held. A single marker always fits, so
                 // the verdict is dropped.
+                // A WALK'S LAST STEP, DECIDING IN THE TAB AND THE AUDIO VIEW
+                // IT BEGAN IN (the bit and the camera seated back from its
+                // head, restore_history_entry), JUDGES THE BIT AGAINST THE
+                // WALK'S HEAD, NOT THE CURSOR AN EARLIER STEP LEFT
+                // (walk_history's THE CAMERA ONCE; architect 2026-12-25):
+                // the bit as it stood at the head stands where the final
+                // cursor is the head's (`from.cursor`, under the head's
+                // camera the same painted column) and falls where it is
+                // not, whatever this step's own land compared
+                // (`from.walk_head`, `hold_seated`). A walk of one step is
+                // the single press's own act and keeps the land's answer, as
+                // a crossed walk does; the Restore below then puts the bit
+                // out where it centers, as ever.
+                if (from.walk_head && !crossed)
+                    app.camera_hold = hold_seated &&
+                                      app.playhead_cursor_sample == from.cursor;
                 (void)viewport.land_subject(app.playhead_cursor_sample,
                                             app.playhead_cursor_sample,
                                             LandingKind::Restore);
@@ -1943,6 +1969,11 @@ void Undo::do_redo() {
 //     EVERY STEP by that step's own pairing, WalkRecord::stood: a walk
 //     across two markers' edits that ends on the one he stood on holds its
 //     column as undoing the other's edit first and then that one's would).
+//     WHERE IT ENDS ON ANOTHER MARKER the bit is judged against the head
+//     too, never against a cursor an earlier step's land left: the bit as
+//     it stood at the head stays where the final cursor is the head's and
+//     goes out where it is not (restore_visual_tail's dark-hold arm; a walk
+//     of one step, the single press, asks its land).
 //     A walk that ends in another tab or audio view decides as a
 //     crossed single restore does, in the view it arrives in, on the camera
 //     the switches on the way left (each by its own rule) and the hold bit

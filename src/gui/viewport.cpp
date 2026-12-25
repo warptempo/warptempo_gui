@@ -292,8 +292,11 @@ void Viewport::invalidate_standing_scanner() {
 // keeps the bit across its whole act, the undo/redo singleton restore
 // under the hold that acts on the marker the playhead stood on, which holds
 // the column after its land and re-arms the bit (one that lands on another
-// marker takes no exemption: its land puts the bit out, architect
-// 2026-12-25; but the restore of a target-view nudge's or a tempo drag's
+// marker takes no exemption: its land puts the bit out where it moves the
+// cursor and keeps it where it moves none, a deleted marker restored under
+// the playhead's own sample — a held walk's last step judging that against
+// the walk's head — architect 2026-12-25, AppState::camera_hold's (a); but
+// the restore of a target-view nudge's or a tempo drag's
 // entry, which
 // re-arms the bit and pins no column: Undo::restore_visual_tail's THE HOLD
 // POSTURE),

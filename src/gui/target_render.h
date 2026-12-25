@@ -94,9 +94,13 @@ struct GuiTargetRender {
     // points here.
     //
     // A key that repeats while held (redesign_button_repeats, app_state.h;
-    // the chrome's run, UiKeys.Repeat) steps at the system's key-repeat rate,
-    // and in target view each step is an output-affecting write whose tail
-    // calls trigger(). Its precedent is every drag of the pen — the tempo
+    // the chrome's run, UiKeys.Repeat) steps at the system's key-repeat rate.
+    // The run bit says the chrome's key is held, not that the preview is
+    // stale: a step that is an output-affecting write (a tempo step, a
+    // marker nudge) calls trigger() at its tail, and in target view that
+    // trigger's dispatch waits; a step that writes nothing the render reads
+    // (a run of playhead steps, run_waveform_lane_playhead_step) asks no
+    // preview at all. Its precedent is every drag of the pen — the tempo
     // drag, the value drag, the marker drag, the trim's drags — which
     // dispatches at its lift: so the run's steps dispatch at the run's end.
     //   * WHAT WAITS: the DISPATCH of the preview alone. trigger()'s idle
@@ -282,7 +286,8 @@ private:
 
     // Target render on_done. Rebinds playback to the (now-populated)
     // target_buffer on Success; logs cancellation; re-pumps pending_ (a fresh
-    // trigger() may have arrived during render).
+    // trigger() may have arrived during render; under a held key's run the
+    // pump leaves it parked for the run's end).
     //
     // IT CONSUMES in_flight_generation_ — the identity of the render this
     // callback belongs to — and hands it to complete_successful_buffer, which
@@ -320,7 +325,8 @@ private:
     // the pre-mutation recipe as though it were current. Discarding also keeps
     // preview_ready() honest (target_buffer_frames falls to 0) and costs
     // nothing the successor does not already owe: it is pending by
-    // construction and the caller's tail pumps it at once.
+    // construction and the caller's tail pumps it at once (under a held
+    // key's run the run's end does: THE HELD KEY'S RUN).
     void complete_successful_buffer(uint64_t completed_generation);
 
     // One trim-survival verdict per dispatch, driving BOTH the buffer's
