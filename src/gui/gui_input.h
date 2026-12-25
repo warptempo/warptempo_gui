@@ -98,7 +98,8 @@ struct GuiInputState {
 // (singleton and group), a cent or a hop on a bound — and a further step is a
 // further press, or the key held: the arrows repeat while held, each step of
 // the run an ordinary press (architect 2026-12-11, redesign_button_repeats,
-// app_state.h).
+// app_state.h), save that the preview's render waits for the run's release
+// (GuiTargetRender's THE HELD KEY'S RUN, target_render.h).
 //
 // THE HORIZONTAL PAIR HAS NO LADDER (architect 2026-09-21, on every column):
 // horizontal placement is

@@ -24,7 +24,9 @@ int find_immediate_prior(const std::vector<GuiWarpMarker>& mv,
 
 // EVERYTHING A WARP-COLUMN TEMPO WRITE OWES AFTER ITS OWN DAMAGE (2026-09-10):
 // in TARGET view, the synchronous re-warp and the focused marker's re-land on its
-// post-write image, then — in every view — the preview trigger. FOUR
+// post-write image, then — in every view — the preview trigger, at every
+// step (its dispatch waits under a held key's run: GuiTargetRender's THE
+// HELD KEY'S RUN). FOUR
 // CALLERS, and they are four because the SUBJECT is one: the singleton cent
 // step, the group cent step, the target-view nudge (nudge_governor_tempo; all
 // three in warpmarkers_ops.cpp) and the VALUE DRAG's

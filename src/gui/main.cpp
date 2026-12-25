@@ -1678,8 +1678,18 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // settle_selection_on_playhead, the rule and its every call): inside the
     // bracket, after the act and before its end, so a flag motion the
     // select asks rides the act's ladder.
+    // SAVE THE END OF A HELD KEY'S RUN (KeyRunEnd), WHICH IS NO ACT: it
+    // judges no key, moves nothing and changes no selection, only telling
+    // the target render the run has ended (GuiTargetRender's THE HELD KEY'S
+    // RUN), and it arrives up to one repeat period after the run's last
+    // step, inside that step's flight and blend, so it takes no bracket and
+    // no seat (the open's hold still drops it first).
     gui.set_on_ui_command([&](const GuiUiCommand& cmd) {
         if (open_unseen()) return;
+        if (cmd.kind == GuiUiCommand::Kind::KeyRunEnd) {
+            input_handler.on_ui_command(cmd);
+            return;
+        }
         const GuiCameraAct act = input_handler.begin_camera_act();
         input_handler.on_ui_command(cmd);
         input_handler.settle_selection_on_playhead();

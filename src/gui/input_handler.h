@@ -865,7 +865,9 @@ struct GuiInputHandler {
     // live at their own homes: the editors' modality
     // (route_modal_editor_key) and strict modifier validation (stated in
     // full below). A REPEATING KEY'S RUN (architect 2026-12-11;
-    // redesign_button_repeats) reaches it as ordinary taps (ui_key_tap).
+    // redesign_button_repeats) reaches it as ordinary taps (ui_key_tap),
+    // its preview's render waiting for the release (GuiTargetRender's THE
+    // HELD KEY'S RUN).
     //
     // THE TIMING DOCTRINE, WHOLE — three clauses, and every control classifies
     // ONCE and keeps ONE timing everywhere it is operated:
@@ -1225,7 +1227,8 @@ struct GuiInputHandler {
     // camera moves and no audition ends: the auto-select's reseat is a
     // provable no-op for the playhead.
     // ITS CALLS, main.cpp's hooks, each at its act's END: the chrome's
-    // commands, the car's buttons and the close, each INSIDE the camera
+    // commands (save the end of a held key's run, no act: main.cpp's
+    // hook), the car's buttons and the close, each INSIDE the camera
     // act's bracket after the act and before end_camera_act (a flag motion
     // the select asks rides the act's ladder); the pointer's press, release
     // and motion; a resize's drag finalize; the history prefetch's
@@ -1247,7 +1250,8 @@ struct GuiInputHandler {
     // THE CAMERA IN FLIGHT (architect 2026-12-03; the rule and its proof at
     // canvas_scroll.h's THE CAMERA IN FLIGHT, the bodies in canvas_scroll.cpp):
     //   * begin_camera_act / end_camera_act — around ONE ACT, main.cpp's
-    //     hooks for the chrome's commands, the car's buttons and the close,
+    //     hooks for the chrome's commands (the end of a held key's run, no
+    //     act, excepted), the car's buttons and the close,
     //     and the pen's two ends that are acts, each inside its own body
     //     (lift_value_drag, create_marker_at_empty_lane; canvas_scroll.h's
     //     THE PEN'S TWO ENDS THAT ARE ACTS):

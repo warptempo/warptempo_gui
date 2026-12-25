@@ -283,7 +283,10 @@ bool markers_differ_from_last_commit(const AppState& app,
 //                          arrows; architect 2026-12-11): at 1, admits_hold
 //                          being 0, its long click starts a run of plain taps
 //                          at the system's key-repeat rate (UiKeys.Repeat), each
-//                          step a KeyTap with `held` 0
+//                          step a KeyTap with `held` 0 and the run bit, the
+//                          run's end a KeyRunEnd (the preview's render
+//                          waiting for it: GuiTargetRender's THE HELD KEY'S
+//                          RUN)
 //     str icon             the drawing the key wears now, by its name
 //                          (icons.h's kIconNames: "MediaPlaybackStart" /
 //                          "MediaPlaybackStop" for Play / Stop, "EditUndo";
@@ -632,7 +635,9 @@ OverlayButtonId overlay_button_id(const AppState& app,
 //                    2026-12-11, the rule at redesign_button_repeats): its
 //                    hold line is empty, and its long click starts a run of
 //                    plain acts at the system's key-repeat rate
-//                    (UiKeys.Repeat), each step an OverlayAct not held
+//                    (UiKeys.Repeat), each step an OverlayAct not held, no
+//                    run bit and no run's end (no page's repeating act
+//                    reaches the preview)
 // THE BUTTONS' SOURCE IS THE LIVE PLAN (overlay_buttons, overlay_buttons.h):
 // the buttons as the model says them now, the very plan the OverlayAct door
 // matches a command against, so both read one source; under a question or

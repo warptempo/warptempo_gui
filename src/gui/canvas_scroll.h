@@ -465,7 +465,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //
 // WHICH MOVES. THE MOVES A KEY MAKES OVER THE SAME PICTURE: an act of the
 // chrome's commands (GuiInputHandler::on_ui_command — every key, its hold, a
-// menu's item, a question's answer, a page's row and act), of the car's
+// menu's item, a question's answer, a page's row and act; the end of a held
+// key's run is none, main.cpp's hook), of the car's
 // buttons (the media hook) or of the platform's close is ONE ACT
 // (begin_camera_act / end_camera_act, main.cpp's hooks) — AND SO ARE THE
 // PEN'S TWO ENDS THAT ARE ACTS, below —, and its camera FLIES

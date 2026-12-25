@@ -2150,7 +2150,8 @@ enum class RedesignButton {
     // down nudge should probably take that as well"): an arrow's press is one
     // step, and its hold, no second act, is a run of steps at the system's
     // key-repeat rate, each an ordinary tap (redesign_button_repeats owns the
-    // rule, its members and its non-members).
+    // rule, its members and its non-members), the preview's render waiting
+    // for the release (GuiTargetRender's THE HELD KEY'S RUN).
     //
     // UP / DOWN ADMIT NOTHING (architect 2026-11-08: the barrel has no
     // chrome road): their one step is the bare press's unit on
@@ -16704,8 +16705,11 @@ static_assert(redesign_button_shift_admits(RedesignButton::TransportSkipBack) &&
 //    off the KEYS section's `repeats` (write_keys, ui_snapshot.cpp).
 //
 // A STEP OF A RUN IS AN ORDINARY TAP: a KeyTap with `held` 0 through the same
-// door (GuiInputHandler::ui_key_tap), no command of its own, no gate and no
-// guard against a fast run. A run stops where the key greys (EVERY BUTTON IS
+// door (GuiInputHandler::ui_key_tap), no gate and no guard against a fast
+// run; it carries the run bit, and the run's end is a command of its own
+// (KeyRunEnd, ui_command.h), which tell the target render a run stands: its
+// preview's render waits for the release (GuiTargetRender's THE HELD KEY'S
+// RUN, target_render.h). A run stops where the key greys (EVERY BUTTON IS
 // TRUTHFUL), the chrome ending it on a disabled key. Its steps arrive inside
 // the undo's tap window on a stock system, so a held run is one undo entry as
 // a burst of taps is (undo.h's head). A repeating key's hover name keeps its

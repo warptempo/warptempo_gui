@@ -41,7 +41,9 @@ std::vector<uint8_t> compute_live_render_fingerprint(const AppState& app,
 //     the worker, and dispatches a fresh render to
 //     app.target_buffer (the always-on limiter applies). The dispatch
 //     is deferred until the worker is idle (the existing on_done callback paths
-//     pump pending target renders through maybe_dispatch_pending()).
+//     pump pending target renders through maybe_dispatch_pending()), and
+//     under a held key's run until the run's end (THE HELD KEY'S RUN, at
+//     trigger() below).
 //
 // On completion the render on_done rebinds the playback device's
 // borrowed pointer to app.target_buffer via GuiPlayback::rebind_buffer
@@ -81,11 +83,64 @@ struct GuiTargetRender {
     // cancels the previous in-flight target render.
     void trigger();
 
+    // THE HELD KEY'S RUN: THE PREVIEW'S RENDER WAITS FOR THE RELEASE
+    // (architect 2026-12-25: "As I hold down, tempo step down keeps
+    // repeating, and the renderer keeps rendering, and it causes the motion
+    // to have a little hitch"; "if ... the button is detected as being held,
+    // because there's no way I can press a button with the pen that fast ...
+    // we should defer the render"; "while dragging there's no rendering, so
+    // we're simply just applying that same rule to the hold on this tempo
+    // step up down"). THIS IS THE RULE'S ONE STATEMENT; every other site
+    // points here.
+    //
+    // A key that repeats while held (redesign_button_repeats, app_state.h;
+    // the chrome's run, UiKeys.Repeat) steps at the system's key-repeat rate,
+    // and in target view each step is an output-affecting write whose tail
+    // calls trigger(). Its precedent is every drag of the pen — the tempo
+    // drag, the value drag, the marker drag, the trim's drags — which
+    // dispatches at its lift: so the run's steps dispatch at the run's end.
+    //   * WHAT WAITS: the DISPATCH of the preview alone. trigger()'s idle
+    //     branch parks it in pending_ instead of dispatching, and
+    //     maybe_dispatch_pending withholds the pending preview (it is the
+    //     pump a cancelled render's completion calls mid-run); the parked
+    //     archival command is offered the idle beat there as always.
+    //   * WHAT DOES NOT: THE ACT IS NEVER DELAYED. Every step's store write,
+    //     re-warp, re-land, flags, undo entry, the playback freeze, the stale
+    //     mark (is_dirty_ and the generation), the stamp of the dispatched
+    //     generation and the cancel of an earlier preview still on the worker
+    //     (its product is stale and its CPU would be the hitch) stay at once
+    //     in trigger(). A single tap is no run and dispatches at once.
+    //   * THE RUN'S TWO EDGES are the chrome's: every step's KeyTap carries
+    //     the run bit (GuiUiCommand::kRun) and the run's one end sends
+    //     KeyRunEnd (ui_command.h); the door (GuiInputHandler::on_ui_command)
+    //     calls key_run_stands() on each step's arrival, before the tap is
+    //     judged, and key_run_ended() at the end. One pointer, one run: a bit,
+    //     no per-key bookkeeping.
+    //   * THE END: the bit falls, then maybe_dispatch_pending — the worker
+    //     idle, the dispatch now; still winding down a cancelled render, its
+    //     completion pumps as always; nothing pending (a run of playhead
+    //     steps, a run in source view), nothing.
+    //   * WHAT THE WAIT MEANS FOR EACH READER: pending_ stands from the run's
+    //     first write to the completion after its release, so is_updating()
+    //     is TRUTHFULLY true and preview_ready() false through the whole run,
+    //     and every reader keeps its answer with no new term (Play's face and
+    //     gate, the car's play, the A/B audition's gates, the scrub's
+    //     refusal, the bottom row's update indicator); ensure_ready's "a
+    //     dispatch already stands for the current generation" honours the
+    //     parked one, and the T->S leg's cancel_in_flight_update drops it.
+    //   * NO TIMER, NO WINDOW, NO NUMBER: the release is the event, and no
+    //     backstop stands for a lost end (both halves are this build's own).
+    //     The bit is the session's: each project's set constructs its own
+    //     GuiTargetRender (main.cpp), so it starts down.
+    void key_run_stands();
+    void key_run_ended();
+
     // Pumped from finalize_render_run / on_batch_entry_complete /
-    // render on_done. Offers the worker-idle beat to the parked archival
-    // command first (dispatch_pending_archival below), then dispatches the
-    // target render if pending_ is set AND the worker is still idle.
-    // Idempotent.
+    // render on_done and the end of a held key's run (key_run_ended). Offers
+    // the worker-idle beat to the parked archival command first
+    // (dispatch_pending_archival below), then dispatches the target render
+    // if pending_ is set AND the worker is still idle AND no held key's run
+    // stands (THE HELD KEY'S RUN, above). Idempotent.
     void maybe_dispatch_pending();
 
     // Installed by GuiInputHandler at construction: dispatches the one-slot
@@ -98,7 +153,8 @@ struct GuiTargetRender {
 
     // True iff a target render is currently in flight (worker busy
     // with the target render's request) OR a target-render dispatch is
-    // pending behind the cancellation of a prior render. It is what
+    // pending behind the cancellation of a prior render or behind a held
+    // key's run (THE HELD KEY'S RUN, at key_run_stands). It is what
     // preview_ready() below asks first, and it is also asked ON ITS OWN by
     // the callers that must tell "still settling" from "settled with
     // nothing" — the scrub's silent target-view refusal
@@ -402,10 +458,14 @@ private:
     };
     TrimFallbackSubject last_dispatch_trim_fallback_{};
 
-    // Set true by trigger() when a dispatch is wanted but the worker
-    // wasn't idle. Cleared once dispatch_render_now is actually
-    // issued.
+    // Set true by trigger() whenever a dispatch is wanted in target view;
+    // it stays up while the worker is busy or a held key's run stands (THE
+    // HELD KEY'S RUN, at key_run_stands). Cleared once dispatch_render_now
+    // is actually issued.
     bool pending_   = false;
+    // A HELD KEY'S RUN STANDS (THE HELD KEY'S RUN, at key_run_stands, its
+    // two writers): the preview's dispatch waits for its end.
+    bool key_run_stands_ = false;
     // Set true at dispatch time, cleared at on_render_done entry.
     // Allows is_updating() to report "still updating" between dispatch
     // and completion.
@@ -438,7 +498,8 @@ private:
     // dispatched_generation_ IS THE GENERATION THE STANDING DISPATCH IS FOR:
     // stamped with dirty_generation_ at trigger()'s pending_ = true, the one
     // line every dispatch passes — the idle path dispatches from it at once
-    // and the busy path parks it there for maybe_dispatch_pending, so the
+    // and the busy path parks it there for maybe_dispatch_pending (as does
+    // the idle path while a held key's run stands), so the
     // synthesis hand-off in dispatch_render_now and the pending_ arm both
     // inherit this stamp (dispatch_render_now's two callers are that idle path
     // and the pump, and no trigger() can intervene between the stamp and

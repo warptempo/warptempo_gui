@@ -937,8 +937,11 @@ void GuiWarpMarkersOps::flatten_tempo_deviations() {
 //
 // Everything a warp-column TEMPO write owes AFTER its own damage: in TARGET
 // view the synchronous re-warp and the focus's re-land on its post-write
-// image, and then, in every view, the preview trigger. It is steps 1-3 of the
-// family contract at the head of this file, spelled once for the four sites
+// image, and then, in every view, the preview trigger, at every step — under
+// a held key's run its dispatch alone waits for the release
+// (GuiTargetRender's THE HELD KEY'S RUN), the rest of it at once. It is
+// steps 1-3 of the family contract at the head of this file, spelled once
+// for the four sites
 // whose SUBJECT is identical — the singleton cent step, the group cent step,
 // the target-view nudge (nudge_governor_tempo, below: the same step on the
 // focus's governor) and the VALUE DRAG's commit (value_drag.cpp), which
@@ -2046,7 +2049,8 @@ TempoNudgeStep tempo_nudge_step(const AppState& a, const GuiAudio& audio,
 // IT SPENDS NO SELECTION POSTURE, the position nudge's own answer
 // (selection_consumed's WHAT IS NOT A CALLER, app_state.h). IT REPEATS WHILE
 // THE KEY IS HELD as every arrow does (redesign_button_repeats), each step an
-// ordinary tap inside the tap window.
+// ordinary tap inside the tap window, the preview's render waiting for the
+// release (GuiTargetRender's THE HELD KEY'S RUN).
 GuiOpRefusal GuiWarpMarkersOps::nudge_governor_tempo(HorizontalArrowStep step) {
     const PositionNudgePrologue pro = position_nudge_prologue(
         app, audio, playback_lifecycle, selection, viewport, undo,

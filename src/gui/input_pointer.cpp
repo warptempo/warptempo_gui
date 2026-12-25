@@ -4875,9 +4875,12 @@ void GuiInputHandler::run_roster_key(int index, int glyph, bool held) {
 // THE HOLD IS THE SYSTEM'S (`held`): the chrome's long click, sent while the
 // pointer is still down. A KEY THAT REPEATS (architect 2026-12-11; the rule
 // at redesign_button_repeats) sends its run's steps here as ordinary taps,
-// `held` 0, at the system's key-repeat rate: no command of their own, no
-// gate of their own and no guard against a fast run, each step judged by
-// this door as any tap is; the run ends where the key greys.
+// `held` 0, at the system's key-repeat rate: no gate of their own and no
+// guard against a fast run, each step judged by this door as any tap is;
+// the run ends where the key greys. Each step's run bit and the run's end
+// (KeyRunEnd) are told to the target render by the command door ahead of
+// this one, whatever this door decides (on_ui_command; GuiTargetRender's
+// THE HELD KEY'S RUN: the preview's render waits for the release).
 void GuiInputHandler::ui_key_tap(int index, bool held, int glyph) {
     if (index < 0 || index >= kRedesignButtonCount) return;
     if (!ui_snapshot_key_published_live(index)) return;

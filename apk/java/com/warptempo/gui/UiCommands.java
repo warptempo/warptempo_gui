@@ -30,10 +30,11 @@ import java.nio.charset.StandardCharsets;
  * OverlayAct). A surface therefore keeps, with each view it shows,
  * the session of the model it showed. keyTap carries no session: its door
  * judges the key as last published and the glyph it was tapped on
- * (src/gui/ui_command.h's head). THE ONE EXCEPTION to a page's session is the
- * leave of the render player and of the score viewer: the opener's own
- * keyTap, with no session (architect 2026-12-07; PageShell.tapOpener owns it
- * and its reason).
+ * (src/gui/ui_command.h's head); keyRunStep is keyTap with the run bit, and
+ * keyRunEnd carries none either, judging no key. THE ONE EXCEPTION to a
+ * page's session is the leave of the render player and of the score viewer:
+ * the opener's own keyTap, with no session (architect 2026-12-07;
+ * PageShell.tapOpener owns it and its reason).
  */
 final class UiCommands {
 
@@ -50,9 +51,11 @@ final class UiCommands {
     private static final int KIND_EDITOR_COMMIT   = 6;
     private static final int KIND_EDITOR_CANCEL   = 7;
     private static final int KIND_SCRUB           = 8;
+    private static final int KIND_KEY_RUN_END     = 9;
 
-    // GuiUiCommand's flag bit and values.
+    // GuiUiCommand's flag bits and values.
     private static final int FLAG_HELD    = 1;
+    private static final int FLAG_RUN     = 2;
     private static final int SCRUB_BEGIN  = 0;
     private static final int SCRUB_MOVE   = 1;
     private static final int SCRUB_END    = 2;
@@ -73,6 +76,27 @@ final class UiCommands {
      */
     static void keyTap(int key, boolean held, int glyph) {
         nativeCommand(KIND_KEY_TAP, 0L, key, glyph, held ? FLAG_HELD : 0, null);
+    }
+
+    /**
+     * A STEP OF A HELD KEY'S RUN: the roster key's plain tap carrying the
+     * run bit, every step of the run its first included (UiKeys.Repeat, the
+     * roster's Binding). The native side is told the run stands, which holds
+     * the preview's render back until the run's end (GuiTargetRender's THE
+     * HELD KEY'S RUN, src/gui/target_render.h), and judges the step as any
+     * tap.
+     */
+    static void keyRunStep(int key, int glyph) {
+        nativeCommand(KIND_KEY_TAP, 0L, key, glyph, FLAG_RUN, null);
+    }
+
+    /**
+     * THE END OF A HELD KEY'S RUN, sent once for every run that stood, at
+     * the run's one end (UiKeys.Repeat): `key` the roster index, no session.
+     * The preview's render the run held back starts here.
+     */
+    static void keyRunEnd(int key) {
+        nativeCommand(KIND_KEY_RUN_END, 0L, key, 0L, 0, null);
     }
 
     /** A QUESTION'S ANSWER: UiModels.Modal.session and the Answer's key. */

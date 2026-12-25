@@ -33,8 +33,10 @@ struct GuiInputHandler;
 // is; where a system's repeat delay exceeds its long-press time each step is
 // its own entry, and nothing guards that.
 // The visible move, reorder/remap, dirty tracking, and the target-view
-// preview stay per-press and unchanged — only the redundant history push is
-// suppressed, and a single Ctrl+Z reverts the whole burst.
+// preview's stale mark stay per-press and unchanged — only the redundant
+// history push is suppressed, and a single Ctrl+Z reverts the whole burst;
+// the preview's render dispatches per press, save under a held key's run,
+// where it waits for the release (GuiTargetRender's THE HELD KEY'S RUN).
 // Presses BEYOND the window are separate entries.
 // AND A SAVE ENDS THE BURST (architect 2026-09-02): Ctrl+S moves the saved
 // reference onto the burst's LIVE state without touching a stack top, and a

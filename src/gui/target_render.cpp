@@ -250,8 +250,24 @@ void GuiTargetRender::trigger() {
         async_renderer.request_cancel();
         return;
     }
-    // Worker is idle. Dispatch immediately.
+    // Worker is idle. Dispatch immediately, save under a held key's run,
+    // where the dispatch alone waits, parked in pending_, for the run's end
+    // (THE HELD KEY'S RUN, target_render.h).
+    if (key_run_stands_) return;
     dispatch_render_now();
+}
+
+void GuiTargetRender::key_run_stands() {
+    // THE HELD KEY'S RUN (target_render.h): each step says so on arrival.
+    key_run_stands_ = true;
+}
+
+void GuiTargetRender::key_run_ended() {
+    // THE HELD KEY'S RUN (target_render.h): the bit falls, then the pump —
+    // the worker idle, the parked preview dispatches now; still winding down
+    // a cancelled render, its completion pumps; nothing pending, nothing.
+    key_run_stands_ = false;
+    maybe_dispatch_pending();
 }
 
 void GuiTargetRender::maybe_dispatch_pending() {
@@ -271,6 +287,10 @@ void GuiTargetRender::maybe_dispatch_pending() {
         pending_ = false;
         return;
     }
+    // Under a held key's run the pending preview waits for the run's end,
+    // whose own pump dispatches it (THE HELD KEY'S RUN, target_render.h):
+    // this is the pump a cancelled render's completion calls mid-run.
+    if (key_run_stands_) return;
     dispatch_render_now();
 }
 
@@ -568,9 +588,10 @@ void GuiTargetRender::on_render_done(RenderOutcome outcome) {
         //               whose own completion re-runs
         //               maybe_reestablish_target_buffer).
         //   1 0 1 1 -   honoured; this re-pump (or the archival session's
-        //               finalize pump) dispatches pending_, and that dispatch
-        //               reads the live generation, so its completion carries
-        //               I=1 and rebinds.
+        //               finalize pump, or under a held key's run the run's
+        //               end, key_run_ended) dispatches pending_, and that
+        //               dispatch reads the live generation, so its
+        //               completion carries I=1 and rebinds.
         //   1 0 1 0 -   impossible: pending_ is only ever raised with the
         //               stamp, and every later generation re-stamps on its way
         //               to raising it again; the T->S void drops pending_ in
@@ -646,8 +667,9 @@ void GuiTargetRender::complete_successful_buffer(
     // THE SUCCESSOR IS ALREADY PARKED by construction — the mutation that
     // advanced dirty_generation_ was a target-view trigger(), which raises
     // pending_ on the busy branch — and on_render_done's tail pumps it in the
-    // same callback, so the discard costs one worker round trip that the
-    // supersession had already spent.
+    // same callback (under a held key's run, the run's end does), so the
+    // discard costs one worker round trip that the supersession had already
+    // spent.
     if (completed_generation != dirty_generation_) {
         std::fprintf(stderr,
             "warptempo_gui: Target render superseded; discarding\n");
@@ -657,7 +679,8 @@ void GuiTargetRender::complete_successful_buffer(
         // mutation that superseded this render was a target-view trigger(),
         // which parks it on the busy branch), so either the caller's tail
         // dispatches the successor or the idle beat goes to a parked archival
-        // command and the preview waits behind it.
+        // command and the preview waits behind it, or a held key's run
+        // stands and the preview waits for its end (key_run_ended).
         return;
     }
     // Cache the buffer's frame count and rebind playback. The buffer is

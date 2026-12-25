@@ -16,10 +16,13 @@
 // refusals, cards and damage are that act's own and nothing is decided
 // twice.
 //
-// THE KEY TAP IS THE ONE COMMAND WITH NO SESSION (the main page is none):
+// THE KEY TAP IS THE ONE ACT WITH NO SESSION (the main page is none):
 // its door, ui_key_tap in input_pointer.cpp beside the chord table it reads,
 // judges the tap instead by the key's bits as last published and the glyph
-// the key wore when it was tapped.
+// the key wore when it was tapped. A held key's run tells the target render
+// its two edges here, each step's run bit and the run's end (KeyRunEnd, no
+// session either, which acts on no surface): the preview's dispatch waits
+// for the release (GuiTargetRender's THE HELD KEY'S RUN).
 
 #include "input_handler.h"
 
@@ -54,10 +57,26 @@ text_editor::State* standing_editor(AppState& app) {
 void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
     using Kind = GuiUiCommand::Kind;
     switch (cmd.kind) {
+    // A KEY'S TAP. A STEP OF A HELD KEY'S RUN (kRun) tells the target render
+    // the run stands ON ARRIVAL, before the tap is judged and whether or not
+    // the door then admits it: the bit says what the chrome is doing, not
+    // what the tap did (GuiTargetRender's THE HELD KEY'S RUN). The step is
+    // then judged as any tap is.
     case Kind::KeyTap:
+        if ((cmd.flags & GuiUiCommand::kRun) != 0)
+            target_render.key_run_stands();
         ui_key_tap(static_cast<int>(cmd.a),
                    (cmd.flags & GuiUiCommand::kHeld) != 0,
                    static_cast<int>(cmd.b));
+        return;
+
+    // THE END OF A HELD KEY'S RUN: the target render is told, and nothing
+    // else — no key is judged, nothing is tapped, and it reaches here with
+    // no camera act around it, being no act (main.cpp's hook;
+    // GuiTargetRender's THE HELD KEY'S RUN). One pointer, one run: `a` names
+    // the key and is not read.
+    case Kind::KeyRunEnd:
+        target_render.key_run_ended();
         return;
 
     // A QUESTION'S ANSWER: the live question's session, and Cancel's '\x1b'

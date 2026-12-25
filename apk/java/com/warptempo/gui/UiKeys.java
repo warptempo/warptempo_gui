@@ -40,7 +40,9 @@ import java.util.Map;
  *   description, is the first line, both set by {@link #name} in one call.
  * </ul>
  *
- * <p>THE ACTS, each a UiCommands.keyTap carrying the glyph the key wears:
+ * <p>THE ACTS, each a UiCommands.keyTap carrying the glyph the key wears (a
+ * run's step keyRunStep, the same tap with the run bit; the run's end
+ * keyRunEnd):
  * <ul>
  * <li>A CLICK is the tap, one act a press (a stock button sends one click a
  *   press, at the lift).
@@ -50,7 +52,9 @@ import java.util.Map;
  *   delay, the pointer still down, and the lift then sends nothing; on a key
  *   that REPEATS (Key.repeats, the four arrows; architect 2026-12-11, the
  *   rule at app_state.h's redesign_button_repeats) the long click starts a
- *   run of plain taps ({@link Repeat}); any other key takes no long-click
+ *   run of plain taps, each carrying the run bit, and the run's end is sent
+ *   once ({@link Repeat}; the preview's render waits for it,
+ *   GuiTargetRender's THE HELD KEY'S RUN); any other key takes no long-click
  *   listener: the system's long press shows its tooltip and its lift sends
  *   nothing, the framework's own behavior for a view with a tooltip.
  * <li>A TAP MADE WITH THE STYLUS BUTTON HELD is the platform's: a stock button
@@ -150,8 +154,9 @@ final class UiKeys {
      *   level 3 of the order of authority; Material's spec and library have
      *   no repeating button), and ONE RATE serves every repeating key.
      * <li>A STEP IS THE BUTTON'S PLAIN ACT, the binding site's own (a roster
-     *   key's tap not held, a page key's act not held), sent through the same
-     *   door a click takes; nothing here guards a fast run.
+     *   key's tap not held, carrying the run bit; a page key's act not held),
+     *   sent through the same door a click takes; nothing here guards a fast
+     *   run.
      * <li>THE RUN GOES ON while the button is pressed, enabled and attached to
      *   its window, and ENDS FOR GOOD at the first check that fails: the
      *   lift, the pointer leaving the button (the framework unpresses it), the
@@ -159,7 +164,12 @@ final class UiKeys {
      *   new press starts the next run. A run that ends takes its pending step
      *   with it, as does the button leaving its window and the button bound
      *   to anything else ({@link #off}), so no step fires after the listener
-     *   is replaced or the view has left.
+     *   is replaced or the view has left. THE RUN HAS ONE END ({@link #end}),
+     *   whichever of these reached it, and a binding site that asks is told
+     *   it there once for every run that stood: the roster's (Binding below)
+     *   sends it down as the run's end, the preview's render waiting for it
+     *   (GuiTargetRender's THE HELD KEY'S RUN, src/gui/target_render.h); the
+     *   pages' feet ask nothing.
      * <li>THE LISTENER RETURNS TRUE, so the lift sends no click, and a
      *   repeating key's long press shows no tooltip (the hovering pen still
      *   shows its hover name). A short press stays what it is: one click at
@@ -171,12 +181,22 @@ final class UiKeys {
      */
     static final class Repeat implements View.OnLongClickListener, Runnable {
         private final View button;
+        private final Runnable ended; // told the run's end, null where none
         private Runnable step;       // the step bound, null while off
         private boolean running;     // a run stands
         private long delay;          // the run's period, read at its start
 
         Repeat(View button) {
+            this(button, null);
+        }
+
+        /**
+         * A run whose binding site is told its end: `ended` runs ONCE for
+         * every run that stood, at that run's one end ({@link #end}).
+         */
+        Repeat(View button, Runnable ended) {
             this.button = button;
+            this.ended = ended;
             button.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override
                 public void onViewAttachedToWindow(View v) {
@@ -234,9 +254,13 @@ final class UiKeys {
             if (running) button.postDelayed(this, delay);
         }
 
+        // THE RUN'S ONE END, whichever check, detach, off() or new long
+        // click reached it; a run that stood tells its binding site once.
         private void end() {
+            final boolean stood = running;
             running = false;
             button.removeCallbacks(this);
+            if (stood && ended != null) ended.run();
         }
     }
 
@@ -257,7 +281,7 @@ final class UiKeys {
             this.button = button;
             this.name = name;
             this.icons = icons;
-            this.repeat = new Repeat(button);
+            this.repeat = new Repeat(button, this::runEnded);
             button.setEnabled(false);
             button.setOnClickListener(v -> tap(false));
             hub.subscribe(UiModels.Roster.class, this::onRoster);
@@ -308,8 +332,9 @@ final class UiKeys {
 
         // THE HOLD'S THREE SHAPES (the class comment): a key with a hold sends
         // its long click held; a key that repeats runs its tap (Repeat, each
-        // step the tap on the newest face's glyph); any other key leaves the
-        // long press to the framework.
+        // step the tap on the newest face's glyph, carrying the run bit, and
+        // the run's end told once); any other key leaves the long press to
+        // the framework.
         private void bindHold(UiModels.Key face) {
             if (face.admitsHold) {
                 repeat.off();
@@ -318,7 +343,7 @@ final class UiKeys {
                     return true;
                 });
             } else if (face.repeats) {
-                repeat.on(() -> tap(false));
+                repeat.on(this::runStep);
             } else {
                 repeat.off();
             }
@@ -327,6 +352,20 @@ final class UiKeys {
         private void tap(boolean held) {
             if (index < 0 || key == null) return;
             UiCommands.keyTap(index, held, key.glyph);
+        }
+
+        // A STEP OF THE RUN: the plain tap with the run bit; and THE RUN'S
+        // END, sent once for every run that stood (GuiTargetRender's THE
+        // HELD KEY'S RUN, src/gui/target_render.h: the preview's render
+        // waits for it).
+        private void runStep() {
+            if (index < 0 || key == null) return;
+            UiCommands.keyRunStep(index, key.glyph);
+        }
+
+        private void runEnded() {
+            if (index < 0) return;
+            UiCommands.keyRunEnd(index);
         }
     }
 }

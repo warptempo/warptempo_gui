@@ -30,7 +30,10 @@
 // ui_snapshot.cpp's overlay_button_id). A KEY TAP carries none: the main
 // page is no session, and its
 // door reads the key's bits as last published instead, and the face it was
-// tapped on, its glyph (GuiInputHandler::ui_key_tap). THE ONE EXCEPTION to a
+// tapped on, its glyph (GuiInputHandler::ui_key_tap); it carries what the
+// chrome is doing, the hold or a step of a held key's run, in its flags. THE
+// END OF A HELD KEY'S RUN carries none either: it judges no key and taps
+// nothing (GuiTargetRender's THE HELD KEY'S RUN). THE ONE EXCEPTION to a
 // page's session is the leave of the render player and of the score viewer:
 // it is the opener's own key tap, an ordinary KeyTap with no session
 // (architect 2026-12-07; PageShell.tapOpener owns it and its reason).
@@ -44,8 +47,11 @@ struct GuiUiCommand {
         // section's), `b` the glyph index the key wore when it was tapped
         // (the KEYS section's `glyph`), judged against the glyph it wears
         // when the tap lands (GuiInputHandler::ui_key_tap's refusals),
-        // `flags` kHeld when the tap is the long click (the hold, fired at
-        // the system's delay with the pointer still down).
+        // `flags` kHeld when the tap is the long click of a key that admits
+        // a hold (the hold, fired at the system's delay with the pointer
+        // still down), kRun when the tap is a step of a held key's run (the
+        // run's first step, the one its long click sends at once, included;
+        // UiKeys.Repeat), neither for a plain click.
         KeyTap = 0,
         // A QUESTION'S ANSWER. `session` the question's, `a` the answer's
         // key (the MODAL section's per-answer `key`).
@@ -73,6 +79,13 @@ struct GuiUiCommand {
         // `flags` the phase (kScrub*), `a` the knob's position in the
         // section's own units on Move and End.
         Scrub = 8,
+        // THE END OF A HELD KEY'S RUN, sent once for every run that stood,
+        // at the run's one end (UiKeys.Repeat). `a` the key's roster index,
+        // no session (the main page is none). It tells the target render
+        // the run has ended and nothing else: no key is judged, nothing is
+        // tapped, and it is no act, so it opens no camera act and asks no
+        // seat (main.cpp's hook; GuiTargetRender's THE HELD KEY'S RUN).
+        KeyRunEnd = 9,
     };
     Kind        kind    = Kind::KeyTap;
     uint64_t    session = 0;
@@ -81,14 +94,16 @@ struct GuiUiCommand {
     uint32_t    flags   = 0;
     std::string text;
 
-    // KeyTap's and OverlayAct's flag bit.
+    // KeyTap's and OverlayAct's flag bit: the long click.
     static constexpr uint32_t kHeld   = 1u << 0;
+    // KeyTap's flag bit: a step of a held key's run.
+    static constexpr uint32_t kRun    = 1u << 1;
     // Scrub's `flags`: the knob taken, moved, dropped.
     static constexpr uint32_t kScrubBegin  = 0;
     static constexpr uint32_t kScrubMove   = 1;
     static constexpr uint32_t kScrubEnd    = 2;
 };
-inline constexpr int32_t kGuiUiCommandKindCount = 9;
+inline constexpr int32_t kGuiUiCommandKindCount = 10;
 
 class GuiPlatform;
 // THE DELIVERY, on the loop thread, of one command taken off the ordered
