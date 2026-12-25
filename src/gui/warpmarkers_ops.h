@@ -259,7 +259,8 @@ struct GuiWarpMarkersOps {
     // THE WARP NUDGE, the Left / Right nudge of TARGET view (architect
     // 2026-12-24; the dispatch picks it where horizontal_gesture_warps is
     // true): one press steps the tempo of the focused marker's GOVERNOR by
-    // one cent, Left earlier, and writes no marker's frame. `step` is read
+    // one cent, Left earlier (at every cent but an envelope crossing, the
+    // definition's head), and writes no marker's frame. `step` is read
     // for its sign alone. It takes no camera: its tail is the tempo write's
     // (warp_tempo_write_tail above), under which the picture moves on the
     // map's blend. Returns the one sentence it cards, the cent step's own

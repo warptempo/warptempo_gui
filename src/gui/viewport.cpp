@@ -380,7 +380,9 @@ void Viewport::drag_playhead_to(int64_t new_sample) {
 // re-affirm) only re-arms. (The warp drop in TARGET view seats the new
 // marker's image under the map after its insert, architect 2026-12-24: the
 // frame the playhead held, or a few frames off it by the round trip's
-// rounding or a cut label reference, the moved-cursor arm then.)
+// rounding, or further where the drop cut a label reference's piece or a
+// label definition's with a reference before it
+// (GuiWarpMarkersOps::drop_marker), the moved-cursor arm then.)
 // WHERE THE WALK DOES CENTER THERE UNDER A BIT THAT STOOD (a lead-in seat
 // left of the window, which that level reaches only once a target-view map
 // edit has lengthened the domain under the standing level and camera, the

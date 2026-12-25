@@ -15,7 +15,8 @@ struct GuiTargetRender;
 // (tempo_drag_posture, app_state.h), a plain flag press-and-drag past the
 // drag gate is THE PREVIOUS MARKER'S CENT STEP, THE COUNT READ FROM THE PEN'S
 // PLACE: the flag follows the pen sideways because the tempo of the marker
-// before it is stepped to the cent that puts it there.
+// before it is stepped to the cent whose image of the flag stands nearest
+// the pen (THE COUNT, below, and its one exception).
 //
 // IT MOVES NO MARKER. The grabbed marker's time_frame is never written, so
 // the drag is no placement: horizontal placement of a warp marker is the
@@ -69,8 +70,20 @@ struct GuiTargetRender;
 // monotone search over the map's own builder). ABSOLUTE AGAINST THE BEGIN,
 // never an accumulation of per-event deltas: a drag out to a wall and back
 // lands where it started. So the flag is never off its arithmetic — it
-// stands on the image of the cent that stands in the store, a cent's width
-// from the pen at most — and at a wall it stops while the pen goes on.
+// stands on the image of the cent that stands in the store — and that image
+// is a cent's width from the pen at most, and at a wall (the bracket's end,
+// or the governor's deviation chain's last term's where it is nearer) it
+// stops while the pen goes on. THE ONE EXCEPTION TO "A CENT'S WIDTH FROM THE
+// PEN" IS AN ENVELOPE CROSSING (2026-12-24; stated in full at
+// tempo_cents_placing_frame's declaration, warp_frame_map_view.h): where
+// the governor defines a label, or a pass that inherits it does, and a
+// reference to it stands before the governor, the one cent that takes that
+// reference's implied tempo across the resolver's envelope rebinds it in
+// the live map and not in the search's candidates, and the flag jumps away
+// from the pen by up to that reference's piece, either way. It still stands
+// on the image of the cent in the store; it is the governor's own cent step
+// doing what Up / Down on that marker does at that cent, and the drag back
+// across the cent restores it.
 //
 // THE PICTURE FOLLOWS AT ONCE, UNDER THE HAND (CLAUDE.md, Doctrine, ANIMATE
 // BY DEFAULT: under the hand everything is at once). Each motion that changes

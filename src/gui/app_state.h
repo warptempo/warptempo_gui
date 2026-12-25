@@ -3706,7 +3706,7 @@ struct AppState {
     //     only re-arms, a seat that moved
     //     it (the P column's lead-in drop; the warp drop in target view where
     //     the image differs, by the round trip's rounding or a cut label
-    //     reference) first holds the column the cursor
+    //     reference's or definition's piece, GuiWarpMarkersOps::drop_marker) first holds the column the cursor
     //     painted in before the drop, as the restore does. AT THE WORKING
     //     ZOOM THE WALK'S CENTERING SUPERSEDES IT (architect 2026-10-29): the
     //     center becomes the held column and the walk arms the bit, so the
@@ -9612,7 +9612,14 @@ inline bool any_pointer_gesture_active(const AppState& app) {
 //     image moves: the tempo drag (tempo_drag.h's head) and the nudge, one
 //     cent a press, Left earlier (GuiWarpMarkersOps::nudge_governor_tempo).
 //     The governor and what it may be have one owner for both
-//     (tempo_governor_of, below).
+//     (tempo_governor_of, below), and its walls are the cent step's: the
+//     tempo bracket's ends, or its deviation chain's last term's where that
+//     is nearer (warp_tempo_step_move). "LEFT EARLIER" AND THE FLAG UNDER
+//     THE PEN HOLD AT EVERY CENT BUT ONE, the cent at which a label
+//     reference the governor's tempo prices crosses the resolver's envelope
+//     (the one statement at tempo_cents_placing_frame's declaration,
+//     warp_frame_map_view.h): there the image jumps, either way, as it does
+//     under Up / Down on the governor at that cent.
 // HORIZONTAL PLACEMENT OF A WARP MARKER STAYS THE SOURCE VIEW'S ALONE: in
 // target view nothing writes a standing warp marker's time_frame (the drop
 // there creates one at the playhead's source instant and moves none). The
@@ -10727,7 +10734,8 @@ int64_t playhead_arrow_step_landing(const AppState& a, const GuiAudio& audio,
 // ON THE WARP COLUMN IN TARGET VIEW THE NUDGE IS THE WARP, AND ITS TERMS ARE
 // THE GOVERNOR'S (architect 2026-12-24; horizontal_gesture_warps, above, the
 // fork, the rule at its head): the press steps the tempo of the focused
-// marker's governor by one cent, Left earlier, so past the same prologue
+// marker's governor by one cent, Left earlier (but at an envelope crossing,
+// tempo_nudge_step below), so past the same prologue
 // terms and the same 2+ answer a SINGLETON asks the act's own step owner
 // (tempo_nudge_step, below) WHETHER THE PRESS WOULD MOVE THE MARKER, per
 // direction:
@@ -12185,8 +12193,17 @@ TempoGovernor tempo_governor_of(const AppState& a, const GuiAudio& audio,
 // ONE PRESS IS ONE CENT OF THE GOVERNOR'S TEMPO. `direction` is the press's
 // sign as the arrows carry it, -1 Left and +1 Right: LEFT MOVES THE MARKER
 // EARLIER, so its governor takes one cent MORE, and Right one cent less —
-// the image falls as the cents rise (tempo_cents_placing_frame's
-// monotonicity, warp_frame_map_view.h). THE SINGLETON CENT STEP'S OWN
+// under one binding of the label references the image falls as the cents
+// rise (tempo_cents_placing_frame's monotonicity, warp_frame_map_view.h).
+// TRUE OF EVERY CENT BUT ONE (2026-12-24; the one statement at that
+// declaration, THE ENVELOPE CROSSING): where the governor defines a label,
+// or a pass that inherits it does, and a reference to it stands before the
+// governor, the cent that takes that reference's implied tempo across the
+// resolver's envelope rebinds it, and at that press Left can move the
+// marker LATER and Right EARLIER, by up to the reference's piece. It is the
+// governor's own cent step doing what Up / Down on that marker does at that
+// cent, the press back undoes it, and no guard stands against it: the
+// direction this owner answers is the CENT'S, always. THE SINGLETON CENT STEP'S OWN
 // OWNERS, AND NO SECOND ARITHMETIC: the seed is warp_tempo_step_start
 // (warpmarkers_ops.h: an owner's authored pair, a pass's EFFECTIVE pair) and
 // the landing warp_tempo_step_move (above: the bracket's clamp and, on a
@@ -12195,7 +12212,8 @@ TempoGovernor tempo_governor_of(const AppState& a, const GuiAudio& audio,
 // A WALL.
 // `moves()` IS WHETHER THE PRESS WOULD MOVE THE MARKER: its governor may be
 // stepped and the landing differs from the seed. Off a wall one cent always
-// moves it — the governor is the nearest survivor before the marker and no
+// moves it (the way pressed, but at an envelope crossing, above) — the
+// governor is the nearest survivor before the marker and no
 // coincident member, so the piece the marker's frame stands in takes the
 // governor's tempo. A PASS GOVERNOR WHOSE VALUE RESTS ON THE WALL DOES NOT
 // MOVE IT, and is not frozen by a press that would move nothing (the Up /
@@ -15439,6 +15457,7 @@ inline bool redesign_button_enabled(const AppState& a,
         //     singleton greys, per direction, where the press would not move
         //     the marker: no governor, a governor that is a label reference
         //     or a coincident member, and its governor's wall the one way
+        //     (the bracket's end, or its deviation chain's last term's)
         //     (marker_nudge_verdict's own arm, above).
         //   * UP / DOWN MIRROR tempo_cent_step_actionable (2026-08-30) — the
         //     P column, an empty selection, no focus — the act's own first

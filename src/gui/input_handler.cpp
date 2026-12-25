@@ -1644,7 +1644,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // GESTURE, forked on horizontal_gesture_warps (app_state.h, the rule's
     // one statement) — in source view the POSITION nudge, the marker's own
     // frame one millisecond a press; in target view THE WARP NUDGE, the
-    // tempo of the focused marker's governor one cent a press, Left earlier,
+    // tempo of the focused marker's governor one cent a press, Left earlier
+    // (its one exception at the act's head),
     // no frame written (GuiWarpMarkersOps::nudge_governor_tempo). No
     // fallback to the
     // waveform-lane step, by the standing rule that a refused marker-lane press is

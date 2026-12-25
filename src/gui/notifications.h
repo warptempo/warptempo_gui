@@ -100,9 +100,10 @@
 //     pair's (payload_eligibility — Ctrl+Shift+J and Ctrl+J); undo and redo's
 //     ("There is nothing to undo" / "…redo", "That step belongs to the other
 //     tab, which is read-only"); the `h` view's
-//     kHistoryViewMovesNoMarkersCard; the off-edge pair below; bare `m`'s
-//     NINE-arm BPM gate, one card per press carrying the first failure (the
-//     tenth arm, enter_bpm_mode's own bail, is unreachable and silent).
+//     kHistoryViewMovesNoMarkersCard; the off-edge pair below; the BPM
+//     opener's EIGHT-arm gate (Ctrl+B; bpm_sweep_plan's eight refusals), one
+//     card per press carrying the first failure (the ninth guard,
+//     enter_bpm_mode's own bail, is unreachable and silent).
 //   * THE MODES: kCheckpointPublishing (below — bare `h`, the publish
 //     chord, the save owner, the picker, Revert); "History
 //     is unavailable[: <reason>]" (the press that asks for git where the
@@ -426,7 +427,9 @@
 //     Reset Trim over a full window, the picker's row on the project already
 //     open, the render player's folder-end skips, Backspace at the root and
 //     its idle family (no render loaded, seeking before playback), the
-//     position nudge at its wall in both columns, a clean session's plain Ctrl+S
+//     position nudge at its wall in both columns, the warp column's
+//     target-view nudge at its governor's wall, with no governor and with a
+//     coincident one, a clean session's plain Ctrl+S
 //     (architect 2026-10-05, GuiSaveOps::save_from_key) and its Save and
 //     Commit on the main page (architect 2026-11-24, run_publish_chord).
 //     THE COUNTER-CLASS IS THE TEST: a command whose effect
@@ -470,11 +473,17 @@
 //     keys only inside their routers. THE UNBOUND POINTER PRESS goes with it: a
 //     modified press the waveform or the top strip binds nothing for says
 //     nothing.
-//   * THE T+W POINTER AUTHORING PAIR — the FLAG DRAG and the EMPTY LANE'S
-//     DOUBLE-TAP DROP (the warp column's alone), because a gesture that
-//     never begins is its own answer; the double-tap drop's LOCK arm and the
-//     flag's double-tap open's refusals are silent on the same ground. Their
-//     keyboard twins card.
+//   * THE POINTER'S REFUSALS ON THE FLAGS' STRIP, because a gesture that
+//     never begins is its own answer (2026-12-24: both of target view's
+//     warp-column gestures act now, the flag's sideways drag as the tempo
+//     drag and the empty strip's double tap as the drop): THE TEMPO DRAG'S
+//     REFUSALS OF A GOVERNOR (none before the flag, a label reference, a
+//     coincident member, a locked tab: tempo_governor_of, app_state.h), THE
+//     DOUBLE-TAP DROP'S LOCK ARM, and THE FLAG'S DOUBLE-TAP OPEN'S REFUSALS.
+//     Past its lock arm THE DOUBLE-TAP DROP IS THE KEY'S DROP and raises
+//     the drop's own cards, the occupied place and the painted edge
+//     (create_marker_at_empty_lane). The tempo drag's key, the target-view
+//     nudge, greys on the same governor and cards the label reference alone.
 //   * A GREYED KEY'S TAP: the grey IS the message; the grey is the
 //     PUBLISHED grey (the tap's gate, ui_snapshot_key_published_live), so a
 //     key published live whose act refuses by the time its tap lands

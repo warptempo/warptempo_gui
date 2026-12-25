@@ -3185,7 +3185,7 @@ private:
     //   THE BPM FORM (architect 2026-10-29: "since
     //   settings has a multiline page, we should make bpm a form like
     //   settings. then we make @ and [] not necessary") — the BPM key and
-    //   Ctrl+B, past the sweep's ten-arm ladder and enter_bpm_mode (the
+    //   Ctrl+B, past the sweep's eight-arm ladder and enter_bpm_mode (the
     //   Ctrl+B arm, input_key_dispatch.cpp). THE SETTINGS PAGE'S SHAPE:
     //   three Plain rows, no title row, `Beats=`, `Low=` and
     //   `High=` with the value each holds — BLANK at every open, the mode's

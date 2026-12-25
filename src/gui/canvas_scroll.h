@@ -1334,9 +1334,12 @@ void land_canvas_fade(Viewport& viewport);
 // FUNCTION: each source instant at (1 − s) of its old place and s of its new,
 // in target frames, the breakpoints the union of both maps', non-decreasing
 // on every frame by its hold on the share, proved there). THE CAMERA STANDS
-// (WHERE IT STARTS, below): a tempo step changes the map after its marker
+// (WHERE IT STARTS, below): a tempo step of a marker that defines no label
+// changes the map after its marker
 // alone, so what lies left of it stands and what lies right of it stretches
-// or gathers into its new place. THE ACT IS AT ONCE: the stores, the live
+// or gathers into its new place (one that DEFINES A LABEL re-times every
+// reference to it too, the earlier ones among them, so there the picture
+// before the marker moves with the blend as well). THE ACT IS AT ONCE: the stores, the live
 // map, the domain's total, the cursor, the selection, the walls, the render's
 // trigger and every decision read the live map from the act's instant; the
 // shown map is presentation alone.
@@ -1408,7 +1411,8 @@ void land_canvas_fade(Viewport& viewport);
 // (the same tail), the flag
 // editor's commit, Disable, Toggle Inherit, Delete, the drop where its
 // camera stood (off the working zoom with the playhead on screen; it shows
-// travel only where the new marker cut a label reference's piece),
+// travel only where the new marker cut a label reference's piece or a
+// label definition's, GuiWarpMarkersOps::drop_marker),
 // undo and redo, the car's
 // two, and the held walk (its Moves, asked at its head through the map as
 // painted, re-aimed at its last step at the map it lands on,

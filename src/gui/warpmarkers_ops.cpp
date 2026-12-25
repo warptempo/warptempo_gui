@@ -236,12 +236,24 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     // THE TARGET-VIEW TAIL, the contract at the head of this file (architect
     // 2026-12-24: the drop acts in target view as in source view, one body):
     // a drop is an EXISTENCE edit, Delete's sibling, so in W+target the plate
-    // re-warps synchronously. THE KICK IS OWED AT EVERY DROP THERE: the new
-    // marker adds a breakpoint to the time map, so the map's identity (its
-    // hash, the plate's fingerprint) moves even where the copied tempo leaves
-    // every instant where it stood — the usual case — and the mapping itself
-    // changes where the prior survivor is a label reference, whose piece the
-    // new marker cuts short. Source view needs nothing: no plate there
+    // re-warps synchronously. THE KICK IS OWED BECAUSE A DROP CAN CHANGE THE
+    // MAP, AND IS HARMLESS WHERE IT DOES NOT. In the usual case the copied
+    // tempo leaves every instant where it stood and the new marker only adds
+    // a breakpoint on the line that was there: the map's identity (its hash,
+    // the plate's fingerprint) moves, the mapping does not. THE MAPPING
+    // ITSELF CHANGES IN TWO CASES: A LABEL REFERENCE'S PIECE CUT — the prior
+    // survivor is a reference, whose piece now ends at the new marker and
+    // still lasts its definition's duration, the rest taking the copied
+    // tempo — and A LABEL DEFINITION'S PIECE CUT — the prior survivor, an
+    // owner or a pass, defines a label: its piece, and with it the
+    // definition's duration, now ends at the new marker, so every reference
+    // to it re-times, and one standing BEFORE the drop moves the drop's own
+    // image. (Either cut changes a reference's implied tempo too, and may
+    // take it across the resolver's envelope.) AND ONE DROP CHANGES NOTHING
+    // OF THE MAP, its hash included: with no surviving marker on frame 0, a
+    // drop at the song's start replaces the resolver's synthetic 1.00 seed
+    // with its like. The kick asks nothing of which case it is: it owes one
+    // rebuild from the live map. Source view needs nothing: no plate there
     // depends on the map.
     if (app.active_audio_view == 'T') viewport.kick_waveform_sync();
     // Seat the playhead on the just-dropped marker. The drop is authored
@@ -254,7 +266,10 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     // the kick above (whose reclamp rests the camera on the live total): the
     // playhead's own target frame where the map kept every instant, to the
     // whole-frame rounding of the round trip, and the marker's new place
-    // where the drop cut a label reference's piece. It is not a selection
+    // where the drop moved it: a label reference's piece cut at the drop, or
+    // a definition's piece cut with a reference to it standing before the
+    // drop (the two cases above; the seat reads the map after the insert
+    // for them). It is not a selection
     // sync. Done last so invalidations
     // in the helper don't double-paint with the ones above.
     const int64_t sample = source_frame_to_active_domain(app, audio, drop_frame);
@@ -275,11 +290,15 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     // neither the insert nor the seat.
     // THE CAMERA AND THE MAP'S BLEND ARE THE ACT'S, with no code here
     // (canvas_scroll.h's THE CAMERA IN FLIGHT, THE LADDER and THE MAP'S
-    // BLEND): in target view the drop's map differs from the one its act
-    // began on, which is another picture for the camera, so a camera the
-    // seat's walk moved lands AT ONCE and the map with it; where the camera
+    // BLEND): in target view the drop's map is another than the one its act
+    // began on — by its hash, the new breakpoint's, even where the mapping
+    // stood — which is another picture for the camera, so a camera the
+    // seat's walk moved lands AT ONCE and the map with it. THE ONE DROP THAT
+    // LEAVES THE HASH STANDING, onto the frame-0 seed (above), is the same
+    // picture, and its camera may fly as in source view. Where the camera
     // stood, the map's blend starts at the act's end and shows the travel a
-    // cut label reference made (none where every instant kept its place).
+    // cut reference's or a cut definition's piece made (none where every
+    // instant kept its place).
 
     // The view-independent preview trigger: a warp edit changes the rendered
     // target buffer in either audio view.
@@ -1226,7 +1245,11 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
     // not just allow tempo step by collapsing the inherit as we already do in
     // S+W?" — Ctrl+N then Up already did it in two presses): the loop below
     // freezes the pass to owning at the value it resolves to, a map-neutral
-    // write, and then steps it, so only what follows the marker reshapes.
+    // write, and then steps it, which reshapes what the step of an owner
+    // reshapes: its own piece and what follows it — and, where the marker
+    // DEFINES A LABEL, every reference to it, the ones EARLIER in the
+    // timeline among them, so the picture before the marker moves too
+    // (warp_tempo_write_tail's re-land, above, is for that case).
     selection.collapse_to_focused();
     const auto& mv_const = app.warpmarkers.markers();
     std::vector<GuiWarpMarker> proposed = mv_const;
@@ -1415,15 +1438,17 @@ bool tempo_cent_step_group_actionable(const AppState& a, int64_t delta_cents) {
 //
 // ONE VERDICT FOR BOTH VIEWS (architect 2026-09-13: "shouldn't we grey out
 // the up/down for label refs in source? we grey out Left for a marker at
-// 0"): the reference's arm stands here ahead of the view test, so the card,
-// the Up / Down face and the tooltip's ladder line read one kind verdict.
+// 0"): the reference's is the refusal's one term and no audio view is read
+// here, so the card and the Up / Down face read one kind verdict.
 //
 // A PASS IS NOT REFUSED HERE (architect 2026-09-13: "why not just allow tempo
 // step by collapsing the inherit as we already do in S+W?"). The singleton
 // step freezes it to owning at the value it resolves to in BOTH views
 // (warp_tempo_step_start), and the freeze is map-neutral — the pass takes its
-// effective base and scale — so the step then reshapes only what follows it,
-// exactly as stepping an owner does. The REFERENCE refuses in source view
+// effective base and scale — so the step then reshapes what stepping an
+// owner reshapes: its own piece and what follows it, and for a marker that
+// DEFINES A LABEL every reference to it too, earlier ones included, which
+// moves the picture before the marker as well. The REFERENCE refuses in source view
 // too, so it takes a view-free sentence
 // (kLabelRefHasNoTempoCard, app_state.h).
 //
@@ -1900,7 +1925,9 @@ TempoNudgeStep tempo_nudge_step(const AppState& a, const GuiAudio& audio,
         static_cast<long>(audio.total_frames()));
     s.start_cents = start.cents;
     s.start_scale = start.scale;
-    // LEFT IS EARLIER IS ONE CENT MORE: the image falls as the cents rise.
+    // LEFT IS EARLIER IS ONE CENT MORE: under one binding of the label
+    // references the image falls as the cents rise (the declaration says
+    // where a press crosses the resolver's envelope and it does not).
     s.cents = warp_tempo_step_move(start.cents, g.tempo_deviation_cents,
                                    direction < 0 ? +1 : -1).cents;
     return s;
@@ -1911,7 +1938,13 @@ TempoNudgeStep tempo_nudge_step(const AppState& a, const GuiAudio& audio,
 // same action in target warp)"; the two gestures' rule is at
 // horizontal_gesture_warps, app_state.h, the drag at tempo_drag.h's head).
 // ONE PRESS IS ONE CENT OF THE GOVERNOR'S TEMPO: Left moves the focused
-// marker EARLIER (its governor one cent faster), Right later. IT MOVES NO
+// marker EARLIER (its governor one cent faster), Right later — AT EVERY CENT
+// BUT AN ENVELOPE CROSSING (2026-12-24; the one statement at
+// tempo_cents_placing_frame's declaration, warp_frame_map_view.h): where a
+// label reference the governor's tempo prices stands before it, the cent
+// that takes its implied tempo across the resolver's envelope rebinds it
+// and the marker jumps, either way, exactly as it does under Up / Down on
+// the governor at that cent; this act builds no guard against it. IT MOVES NO
 // MARKER: the focused marker's time_frame is never written — its IMAGE moves,
 // as it moves under an Up / Down step of that same governor — so horizontal
 // placement stays the source view's (nudge_selected_markers, below).
@@ -1963,7 +1996,8 @@ TempoNudgeStep tempo_nudge_step(const AppState& a, const GuiAudio& audio,
 //     lands at once.
 // ITS REFUSALS: one CARD, for a governor that is a label reference, on the
 // cent step's own sentence (kLabelRefHasNoTempoCard); every other is SILENT —
-// no governor, a coincident governor and the governor's wall are the
+// no governor, a coincident governor and the governor's wall (its bracket's
+// end, or its deviation chain's last term's where that is nearer) are the
 // one-dimensional kind a greyed key answers, as the position nudge's wall is,
 // and the lock is the key gate's above the dispatch. THE PAINTED-EDGE REFUSAL
 // HAS NO MEANING HERE AND IS NOT ASKED: it refuses a FRAME authored where no

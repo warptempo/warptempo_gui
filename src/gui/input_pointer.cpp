@@ -5645,8 +5645,10 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         // (architect 2026-12-24; tempo_drag_posture, app_state.h, and the
         // rule at the head of tempo_drag.h): a flag's horizontal gesture
         // there is the warp and moves no marker — it
-        // steps the tempo of the marker before the grabbed one to the cent
-        // that puts the flag under the pen. The return is unconditional, as
+        // steps the tempo of the surviving marker before the grabbed one to
+        // the cent whose image of the flag stands nearest the pen
+        // (tempo_drag.h's THE COUNT, with its one exception). The return is
+        // unconditional, as
         // the value drag's above: a flag with no governor the gesture may
         // step
         // (the first surviving marker; a label reference or a coincident

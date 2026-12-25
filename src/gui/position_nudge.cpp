@@ -213,7 +213,7 @@ MarkerNudgeVerdict marker_nudge_verdict(const AppState& a,
     // (tempo_nudge_step): a governor the cent step refuses on its kind, the
     // one carded term; else whether the press would move the marker — no
     // governor, a coincident one and the lock both ways, the governor's wall
-    // the one way. No landing of a frame is asked: this nudge writes none,
+    // (its bracket's end, or its deviation chain's last term's) the one way. No landing of a frame is asked: this nudge writes none,
     // so the wall and the painted edge below are not its terms.
     if (horizontal_gesture_warps(a)) {
         const TempoNudgeStep s =

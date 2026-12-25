@@ -8454,7 +8454,9 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
     // every road out).
     if (key == GuiKeys::B && ctrl && !shift && !alt) {
         // EVERY ARM OF THIS GATE NAMES THE RULE IT BROKE (architect
-        // 2026-08-30, the strictness ruling). The ladder is nine tests deep,
+        // 2026-08-30, the strictness ruling). The ladder is EIGHT tests deep
+        // (bpm_sweep_plan's eight refusals; the ninth guard past them,
+        // enter_bpm_mode's own bail, is the silent belt below),
         // and one indistinguishable non-response for all of them is the
         // state a card exists for. Each arm returns on its own sentence, so
         // ONE press raises ONE card carrying the FIRST rule the selection
@@ -8496,7 +8498,7 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
             // A BELT against the selection layer's own invariant (indices in
             // range), carded like the rest rather than left mute: it is the
             // one arm whose sentence describes a state the user cannot read
-            // off the screen, so silence here would be the worst of the nine.
+            // off the screen, so silence here would be the worst of the eight.
             case BpmSweepRefusal::StaleSelection:
                 notifications.notify(
                     AppState::NotificationClass::Normal,
@@ -8582,7 +8584,7 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
         // endpoint is explicit, so record it on the owner and keep the whole
         // selected run highlighted as the span cue.
         flag_editor.enter_bpm_mode();
-        // THE ONE SILENT ARM OF THE NINE, and unreachable (by
+        // THE NINTH GUARD, THE ONE SILENT ONE, and unreachable (by
         // enter_bpm_mode's head): that route's five bails are the
         // W column, an empty selection, an out-of-range owner and
         // bpm_popup_eligible_marker — every one of them re-asked from the

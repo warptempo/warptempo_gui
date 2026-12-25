@@ -112,22 +112,60 @@ const TargetWarpFrameMapCache& target_view_warp_frame_map_cached(
 // take the stepped tempo: the governor's own and each pass's that inherits
 // it, which the resolver materialized with the governor's value. NO RESOLVE
 // RUNS FOR A CANDIDATE (the builder does not log, the resolver always does),
-// so a candidate differs from what the resolver would give for that cent in
-// ONE case alone, recorded here: a label reference whose implied tempo
-// crosses the resolver's envelope [0.125, 8.0] between the begin's cent and
-// the candidate's is normalized (or honored again) by the resolver and not
-// by this list. There the cent found is the nearest under the begin's
-// binding, and the flag still stands where the live map puts it — the store's
-// truth is never this function's.
+// so EVERY CANDIDATE IS THE IMAGE UNDER THE BEGIN'S BINDING: each label
+// reference honored, or normalized to a plain 1.00 owner, as the live
+// resolve left it when the list was taken. A candidate differs from what
+// the resolver would give for that cent in ONE case alone, the envelope
+// crossing, below.
 //
-// A MONOTONE SEARCH, because the image falls as the cents rise: a higher
+// THE ENVELOPE CROSSING — THE ONE EXCEPTION TO EVERY PROMISE OF DIRECTION
+// AND OF TRACKING THAT TARGET VIEW'S TWO SIDEWAYS GESTURES MAKE, STATED ONCE
+// AND HERE (2026-12-24; the tempo drag, tempo_drag.h, and the nudge,
+// GuiWarpMarkersOps::nudge_governor_tempo, point here). The resolver honors
+// a label reference only while its IMPLIED tempo — its definition's
+// effective tempo times the ratio of the two pieces' source lengths — lies
+// inside [kRefImpliedTempoMin, kRefImpliedTempoMax], 0.125 to 8.0
+// (resolve_warp_markers_for_render's stage 5, warp_frame_map_build.cpp);
+// outside it the reference renders as a plain 1.00 owner, its label struck.
+// A governor that DEFINES A LABEL, or whose tempo a pass that defines one
+// inherits, moves that implied tempo with its every cent. So AT THE ONE CENT
+// THAT TAKES IT ACROSS THE ENVELOPE the live resolve rebinds the reference —
+// normalized, or honored again — and the reference's piece jumps between
+// its definition's duration and its own length at 1.00. A reference
+// standing BEFORE the governor (the editor accepts a reference ahead of its
+// definition) carries the governor and the held marker with it, by as much
+// as that whole piece and IN EITHER DIRECTION: a cent MORE can land the
+// marker LATER. (A reference to 4 s of source whose definition is 1 s at
+// 2.00 implies 8.00, and both pieces last 0.5 s; at 2.01 it implies 8.04,
+// renders at 1.00 and lasts 4 s, and the marker after the definition goes
+// from 1.000 s to 4.498 s.) AT THAT CENT, THEN:
+//   * THIS SEARCH'S CANDIDATE PARTS FROM THE LIVE MAP: the cent found is the
+//     nearest under the begin's binding, and the store's truth is never this
+//     function's;
+//   * THE TEMPO DRAG'S FLAG CAN JUMP AWAY FROM THE PEN: it still stands on
+//     the image of the cent that stands in the store, where the live map
+//     puts it, and that place is no longer a cent's width from the pen;
+//   * THE NUDGE'S LEFT CAN MOVE THE FLAG LATER, AND ITS RIGHT EARLIER, the
+//     press being that one cent.
+// IT IS THE GOVERNOR'S OWN CENT STEP DOING WHAT UP / DOWN ON THAT MARKER
+// DOES AT THAT CENT — the same write, the same resolve, the same jump of
+// everything past the reference — reached sideways. NO GUARD STANDS AGAINST
+// IT: the state past the crossing is one the arrows author, the struck
+// reference shows it, and the cent back restores the binding and the place.
+//
+// A MONOTONE SEARCH OVER THE CANDIDATES, because UNDER ONE BINDING the image
+// falls as the cents rise: a higher
 // tempo shortens the governor's own piece, and every other piece that takes
 // it — a pass's that inherits it, a reference's to a label it or such a pass
 // defines, EARLIER references included, which move the governor's own place
-// — shortens with it, while no piece lengthens. So one bisection serves the
+// — shortens with it, while no piece lengthens. THE MONOTONICITY IS THE
+// CANDIDATE LIST'S, UNDER THE BEGIN'S BINDING, AND NOT THE LIVE MAP'S, which
+// breaks it at an envelope crossing (above). So one bisection serves the
 // plain governor (one linear piece) and the coupled ones alike. AT A WALL the
 // answer is the wall: `hi_cents` where even its image stands right of
-// `wanted`, `lo_cents` where even its image stands left of it. ITS COST: two
+// `wanted`, `lo_cents` where even its image stands left of it (the caller's
+// walls: the tempo bracket's ends, or nearer where the governor's deviation
+// chain's last term walls first, warp_tempo_step_move). ITS COST: two
 // builds for the walls, then one a halving and none after — at most 11 over
 // the whole tempo bracket's 376 cents — each build one pass over the resolved
 // list. A candidate the builder refuses (none from a resolved list with an

@@ -105,7 +105,8 @@ int64_t tempo_cents_placing_frame(const std::vector<MarkerForRender>& resolved,
         }
         return map_source_to_target(static_cast<double>(frame), *map);
     };
-    // THE WALLS FIRST: the image falls as the cents rise, so the highest
+    // THE WALLS FIRST: the candidate's image falls as the cents rise (the
+    // list's monotonicity under one binding, the declaration), so the highest
     // cent's image is the leftmost place there is and the lowest's the
     // rightmost.
     const double at_hi = image(hi_cents);

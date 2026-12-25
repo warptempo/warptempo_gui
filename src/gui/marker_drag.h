@@ -26,8 +26,9 @@ struct GuiTargetRender;
 // marker (horizontal placement of a warp marker is the source view's alone,
 // the rule at horizontal_gesture_warps, app_state.h), the
 // crossing begins THE TEMPO DRAG instead (tempo_drag_posture, app_state.h;
-// TempoDragOps, tempo_drag.{h,cpp}), which moves the flag under the pen by
-// stepping the previous marker's tempo and writes no marker's frame.
+// TempoDragOps, tempo_drag.{h,cpp}), which moves the flag toward the pen by
+// stepping the previous surviving marker's tempo to the nearest cent (its
+// head's THE COUNT, with its one exception) and writes no marker's frame.
 // Shared by BOTH COLUMNS and dispatched on app.active_markers_view (begin)
 // and app.drag.drag_mode (commit). It moves ONE marker: groups are never moved (architect 2026-07-29 —
 // the doctrine is at the head of position_nudge.h). It

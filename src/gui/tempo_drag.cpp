@@ -163,7 +163,9 @@ void TempoDragOps::apply_motion(double mouse_x) {
         static_cast<long>(audio.total_frames()));
     // A MOTION WHOSE CENT HAS NOT MOVED WRITES NOTHING AND OWES NOTHING: the
     // flag stands on the image of the cent in the store, and the pen is
-    // within that cent's reach of it (or past a wall).
+    // within that cent's reach of it (or past a wall; or, at an envelope
+    // crossing, off it by a rebound reference's piece — the head's THE
+    // COUNT).
     if (cents == st.last_cents) return;
     st.last_cents = cents;
     // THE WRITE, THE POINTER'S ONE BODY (warp_tempo_drag_write,
