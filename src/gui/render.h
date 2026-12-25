@@ -2311,9 +2311,11 @@ struct FlagCornerMorphs {
 //     they run in unison with the map's blend, which
 //     lays every other flag — A MOVE is the blend's one-mark case, and the
 //     pass lays a moving flag at its Move's place alone, so none moves
-//     twice; where the blend does not run (a slide, a lane's switch, the
-//     start's own refusals) they land at the act's end with the map, a
-//     re-render (GuiInputHandler::settle_map_blend). WHERE THAT ACT MOVED
+//     twice; where the blend does not run (a slide, the start's own
+//     refusals) they land at the act's end with the map, a re-render
+//     (GuiInputHandler::settle_map_blend); a lane's switch is no such case,
+//     its motion running beside the blend (canvas_scroll.h's THE LADDER).
+//     WHERE THAT ACT MOVED
 //     ITS CAMERA, THE CAMERA RIDES THE BLEND AND THE MOVES RUN WITH BOTH
 //     (architect 2026-12-25; canvas_scroll.h's THE LADDER, THE CAMERA RIDES
 //     THE BLEND, the rule): a Move's two places are the displayed domain's

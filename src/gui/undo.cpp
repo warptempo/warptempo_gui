@@ -643,6 +643,77 @@ int restored_row_before(const std::vector<int>& hint_before,
             return b;
     return -1;
 }
+
+// THE MARKERS THE PLAYHEAD STOOD ON, CARRIED ACROSS ONE STEP OF A WALK
+// (Undo::WalkRecord::stood, walk_history's THE CAMERA ONCE; the forward twin
+// of restored_row_before, on the same three arms): each row of `before`
+// whose frame is one of `stood` is traced to its row in `after`, and `stood`
+// becomes those rows' frames there — BY THE STEP'S IDENTITY HINTS where they
+// pair one for one and name the row (a drag, a nudge, the hand's held
+// marker); else THE AFTER-ROW EQUAL TO IT, field for field (a row the step
+// left as it was, its frame with it); else, the counts equal, THE ONE
+// AFTER-ROW NO BEFORE-ROW EQUALS where the row is the one before-row no
+// after-row equals (a rewrite in place: a tempo step, Disable, Toggle
+// Inherit, a label, a typed position), or among several the one on its
+// frame. A ROW THE STEP REMOVED IS DROPPED (a drop's undo, a delete's redo):
+// no marker stands for it after.
+template <class M, class FieldsDiffer>
+void carry_stood_frames(std::vector<int64_t>& stood,
+                        const std::vector<int>& hint_before,
+                        const std::vector<int>& hint_after,
+                        const std::vector<M>& before,
+                        const std::vector<M>& after,
+                        FieldsDiffer fields_differ) {
+    if (stood.empty()) return;
+    const int nb = static_cast<int>(before.size());
+    const int na = static_cast<int>(after.size());
+    std::vector<char> used(after.size(), 0);
+    std::vector<int>  equal_of(before.size(), -1);
+    int left_before = 0;
+    for (int b = 0; b < nb; ++b) {
+        for (int a = 0; a < na; ++a) {
+            if (used[static_cast<std::size_t>(a)] ||
+                fields_differ(after[static_cast<std::size_t>(a)],
+                              before[static_cast<std::size_t>(b)]))
+                continue;
+            used[static_cast<std::size_t>(a)]     = 1;
+            equal_of[static_cast<std::size_t>(b)] = a;
+            break;
+        }
+        if (equal_of[static_cast<std::size_t>(b)] < 0) ++left_before;
+    }
+    std::vector<int> left_after;
+    for (int a = 0; a < na; ++a)
+        if (!used[static_cast<std::size_t>(a)]) left_after.push_back(a);
+    const bool hinted =
+        !hint_before.empty() && hint_before.size() == hint_after.size();
+    std::vector<int64_t> carried;
+    for (int b = 0; b < nb; ++b) {
+        const int64_t frame = before[static_cast<std::size_t>(b)].time_frame;
+        if (std::find(stood.begin(), stood.end(), frame) == stood.end())
+            continue;
+        int a = -1;
+        if (hinted)
+            for (std::size_t k = 0; k < hint_before.size(); ++k)
+                if (hint_before[k] == b) a = hint_after[k];
+        if (a < 0 || a >= na) a = equal_of[static_cast<std::size_t>(b)];
+        if (a < 0 && nb == na) {
+            if (left_before == 1 && left_after.size() == 1) {
+                a = left_after.front();
+            } else {
+                for (const int la : left_after)
+                    if (after[static_cast<std::size_t>(la)].time_frame ==
+                        frame) {
+                        a = la;
+                        break;
+                    }
+            }
+        }
+        if (a >= 0 && a < na)
+            carried.push_back(after[static_cast<std::size_t>(a)].time_frame);
+    }
+    stood = std::move(carried);
+}
 }  // namespace
 
 std::vector<int64_t> Undo::frames_under_playhead(char column) const {
@@ -714,16 +785,20 @@ struct Undo::WalkRecord {
     bool              hold0 = false;
     int64_t           cursor0 = 0;
     ItemViewportBasis painted0{};
-    // AND THE MARKER THE PLAYHEAD STOOD ON BEFORE THE WALK
-    // (Undo::restored_focus_stood's terms, read at the head): the frames of
-    // the walk's last entry's store under the playhead, and both stores as
-    // the walk found them, the rows its last step's focus is traced back
-    // to. `single`: a walk of one step, the single press's own act, traces
-    // by that step's entry and hints.
-    std::vector<int64_t>             stood0;
-    std::vector<GuiWarpMarker>       warp0;
-    std::vector<GuiPhaseResetMarker> phase0;
-    bool                             single = false;
+    // AND THE MARKERS THE PLAYHEAD STOOD ON BEFORE THE WALK, CARRIED TO
+    // THE STEP RUNNING (Undo::restored_focus_stood's `stood`, for the walk's
+    // last step): read at the head as the frames of the rows of the walk's
+    // last entry's store (`stood_column`, its op_mode) whose landed image is
+    // the cursor, and THEN CARRIED ACROSS EVERY STEP BEFORE THE LAST BY THAT
+    // STEP'S OWN PAIRING (carry_stood_frames: its entry's identity hints,
+    // an equal row, a rewrite in place), so at the last step they are those
+    // same markers' frames in the stores that step restores over — a marker
+    // an earlier step of the walk moved is still that marker, and another
+    // marker's edit between two of its own does not lose it. `single`: a
+    // walk of one step, the single press's own act, reads its own head.
+    std::vector<int64_t> stood;
+    char                 stood_column = 'W';
+    bool                 single = false;
     // THE FLAGS' MOTIONS ASKED AT THE HEAD (the pairing across the walk's
     // two ends), HELD OUT OF THE LANE WHILE THE WALK RUNS: each step's
     // selection rebuilds the pass, and a pass spends a Move whose key it does
@@ -978,6 +1053,29 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
                                     after_w[static_cast<std::size_t>(a)]);
     }
 
+    // THE MARKERS THE PLAYHEAD STOOD ON BEFORE A WALK, CARRIED ACROSS THIS
+    // STEP (WalkRecord::stood; carry_stood_frames): a step before the
+    // walk's last, in the tab the walk began in (another tab's step writes
+    // another tab's stores), the column's store before the step against the
+    // one just restored, the entry's hints where its store is that column.
+    if (walk != nullptr && !walk->single && !walk->last &&
+        entry.tab == walk->tab0) {
+        static const std::vector<int> kNoHint;
+        const bool own = entry.op_mode == walk->stood_column;
+        const std::vector<int>& hint_before =
+            own ? entry.touched_live : kNoHint;
+        const std::vector<int>& hint_after =
+            own ? entry.touched_snapshot : kNoHint;
+        if (walk->stood_column == 'P')
+            carry_stood_frames(walk->stood, hint_before, hint_after, before_t,
+                               app.phaseresetmarkers.markers(),
+                               phase_reset_row_fields_differ);
+        else
+            carry_stood_frames(walk->stood, hint_before, hint_after, before_w,
+                               app.warpmarkers.markers(),
+                               warp_row_fields_differ);
+    }
+
     // THE FLAGS' MOTIONS (architect 2026-12-04; FlagWidthMotions, render.h,
     // the rule; ask_flag_restore, app_state.h, the pairing): the active
     // column's store before the step against the one just restored, its rows
@@ -1128,20 +1226,20 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // DID THIS STEP ACT ON THE MARKER THE PLAYHEAD STOOD ON
     // (restored_focus_stood, the predicate's one statement, undo.h): asked
     // on the selection just settled, the tail's term for the hold posture.
-    // A WALK OF SEVERAL STEPS asks it once, at its last step, of the walk's
-    // two ends — the stores and the playhead as its head found them, no
-    // hint (its ends are no one entry's) —; a walk of one step is the single
-    // press.
-    {
+    // A WALK OF SEVERAL STEPS asks it once, at its last step, AS THE SINGLE
+    // PRESS ASKS IT — this step's own stores and hints — OF THE MARKERS THE
+    // PLAYHEAD STOOD ON BEFORE THE WALK, carried to this step
+    // (WalkRecord::stood): did the walk end on the marker he was standing
+    // on, whatever other markers its earlier steps restored on the way. A
+    // walk of one step is the single press.
+    if (walk == nullptr || walk->single || walk->last) {
         static const std::vector<int> kNone;
         const bool own = entry.op_mode == app.active_markers_view;
-        if (walk == nullptr || walk->single)
-            head.focus_stood = restored_focus_stood(
-                before_w, before_t, own ? entry.touched_live : kNone,
-                own ? entry.touched_snapshot : kNone, head.stood_frames);
-        else if (walk->last)
-            head.focus_stood = restored_focus_stood(
-                walk->warp0, walk->phase0, kNone, kNone, walk->stood0);
+        const bool walked = walk != nullptr && !walk->single;
+        head.focus_stood = restored_focus_stood(
+            before_w, before_t, own ? entry.touched_live : kNone,
+            own ? entry.touched_snapshot : kNone,
+            walked ? walk->stood : head.stood_frames);
     }
 
     // THE S/T RESTORE, through the set-to spelling of the `t` chokepoint (the
@@ -1418,11 +1516,20 @@ void Undo::apply_post_restore_selection(
 // PLACE ON SCREEN; the predicate restored_focus_stood, undo.h,
 // `from.focus_stood`):
 //   * A SINGLETON RESTORE THAT LANDS ON ANOTHER MARKER THAN THE ONE THE
-//     PLAYHEAD STOOD ON PUTS THE HOLD OUT, AND ITS CAMERA IS THE DARK
-//     HOLD'S: the land moves the cursor, a movement, which puts the bit
-//     out, and the landing owner's Restore answers — nothing where the
-//     restored marker is on screen, a flight to center it where it is not.
-//     No column is held for it: the held column was that other marker's.
+//     PLAYHEAD STOOD ON HOLDS NO COLUMN AND RE-ARMS NOTHING, ITS CAMERA THE
+//     DARK HOLD'S: the landing owner's Restore answers — nothing where the
+//     restored marker is on screen, a flight to center it where it is not —
+//     and THE BIT STANDS OR FALLS WITH THE LAND AND THAT CAMERA, as with the
+//     hold dark. WHERE THE LAND MOVES THE CURSOR, a movement, the bit is
+//     out: the held column was that other marker's. WHERE IT MOVES NO
+//     CURSOR — the restored marker's landed image is the very sample the
+//     playhead held: a deleted marker brought back under it, one a nudge
+//     carried off put back there — NO CURSOR AND NO CAMERA MOVED AND THE
+//     BIT STAYS (architect 2026-12-25, the place decisive: "if there's any
+//     movement required of the camera, then the hold is extinguished"; the
+//     lands' own rule, AppState::camera_hold: a land onto the sample the
+//     playhead already holds keeps the bit): the column held is still the
+//     playhead's, and the marker now on it is the next nudge's subject.
 //   * A SINGLETON RESTORE OF THE HELD MARKER, THE HOLD STANDING, IS A NUDGE
 //     FOR THE
 //     CAMERA'S PURPOSES: the land runs as with the hold dark, and then, if
@@ -1631,8 +1738,9 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
                 // ON (the rule above): the landing owner's Restore at the
                 // current zoom, the bit standing or falling as the switches
                 // and the land left it — out wherever the land moved the
-                // cursor. A single marker always fits, so the verdict is
-                // dropped.
+                // cursor, kept where the restored marker's image is the
+                // sample the playhead held. A single marker always fits, so
+                // the verdict is dropped.
                 (void)viewport.land_subject(app.playhead_cursor_sample,
                                             app.playhead_cursor_sample,
                                             LandingKind::Restore);
@@ -1828,7 +1936,14 @@ void Undo::do_redo() {
 //     wholly on screen there moves nothing, off screen it is centred (the
 //     landing owner's Restore), a group framed by the group's body, and
 //     under the hold the column held is the cursor's as painted before the
-//     walk. A walk that ends in another tab or audio view decides as a
+//     walk — HELD ONLY WHERE THE WALK ENDS ON THE MARKER THE PLAYHEAD STOOD
+//     ON BEFORE IT (architect 2026-12-25, AppState::camera_hold;
+//     restored_focus_stood asked at the last step as the single press asks
+//     it, of the markers under the playhead at the head FOLLOWED THROUGH
+//     EVERY STEP by that step's own pairing, WalkRecord::stood: a walk
+//     across two markers' edits that ends on the one he stood on holds its
+//     column as undoing the other's edit first and then that one's would).
+//     A walk that ends in another tab or audio view decides as a
 //     crossed single restore does, in the view it arrives in, on the camera
 //     the switches on the way left (each by its own rule) and the hold bit
 //     as they and the lands left it, never holding the column. The walk is
@@ -1876,9 +1991,8 @@ void Undo::walk_history(bool redo) {
     w.cursor0  = app.playhead_cursor_sample;
     w.painted0 = item_viewport_basis(app, viewport.audio);
     w.single   = n == 1;
-    w.stood0   = frames_under_playhead(last_entry.op_mode);
-    w.warp0    = app.warpmarkers.markers();
-    w.phase0   = app.phaseresetmarkers.markers();
+    w.stood_column = last_entry.op_mode;
+    w.stood        = frames_under_playhead(w.stood_column);
     const ItemViewportBasis& painted0 = w.painted0;
     const char column0 = app.active_markers_view;
 

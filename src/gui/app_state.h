@@ -3561,8 +3561,11 @@ struct AppState {
     // among it — and the phase-reset pastes' camera, the group restore and
     // the pastes also reaching
     // frame_span_into_view through land_and_frame_active_markers,
-    // input_handler.cpp, and the restore's
-    // singleton under the hold hold_subject_column_after_nudge in its place); the S/T flip's
+    // input_handler.cpp, and the restore's singleton of the marker the
+    // playhead stood on, under the hold, hold_subject_column_after_nudge in
+    // its place — but for a step that left that marker's row as it was,
+    // which takes land_subject too, Undo::restore_visual_tail); the S/T
+    // flip's
     // viewport translation (input_handler.cpp); the tab / view switch's band
     // restore
     // (active_views.cpp); the load paths (file_loader.cpp); and the level
@@ -3593,7 +3596,11 @@ struct AppState {
     // the tab switch assigns HOLD from its arrival derivation;
     // the nudge keeps HOLD
     // across its whole act; the undo / redo singleton restore under the hold
-    // re-arms HOLD after its held column; and playback's own cameras (the
+    // THAT ACTS ON THE MARKER THE PLAYHEAD STOOD ON re-arms HOLD after its
+    // held column, or after the landing owner's Restore where the step left
+    // that marker's row as it was (Undo::restore_visual_tail; a singleton
+    // that lands on another marker re-arms nothing); and playback's own
+    // cameras (the
     // follow scroll, the launch's centering) and the reseat's keep-visible
     // edge-align keep FOLLOW_SUSPENDED as it stood.
     // Each is listed under its bit. Each writes
@@ -3628,12 +3635,19 @@ struct AppState {
     // a marker ... that's a label definition, and [it has] a label reference
     // coming before it, then it should lose the hold because the reference
     // prior to it will be disturbed, which means ... the center hold will be
-    // extinguished."). THE RULE'S ONE STATEMENT, its two bodies named in the
-    // lists below: (a) AN UNDO OR A REDO KEEPS THE HOLD ONLY WHERE IT ACTS
-    // ON THE MARKER THE PLAYHEAD STOOD ON (Undo::restored_focus_stood, the
-    // one predicate: not whether the camera had to move, but whose marker
-    // the step restored); landing on any other marker it puts the hold out
-    // and its camera is the dark hold's; (b) A MAP WRITE ON THE HELD MARKER
+    // extinguished."; and, the place decisive: "if there's any movement
+    // required of the camera, then the hold is extinguished"). THE RULE'S
+    // ONE STATEMENT, its two bodies named in the lists below: (a) AN UNDO OR
+    // A REDO HOLDS THE COLUMN, AND RE-ARMS THE BIT ITS OWN LAND PUT OUT,
+    // ONLY WHERE IT ACTS ON THE MARKER THE PLAYHEAD STOOD ON
+    // (Undo::restored_focus_stood, the one predicate: whose marker the step
+    // restored; a held walk follows that marker through its steps);
+    // landing on any other marker its camera is the dark hold's and THE BIT
+    // FALLS WITH THE LAND — out wherever the land moves the cursor, and
+    // KEPT WHERE IT MOVES NONE, the restored marker's image being the very
+    // sample the playhead held (a deleted marker brought back under it):
+    // the place did not move and no camera did; (b) A MAP WRITE ON THE HELD
+    // MARKER
     // THAT MOVES THAT MARKER'S OWN PLACE PUTS THE HOLD OUT
     // (Viewport::reseat_playhead_on_written_focus), and one that leaves its
     // place standing keeps it; (c) THE NUDGE AND THE TEMPO DRAG ARE THE
@@ -3774,9 +3788,11 @@ struct AppState {
     //     (architect 2026-12-08; the meeting at the seat's definition). A
     //     dark bit there is not re-armed.
     //   * CLEARED BY AN UNDO OR A REDO THAT LANDS ON ANOTHER MARKER THAN THE
-    //     ONE THE PLAYHEAD STOOD ON (the rule above, (a)): its land moves the
-    //     cursor, a movement, and no arm re-arms the bit; the camera is the
-    //     landing owner's Restore (Undo::restore_visual_tail). AND BY A MAP
+    //     ONE THE PLAYHEAD STOOD ON, WHERE ITS LAND MOVES THE CURSOR (the
+    //     rule above, (a)): a movement, and no arm re-arms the bit; the
+    //     camera is the landing owner's Restore (Undo::restore_visual_tail).
+    //     Where that land moves no cursor the bit stays, the two lands'
+    //     rule below. AND BY A MAP
     //     WRITE ON THE FOCUS THAT MOVES ITS OWN IMAGE (the rule above, (b);
     //     Viewport::reseat_playhead_on_written_focus, whose definition holds
     //     the one enumeration of its callers): Up / Down, the value drag's
@@ -18533,7 +18549,8 @@ displayed_or_live_target_map(const AppState& app, const GuiAudio& audio);
 // an act asks from the picture on screen (architect 2026-12-07;
 // canvas_scroll.h's THE MAP'S BLEND, WHAT LANDS IT AT ONCE). Where the act's
 // seat holds a map (GuiMapBlend's seat: the act's entry landed a running
-// blend, seat_map_blend, or a walk to a history's end kept the displayed
+// blend and kept that blend's own shown map, seat_map_blend, or a walk to
+// a history's end kept the displayed
 // map at its head, keep_act_painted_map, architect 2026-12-25) and the
 // seat's picture still stands (target view, its tab, its history bit), the
 // map the screen showed then, the seat's; otherwise

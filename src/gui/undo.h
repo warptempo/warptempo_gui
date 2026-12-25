@@ -293,7 +293,14 @@ struct Undo {
     // undo, a grown column), which no playhead stood on. `before_w` and
     // `before_t` are the two stores before the restore, `hint_before` and
     // `hint_after` the entry's hints in those coordinates (empty where the
-    // entry's store is not the column shown, or it carries none).
+    // entry's store is not the column shown, or it carries none). `stood`
+    // is the step's own head's (RestoreHead::stood_frames), and for the
+    // last step of a walk of several the walk's head's, carried to that
+    // step through each step before it (walk_history's THE CAMERA ONCE).
+    // ITS ONE READER is the visual tail's hold arm (restore_visual_tail's
+    // `held_marker`): true, the column is held and the bit re-armed; false,
+    // the camera is the dark hold's and the bit is left to the land, which
+    // puts it out only where it moves the cursor.
     bool restored_focus_stood(
         const std::vector<GuiWarpMarker>& before_w,
         const std::vector<GuiPhaseResetMarker>& before_t,

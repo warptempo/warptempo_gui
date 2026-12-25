@@ -4078,8 +4078,12 @@ void GuiInputHandler::create_marker_at_empty_lane(double click_rel_x) {
     // opened above; canvas_scroll.h's THE CAMERA IN FLIGHT, THE PEN'S TWO
     // ENDS THAT ARE ACTS): a camera the drop's seat moved flies, and in
     // target view rides the blend of the map the drop wrote; a refused drop
-    // moved nothing and ends as nothing. Nothing aims through the motion:
-    // this press arms nothing after the create.
+    // wrote no marker and moved no camera, so the act ends as nothing for
+    // both — the placement above stands all the same: the playhead on the
+    // frame this press named, which within the double tap's slop need not
+    // be the first tap's, and the hold out as move_playhead_to puts it at
+    // every call. Nothing aims through the motion: this press arms nothing
+    // after the create.
     end_camera_act(act);
 }
 

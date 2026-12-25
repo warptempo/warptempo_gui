@@ -3603,8 +3603,11 @@ private:
     // Restore over them — nothing moving where they are on screen, a
     // singleton off screen centered, a group's range centered where it fits
     // and the span framer zooming out where it cannot
-    // (land_and_frame_active_markers), a singleton under the hold holding
-    // the playhead's column — and no camera where the restore selects
+    // (land_and_frame_active_markers), a singleton under the hold that is
+    // the marker the playhead stood on holding the playhead's column
+    // (Undo::restored_focus_stood, asked as a redo of the load's entry; a
+    // singleton elsewhere takes the Restore whatever the bit) — and no
+    // camera where the restore selects
     // nothing, the load having changed nothing in the column shown or only
     // removed rows there (Undo::restore_visual_tail, the tail's rule). WHERE
     // THE RESTORE SELECTS NOTHING, THE MARKER ON THE PLAYHEAD IS SELECTED

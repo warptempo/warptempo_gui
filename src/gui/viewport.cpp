@@ -1622,8 +1622,10 @@ void Viewport::follow_scanner() {
 // owner with the hold dark, or having crossed the tab or the audio view —
 // the tab switch having derived the bit on arrival, the S/T switch having put
 // it out (architect 2026-09-29) —, or landing on another marker than the one
-// the playhead stood on, its land having put the bit out (architect
-// 2026-12-25, AppState::camera_hold); under a hold in the view it started
+// the playhead stood on, its land having put the bit out where it moved the
+// cursor and kept it where that marker's image is the sample the playhead
+// held (architect 2026-12-25, AppState::camera_hold); under a hold in the
+// view it started
 // in, restoring that very marker, it
 // takes the nudge's
 // hold_subject_column_after_nudge instead and re-arms the bit itself after

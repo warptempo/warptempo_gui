@@ -231,9 +231,11 @@
 // MAP'S BLEND, WHERE IT STARTS, below): STARTED, the blend runs; NOTHING
 // TRAVELS, every term of the start holds and the two maps place every
 // instant alike (one word, or two words and no travel: the picture is the
-// one painted); REFUSED, a term of the start fails (another view, a play, a
-// freeze, a tempo drag, a page over the lanes, "Remove animations", a cold
-// map). In the last two the blend is not started and nothing is written.
+// one painted — A COLD DISPLAYED MAP AMONG THEM: the map as painted reads
+// live there, act_painted_target_map, so the two words are one); REFUSED, a
+// term of the start fails (another view, a play, a freeze, a tempo drag, a
+// page over the lanes, "Remove animations", a live map that did not build).
+// In the last two the blend is not started and nothing is written.
 enum class GuiMapBlendStart : uint8_t { Started, NothingTravels, Refused };
 
 // WHAT AN ACT'S END LEARNED OF ITS MAP (GuiInputHandler::settle_map_blend,
@@ -478,17 +480,23 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //     apply_zoom_to_start — the span framer: a
 //     preset's apply, a group restore's zoom-out — and A MOVING FLAG'S
 //     HELD COLUMN, Viewport::hold_subject_column_after_nudge asked to fly by
-//     the marker nudge and by the undo / redo singleton restore whose focus
-//     the step moves (architect 2026-12-04, of the nudge under the hold:
+//     the marker nudge and by the undo / redo singleton restore of the
+//     marker the playhead stood on (Undo::restored_focus_stood; the rule at
+//     AppState::camera_hold) whose focus the step moves (architect
+//     2026-12-04, of the nudge under the hold:
 //     "It's the waveform that's sliding behind": the picture scrolls under
 //     the marker, its flag, stem and line standing in their column on this
 //     flight's share, render.h's FlagWidthMotions, A MOVE);
 //   * AND NO AT-ONCE ONE (GuiCameraFlight::at_once_write: THE PLAYHEAD'S
 //     HELD COLUMN, Viewport::hold_subject_column_after_nudge for the
 //     waveform lane's playhead step, the drop's seat and a singleton
-//     restore that moved no flag — the subject is the playhead alone, which
-//     never slides (render.h's THE PLAYHEAD IS THE SLIDER'S HANDLE), and
-//     never leaves its column, so nothing travels —; playback's cameras, the
+//     restore of the marker the playhead stood on that moved no flag (the
+//     restore holds the column for that marker alone, architect 2026-12-25,
+//     AppState::camera_hold; landing on any other it takes the landing
+//     owner's Restore, an animated writer) — the subject is the playhead
+//     alone, which never slides (render.h's THE PLAYHEAD IS THE SLIDER'S
+//     HANDLE), and never leaves its column, so nothing travels —;
+//     playback's cameras, the
 //     launch's centering and FOLLOW's scroll, center_off_screen_launch and
 //     follow_scanner — the picture follows the scanner —; the gesture's own
 //     road, apply_strip_drag_zoom; and THE RENDER PLAYER'S LOAD IN PLACE,
@@ -631,7 +639,7 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // BLEND DOES NOT START the camera's own rule answers (WHICH MOVES): over a
 // map under which NOTHING TRAVELS it may fly by its marks; where a term of
 // the start refuses (a slide, a play, a page, "Remove
-// animations", a cold map) it stands at once with the map. A CAMERA WITH NO
+// animations") it stands at once with the map. A CAMERA WITH NO
 // VISIBLE TRAVEL OF ITS OWN STANDS (fly_camera's own answer) and the blend
 // runs alone.
 //   THE WALLS ARE THE SHOWN SONG'S. The camera shown is a camera of the
@@ -646,6 +654,28 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // shortened would clamp the first moving frame at once. A landing the live
 // wall clamps overshoots into that wall's stretch by its excess past the
 // moving wall (3).
+//   AND EACH LEVEL IS MEASURED AGAINST ITS OWN SONG, the zoom's limits being
+// walls like the others: THE LEVEL `from` SHOWS is the camera shown's own at
+// the flight's start, a legal level of the map as painted's song, kept and
+// never clamped again (GuiCameraFlight::from_level: the path's pivot, the
+// give's and the at-rest test read it, camera_flight_pivot); the landing's
+// is the live song's; each frame's is held to the shown map's limits at its
+// share (camera_at_share, under the total place_camera_frame seats). SO THE
+// WHOLE-SONG ZOOM RIDES A SONG THE ACT SHORTENED (the kick's reclamp, the
+// fit level lowered under a start of 0): the old fit's level and the new
+// are two levels, the flight is a zoom about the window's left edge (the
+// fixed point of two cameras that both start at 0), and the song's end
+// stays at the window's right edge while the music gathers inside — at both
+// ends exactly, and between them past the edge by the path's own curvature
+// alone, the level running linear in s under a fit that follows the shown
+// total: (1 + (r − 1)·s) / r^s − 1 of the width, r the two totals' ratio,
+// 0.14 % at its middle for a song a tenth shorter. Measured against the live
+// song the old fit's level would read as the new one, no camera would
+// travel, and the first frame would show the map as painted at the new fit,
+// its end thrown past the edge. A SONG THE ACT LENGTHENED UNDER THE
+// WHOLE-SONG ZOOM MOVES NO CAMERA (the standing level is legal under the
+// longer song, AppState::camera_hold's one exception): the blend runs alone
+// and the song's end glides out past the window's right edge.
 //   THE FLAGS (render.h's A MOVE UNDER A MAP CHANGE) run in unison with it,
 // as beside every flight and every blend (THE LADDER, above), the lane's
 // switch among them. A Move runs in the displayed domain from its flag's
@@ -662,7 +692,10 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // THEY STOOD: the camera shown and its domain's total into the fields, the
 // shown map out of the act's seat, the flight's spring never touched
 // (end_camera_act's THE PUT-BACK). Nothing is re-based, so a motion that
-// zooms keeps its velocity too.
+// zooms keeps its velocity too. THE BLEND'S LINE ALONE IS JUDGED AGAIN
+// there (GuiMapBlend::line): such an act may have moved the playhead onto
+// another flag with no camera move, or switched the lane's column, and the
+// line is the flag's the playhead rests on now.
 //   WHAT ENDS IT. The flight's rest lands both on one frame. A CONTACT ON THE
 // CANVAS stops the flight where it stands and lands the blend
 // (catch_canvas_scroll: the brain cannot take a mid-blend map), so the
@@ -670,7 +703,18 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // against the live song's walls. A PLAY'S START, A PAGE OVER THE LANES, the
 // system's animations going off: each motion by its own rule (5, and the
 // blend's WHAT LANDS IT AT ONCE); a blend landed alone lets go of its flight,
-// which flies on over the live map (land_map_blend).
+// which flies on over the live map (land_map_blend) FROM A CAMERA OF THE
+// LIVE SONG: the camera shown as it stands where the live walls and limits
+// hold it, the path going on unbroken; and where they do not — the camera
+// rode the song's moving end, or the whole-song zoom's moving fit, and the
+// map's landing took the rest of that move at once — that camera brought
+// inside them (camera_in_live_domain: on the wall or the limit it passed,
+// which is where the landed map puts the picture it was showing, the song's
+// end still at the window's edge) and the path started again from there, a
+// retarget to the landing it had, or its landing where nothing visible is
+// left (end_camera_act's arm for a flight the act left unmoved, a play's
+// start among them; step_camera_flight's for the blend's own comparator).
+// The picture's one jump there is the map's remainder, the landing's own.
 //
 // How each holds:
 //   * THE SLIDE OVER THE FLIGHT, THE BLEND AND THE FLAGS: a switch of tab or
@@ -781,8 +825,10 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // level paints at (the sixteenth-frame grid, painter_quantized_spp). Its
 // point is THE FIXED POINT, the column c = (start1 − start0) / (q0 − q1) from
 // the scrolling rows' left edge at which the one song frame paints under both
-// cameras (q0 the step of the level `from` shows: a retarget's `from` may
-// stand past a zoom limit, 3, and shows the limit's), HELD TO THE ROWS' SPAN
+// cameras (q0 the step of the level `from` shows, kept at the flight's start,
+// GuiCameraFlight::from_level: a retarget's `from` may stand past a zoom
+// limit, 3, and shows the limit's; a level of the song that camera stood in,
+// THE LADDER's THE WALLS ARE THE SHOWN SONG'S), HELD TO THE ROWS' SPAN
 // [0, w], p = clamp(c, 0, w) (camera_flight_pivot, canvas_scroll.cpp, the one
 // site the path, the give's pivot, 3, and the at-rest test, 4, read):
 //   * WHERE THE FIXED POINT STANDS ON THE ROWS (p = c), THE WHOLE TRAVEL IS
@@ -1008,6 +1054,14 @@ struct GuiCameraFlight {
     bool          live = false;
     GuiSpring     spring;            // the share s, 0 at `from`, 1 at `to`
     GuiCameraPose from{};
+    // THE LEVEL `from` SHOWS (the rule's 2, q0's level): the camera shown's
+    // own level at the flight's start — `from`'s where the path starts
+    // inside the zoom's limits, the limit's where a retarget's `from`
+    // stands past one. A LEVEL OF THE DOMAIN THAT CAMERA STOOD IN (the map
+    // as painted's where the flight carries the map's blend, the live one's
+    // otherwise), written by fly_camera and clamped against no song after:
+    // the path's starting step is this one number on every frame.
+    double        from_level = 0.0;
     GuiCameraPose to{};               // the landing, the brain's camera
     GuiCameraPose placed{};           // the pose the last frame placed
     // THE UNCLAMPED CAMERA THE PATH GAVE AT THE LAST FRAME (the rule's 3):
@@ -1647,9 +1701,11 @@ void land_canvas_fade(Viewport& viewport);
 // the mix the pen held, as painted (THE HAND-HELD SHARE, below), which moves
 // no camera and is no act. AND WHERE ALL OF THESE HOLD: target view with
 // audio and no load; the live map's word differs from the map as painted (a
-// change the plate has not yet shown); both maps warm (a cold displayed map
-// has nothing to leave: at once); no play standing (the scanner, above); no
-// page of the chrome over the lanes (canvas_scroll_veiled); the system
+// change the plate has not yet shown; over a cold displayed map the map as
+// painted reads live, act_painted_target_map, so there is nothing to leave
+// and nothing travels); the live map built; no play standing (the scanner,
+// above); no page of the chrome over the lanes (canvas_scroll_veiled); the
+// system
 // animates (gui_animators_enabled); NO TEMPO DRAG STANDING (a spring starts
 // under no pen that holds the share, THE HAND-HELD SHARE); and some instant
 // travels on screen's scale. Else the live map is painted at once, as every
@@ -1847,8 +1903,11 @@ void land_canvas_fade(Viewport& viewport);
 //   * EVERY ACT'S ENTRY (begin_camera_act's seat_map_blend): inside an act
 //     the displayed map reads live, so no act decides on or authors against
 //     a mid-blend map (the nudge's millisecond, the Moves' committed places,
-//     the trim's framing), the map as shown and the share's velocity and
-//     clock (its own spring's, or its flight's where flown) kept for the
+//     the trim's framing), the map as shown (the blend's own shown map,
+//     GuiMapBlend::shown, the picture on the glass whether or not a frame
+//     has painted since the last act: seat_map_blend) and the share's
+//     velocity and clock (its own spring's, or its flight's where flown)
+//     kept for the
 //     act's end to start again from, or to put back (above). THE MAP AS
 //     SHOWN IS ONE MAP
 //     INSIDE THE ACT (act_painted_target_map, app_state.h, its readers'
@@ -1867,8 +1926,14 @@ void land_canvas_fade(Viewport& viewport);
 //     outside an act); a page over the lanes, no audio or a load; the
 //     system's animations going off; and its own rest;
 //   * THE FLIGHT THAT CARRIES IT, at its rest and at each of its own
-//     landings at once (land_camera_flight_now), and where a writer outside
-//     an act overtakes it (camera_flight_overtaken).
+//     landings at once (land_camera_flight_now), where a writer outside
+//     an act overtakes it (camera_flight_overtaken), and in its step where
+//     the blend's comparator says its picture left (step_camera_flight);
+//   * THE HAND'S HOLD WITH NO MIX TO HOLD (hold_map_blend's own landing: a
+//     share of 1, an empty candidate map, a live map that did not build,
+//     another audio view) and THE TEMPO DRAG'S MOTION OVER A PAIR OF ONE
+//     CENT OR WITH NO CANDIDATE (TempoDragOps::apply_motion, tempo_drag.cpp):
+//     THE HAND-HELD SHARE's "a share of 1 is no mix and stands landed".
 // The landing writes the live map into the displayed one (the map the next
 // frame paints, the brain's from that instant) and owes the frame.
 //
@@ -1975,13 +2040,15 @@ struct GuiMapBlend {
     // THE ACT'S SEAT (seat_map_blend, read through act_painted_target_map
     // inside the act and cleared by the act's end): whether the entry landed
     // a running blend and whether a flight carried it (`seated_flown`, the
-    // put-back's term, end_camera_act), the map as painted then, the share's
-    // velocity it had and its spring's clock (GuiSpring::clock, read before
+    // put-back's term, end_camera_act), the map as shown then (`shown`, the
+    // blend's own), the share's velocity it had and its spring's clock
+    // (GuiSpring::clock, read before
     // the landing cleared it; the flight's spring's where flown), handed to
     // the start at the act's end. THE MAP HAS TWO
     // WRITERS AND CARRIES ITS OWN PICTURE (`seated_tab`, `seated_history`,
     // in target view): the entry, for a running blend (that blend's picture),
-    // and a walk's head, where none ran (keep_act_painted_map: the picture
+    // and a walk's head, where none ran (keep_act_painted_map, the displayed
+    // map: the picture
     // standing; `seated` then stays false, so the start is a fresh one, from
     // rest). The one reader hands it out only while that picture stands.
     bool      seated          = false;
