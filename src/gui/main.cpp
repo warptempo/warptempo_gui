@@ -480,14 +480,22 @@ int64_t live_total_frames(const AppState& a, const GuiAudio& audio) {
     return active_display_context(a, audio).domain_total_frames;
 }
 
+int64_t camera_total_frames(const AppState& a, const GuiAudio& audio) {
+    // The rule and the readers' one enumeration are at the declaration
+    // (app_state.h).
+    const int64_t live = live_total_frames(a, audio);
+    return a.camera_domain_total > 0 ? a.camera_domain_total : live;
+}
+
 double clamp_zoom_level(const AppState& a, const GuiAudio& audio, double level) {
     // The one owner of the level-bounds pair. No live frames (loading states) →
     // return the level untouched: effective_max_zoom_level collapses to the
     // floor on a zero total, and stomping the level the load path is
     // mid-assignment would be wrong. Otherwise clamp into [effective floor,
     // per-file ceiling] — the floor's one owner is effective_min_zoom_level,
-    // so a saved tab zoom under it clamps here as it goes live.
-    const int64_t total = live_total_frames(a, audio);
+    // so a saved tab zoom under it clamps here as it goes live. THE TOTAL IS
+    // THE CAMERA'S DOMAIN'S (camera_total_frames, app_state.h).
+    const int64_t total = camera_total_frames(a, audio);
     if (total <= 0) return level;
     const int64_t column = audio.working_column();
     return std::clamp(level, effective_min_zoom_level(column),
@@ -567,7 +575,8 @@ namespace {
 // CORES above); its readers pass the live level or a band's settled one.
 bool whole_song_fits_painted_span(const AppState& a, const GuiAudio& audio,
                                   double level) {
-    const int64_t total = live_total_frames(a, audio);
+    // The total of the camera's domain (camera_total_frames, app_state.h).
+    const int64_t total = camera_total_frames(a, audio);
     const GuiRect area  = waveform_area(a);
     const double  q     =
         painter_samples_per_pixel_at_level(a, audio, area, level);
@@ -628,7 +637,8 @@ int64_t max_viewport_start_grid_at_level(const AppState& a,
     // → 0; q <= 0 (non-numeric zoom) → max(0, total − the rounded span).
     // At the level given (THE LEVEL CORES above).
     if (whole_song_fits_painted_span(a, audio, level)) return 0;
-    const int64_t total = live_total_frames(a, audio);
+    // The total of the camera's domain (camera_total_frames, app_state.h).
+    const int64_t total = camera_total_frames(a, audio);
     const GuiRect area  = waveform_area(a);
     const double  q     =
         painter_samples_per_pixel_at_level(a, audio, area, level);

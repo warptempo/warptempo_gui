@@ -1286,8 +1286,9 @@ struct GuiInputHandler {
     //   * start_map_blend — the start's one body (its call sites enumerated
     //     at the rule's WHERE IT STARTS, there alone): from the map as
     //     painted to the live map where the rule's terms hold — none while
-    //     a tempo drag stands, whose picture is the hand's; whether it
-    //     started;
+    //     a tempo drag stands, whose picture is the hand's; its answer says
+    //     whether it started, and if not whether nothing travels or a term
+    //     refused (GuiMapBlendStart, canvas_scroll.h);
     //   * tick_map_blend — the tick's, ahead of its early returns: while a
     //     SPRING's blend lives the damage that invites the next frame (a
     //     blend held by the pen asks none: its motions owe their own);
@@ -1296,7 +1297,7 @@ struct GuiInputHandler {
     //     the shown map and the plate's rebuild owed, or its rest landed.
     void seat_map_blend();
     void settle_map_blend(const GuiCameraAct& a, uint64_t act, bool moved);
-    bool start_map_blend();
+    GuiMapBlendStart start_map_blend();
     void tick_map_blend();
     void step_map_blend(int64_t frame_ns);
     // THE VALUE DRAG'S LIFT (on_button_release's and the lost button's arms;

@@ -47,14 +47,16 @@ bool camera_at_end(const AppState& app, const GuiAudio& audio) {
 // THE ZOOM AT ITS LIMITS (the barrel's walls, architect 2026-12-01): the
 // level on the live floor, the deepest zoom-in (effective_min_zoom_level),
 // or on the per-file ceiling, the whole song (effective_max_zoom_level), the
-// one owner of each bound, read as nav_drag_zoom_level reads them.
+// one owner of each bound, read as nav_drag_zoom_level reads them; the
+// ceiling's total the camera's domain's, as clamp_zoom_level's is
+// (camera_total_frames, app_state.h).
 bool zoom_at_in_limit(const AppState& app, const GuiAudio& audio) {
     return app.zoom_level <= effective_min_zoom_level(audio.working_column());
 }
 bool zoom_at_out_limit(const AppState& app, const GuiAudio& audio) {
     return app.zoom_level >=
            effective_max_zoom_level(waveform_area(app).w,
-                                    live_total_frames(app, audio),
+                                    camera_total_frames(app, audio),
                                     audio.working_column());
 }
 
@@ -751,11 +753,14 @@ GuiCameraPose camera_pose(const AppState& app) {
 // THE SEAT (the rule's 1): a camera a chokepoint already settled written into
 // the live fields, with the chokepoint's memory beside them, so the next
 // compare measures from it (AppState::camera_posture_identity, whose one
-// other writer this is).
-void seat_camera_pose(AppState& app, const GuiCameraPose& p) {
+// other writer this is), and the total of the domain the pose stands in
+// (AppState::camera_domain_total, whose one writer this is).
+void seat_camera_pose(AppState& app, const GuiCameraPose& p,
+                      int64_t domain_total) {
     app.zoom_level              = p.zoom_level;
     app.viewport_start_sample   = p.start;
     app.viewport_lattice_origin = p.origin;
+    app.camera_domain_total     = domain_total;
     app.camera_posture_identity = AppState::CameraPostureIdentity{
         p.start, p.zoom_level, app.active_tab_view, app.active_audio_view,
         p.origin};
@@ -1025,11 +1030,13 @@ void let_go_flight_edges(GuiCanvasScroll& cs, bool finish) {
 // flight standing, the landing and its memory into the live fields, and the
 // displayed viewport mirror made cold (item_viewport_basis then reads the live fields); for an act
 // (`owe`), the plate's rebuild owed, so a flush before a plate-basis read
-// publishes the landing's plate. Kept: the camera shown and the mirror.
+// publishes the landing's plate. Kept: the camera shown, its domain's total
+// and the mirror.
 GuiCameraAct GuiInputHandler::seat_camera_landing(bool owe) {
     GuiCameraFlight& f = app.camera_flight;
     GuiCameraAct a;
     a.shown              = camera_pose(app);
+    a.shown_total        = app.camera_domain_total;
     a.displayed_vp_start = app.displayed_vp_start;
     a.displayed_vp_end   = app.displayed_vp_end;
     a.displayed_area_w   = app.displayed_area_w;
@@ -1101,7 +1108,7 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
         return;
     }
     if (!moved && a.flying && can_fly) {
-        seat_camera_pose(app, a.shown);
+        seat_camera_pose(app, a.shown, a.shown_total);
         viewport.owe_camera_frame();
         return;
     }
@@ -1124,7 +1131,7 @@ GuiCameraAct GuiInputHandler::land_camera_for_reading() {
 
 void GuiInputHandler::restore_camera_after_reading(const GuiCameraAct& a) {
     if (!a.flying) return;
-    seat_camera_pose(app, a.shown);
+    seat_camera_pose(app, a.shown, a.shown_total);
     restore_displayed_mirror(app, a);
 }
 
@@ -1828,7 +1835,8 @@ void GuiInputHandler::settle_map_blend(const GuiCameraAct& a, uint64_t act,
                        now.tab_view == a.picture.tab_view &&
                        now.audio_view == a.picture.audio_view &&
                        now.history == a.picture.history;
-    const bool started = stood && start_map_blend();
+    const bool started =
+        stood && start_map_blend() == GuiMapBlendStart::Started;
     b.seated          = false;
     b.seated_velocity = 0.0;
     b.seated_clock    = GuiSpringClock{};
@@ -1850,8 +1858,11 @@ void GuiInputHandler::settle_map_blend(const GuiCameraAct& a, uint64_t act,
 // (act_painted_target_map, app_state.h: the act's seat's, where the act's
 // entry landed a running blend or a walk kept the map at its head, else the
 // displayed map; the Moves' start reads the same) to the live map, where
-// every term the rule names holds; false, and nothing written, otherwise.
-bool GuiInputHandler::start_map_blend() {
+// every term the rule names holds; else nothing is written, and the answer
+// says which it was (GuiMapBlendStart, canvas_scroll.h): REFUSED where a
+// term fails, NOTHING TRAVELS where every term holds and the two maps place
+// every instant alike.
+GuiMapBlendStart GuiInputHandler::start_map_blend() {
     GuiMapBlend& b = app.map_blend;
     // (THE TEMPO DRAG'S TERM, the rule's WHERE IT STARTS: the drag re-warps
     // the picture at once at every motion, under the hand, and is no member
@@ -1862,16 +1873,17 @@ bool GuiInputHandler::start_map_blend() {
         displayed_basis_frozen(app) || app.tempo_drag.active ||
         canvas_scroll_veiled(app, audio, keyboard_modal_editor_active()) ||
         !gui_animators_enabled())
-        return false;
+        return GuiMapBlendStart::Refused;
     const std::vector<WarpFrameMapSegment>& painted =
         act_painted_target_map(app, audio);
     const TargetWarpFrameMapCache& live = target_view_warp_frame_map_cached(
         app, audio.sample_rate(), static_cast<long>(audio.total_frames()));
-    if (painted.empty() || live.warp_frame_map.empty() ||
-        warp_frame_map_hash(painted) == live.hash)
-        return false;
+    if (painted.empty() || live.warp_frame_map.empty())
+        return GuiMapBlendStart::Refused;
+    if (warp_frame_map_hash(painted) == live.hash)
+        return GuiMapBlendStart::NothingTravels;
     const double q = painter_samples_per_pixel(app, audio, waveform_area(app));
-    if (!(q > 0.0)) return false;
+    if (!(q > 0.0)) return GuiMapBlendStart::Refused;
     // THE SHOWN MAP AT s = 0 (the painted picture on the union's breakpoints)
     // and THE TRAVEL: the largest distance any source instant goes, at the
     // union's breakpoints (the two maps' difference is linear between them,
@@ -1885,7 +1897,7 @@ bool GuiInputHandler::start_map_blend() {
                                                    live.warp_frame_map) -
                               p.tgt_frame));
     const double travel_px = travel / q;
-    if (!(travel_px > 0.0)) return false;
+    if (!(travel_px > 0.0)) return GuiMapBlendStart::NothingTravels;
     // THE VELOCITY CARRIED (the rule's A RE-WARP WHILE ONE MOVES): the
     // seated share's velocity on the old pair's travel d_old, re-based on the
     // new travel d_new by least squares over the new union's breakpoints,
@@ -1940,7 +1952,7 @@ bool GuiInputHandler::start_map_blend() {
     b.shown      = std::move(at_start);
     b.shown_hash = warp_frame_map_hash(b.shown);
     viewport.owe_camera_frame();
-    return true;
+    return GuiMapBlendStart::Started;
 }
 
 // WHILE IT LIVES, THE DAMAGE THAT INVITES EACH FRAME (the rule's THE STEP AND
@@ -1969,7 +1981,8 @@ void GuiInputHandler::lift_tempo_drag() {
     b.held = false;
     b.shown.clear();
     b.shown_hash = 0;
-    if (!start_map_blend()) paint_live_map_at_once(viewport, b);
+    if (start_map_blend() != GuiMapBlendStart::Started)
+        paint_live_map_at_once(viewport, b);
 }
 
 // ONE FRAME (the rule's WHAT LANDS IT AT ONCE, the comparator, and THE STEP

@@ -3962,6 +3962,18 @@ struct AppState {
     };
     CameraPostureIdentity camera_posture_identity;
 
+    // THE DOMAIN THE CAMERA IN THE FIELDS STANDS IN, NAMED BY ITS TOTAL
+    // (architect 2026-12-25): the frame count the chokepoint's walls and
+    // zoom limits measure that camera against (camera_total_frames, its one
+    // reader), 0 for the live domain's (live_total_frames). WRITTEN WITH THE
+    // POSE BY ITS ONE WRITER, seat_camera_pose (canvas_scroll.h), so a
+    // camera and the song it is a camera of are seated together and a
+    // re-validation between two seats (a kick's Keep clamp, the tick's
+    // live-total backstop) measures the camera against its own walls. Every
+    // pose seated is a camera of the live domain, and every writer of the
+    // live fields beside the seat writes a live-domain camera: it stands 0.
+    int64_t camera_domain_total = 0;
+
     // WAVEFORM MAGNIFICATION — the lamp on the bare backtick (architect
     // 2026-09-24), the only exceptions road to the derived gain. A STICKY
     // LAMP, the device's (architect 2026-11-24): stored at every edge in the
@@ -11430,6 +11442,21 @@ double  cursor_frame_exact_x(int64_t frame, int64_t vp_start, double spp,
 // the effective zoom-out ceiling. Declared here so any TU touching the
 // viewport math can reach it.
 int64_t live_total_frames(const AppState& a, const GuiAudio& audio);
+// THE TOTAL THE CAMERA IN THE FIELDS IS MEASURED AGAINST (architect
+// 2026-12-25; AppState::camera_domain_total, the rule): the total of the
+// domain that camera stands in — the seated one where a seat named it, the
+// live domain's otherwise. ITS READERS, THE ONE ENUMERATION, are the walls'
+// and the zoom limits' owners: clamp_zoom_level, the walls' whole-song test
+// and max_viewport_start_grid_at_level (main.cpp), through which the
+// chokepoint and every wall test read it, and the barrel's ceiling test
+// (zoom_at_out_limit, canvas_scroll.cpp). Every other reader of a total — the
+// cursor's clamp, the trim's range, the landing owner's fit, the span
+// framer's and the gesture's own ceilings, the camera's picture — decides
+// for the brain or under a contact and asks the live domain's,
+// live_total_frames. The live total is
+// evaluated on every call, so the target map's cache is primed exactly where
+// live_total_frames primed it.
+int64_t camera_total_frames(const AppState& a, const GuiAudio& audio);
 
 // THE DISPLAYED TARGET BASIS GOES COLD — one owner for the pair of resets a
 // wholesale store/engine replacement owes, so the two routes that perform such

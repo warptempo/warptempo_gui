@@ -225,6 +225,15 @@
 #include <optional>
 #include <vector>
 
+// WHAT THE MAP'S BLEND'S START ANSWERS (GuiInputHandler::start_map_blend; THE
+// MAP'S BLEND, WHERE IT STARTS, below): STARTED, the blend runs; NOTHING
+// TRAVELS, every term of the start holds and the two maps place every
+// instant alike (one word, or two words and no travel: the picture is the
+// one painted); REFUSED, a term of the start fails (another view, a play, a
+// freeze, a tempo drag, a page over the lanes, "Remove animations", a cold
+// map). In the last two the blend is not started and nothing is written.
+enum class GuiMapBlendStart : uint8_t { Started, NothingTravels, Refused };
+
 struct AppState;
 struct Viewport;
 class GuiAudio;
@@ -838,11 +847,14 @@ struct GuiCameraFlight {
 };
 
 // WHAT AN ACT'S ENTRY KEPT (begin_camera_act, read by end_camera_act): the
-// camera shown, the brain's camera the act starts from, the picture, and the
-// displayed viewport mirror the seat made cold.
+// camera shown and the total of the domain it stands in
+// (AppState::camera_domain_total, put back with it), the brain's camera the
+// act starts from, the picture, and the displayed viewport mirror the seat
+// made cold.
 struct GuiCameraAct {
     bool             flying = false;
     GuiCameraPose    shown{};
+    int64_t          shown_total = 0;
     GuiCameraPose    before{};
     GuiCameraPicture picture{};
     int64_t          displayed_vp_start = 0;
@@ -856,10 +868,15 @@ struct GuiCameraAct {
 // memory beside it (AppState::camera_posture_identity), so the next compare
 // measures from it — the flight's own road (the rule's 1 and 5), and the
 // walk to a history's end's, which seats the camera before the walk for its
-// one decision (Undo::walk_history, THE CAMERA ONCE). Defined in
-// canvas_scroll.cpp.
+// one decision (Undo::walk_history, THE CAMERA ONCE). THE SEAT NAMES THE
+// POSE'S DOMAIN WITH IT (`domain_total`, AppState::camera_domain_total, whose
+// one writer this is; architect 2026-12-25): 0, the live domain's, which
+// every landing and every camera a chokepoint settled over the live map is;
+// a camera shown put back takes the total its seat kept beside it
+// (GuiCameraAct::shown_total). Defined in canvas_scroll.cpp.
 GuiCameraPose camera_pose(const AppState& app);
-void seat_camera_pose(AppState& app, const GuiCameraPose& p);
+void seat_camera_pose(AppState& app, const GuiCameraPose& p,
+                      int64_t domain_total = 0);
 
 // THE LANDING WRITTEN BACK AT ONCE (the rule's 5): the landing and its memory
 // into the live fields, the frame's picture
