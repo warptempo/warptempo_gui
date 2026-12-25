@@ -288,5 +288,6 @@ void ValueDragOps::commit() {
     // ONE body the two keyboard step arms call (warp_tempo_write_tail,
     // warpmarkers_ops.h). The step and the drag write the same field, so they
     // owe the same tail and must not spell it twice.
-    warp_tempo_write_tail(app, audio, viewport, target_render);
+    warp_tempo_write_tail(app, audio, viewport, target_render,
+                          TempoTailHold::OutWhereTheImageMoves);
 }

@@ -459,6 +459,13 @@ struct Viewport {
     // definition; do not add one without an argument for why the cursor is not
     // moving in the music.
     void reseat_playhead_to(int64_t new_sample);
+    // THE RESEAT ON THE FOCUS A MAP WRITE WAS MADE ON, AND THE HOLD OUT WHERE
+    // THAT MARKER'S OWN PLACE MOVED (architect 2026-12-25; the rule at
+    // AppState::camera_hold, THE HOLD BELONGS TO THE HELD MARKER'S PLACE ON
+    // SCREEN): reseat_playhead_to(`image`), the focus's image under the map
+    // as written, and, where that moved the cursor, the hold posture put
+    // out. Its callers and the reason are at the definition (viewport.cpp).
+    void reseat_playhead_on_written_focus(int64_t image);
     // The reseat's one body for its two entries (reseat_playhead_to and
     // drag_playhead_to): `own_columns` chooses the no-scroll branch's
     // damage, the whole waveform area or the playhead's own columns on the
@@ -591,8 +598,10 @@ struct Viewport {
     // at the working zoom (architect 2026-09-28; its centering off it arms
     // nothing, 2026-12-08); a restore's centring never arms
     // it (architect 2026-09-24), and a singleton restore reaches it with the
-    // hold dark or across a tab or audio-view switch (under a hold in the view
-    // it started in the restore holds the column instead, 2026-09-25). The
+    // hold dark, across a tab or audio-view switch, or landing on another
+    // marker than the one the playhead stood on (under a hold in the view it
+    // started in, a restore of that marker holds the column instead,
+    // 2026-09-25, 2026-12-25). The
     // zoom is never written. Its readers, the one
     // caller of the false verdict and the ruled-out cameras are at the
     // definition (viewport.cpp).

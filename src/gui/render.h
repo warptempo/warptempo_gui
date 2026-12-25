@@ -2240,7 +2240,9 @@ struct FlagCornerMorphs {
 //     THE HOLD POSTURE (NudgeCamera::HoldColumn): the camera's move is a
 //     key's camera move and FLIES (canvas_scroll.h's THE CAMERA IN FLIGHT;
 //     Viewport::hold_subject_column_after_nudge raises the animated mark for
-//     the nudge and for the singleton restore whose focus the step moves,
+//     the nudge and for the singleton restore of the held marker whose
+//     focus the step moves (a restore that lands on another marker holds no
+//     column, AppState::camera_hold),
 //     hold_flag_move seating the record; a restore whose entry left its
 //     held marker's row as it was, a target-view nudge's or a tempo drag's,
 //     pins no column at all and its flag goes with the map's blend,

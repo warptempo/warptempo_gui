@@ -247,6 +247,16 @@ struct Undo {
     // governor (the hints' reason (c), restore_touched_indices,
     // app_state.h). Under the hold posture such a step does not pin the
     // held marker's column (restore_visual_tail's THE HOLD POSTURE).
+    // AND THE MARKER THE PLAYHEAD STOOD ON (architect 2026-12-25; the rule
+    // at AppState::camera_hold, THE HOLD BELONGS TO THE HELD MARKER'S PLACE
+    // ON SCREEN; the predicate's one statement at restored_focus_stood):
+    // `stood_frames`, read ahead of the restore's writes while the stores
+    // and the map the cursor was landed under stand — the authored frames of
+    // the rows whose landed image IS the cursor, in the column shown
+    // (read_restore_head) and, for an undo's or a redo's step, in the
+    // entry's own store (restore_history_entry, after its tab switch) —,
+    // and `focus_stood`, written after the restore's selection: the one
+    // marker it selected was, before the restore, one of those rows.
     struct RestoreHead {
         char              tab        = 'A';
         char              audio_view = 'S';
@@ -254,8 +264,42 @@ struct Undo {
         ItemViewportBasis painted{};
         int64_t           instant    = 0;
         bool              held_unwritten = false;
+        std::vector<int64_t> stood_frames;
+        bool              focus_stood = false;
     };
     RestoreHead read_restore_head() const;
+    // THE MARKERS THE PLAYHEAD STANDS ON IN `column` ('W' or 'P'), as their
+    // authored frames: every row of that store whose landed image — the
+    // cursor a land on it seats, clamp_playhead_to_live_domain(
+    // source_frame_to_active_domain(its frame)), the coincidence scan's own
+    // term (coincident_marker_at, app_state.h) — IS the resting cursor.
+    // Read under the stores and the map standing at the call.
+    std::vector<int64_t> frames_under_playhead(char column) const;
+    // DID THE RESTORE ACT ON THE MARKER THE PLAYHEAD STOOD ON — THE ONE
+    // PREDICATE (architect 2026-12-25, the planner's reading said back to
+    // him: the test is not whether the camera had to move but "did the Undo
+    // or Redo act on the marker the playhead was standing on"). True where
+    // the restore left ONE marker selected and THAT MARKER'S ROW BEFORE THE
+    // RESTORE is one of `stood` (frames_under_playhead, read before the
+    // writes). THE ROW BEFORE is found as the restore's own pairing finds it
+    // (restore_touched_indices' arms, app_state.h): by the entry's identity
+    // hints where both sides pair one for one (the drag, the two position
+    // nudges, the target-view nudge and the tempo drag, whose hint names
+    // the marker the hand held); with no hint and the same count, the one
+    // before-row no after-row equals (a rewrite in place: a tempo step,
+    // Disable, Toggle Inherit, a label; or a typed position), or among
+    // several the one on the selected marker's frame; and NO ROW where the
+    // marker did not exist before (an added row: a drop's redo, a delete's
+    // undo, a grown column), which no playhead stood on. `before_w` and
+    // `before_t` are the two stores before the restore, `hint_before` and
+    // `hint_after` the entry's hints in those coordinates (empty where the
+    // entry's store is not the column shown, or it carries none).
+    bool restored_focus_stood(
+        const std::vector<GuiWarpMarker>& before_w,
+        const std::vector<GuiPhaseResetMarker>& before_t,
+        const std::vector<int>& hint_before,
+        const std::vector<int>& hint_after,
+        const std::vector<int64_t>& stood) const;
     // A LOAD IN PLACE LANDS AS A REDO OF ITS OWN ENTRY (architect
     // 2026-12-06; the rule at GuiInputHandler::apply_recipe_in_place's
     // declaration, input_handler.h): the restore's own bodies over the entry

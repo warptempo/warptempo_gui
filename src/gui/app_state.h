@@ -3611,6 +3611,34 @@ struct AppState {
     // WHY: an explicit centring means "I want to stay right here", so the
     // nudges that follow it keep the subject where the centring put it and
     // the waveform slides under it.
+    // THE HOLD BELONGS TO THE HELD MARKER'S PLACE ON SCREEN (architect
+    // 2026-12-25, of an Undo under the hold that crossed 46 s of music in one
+    // frame: "the hold is required to jump when we use nudge because the hold
+    // still should apply after the nudge, but after an undo, the hold no
+    // longer applies. So the case only matters if after whatever action is
+    // done, hold still applies. In that case, hold is allowed to jump
+    // instantly. And I think the nudge is the only case."; "The hold
+    // survives if the nudge or tempo step happens to the marker that has the
+    // hold currently ... undo redo that [lands] somewhere else puts the hold
+    // out ... an undo and redo that ... affects the marker that's already
+    // currently under hold doesn't require a move of the camera. So the hold
+    // can stay."; "basically the hold applies to the marker. For example, in
+    // target view, if I [value] drag a marker that has a hold, what's going
+    // to be affected is the time after that marker. However, if I value drag
+    // a marker ... that's a label definition, and [it has] a label reference
+    // coming before it, then it should lose the hold because the reference
+    // prior to it will be disturbed, which means ... the center hold will be
+    // extinguished."). THE RULE'S ONE STATEMENT, its two bodies named in the
+    // lists below: (a) AN UNDO OR A REDO KEEPS THE HOLD ONLY WHERE IT ACTS
+    // ON THE MARKER THE PLAYHEAD STOOD ON (Undo::restored_focus_stood, the
+    // one predicate: not whether the camera had to move, but whose marker
+    // the step restored); landing on any other marker it puts the hold out
+    // and its camera is the dark hold's; (b) A MAP WRITE ON THE HELD MARKER
+    // THAT MOVES THAT MARKER'S OWN PLACE PUTS THE HOLD OUT
+    // (Viewport::reseat_playhead_on_written_focus), and one that leaves its
+    // place standing keeps it; (c) THE NUDGE AND THE TEMPO DRAG ARE THE
+    // HOLD'S OWN CASES, the bit staying lit through them, and the playhead's
+    // own step and the drop's seat keep their held column at once.
     //   * SET by the EXPLICIT CENTRING ACTS and, among acts, nothing else (the
     //     tab switch's arrival derivation, below, is the one other arm): bare `c` (live
     //     and in the `h` view; run_center_key_command), the two paired
@@ -3645,7 +3673,8 @@ struct AppState {
     //     lengthens the domain under that standing level and camera, a tempo
     //     step, a target-view nudge or a Value Drag, whose tail re-seats the
     //     focus
-    //     (warp_tempo_write_tail), or a tempo drag's write, whose kick
+    //     (warp_tempo_write_tail; the step and the drag only where the
+    //     focus's own image stands), or a tempo drag's write, whose kick
     //     re-validates the camera and whose tow scrolls nothing
     //     (TempoDragOps::apply_motion), settles the same five-field camera at the
     //     chokepoint and so keeps the bit, at a level then neither the working
@@ -3696,17 +3725,20 @@ struct AppState {
     //     movement-owner clear: it lands the playhead through a movement
     //     owner and holds the column, so it reads the bit before its act and
     //     leaves it standing after (the two nudge dispatch sites); and by
-    //     THE UNDO / REDO SINGLETON RESTORE UNDER THE HOLD (architect
-    //     2026-09-25; a Load in Place's landing among it,
-    //     Undo::land_load_in_place), the second exemption, which is a nudge
+    //     THE UNDO / REDO SINGLETON RESTORE UNDER THE HOLD THAT ACTS ON THE
+    //     MARKER THE PLAYHEAD STOOD ON (architect 2026-09-25, and 2026-12-25
+    //     for whose marker, the rule above, (a); a Load in Place's landing
+    //     among it, Undo::land_load_in_place, asked as a redo of its entry),
+    //     the second exemption, which is a nudge
     //     for the camera's purposes: its land on the restored marker is a
     //     movement owner, and it then HOLDS THE COLUMN the cursor painted in
     //     before the restore (Viewport::hold_subject_column_after_nudge) in
     //     place of the landing owner, and RE-ARMS the bit after both have put
     //     it out (restore_history_entry's visual tail, undo.cpp) — so the hold
-    //     survives an undo of a tempo step or a position nudge with the
-    //     cursor on its column. A restore that moved no cursor moves no
-    //     camera and keeps the bit. THE ONE SINGLETON THAT PINS NO COLUMN
+    //     survives an undo of a tempo step or a position nudge of the held
+    //     marker with the cursor on its column. A restore that moved no
+    //     cursor moves no camera and keeps the bit. THE ONE SUCH SINGLETON
+    //     THAT PINS NO COLUMN
     //     (architect 2026-12-24; Undo::RestoreHead::held_unwritten,
     //     restore_visual_tail's THE HOLD POSTURE): an undo or a redo of a
     //     target-view nudge or of a tempo drag, whose entry names the marker
@@ -3741,6 +3773,16 @@ struct AppState {
     //     an off-screen seat under the bit, the held column is the last word
     //     (architect 2026-12-08; the meeting at the seat's definition). A
     //     dark bit there is not re-armed.
+    //   * CLEARED BY AN UNDO OR A REDO THAT LANDS ON ANOTHER MARKER THAN THE
+    //     ONE THE PLAYHEAD STOOD ON (the rule above, (a)): its land moves the
+    //     cursor, a movement, and no arm re-arms the bit; the camera is the
+    //     landing owner's Restore (Undo::restore_visual_tail). AND BY A MAP
+    //     WRITE ON THE FOCUS THAT MOVES ITS OWN IMAGE (the rule above, (b);
+    //     Viewport::reseat_playhead_on_written_focus, whose definition holds
+    //     the one enumeration of its callers): Up / Down, the value drag's
+    //     lift, the flag editor's commit, Disable and Toggle Inherit in
+    //     target view, on a marker something before it re-times with the
+    //     write.
     //   * CLEARED by every other camera change (the chokepoint above: the
     //     pans, the drags and the pointer zooms (every zoom clears the
     //     hold), playback's
@@ -3782,7 +3824,9 @@ struct AppState {
     //     reads no selection and arms over one by design, and the nudge
     //     collapses a group to its focus before it steps (position_nudge.cpp).
     //     The reseat and translate
-    //     entries are not movements and do not clear as owners; a camera
+    //     entries are not movements and do not clear as owners (the reseat
+    //     on a written focus clears by the rule above, where the marker's
+    //     own image moved); a camera
     //     change their clamp makes (the reseat's edge-align scrolling to an
     //     offscreen cursor, a shrunken domain's wall) is a camera change like
     //     any other at the chokepoint.

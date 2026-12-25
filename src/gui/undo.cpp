@@ -597,6 +597,97 @@ bool Undo::history_entry_actionable(const std::vector<UndoEntry>& stack) const {
 // map every place is painted through (target_view_warp_frame_map_cached, its
 // hash the map's identity); 0 off target view. Read by the walk at its head
 // and at its last step (restore_history_entry's re-aim of the walk's Moves).
+namespace {
+// THE ROW A RESTORED MARKER WAS BEFORE THE RESTORE (Undo::
+// restored_focus_stood's term, the rule at its declaration, undo.h): the
+// index in `before` of the row that is `after[t]`'s marker, or -1 where
+// that marker did not exist or cannot be told.
+template <class M, class FieldsDiffer>
+int restored_row_before(const std::vector<int>& hint_before,
+                        const std::vector<int>& hint_after,
+                        const std::vector<M>& before,
+                        const std::vector<M>& after, int t,
+                        FieldsDiffer fields_differ) {
+    const int nb = static_cast<int>(before.size());
+    const int na = static_cast<int>(after.size());
+    if (t < 0 || t >= na) return -1;
+    if (!hint_before.empty() || !hint_after.empty()) {
+        if (hint_before.size() != hint_after.size()) return -1;
+        for (std::size_t k = 0; k < hint_after.size(); ++k)
+            if (hint_after[k] == t)
+                return hint_before[k] >= 0 && hint_before[k] < nb
+                           ? hint_before[k]
+                           : -1;
+        return -1;
+    }
+    if (nb != na) return -1;
+    std::vector<char> used(after.size(), 0);
+    std::vector<int> left;
+    for (int b = 0; b < nb; ++b) {
+        bool matched = false;
+        for (int a = 0; a < na; ++a) {
+            if (used[static_cast<std::size_t>(a)] ||
+                fields_differ(after[static_cast<std::size_t>(a)],
+                              before[static_cast<std::size_t>(b)]))
+                continue;
+            used[static_cast<std::size_t>(a)] = 1;
+            matched = true;
+            break;
+        }
+        if (!matched) left.push_back(b);
+    }
+    if (left.size() == 1) return left.front();
+    for (const int b : left)
+        if (before[static_cast<std::size_t>(b)].time_frame ==
+            after[static_cast<std::size_t>(t)].time_frame)
+            return b;
+    return -1;
+}
+}  // namespace
+
+std::vector<int64_t> Undo::frames_under_playhead(char column) const {
+    std::vector<int64_t> stood;
+    const auto ask = [&](int64_t frame) {
+        if (clamp_playhead_to_live_domain(
+                source_frame_to_active_domain(app, viewport.audio, frame),
+                app, viewport.audio) == app.playhead_cursor_sample)
+            stood.push_back(frame);
+    };
+    if (column == 'P')
+        for (const GuiPhaseResetMarker& m : app.phaseresetmarkers.markers())
+            ask(m.time_frame);
+    else
+        for (const GuiWarpMarker& m : app.warpmarkers.markers())
+            ask(m.time_frame);
+    return stood;
+}
+
+bool Undo::restored_focus_stood(
+        const std::vector<GuiWarpMarker>& before_w,
+        const std::vector<GuiPhaseResetMarker>& before_t,
+        const std::vector<int>& hint_before,
+        const std::vector<int>& hint_after,
+        const std::vector<int64_t>& stood) const {
+    if (app.selected_markers.size() != 1 || stood.empty()) return false;
+    const int t = *app.selected_markers.begin();
+    int64_t frame = 0;
+    if (app.active_markers_view == 'P') {
+        const int b = restored_row_before(
+            hint_before, hint_after, before_t,
+            app.phaseresetmarkers.markers(), t,
+            phase_reset_row_fields_differ);
+        if (b < 0) return false;
+        frame = before_t[static_cast<std::size_t>(b)].time_frame;
+    } else {
+        const int b = restored_row_before(
+            hint_before, hint_after, before_w, app.warpmarkers.markers(), t,
+            warp_row_fields_differ);
+        if (b < 0) return false;
+        frame = before_w[static_cast<std::size_t>(b)].time_frame;
+    }
+    return std::find(stood.begin(), stood.end(), frame) != stood.end();
+}
+
 static uint64_t restore_map_hash(const AppState& app, const GuiAudio& audio) {
     if (app.active_audio_view != 'T') return 0;
     return target_view_warp_frame_map_cached(
@@ -623,6 +714,16 @@ struct Undo::WalkRecord {
     bool              hold0 = false;
     int64_t           cursor0 = 0;
     ItemViewportBasis painted0{};
+    // AND THE MARKER THE PLAYHEAD STOOD ON BEFORE THE WALK
+    // (Undo::restored_focus_stood's terms, read at the head): the frames of
+    // the walk's last entry's store under the playhead, and both stores as
+    // the walk found them, the rows its last step's focus is traced back
+    // to. `single`: a walk of one step, the single press's own act, traces
+    // by that step's entry and hints.
+    std::vector<int64_t>             stood0;
+    std::vector<GuiWarpMarker>       warp0;
+    std::vector<GuiPhaseResetMarker> phase0;
+    bool                             single = false;
     // THE FLAGS' MOTIONS ASKED AT THE HEAD (the pairing across the walk's
     // two ends), HELD OUT OF THE LANE WHILE THE WALK RUNS: each step's
     // selection rebuilds the pass, and a pass spends a Move whose key it does
@@ -810,6 +911,10 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // RE-READ after the tab switch, which restores the entering tab's own
     // cursor, and before the swap that rebuilds the map under it.
     head.instant = playhead_instant();
+    // AND THE MARKERS OF THE ENTRY'S OWN STORE THE PLAYHEAD STANDS ON
+    // (RestoreHead::stood_frames), here for the same reason: the cursor is
+    // the entered tab's, and the map it was landed under still stands.
+    head.stood_frames = frames_under_playhead(entry.op_mode);
 
     // THE COLUMN'S SWITCH (architect 2026-12-04, of an undo or a redo that
     // enters the other column: "it should happen all at once at the
@@ -1020,6 +1125,24 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // store is the column shown — settled here, ahead of the audio-view
     // switch, so the switch reads a SETTLED selection (the order above).
     apply_post_restore_selection(entry, before_w, before_t);
+    // DID THIS STEP ACT ON THE MARKER THE PLAYHEAD STOOD ON
+    // (restored_focus_stood, the predicate's one statement, undo.h): asked
+    // on the selection just settled, the tail's term for the hold posture.
+    // A WALK OF SEVERAL STEPS asks it once, at its last step, of the walk's
+    // two ends — the stores and the playhead as its head found them, no
+    // hint (its ends are no one entry's) —; a walk of one step is the single
+    // press.
+    {
+        static const std::vector<int> kNone;
+        const bool own = entry.op_mode == app.active_markers_view;
+        if (walk == nullptr || walk->single)
+            head.focus_stood = restored_focus_stood(
+                before_w, before_t, own ? entry.touched_live : kNone,
+                own ? entry.touched_snapshot : kNone, head.stood_frames);
+        else if (walk->last)
+            head.focus_stood = restored_focus_stood(
+                walk->warp0, walk->phase0, kNone, kNone, walk->stood0);
+    }
 
     // THE S/T RESTORE, through the set-to spelling of the `t` chokepoint (the
     // contract is at its declaration, input_handler.h). Unconditional like the
@@ -1157,6 +1280,7 @@ Undo::RestoreHead Undo::read_restore_head() const {
     h.tab        = app.active_tab_view;
     h.audio_view = app.active_audio_view;
     h.cursor     = app.playhead_cursor_sample;
+    h.stood_frames = frames_under_playhead(app.active_markers_view);
     h.painted    = item_viewport_basis(app, viewport.audio);
     h.instant    = playhead_instant();
     return h;
@@ -1283,8 +1407,24 @@ void Undo::apply_post_restore_selection(
 //     (release_flag_moves_line) after this tail's line seat below.
 //
 // THE HOLD POSTURE (AppState::camera_hold) GOVERNS THE RESTORE'S CAMERA
-// (architect 2026-09-25):
-//   * A SINGLETON RESTORE WITH THE HOLD STANDING IS A NUDGE FOR THE
+// WHERE THE RESTORE ACTS ON THE MARKER THE PLAYHEAD STOOD ON (architect
+// 2026-09-25 for the held column; 2026-12-25 for whose it is: "after an
+// undo, the hold no longer applies ... The hold survives if the nudge or
+// tempo step happens to the marker that has the hold currently ... undo
+// redo that [lands] somewhere else puts the hold out ... an undo and redo
+// that ... affects the marker that's already currently under hold doesn't
+// require a move of the camera. So the hold can stay."; the rule's one
+// statement at AppState::camera_hold, THE HOLD BELONGS TO THE HELD MARKER'S
+// PLACE ON SCREEN; the predicate restored_focus_stood, undo.h,
+// `from.focus_stood`):
+//   * A SINGLETON RESTORE THAT LANDS ON ANOTHER MARKER THAN THE ONE THE
+//     PLAYHEAD STOOD ON PUTS THE HOLD OUT, AND ITS CAMERA IS THE DARK
+//     HOLD'S: the land moves the cursor, a movement, which puts the bit
+//     out, and the landing owner's Restore answers — nothing where the
+//     restored marker is on screen, a flight to center it where it is not.
+//     No column is held for it: the held column was that other marker's.
+//   * A SINGLETON RESTORE OF THE HELD MARKER, THE HOLD STANDING, IS A NUDGE
+//     FOR THE
 //     CAMERA'S PURPOSES: the land runs as with the hold dark, and then, if
 //     the restore moved the cursor, the viewport is placed so the cursor
 //     paints in THE COLUMN IT PAINTED IN BEFORE THE RESTORE
@@ -1308,10 +1448,7 @@ void Undo::apply_post_restore_selection(
 //     around them — a flag the step moves on its Move, held and riding the
 //     share (render.h's A MOVE UNDER A MAP CHANGE), any other laid through
 //     the blend's shown map, the instant under the playhead and the camera
-//     traveling as one; WHERE IT IS ANOTHER MARKER (an Undo pressed from
-//     elsewhere), the line stands at once on that marker's place on the
-//     picture and flag, line and picture come into the held column
-//     together.
+//     traveling as one.
 //   * BUT A STEP THAT LEFT ITS HELD MARKER'S ROW AS IT WAS DOES NOT PIN THE
 //     COLUMN (architect 2026-12-24, on his glass, of an undo of a
 //     target-view nudge after Center: "undoing holds that marker in center
@@ -1413,9 +1550,12 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
                 app.active_audio_view != from.audio_view;
             const NudgeCamera camera = nudge_camera(app);
             land_playhead_on_marker(app, viewport.audio, viewport, t);
-            if (camera == NudgeCamera::HoldColumn && !crossed &&
-                from.held_unwritten) {
-                // THE HOLD STANDS AND THE STEP LEFT ITS HELD MARKER'S ROW AS
+            const bool held_marker = camera == NudgeCamera::HoldColumn &&
+                                     !crossed && from.focus_stood;
+            if (held_marker && from.held_unwritten) {
+                // THE HOLD STANDS ON THIS MARKER (`held_marker`: the bit
+                // lit, no view crossed, and the restore's focus the marker
+                // the playhead stood on) AND THE STEP LEFT ITS ROW AS
                 // IT WAS (a target-view nudge's or a tempo drag's entry;
                 // the rule above): no column is pinned. The camera is the
                 // dark hold's, the landing owner's Restore: nothing while
@@ -1428,8 +1568,8 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
                                             app.playhead_cursor_sample,
                                             LandingKind::Restore);
                 app.camera_hold = true;
-            } else if (camera == NudgeCamera::HoldColumn && !crossed) {
-                // THE HOLD STANDS: the nudge's camera on the column the
+            } else if (held_marker) {
+                // THE HOLD STANDS ON THIS MARKER: the nudge's camera on the column the
                 // cursor painted in before the restore, then the re-arm.
                 // WHERE THE FOCUS IS A FLAG THIS STEP MOVES it is the
                 // nudge's own case (architect 2026-12-04; render.h's
@@ -1442,9 +1582,8 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
                 // the two it is: the act's end flies the camera shown to
                 // the held column on the blend's share, a hold seated below
                 // riding it, and the playhead, its flag and its line stand
-                // in the column while the picture changes around them, or
-                // come into it with the picture where the restore landed on
-                // another marker (the rule above).
+                // in the column while the picture changes around them (the
+                // rule above).
                 const CueKey focus_key{
                     marker_lane_listing(app),
                     active_marker_time_frame(app, t),
@@ -1487,11 +1626,13 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
                 }
                 app.camera_hold = true;
             } else {
-                // THE HOLD IS DARK, OR THE RESTORE CROSSED A VIEW: the
-                // landing owner's Restore at the current zoom, the bit
-                // standing or falling as the switches and the land left
-                // it. A single marker always fits, so the
-                // verdict is dropped.
+                // THE HOLD IS DARK, OR THE RESTORE CROSSED A VIEW, OR IT
+                // LANDED ON ANOTHER MARKER THAN THE ONE THE PLAYHEAD STOOD
+                // ON (the rule above): the landing owner's Restore at the
+                // current zoom, the bit standing or falling as the switches
+                // and the land left it — out wherever the land moved the
+                // cursor. A single marker always fits, so the verdict is
+                // dropped.
                 (void)viewport.land_subject(app.playhead_cursor_sample,
                                             app.playhead_cursor_sample,
                                             LandingKind::Restore);
@@ -1581,7 +1722,15 @@ void Undo::land_load_in_place(const RestoreHead& head) {
     reland_playhead_on(head.instant);
     apply_post_restore_selection(entry, entry.snapshot,
                                  entry.phase_reset_snapshot);
-    restore_visual_tail(head, /*decides=*/true);
+    // THE MARKER THE PLAYHEAD STOOD ON, as a redo of this entry asks it
+    // (restored_focus_stood): the stores the load replaced against the
+    // loaded ones, no hint, the frames the load's head read.
+    static const std::vector<int> kNone;
+    RestoreHead from = head;
+    from.focus_stood = restored_focus_stood(
+        entry.snapshot, entry.phase_reset_snapshot, kNone, kNone,
+        head.stood_frames);
+    restore_visual_tail(from, /*decides=*/true);
 }
 
 // SILENT, BOTH OF THEM, AND DELIBERATELY (2026-08-30): the Ctrl+Z / Ctrl+
@@ -1726,6 +1875,10 @@ void Undo::walk_history(bool redo) {
     w.hold0    = app.camera_hold;
     w.cursor0  = app.playhead_cursor_sample;
     w.painted0 = item_viewport_basis(app, viewport.audio);
+    w.single   = n == 1;
+    w.stood0   = frames_under_playhead(last_entry.op_mode);
+    w.warp0    = app.warpmarkers.markers();
+    w.phase0   = app.phaseresetmarkers.markers();
     const ItemViewportBasis& painted0 = w.painted0;
     const char column0 = app.active_markers_view;
 

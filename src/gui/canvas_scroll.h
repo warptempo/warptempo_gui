@@ -616,12 +616,10 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // and the zoom-out among it, the drop's centering at the working zoom, the
 // keep-visible page of a delete's or a tempo step's re-land), THE HELD
 // COLUMN'S AT-ONCE WRITE (the drop's seat and a singleton restore under the
-// hold posture: where the act left the playhead on the instant it stood on,
-// it stands in its column from the first frame to the last, its instant's
-// shown place and the camera on one share, and the picture moves under it —
-// it does not slide; where a restore landed it on another marker, its line
-// stands at once on that marker's place on the picture, as on any flight to
-// a landed playhead, and comes into the held column with it), and THE
+// hold posture, which holds the column only for the marker the playhead
+// stood on, AppState::camera_hold: the playhead stands in its column from
+// the first frame to the last, its instant's shown place and the camera on
+// one share, and the picture moves under it — it does not slide), and THE
 // KICK'S RECLAMP, which
 // carries no mark (Viewport::kick_waveform_sync: a song the edit shortened
 // under a camera at its end or at the whole-song zoom) —, and A FLIGHT

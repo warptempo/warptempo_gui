@@ -33,9 +33,18 @@ int find_immediate_prior(const std::vector<GuiWarpMarker>& mv,
 // returns above on a write that lands the value already standing. The full
 // argument and the re-land's translation-not-movement rule live at the
 // definition.
+// `hold`, THE HOLD POSTURE'S ONE FORK AT THE RE-LAND (architect 2026-12-25;
+// the rule at AppState::camera_hold, THE HOLD BELONGS TO THE HELD MARKER'S
+// PLACE ON SCREEN): OUT WHERE THE IMAGE MOVES for a write on the marker
+// itself — Up / Down, singleton and group, and the value drag's lift
+// (Viewport::reseat_playhead_on_written_focus) —, and GOES WITH THE MARKER
+// for the target-view nudge, the hold's own case: the bit stays lit and the
+// cursor changes columns with its marker (the plain reseat).
+enum class TempoTailHold { OutWhereTheImageMoves, GoesWithTheMarker };
 void warp_tempo_write_tail(AppState& app, const GuiAudio& audio,
                            Viewport& viewport,
-                           GuiTargetRender& target_render);
+                           GuiTargetRender& target_render,
+                           TempoTailHold hold);
 
 // WHERE A TEMPO STEP STARTS FROM — the cents it walks from and the typed scale
 // it carries with it, for ONE warp marker. FOUR CALLERS AND THE SAME REASON

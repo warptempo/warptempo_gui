@@ -863,8 +863,11 @@ void GuiFlagEditor::payload_commit_tail(int reland_idx) {
         const auto& mv_post = app.warpmarkers.markers();
         if (reland_idx >= 0 &&
             reland_idx < static_cast<int>(mv_post.size())) {
-            viewport.reseat_playhead_to(source_frame_to_active_domain(
-                app, audio, mv_post[reland_idx].time_frame));
+            // The hold goes out where the write moved the focus's own image
+            // (Viewport::reseat_playhead_on_written_focus).
+            viewport.reseat_playhead_on_written_focus(
+                source_frame_to_active_domain(
+                    app, audio, mv_post[reland_idx].time_frame));
         }
     }
     target_render.trigger();

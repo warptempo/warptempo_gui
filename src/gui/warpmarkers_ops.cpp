@@ -550,8 +550,9 @@ void GuiWarpMarkersOps::delete_selected_body(bool with_references) {
     // leaves no focus whose image could be the subject. THE PICTURE THEN
     // GLIDES with no code here (canvas_scroll.h's THE MAP'S BLEND, WHERE IT
     // STARTS; architect 2026-12-24, 2026-12-25): the act's end finds the
-    // map changed and starts the blend, also where the re-land below pages
-    // the camera, which then stands at once.
+    // map changed and starts the blend, a camera the re-land below pages
+    // riding it. (THE HOLD POSTURE is left to the chokepoint here as at
+    // every reseat: the delete leaves no held marker to ask of.)
     if (app.active_audio_view == 'T') {
         viewport.kick_waveform_sync();
         viewport.reseat_playhead_to(
@@ -720,8 +721,11 @@ void GuiWarpMarkersOps::toggle_inherits() {
         const auto& mv_post = app.warpmarkers.markers();
         const int f = app.last_selected_marker;
         if (f >= 0 && f < static_cast<int>(mv_post.size())) {
-            viewport.reseat_playhead_to(source_frame_to_active_domain(
-                app, audio, mv_post[f].time_frame));
+            // The hold goes out where the write moved the focus's own image
+            // (Viewport::reseat_playhead_on_written_focus).
+            viewport.reseat_playhead_on_written_focus(
+                source_frame_to_active_domain(app, audio,
+                                              mv_post[f].time_frame));
         }
     }
     target_render.trigger();
@@ -844,8 +848,11 @@ void GuiWarpMarkersOps::toggle_disabled_body(bool with_references) {
         const auto& mv_post = app.warpmarkers.markers();
         const int f = app.last_selected_marker;
         if (f >= 0 && f < static_cast<int>(mv_post.size())) {
-            viewport.reseat_playhead_to(source_frame_to_active_domain(
-                app, audio, mv_post[f].time_frame));
+            // The hold goes out where the write moved the focus's own image
+            // (Viewport::reseat_playhead_on_written_focus).
+            viewport.reseat_playhead_on_written_focus(
+                source_frame_to_active_domain(app, audio,
+                                              mv_post[f].time_frame));
         }
     }
     target_render.trigger();
@@ -966,6 +973,14 @@ void GuiWarpMarkersOps::flatten_tempo_deviations() {
 // domain, the frame
 // never moved — which is the same split every member of the family takes.
 //
+// THE HOLD POSTURE AT THE RE-LAND (`hold`; architect 2026-12-25, the rule at
+// AppState::camera_hold): the step and the value drag write the marker
+// itself, so where its own image moved — the label-definition case above, a
+// group step's earlier member — the hold goes out with the re-land
+// (Viewport::reseat_playhead_on_written_focus), and where the image stands
+// it stays. The target-view nudge is the hold's own case: its re-land keeps
+// the bit, the cursor changing columns with its marker.
+//
 // NO REGION WORK AT ALL, and none is owed: the region is the trim, whose
 // scrim paints from its source-frame bounds every frame. (The group arm's own
 // extent re-derive died with the SPAN FORM on 2026-07-30.)
@@ -977,14 +992,19 @@ void GuiWarpMarkersOps::flatten_tempo_deviations() {
 // its flag rebuild.
 void warp_tempo_write_tail(AppState& app, const GuiAudio& audio,
                            Viewport& viewport,
-                           GuiTargetRender& target_render) {
+                           GuiTargetRender& target_render,
+                           TempoTailHold hold) {
     if (app.active_audio_view == 'T') {
         viewport.kick_waveform_sync();
         const std::vector<GuiWarpMarker>& mv_post = app.warpmarkers.markers();
         const int f = app.last_selected_marker;
         if (f >= 0 && f < static_cast<int>(mv_post.size())) {
-            viewport.reseat_playhead_to(source_frame_to_active_domain(
-                app, audio, mv_post[f].time_frame));
+            const int64_t image = source_frame_to_active_domain(
+                app, audio, mv_post[f].time_frame);
+            if (hold == TempoTailHold::GoesWithTheMarker)
+                viewport.reseat_playhead_to(image);
+            else
+                viewport.reseat_playhead_on_written_focus(image);
         }
     }
     target_render.trigger();
@@ -1371,7 +1391,8 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
     // repaint there; in target view the tail's synchronous re-warp repaints
     // the waveform area and carries the flag to its new column with the
     // image, the playhead's line with it where it is that flag's stem.
-    warp_tempo_write_tail(app, audio, viewport, target_render);
+    warp_tempo_write_tail(app, audio, viewport, target_render,
+                          TempoTailHold::OutWhereTheImageMoves);
     return std::nullopt;
 }
 
@@ -1742,7 +1763,8 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
     // THE TAIL IS THE SINGLETON'S, THROUGH THE ONE BODY (warp_tempo_write_tail
     // above, which carries the re-land argument and the stem's silence). Only
     // the REACH differs from the singleton, never the rule.
-    warp_tempo_write_tail(app, audio, viewport, target_render);
+    warp_tempo_write_tail(app, audio, viewport, target_render,
+                          TempoTailHold::OutWhereTheImageMoves);
     return std::nullopt;
 }
 
@@ -2068,7 +2090,8 @@ GuiOpRefusal GuiWarpMarkersOps::nudge_governor_tempo(HorizontalArrowStep step) {
     undo.recompute_dirty();
     // The governor's own flag shows its new number (the cent step's damage).
     viewport.invalidate_top_strip();
-    warp_tempo_write_tail(app, audio, viewport, target_render);
+    warp_tempo_write_tail(app, audio, viewport, target_render,
+                          TempoTailHold::GoesWithTheMarker);
     return std::nullopt;
 }
 

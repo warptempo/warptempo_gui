@@ -290,8 +290,11 @@ void Viewport::invalidate_standing_scanner() {
 // movement of the posture's subject; the skip's seat clears as the lands do).
 // The three exemptions are the nudge, which
 // keeps the bit across its whole act, the undo/redo singleton restore
-// under the hold, which holds the column after its land and re-arms the bit
-// (but the restore of a target-view nudge's or a tempo drag's entry, which
+// under the hold that acts on the marker the playhead stood on, which holds
+// the column after its land and re-arms the bit (one that lands on another
+// marker takes no exemption: its land puts the bit out, architect
+// 2026-12-25; but the restore of a target-view nudge's or a tempo drag's
+// entry, which
 // re-arms the bit and pins no column: Undo::restore_visual_tail's THE HOLD
 // POSTURE),
 // and the marker drop where the walk it lands by does not arm
@@ -521,7 +524,11 @@ int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
 //     does — the `h` view's WARP REVERT
 //     (input_key_dispatch.cpp; its phase arm is carved out, phase resets being
 //     no map input). (The settings editor's engine commit left with the
-//     piece's four typed keys, 2026-12-09.) In seven of the nine the focus
+//     piece's four typed keys, 2026-12-09.) THE WRITES MADE ON THE FOCUS
+//     ITSELF — the tempo step, the value drag, Ctrl+D, Ctrl+N and the
+//     editor's commit — come through reseat_playhead_on_written_focus,
+//     below, this write and the hold posture's answer to an image that
+//     moved. In seven of the nine the focus
 //     does not change and the
 //     playhead does not leave it — the marker's IMAGE moved out from under the
 //     cursor and the cursor follows it into the new domain. That is the `t`
@@ -551,6 +558,41 @@ int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
 // disagree about the same endpoint.
 void Viewport::reseat_playhead_to(int64_t new_sample) {
     reseat_playhead(new_sample, /*own_columns=*/false);
+}
+
+// THE RESEAT ON A WRITTEN FOCUS — THE HOLD GOES OUT WHERE THE HELD MARKER'S
+// OWN PLACE MOVED (architect 2026-12-25: "basically the hold applies to the
+// marker ... if I [value] drag a marker that has a hold, what's going to be
+// affected is the time after that marker. However, if I value drag a marker
+// ... that's a label definition, and [it has] a label reference coming
+// before it, then it should lose the hold because the reference prior to it
+// will be disturbed, which means ... the center hold will be extinguished";
+// the rule's one statement at AppState::camera_hold). A map write on the
+// focus re-lands the playhead on that marker's image (the translation
+// above). Usually the image stands — a marker's own tempo shapes only what
+// follows it — and the reseat writes the cursor the value it holds: the
+// hold stays. Where the write re-timed something BEFORE the marker (a label
+// definition with a reference standing earlier, a group step's earlier
+// member) the image moves, the cursor with it, and THE COLUMN THE HOLD KEPT
+// IS THEN NOT THE MARKER'S: the bit goes out, the camera standing where it
+// is (or paging, the reseat's own keep-visible), and the marker's flag
+// glides to its new place with the picture. THE TEST IS THE CURSOR'S OWN
+// MOVE ACROSS THE RESEAT, so a playhead that did not rest on the focus and
+// is brought to it puts the bit out too, as a movement does.
+// ITS CALLERS, THE ONE ENUMERATION — the map writes made on the marker
+// itself: the tempo step, Up and Down, singleton and group, and the value
+// drag's lift (warp_tempo_write_tail's OutWhereTheImageMoves), Disable and
+// Toggle Inherit (warpmarkers_ops.cpp) and the flag editor's commit, the
+// label paste among it (flag_editor.cpp). NOT THE HOLD'S OWN CASES, which
+// keep the plain reseat or the tow and the bit lit, the cursor changing
+// columns with its marker: the target-view nudge (warp_tempo_write_tail's
+// GoesWithTheMarker) and the tempo drag (tow_playhead_to). NOT DELETE, whose
+// re-land is the playhead's own instant with no marker left to hold, nor
+// the history view's warp revert (the reseat's other routes, above).
+void Viewport::reseat_playhead_on_written_focus(int64_t image) {
+    const int64_t cursor_before = app.playhead_cursor_sample;
+    reseat_playhead_to(image);
+    if (app.playhead_cursor_sample != cursor_before) app.camera_hold = false;
 }
 
 // THE RESEAT'S ONE BODY (the contract above), for its two entries:
@@ -1262,9 +1304,11 @@ void Viewport::invalidate_all() {
 //     live viewport by its own contract), so a viewport job in flight
 //     cannot move the place held ahead of the pixels (architect 2026-09-24,
 //     strictly as painted).
-//   * THE UNDO / REDO SINGLETON RESTORE UNDER THE HOLD
+//   * THE UNDO / REDO SINGLETON RESTORE UNDER THE HOLD THAT ACTS ON THE
+//     MARKER THE PLAYHEAD STOOD ON
 //     (Undo::restore_visual_tail, undo.cpp — a Load in Place's landing among
-//     it; architect 2026-09-25), a nudge for the camera's purposes, passes the
+//     it; architect 2026-09-25, and 2026-12-25 for whose marker,
+//     Undo::restored_focus_stood), a nudge for the camera's purposes, passes the
 //     cursor's PRE-RESTORE frame through displayed_x_at on the ITEM basis
 //     (item_viewport_basis, the marker nudge's road — that body does not reach
 //     the paint handler's plate basis), both read at the restore's head before
@@ -1577,7 +1621,10 @@ void Viewport::follow_scanner() {
 // no-move answer leaves it as it stands. (The singleton restore reaches this
 // owner with the hold dark, or having crossed the tab or the audio view —
 // the tab switch having derived the bit on arrival, the S/T switch having put
-// it out (architect 2026-09-29); under a hold in the view it started in it
+// it out (architect 2026-09-29) —, or landing on another marker than the one
+// the playhead stood on, its land having put the bit out (architect
+// 2026-12-25, AppState::camera_hold); under a hold in the view it started
+// in, restoring that very marker, it
 // takes the nudge's
 // hold_subject_column_after_nudge instead and re-arms the bit itself after
 // that body, as the nudge's dispatch keeps it — the restore's own act, not
@@ -1632,8 +1679,9 @@ void Viewport::follow_scanner() {
 //     the verdict is dropped;
 //   * RESTORE: the restore's visual tail's singleton arm
 //     (Undo::restore_visual_tail, undo.cpp: an undo's, a redo's and a Load
-//     in Place's) on the cursor just landed, WITH THE HOLD DARK or ACROSS A
-//     TAB OR AUDIO-VIEW SWITCH
+//     in Place's) on the cursor just landed, WITH THE HOLD DARK, ACROSS A
+//     TAB OR AUDIO-VIEW SWITCH, OR ON ANOTHER MARKER THAN THE ONE THE
+//     PLAYHEAD STOOD ON
 //     (otherwise the arm holds the column instead, 2026-09-25; a crossed
 //     restore never does, 2026-09-29), and the group body
 //     land_and_frame_active_markers (input_handler.cpp) on its set's
