@@ -35,8 +35,10 @@ std::vector<uint8_t> compute_live_render_fingerprint(const AppState& app,
 // edits, phase reset edits, trim hotkeys, undo/redo, tab
 // switches, S→T view toggle). The helper:
 //
-//   - No-ops in source view. Source view's playback continues to read
-//     the source unchanged.
+//   - In source view: marks the recipe dirty and advances the dirty
+//     generation (so a later entry into target view owes a preview of this
+//     state), then returns with no dispatch and nothing parked. Source
+//     view's playback continues to read the source unchanged.
 //   - In target view: stops playback, cancels an earlier preview still on
 //     the worker, and dispatches a fresh render to
 //     app.target_buffer (the always-on limiter applies). The dispatch
@@ -78,9 +80,11 @@ struct GuiTargetRender {
 
     // Output-affecting mutation hook. Called from every site that mutates
     // engine input (markers, phase resets, trim, output-affecting settings,
-    // undo/redo apply, tab switch, view-domain toggle into target). No-op
-    // in source view. Idempotent under rapid repeat calls — each call
-    // cancels the previous in-flight target render.
+    // undo/redo apply, tab switch, view-domain toggle into target). In
+    // source view it marks the recipe dirty and advances the dirty
+    // generation, then returns: no dispatch, nothing parked. Idempotent
+    // under rapid repeat calls — each call cancels the previous in-flight
+    // target render.
     void trigger();
 
     // THE HELD KEY'S RUN: THE PREVIEW'S RENDER WAITS FOR THE RELEASE
@@ -113,7 +117,10 @@ struct GuiTargetRender {
     //     mark (is_dirty_ and the generation), the stamp of the dispatched
     //     generation and the cancel of an earlier preview still on the worker
     //     (its product is stale and its CPU would be the hitch) stay at once
-    //     in trigger(). A single tap is no run and dispatches at once.
+    //     in trigger(). A single tap is no run and dispatches as it always
+    //     did: at once where the worker is idle; where it is busy with an
+    //     earlier preview, the cancel is requested and the successor parks
+    //     in pending_ for that render's completion to pump.
     //   * THE RUN'S TWO EDGES are the chrome's: every step's KeyTap carries
     //     the run bit (GuiUiCommand::kRun) and the run's one end sends
     //     KeyRunEnd (ui_command.h); the door (GuiInputHandler::on_ui_command)
@@ -124,10 +131,14 @@ struct GuiTargetRender {
     //     idle, the dispatch now; still winding down a cancelled render, its
     //     completion pumps as always; nothing pending (a run of playhead
     //     steps, a run in source view), nothing.
-    //   * WHAT THE WAIT MEANS FOR EACH READER: pending_ stands from the run's
-    //     first write to the completion after its release, so is_updating()
-    //     is TRUTHFULLY true and preview_ready() false through the whole run,
-    //     and every reader keeps its answer with no new term (Play's face and
+    //   * WHAT THE WAIT MEANS FOR EACH READER: is_updating(), the OR of
+    //     pending_ and in_flight_, stands from the run's first write until
+    //     the preview settles after its release — pending_ through the run, cleared
+    //     by dispatch_render_now at the release's dispatch, in_flight_
+    //     raised there by a miss and cleared by its completion (a reuse rung
+    //     settles at the dispatch itself) — so is_updating() is TRUTHFULLY
+    //     true and preview_ready() false through the whole run and its
+    //     render, and every reader keeps its answer with no new term (Play's face and
     //     gate, the car's play, the A/B audition's gates, the scrub's
     //     refusal, the bottom row's update indicator); ensure_ready's "a
     //     dispatch already stands for the current generation" honours the

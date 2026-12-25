@@ -265,7 +265,10 @@ struct Undo {
     // so where that step ends in the tab and the audio view the walk began
     // in (its camera and hold bit seated back from the head), the tail
     // judges the bit against this cursor and not against the one an earlier
-    // step's land left (restore_visual_tail's dark-hold arm).
+    // step's land left, where that step ends on a marker other than the one
+    // the playhead stood on or on none (restore_visual_tail's dark-hold arm
+    // and its NO MARKER arm, `walk_judges`). False for a single press, a
+    // walk of one step and a Load in Place.
     struct RestoreHead {
         char              tab        = 'A';
         char              audio_view = 'S';
@@ -307,10 +310,17 @@ struct Undo {
     // is the step's own head's (RestoreHead::stood_frames), and for the
     // last step of a walk of several the walk's head's, carried to that
     // step through each step before it (walk_history's THE CAMERA ONCE).
-    // ITS ONE READER is the visual tail's hold arm (restore_visual_tail's
-    // `held_marker`): true, the column is held and the bit re-armed; false,
-    // the camera is the dark hold's and the bit is left to the land, which
-    // puts it out only where it moves the cursor.
+    // ITS ONE READER is the visual tail's singleton arm (restore_visual_tail's
+    // `held_marker`, which also asks a standing hold and no view crossed).
+    // Where that holds: the column is held and the bit re-armed — BUT a step
+    // that left the held marker's row as it was (`held_unwritten`) pins no
+    // column, takes the landing owner's Restore and re-arms the bit. Where
+    // it does not: the camera is the dark hold's, the landing owner's
+    // Restore, and the bit is the land's — out only where the land moves the
+    // cursor — EXCEPT on a walk's last step deciding in the tab and the audio
+    // view the walk began in, where it is judged against the walk's head
+    // instead: the head's bit, standing only where the final cursor is the
+    // head's (the tail's `walk_judges`; the rule above its definition).
     bool restored_focus_stood(
         const std::vector<GuiWarpMarker>& before_w,
         const std::vector<GuiPhaseResetMarker>& before_t,

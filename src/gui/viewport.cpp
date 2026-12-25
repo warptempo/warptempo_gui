@@ -294,8 +294,10 @@ void Viewport::invalidate_standing_scanner() {
 // the column after its land and re-arms the bit (one that lands on another
 // marker takes no exemption: its land puts the bit out where it moves the
 // cursor and keeps it where it moves none, a deleted marker restored under
-// the playhead's own sample — a held walk's last step judging that against
-// the walk's head — architect 2026-12-25, AppState::camera_hold's (a); but
+// the playhead's own sample — a held walk's last step, ending on another
+// marker or on none, judging the bit against the walk's head instead, the
+// final cursor against the head's — architect 2026-12-25,
+// AppState::camera_hold's (a); but
 // the restore of a target-view nudge's or a tempo drag's
 // entry, which
 // re-arms the bit and pins no column: Undo::restore_visual_tail's THE HOLD
@@ -1625,16 +1627,21 @@ void Viewport::follow_scanner() {
 // owner with the hold dark, or having crossed the tab or the audio view —
 // the tab switch having derived the bit on arrival, the S/T switch having put
 // it out (architect 2026-09-29) —, or landing on another marker than the one
-// the playhead stood on, its land having put the bit out where it moved the
-// cursor and kept it where that marker's image is the sample the playhead
-// held (architect 2026-12-25, AppState::camera_hold); under a hold in the
-// view it started
-// in, restoring that very marker, it
-// takes the nudge's
+// the playhead stood on, the bit as the land left it — out where it moved
+// the cursor, kept where that marker's image is the sample the playhead
+// held — but on a held walk's last step in the tab and the audio view it
+// began in as judged against the walk's head, standing only where the final
+// cursor is the head's (architect 2026-12-25, AppState::camera_hold;
+// Undo::restore_visual_tail's `walk_judges`). Under a hold in the view it
+// started in, restoring that very marker, it takes the nudge's
 // hold_subject_column_after_nudge instead and re-arms the bit itself after
 // that body, as the nudge's dispatch keeps it — the restore's own act, not
-// this owner's. The group body, land_and_frame_active_markers, puts the bit
-// out before it asks. Both at undo.cpp, architect 2026-09-25.) WHY: an automatic arm on arrival at
+// this owner's — save where the step left that marker's row as it was (a
+// target-view nudge's or a tempo drag's entry), which asks this owner's
+// Restore and then re-arms the bit (architect 2026-12-24). The group body,
+// land_and_frame_active_markers, puts the bit out before it asks. A restore
+// that selects no marker never reaches this owner. All at undo.cpp,
+// architect 2026-09-25.) WHY: an automatic arm on arrival at
 // the centre would freeze the viewport under a run of nudges that happened to
 // reach the middle; `c` then nudging means "I'm looking for a place to drop a
 // marker" and wants the hold, `c` then panning means "I want the working zoom

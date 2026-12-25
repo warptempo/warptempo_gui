@@ -3648,7 +3648,8 @@ struct AppState {
     // KEPT WHERE IT MOVES NONE, the restored marker's image being the very
     // sample the playhead held (a deleted marker brought back under it):
     // the place did not move and no camera did — for a held walk, the
-    // cursor before the walk, never one an earlier step left; (b) A MAP
+    // cursor before the walk, never one an earlier step left, the same
+    // judgment where the walk ends on no marker; (b) A MAP
     // WRITE ON THE HELD MARKER THAT MOVES THAT MARKER'S OWN PLACE PUTS THE
     // HOLD OUT
     // (Viewport::reseat_playhead_on_written_focus), and one that leaves its
@@ -3766,10 +3767,12 @@ struct AppState {
     //     audio view it began in, on the bit as it stood at its head, seated
     //     back there, so its earlier steps' lands put out nothing its decision
     //     reads, and where it ends on another marker than the one the
-    //     playhead stood on, that bit stays where the final cursor is the
-    //     head's and goes out where it is not (Undo::restore_visual_tail's
-    //     dark-hold arm: judged against the head, never an earlier step's
-    //     cursor); ending in another, as a crossed restore, never holding.
+    //     playhead stood on, or on none (its last restore selecting
+    //     nothing), that bit stays where the final cursor is the head's and
+    //     goes out where it is not (Undo::restore_visual_tail's dark-hold
+    //     arm and its NO MARKER arm: judged against the head, never an
+    //     earlier step's cursor); ending in another, as a crossed restore,
+    //     never holding.
     //     AND BY THE MARKER DROP OFF THE WORKING ZOOM (architect 2026-10-12,
     //     "if the playhead has a hold bit and a new marker is dropped, it
     //     inherits the hold bit"), the third exemption, a drop under the hold
@@ -3800,7 +3803,8 @@ struct AppState {
     //     Where that land moves no cursor the bit stays, the two lands'
     //     rule below. A WALK'S LAST STEP asks it of the walk's head instead
     //     (KEPT above, A WALK TO A HISTORY'S END): out where the final
-    //     cursor is not the head's. AND BY A MAP
+    //     cursor is not the head's, whether that step lands on another
+    //     marker or selects none. AND BY A MAP
     //     WRITE ON THE FOCUS THAT MOVES ITS OWN IMAGE (the rule above, (b);
     //     Viewport::reseat_playhead_on_written_focus, whose definition holds
     //     the one enumeration of its callers): Up / Down, the value drag's

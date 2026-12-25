@@ -1499,8 +1499,18 @@ void Undo::apply_post_restore_selection(
 //     2026-12-17; the restore writes the stores, so the act changed the
 //     lane), reading the cursor, the column and the view as the whole act
 //     leaves them — a walk's last step's, a Load in Place's landing — and
-//     moving no camera and no playhead, the hold bit standing (the
-//     auto-select's reseat is a provable no-op). Where a Move's flag on the
+//     moving no camera and no playhead, the hold bit as the tail left it
+//     (the auto-select's reseat is a provable no-op). THE BIT: standing,
+//     on a single press, a walk of one step, a crossed walk and a Load in
+//     Place; BUT ON A WALK'S LAST STEP THAT DECIDES IN THE TAB AND THE AUDIO
+//     VIEW THE WALK BEGAN IN — the head's camera and bit seated back
+//     (restore_history_entry) — JUDGED AGAINST THE WALK'S HEAD, as the
+//     dark-hold singleton's (below; architect 2026-12-25): the bit seated
+//     back stands where the final cursor is the head's (`from.cursor`) and
+//     falls where it is not — an earlier step's land, or in target view the
+//     map's re-land, having moved it — so the walk ends with the hold the
+//     picture it shows says, as many single presses would where their lands
+//     moved the cursor. Where a Move's flag on the
 //     playhead is not the one it selects (a coinciding stack's later
 //     member), the selection's publish lets that Move's line go
 //     (release_flag_moves_line) after this tail's line seat below.
@@ -1535,8 +1545,10 @@ void Undo::apply_post_restore_selection(
 //     walk began in asks the same question of THE WALK'S HEAD, not of the
 //     cursor an earlier step left: the bit seated back from the head stands
 //     where the final cursor is the head's (`from.cursor`) and falls where
-//     it is not (walk_history's THE CAMERA ONCE). A walk of one step is the
-//     single press and asks its land, as above.
+//     it is not (walk_history's THE CAMERA ONCE), the very judgment the NO
+//     MARKER arm makes of such a step (above). A walk of one step is the
+//     single press and asks its land, as above; a crossed walk keeps what
+//     its switches and land left.
 //   * A SINGLETON RESTORE OF THE HELD MARKER, THE HOLD STANDING, IS A NUDGE
 //     FOR THE
 //     CAMERA'S PURPOSES: the land runs as with the hold dark, and then, if
@@ -1634,6 +1646,19 @@ void Undo::apply_post_restore_selection(
 // decided against (RestoreHead; a walk's last step reads the walk's head).
 void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
     const size_t sel_size = app.selected_markers.size();
+    // A CROSSED RESTORE never holds the column (the rule above): the held
+    // column was painted in the view this restore left (a walk's: the view
+    // it began in).
+    const bool crossed =
+        app.active_tab_view   != from.tab ||
+        app.active_audio_view != from.audio_view;
+    // THE WALK'S JUDGMENT OF THE BIT (the rule above; walk_history's THE
+    // CAMERA ONCE): a walk's last step deciding in the tab and the audio view
+    // the walk began in, its camera and bit seated back from the head
+    // (restore_history_entry). `hold_seated` is the bit before any land of
+    // this tail: on that step, the head's.
+    const bool walk_judges = decides && from.walk_head && !crossed;
+    const bool hold_seated = app.camera_hold;
     if (sel_size == 1) {
         const int t = *app.selected_markers.begin();
         // Resolve the touched marker with ONE bounds check up front — an
@@ -1655,17 +1680,9 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
             // of the fork (nudge_camera, app_state.h — the rule above).
             // Playback is already stopped (the restore's head; a Load in
             // Place's callers), so land's scanner-inactive premise holds
-            // and the camera's subject is the cursor it seats.
-            // A CROSSED RESTORE never holds the column (the rule above):
-            // the held column was painted in the view this restore left
-            // (a walk's: the view it began in).
-            const bool crossed =
-                app.active_tab_view   != from.tab ||
-                app.active_audio_view != from.audio_view;
+            // and the camera's subject is the cursor it seats. `crossed`
+            // and `hold_seated` are read at the tail's head (above).
             const NudgeCamera camera = nudge_camera(app);
-            // The bit before the land: on a walk's last step deciding in the
-            // view it began in, the one seated back from the walk's head.
-            const bool hold_seated = app.camera_hold;
             land_playhead_on_marker(app, viewport.audio, viewport, t);
             const bool held_marker = camera == NudgeCamera::HoldColumn &&
                                      !crossed && from.focus_stood;
@@ -1746,25 +1763,24 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
                 // THE HOLD IS DARK, OR THE RESTORE CROSSED A VIEW, OR IT
                 // LANDED ON ANOTHER MARKER THAN THE ONE THE PLAYHEAD STOOD
                 // ON (the rule above): the landing owner's Restore at the
-                // current zoom, the bit standing or falling as the switches
-                // and the land left it — out wherever the land moved the
-                // cursor, kept where the restored marker's image is the
-                // sample the playhead held. A single marker always fits, so
-                // the verdict is dropped.
-                // A WALK'S LAST STEP, DECIDING IN THE TAB AND THE AUDIO VIEW
-                // IT BEGAN IN (the bit and the camera seated back from its
-                // head, restore_history_entry), JUDGES THE BIT AGAINST THE
-                // WALK'S HEAD, NOT THE CURSOR AN EARLIER STEP LEFT
-                // (walk_history's THE CAMERA ONCE; architect 2026-12-25):
-                // the bit as it stood at the head stands where the final
-                // cursor is the head's (`from.cursor`, under the head's
-                // camera the same painted column) and falls where it is
-                // not, whatever this step's own land compared
-                // (`from.walk_head`, `hold_seated`). A walk of one step is
-                // the single press's own act and keeps the land's answer, as
-                // a crossed walk does; the Restore below then puts the bit
+                // current zoom, a single marker always fitting, so the
+                // verdict is dropped. THE BIT, before that Restore: on a
+                // single press, a walk of one step, a crossed walk or a
+                // Load in Place, as the switches and the land left it — out
+                // wherever the land moved the cursor, kept where the
+                // restored marker's image is the sample the playhead held;
+                // on A WALK'S LAST STEP DECIDING IN THE TAB AND THE AUDIO
+                // VIEW IT BEGAN IN (`walk_judges`: the bit and the camera
+                // seated back from its head, restore_history_entry), JUDGED
+                // AGAINST THE WALK'S HEAD, NOT THE CURSOR AN EARLIER STEP
+                // LEFT (walk_history's THE CAMERA ONCE; architect
+                // 2026-12-25): the bit as it stood at the head
+                // (`hold_seated`) stands where the final cursor is the
+                // head's (`from.cursor`, under the head's camera the same
+                // painted column) and falls where it is not, whatever this
+                // step's own land compared. The Restore then puts the bit
                 // out where it centers, as ever.
-                if (from.walk_head && !crossed)
+                if (walk_judges)
                     app.camera_hold = hold_seated &&
                                       app.playhead_cursor_sample == from.cursor;
                 (void)viewport.land_subject(app.playhead_cursor_sample,
@@ -1814,10 +1830,19 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
             land_playhead_on_marker(app, viewport.audio, viewport,
                                     *app.selected_markers.begin());
     }
-    // NONE SELECTED: NOTHING HERE (the rule above, NO MARKER): no land and
-    // no camera; the act's end seats the marker standing exactly on the
-    // playhead (GuiInputHandler::settle_selection_on_playhead, architect
-    // 2026-12-17), the restore having changed the stores.
+    // NONE SELECTED (the rule above, NO MARKER): no land and no camera; the
+    // act's end seats the marker standing exactly on the playhead
+    // (GuiInputHandler::settle_selection_on_playhead, architect 2026-12-17),
+    // the restore having changed the stores. THE BIT stands as it is, BUT
+    // on a walk's last step deciding in the tab and the audio view it began
+    // in (`walk_judges`), which seated back the head's camera and bit, it is
+    // judged against the walk's head as the dark-hold arm judges it
+    // (architect 2026-12-25): standing where the final cursor is the head's,
+    // falling where an earlier step's land or the map's re-land left it
+    // elsewhere.
+    else if (walk_judges)
+        app.camera_hold = hold_seated &&
+                          app.playhead_cursor_sample == from.cursor;
     // THE MOVES' LINE (render.h's FlagWidthMotions, A MOVE): seated on the
     // land just made, so where the playhead rests on a moving flag the line
     // is its stem and rides its shown place (playhead_rides_move).
@@ -1969,11 +1994,13 @@ void Undo::do_redo() {
 //     EVERY STEP by that step's own pairing, WalkRecord::stood: a walk
 //     across two markers' edits that ends on the one he stood on holds its
 //     column as undoing the other's edit first and then that one's would).
-//     WHERE IT ENDS ON ANOTHER MARKER the bit is judged against the head
-//     too, never against a cursor an earlier step's land left: the bit as
-//     it stood at the head stays where the final cursor is the head's and
-//     goes out where it is not (restore_visual_tail's dark-hold arm; a walk
-//     of one step, the single press, asks its land).
+//     WHERE IT ENDS ON ANOTHER MARKER, OR ON NONE (its last restore
+//     selecting nothing), the bit is judged against the head too, never
+//     against a cursor an earlier step's land left: the bit as it stood at
+//     the head stays where the final cursor is the head's and goes out where
+//     it is not (restore_visual_tail's dark-hold arm and its NO MARKER arm;
+//     a walk of one step, the single press, asks its land). A group's
+//     ending drops the bit in the group's body, as the single press's does.
 //     A walk that ends in another tab or audio view decides as a
 //     crossed single restore does, in the view it arrives in, on the camera
 //     the switches on the way left (each by its own rule) and the hold bit
