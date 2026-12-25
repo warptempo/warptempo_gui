@@ -1283,12 +1283,11 @@ struct GuiInputHandler {
     //     where it changed none and its camera stood (a running blend goes
     //     on); where it changed the map and no blend starts its Moves land,
     //     and where one starts its held Move is let go of the hold;
-    //   * start_map_blend — the start's one body, FOUR CALL SITES
-    //     (settle_map_blend, lift_value_drag, lift_tempo_drag and the empty
-    //     strip's double-tap drop, create_marker_at_empty_lane): from the
-    //     map as painted to the live map where the rule's terms hold — none
-    //     while a tempo drag stands, whose picture is the hand's; whether
-    //     it started;
+    //   * start_map_blend — the start's one body (its call sites enumerated
+    //     at the rule's WHERE IT STARTS, there alone): from the map as
+    //     painted to the live map where the rule's terms hold — none while
+    //     a tempo drag stands, whose picture is the hand's; whether it
+    //     started;
     //   * tick_map_blend — the tick's, ahead of its early returns: while a
     //     SPRING's blend lives the damage that invites the next frame (a
     //     blend held by the pen asks none: its motions owe their own);

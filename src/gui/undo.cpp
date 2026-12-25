@@ -1641,8 +1641,15 @@ void Undo::do_redo() {
 //     in the same tab and audio view but another column, THE LANE'S SWITCH
 //     (capture_flag_lane at the head, ask_flag_lane at the last step); where
 //     a step crosses the tab, the audio view or the column and the walk does
-//     not end in another column, each switch lands the records and the
-//     camera or the slide is the motion; the preview's trigger, at the last
+//     not end in another column, each switch lands the records, no flag
+//     motion is asked, and the camera, the slide or — where the walk comes
+//     back to the tab and the target view it began in on another map — THE
+//     MAP'S BLEND is the motion, from the picture before the walk (the map
+//     as painted, kept at the head below through the flips that clear it:
+//     keep_act_painted_map), each flag laid through the shown map at its
+//     committed frame from the first frame, a marker the walk re-timed
+//     gliding with the picture, one it moved, added or removed standing at
+//     once on the instant it now marks; the preview's trigger, at the last
 //     step;
 //   * THE CAMERA ONCE (architect 2026-12-06, on his glass, of a hold after
 //     moving a few markers and panning far away: "the 'on screen at all
@@ -1698,6 +1705,14 @@ void Undo::walk_history(bool redo) {
     w.tab0  = app.active_tab_view;
     w.view0 = app.active_audio_view;
     w.map0  = restore_map_hash(app, viewport.audio);
+    // THE MAP AS PAINTED, KEPT FOR THE WALK'S END (canvas_scroll.h's THE
+    // MAP'S BLEND, A WALK KEEPS THE MAP AS PAINTED AT ITS HEAD; architect
+    // 2026-12-25): a step of the other audio view between two of this one
+    // flips the view there and back, and each flip clears the displayed map
+    // with no frame to promote another, so the walk's end would find no
+    // picture to glide from. Kept in the act's seat, the one the head's
+    // Moves below and the end's start both read (act_painted_target_map).
+    keep_act_painted_map(app);
     // THE PICTURE THE CAMERA IS DECIDED AGAINST (THE CAMERA ONCE): the
     // camera and the hold bit, the cursor and THE ITEM BASIS AS LAST
     // PAINTED (also the flags' Moves' basis at the head).

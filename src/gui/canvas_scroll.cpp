@@ -1770,7 +1770,23 @@ void GuiInputHandler::seat_map_blend() {
     b.seated_velocity = b.spring.velocity;
     b.seated_clock    = b.spring.clock();
     b.seated_painted  = app.displayed_target_warp_frame_map;
+    b.seated_tab      = b.tab_view;
+    b.seated_history  = b.history;
     land_map_blend(viewport);
+}
+
+// THE MAP AS PAINTED KEPT IN THE ACT'S SEAT (the declaration, canvas_scroll.h;
+// the rule's A WALK KEEPS THE MAP AS PAINTED AT ITS HEAD). Where the entry
+// already kept one (a blend ran: the map as shown, with its velocity) that
+// one stands, the walk's start as any act's.
+void keep_act_painted_map(AppState& app) {
+    GuiMapBlend& b = app.map_blend;
+    if (app.active_audio_view != 'T' || !b.seated_painted.empty() ||
+        app.displayed_target_warp_frame_map.empty())
+        return;
+    b.seated_painted = app.displayed_target_warp_frame_map;
+    b.seated_tab     = app.active_tab_view;
+    b.seated_history = app.history_mode.active;
 }
 
 // THE ACT'S END (the rule's WHERE IT STARTS and ONE ANIMATION AN ACT;
@@ -1829,13 +1845,12 @@ void GuiInputHandler::settle_map_blend(const GuiCameraAct& a, uint64_t act,
         if (mv.act == act) mv.held = false;
 }
 
-// THE START'S ONE BODY (the rule's WHERE IT STARTS): from the map as painted
-// (act_painted_target_map, app_state.h: the seat's, where the act's entry
-// landed a running blend, else the displayed map; the Moves' start reads the
-// same) to the live map, where every term the rule names holds;
-// false, and nothing written, otherwise. Its four callers: settle_map_blend
-// (an act's end), lift_value_drag, lift_tempo_drag and the empty strip's
-// double-tap drop (create_marker_at_empty_lane, no act).
+// THE START'S ONE BODY (the rule's WHERE IT STARTS, which holds the one
+// enumeration of its call sites): from the map as painted
+// (act_painted_target_map, app_state.h: the act's seat's, where the act's
+// entry landed a running blend or a walk kept the map at its head, else the
+// displayed map; the Moves' start reads the same) to the live map, where
+// every term the rule names holds; false, and nothing written, otherwise.
 bool GuiInputHandler::start_map_blend() {
     GuiMapBlend& b = app.map_blend;
     // (THE TEMPO DRAG'S TERM, the rule's WHERE IT STARTS: the drag re-warps

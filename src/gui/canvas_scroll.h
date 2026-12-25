@@ -1494,6 +1494,28 @@ void land_canvas_fade(Viewport& viewport);
 // the history view's bit, a play, a page, "Remove animations", nothing
 // traveling, a tempo drag standing): there the live map is painted at
 // once.
+//   A WALK KEEPS THE MAP AS PAINTED AT ITS HEAD (architect 2026-12-25;
+// keep_act_painted_map, Undo::walk_history's one call). A held Undo or Redo
+// runs every step's switches, and a step of the other audio view between two
+// of this one flips the view twice; the S/T chokepoint clears the displayed
+// map at each flip (the picture it described is the view's it left), and no
+// frame paints inside the walk to promote another. So a walk that begins and
+// ends in target view on one tab would find no map as painted at its end and
+// land its re-warp at once, where its rule is ONE GLIDE FROM THE PICTURE
+// BEFORE THE WALK TO ITS LAST MAP: the picture on the glass is still the one
+// painted before the hold. The walk therefore puts that map in THE ACT'S SEAT
+// at its head (GuiMapBlend's seat, the map a running blend's entry keeps
+// there in any case), and the act's end starts from it through the one
+// reader (act_painted_target_map), under the seat's own picture terms: a
+// walk that ends on another tab, audio view or history bit reads no seat and
+// stands at once by its own term. NO OTHER ROAD KEEPS IT: every writer that
+// stands at once on the cold basis (Load in Place from the render player, a
+// piece's load, a single step that crosses the audio view) is no walk, and a
+// walk's steps reset no basis but through that flip. THE FLAGS OF SUCH A
+// WALK HAVE NO MOTION OF THEIR OWN (Undo::walk_history asks the pairing only
+// where every step stands in the picture and the column it began in): each
+// is laid through the shown map at its committed frame from the first
+// frame, riding the picture as every mark does.
 //   AN ACT THAT CHANGED NO MAP KEEPS THE CAMERA TERM, AND THAT IS WHY THE
 // TERM IS THE MAP'S OWN WORD and never an ask raised in a tail: over a
 // running blend, a zoom key, Center or an undo of a phase-reset entry finds
@@ -1681,11 +1703,18 @@ struct GuiMapBlend {
     // inside the act and cleared by the act's end): whether the entry landed
     // a running blend, the map as painted then, the share's velocity it had
     // and its spring's clock (GuiSpring::clock, read before the landing
-    // cleared it), handed to the start at the act's end.
+    // cleared it), handed to the start at the act's end. THE MAP HAS TWO
+    // WRITERS AND CARRIES ITS OWN PICTURE (`seated_tab`, `seated_history`,
+    // in target view): the entry, for a running blend (that blend's picture),
+    // and a walk's head, where none ran (keep_act_painted_map: the picture
+    // standing; `seated` then stays false, so the start is a fresh one, from
+    // rest). The one reader hands it out only while that picture stands.
     bool      seated          = false;
     double    seated_velocity = 0.0;
     GuiSpringClock seated_clock{};
     std::vector<WarpFrameMapSegment> seated_painted;
+    char      seated_tab     = 'A';
+    bool      seated_history = false;
 };
 
 // THE BLEND LANDED AT ONCE (the rule's WHAT LANDS IT AT ONCE, the one
@@ -1693,6 +1722,17 @@ struct GuiMapBlend {
 // where the blend's picture stands, and the frame owed. Nothing where none
 // lives.
 void land_map_blend(Viewport& viewport);
+
+// THE MAP AS PAINTED KEPT IN THE ACT'S SEAT (the rule's A WALK KEEPS THE MAP
+// AS PAINTED AT ITS HEAD; architect 2026-12-25) — ITS ONE CALLER the head of
+// a walk to a history's end (Undo::walk_history), inside its act and ahead
+// of its first step: in target view, where the displayed map is warm and
+// the act's entry kept none (no blend ran), the displayed map copied into
+// the seat with the tab and the history bit standing, so the act's end
+// reads the picture before the walk whatever its steps' flips of the audio
+// view cleared. Nothing otherwise. The act's end clears the seat
+// (settle_map_blend). Defined in canvas_scroll.cpp.
+void keep_act_painted_map(AppState& app);
 
 // THE BLEND HELD BY THE HAND (the rule's THE HAND-HELD SHARE; architect
 // 2026-12-24) — its one writer, the tempo drag's every motion

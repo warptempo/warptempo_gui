@@ -89,9 +89,9 @@ displayed_or_live_target_map(const AppState& app, const GuiAudio& audio) {
 const std::vector<WarpFrameMapSegment>&
 act_painted_target_map(const AppState& app, const GuiAudio& audio) {
     const GuiMapBlend& b = app.map_blend;
-    if (b.seated && app.active_audio_view == 'T' &&
-        app.active_tab_view == b.tab_view &&
-        app.history_mode.active == b.history && !b.seated_painted.empty())
+    if (!b.seated_painted.empty() && app.active_audio_view == 'T' &&
+        app.active_tab_view == b.seated_tab &&
+        app.history_mode.active == b.seated_history)
         return b.seated_painted;
     return displayed_or_live_target_map(app, audio);
 }

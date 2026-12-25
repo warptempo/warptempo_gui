@@ -18458,9 +18458,11 @@ displayed_or_live_target_map(const AppState& app, const GuiAudio& audio);
 // act_painted_target_map: THE MAP AS PAINTED, the one start of every motion
 // an act asks from the picture on screen (architect 2026-12-07;
 // canvas_scroll.h's THE MAP'S BLEND, WHAT LANDS IT AT ONCE). Where the act's
-// entry landed a running blend (GuiMapBlend's seat, seat_map_blend) and the
-// blend's picture still stands (target view, its tab, its history bit), the
-// map the screen showed at that entry, the seat's; otherwise
+// seat holds a map (GuiMapBlend's seat: the act's entry landed a running
+// blend, seat_map_blend, or a walk to a history's end kept the displayed
+// map at its head, keep_act_painted_map, architect 2026-12-25) and the
+// seat's picture still stands (target view, its tab, its history bit), the
+// map the screen showed then, the seat's; otherwise
 // displayed_or_live_target_map. Its readers, the one enumeration: the
 // blend's start (start_map_blend's `from`) and the Moves' start
 // (FlagMoveBasis::map at each asker — the restore, the walk's head, the
