@@ -17,18 +17,19 @@ struct GuiTargetRender;
 // Index of the nearest non-disabled marker strictly before `time_frame`,
 // or -1 if none. See the definition in warpmarkers_ops.cpp for the full
 // doc comment (the resolver's survival test; the label-ref skip is the
-// copy-previous drop's own, and the tempo drag, its other reader, takes
-// none).
+// copy-previous drop's own, and the governor's owner, its other reader,
+// takes none).
 int find_immediate_prior(const std::vector<GuiWarpMarker>& mv,
                           double time_frame);
 
 // EVERYTHING A WARP-COLUMN TEMPO WRITE OWES AFTER ITS OWN DAMAGE (2026-09-10):
 // in TARGET view, the synchronous re-warp and the focused marker's re-land on its
-// post-write image, then — in every view — the preview trigger. THREE
-// CALLERS, and they are three because the SUBJECT is one: the singleton cent
-// step, the group cent step (both in warpmarkers_ops.cpp) and the VALUE DRAG's
+// post-write image, then — in every view — the preview trigger. FOUR
+// CALLERS, and they are four because the SUBJECT is one: the singleton cent
+// step, the group cent step, the target-view nudge (nudge_governor_tempo; all
+// three in warpmarkers_ops.cpp) and the VALUE DRAG's
 // commit (value_drag.cpp), which writes the same field with a pointer instead
-// of an arrow. ALL THREE REACH THIS BODY ON THEIR CHANGED PATH ALONE — each
+// of an arrow. ALL FOUR REACH THIS BODY ON THEIR CHANGED PATH ALONE — each
 // returns above on a write that lands the value already standing. The full
 // argument and the re-land's translation-not-movement rule live at the
 // definition.
@@ -37,13 +38,14 @@ void warp_tempo_write_tail(AppState& app, const GuiAudio& audio,
                            GuiTargetRender& target_render);
 
 // WHERE A TEMPO STEP STARTS FROM — the cents it walks from and the typed scale
-// it carries with it, for ONE warp marker. THREE CALLERS AND THE SAME REASON
-// warp_tempo_write_tail has three (2026-09-10): the singleton cent step's own
+// it carries with it, for ONE warp marker. FOUR CALLERS AND THE SAME REASON
+// warp_tempo_write_tail has its own (2026-09-10): the singleton cent step's own
 // loop (adjust_tempo_cents, warpmarkers_ops.cpp), the VALUE DRAG's begin
-// (ValueDragOps::begin, value_drag.cpp) and THE TEMPO DRAG's begin
-// (TempoDragOps::begin, tempo_drag.cpp; architect 2026-12-24), which seeds
-// its GOVERNOR — the same act with three hands, so the seed is one body or
-// it is a divergence waiting to happen.
+// (ValueDragOps::begin, value_drag.cpp), and the two sideways gestures of
+// target view, which seed their GOVERNOR (architect 2026-12-24): THE TEMPO
+// DRAG's begin (TempoDragOps::begin, tempo_drag.cpp) and the nudge's step
+// owner (tempo_nudge_step, app_state.h) — the same act with four hands, so
+// the seed is one body or it is a divergence waiting to happen.
 //
 // AN OWNER ANSWERS ITS OWN AUTHORED FIELDS. A PASS ANSWERS THE PROJECTION:
 // marker_effective (warp_frame_map_build.h, the engine-side owner) resolved
@@ -62,8 +64,9 @@ void warp_tempo_write_tail(AppState& app, const GuiAudio& audio,
 // belt for exactly that reason.
 //
 // A LABEL REF IS NOT ITS SUBJECT: it has no tempo of its own, and every caller
-// refuses one ahead of this call (the loop's first `continue`, the two drags'
-// target rule, value_drag_target). Handed one anyway this returns the ref's
+// refuses one ahead of this call (the loop's first `continue`, the value
+// drag's target rule, value_drag_target, and the governor's owner,
+// tempo_governor_of). Handed one anyway this returns the ref's
 // own authored fields, which is the harmless reading and no caller's business.
 //
 // `resolved` is the store sliced to WarpMarker (slice_to_warp_markers,
@@ -78,14 +81,18 @@ WarpTempoStart warp_tempo_step_start(const GuiWarpMarker& m,
                                      int idx, long sample_rate,
                                      long total_frames);
 
-// THE POINTER'S TEMPO WRITE — ONE BODY FOR THE FLAG'S TWO TEMPO DRAGS
-// (2026-12-24): the VALUE DRAG's payload arm (ValueDragOps::apply_motion,
+// THE ABSOLUTE TEMPO WRITE — ONE BODY FOR THE THREE HANDS THAT LAND ONE
+// MARKER'S TEMPO ON A NAMED CENT (2026-12-24): the VALUE DRAG's payload arm
+// (ValueDragOps::apply_motion,
 // value_drag.cpp), whose cent is the pressed marker's start plus a count of
-// vertical steps, and THE TEMPO DRAG (TempoDragOps::apply_motion,
-// tempo_drag.cpp), whose cent is its governor's, found from the pen's place.
-// The two differ in WHICH marker and in HOW the cent is found, and in nothing
+// vertical steps; THE TEMPO DRAG (TempoDragOps::apply_motion,
+// tempo_drag.cpp), whose cent is its governor's, found from the pen's place;
+// and THE TARGET-VIEW NUDGE (GuiWarpMarkersOps::nudge_governor_tempo), whose
+// cent is its governor's seed and one cent the pressed way (tempo_nudge_step,
+// app_state.h).
+// The three differ in WHICH marker and in HOW the cent is found, and in nothing
 // of the write, so the write is spelled once: `target_cents` is where the
-// hand wants marker `idx`'s tempo, ABSOLUTE against the drag's begin
+// hand wants marker `idx`'s tempo, ABSOLUTE against the gesture's begin
 // (`start_cents` and `start_scale`, warp_tempo_step_start's seed above),
 // never an accumulation of deltas. It lands through the STEP'S OWN OWNERS and
 // no second arithmetic — warp_tempo_step_move, so the bracket and a deviation
@@ -94,9 +101,10 @@ WarpTempoStart warp_tempo_step_start(const GuiWarpMarker& m,
 // freezes it. Returns whether the store was written: a cent that lands where
 // the marker already stands writes nothing and bumps no generation (the pass's
 // freeze excepted, a change even where the cents do not move). The whole
-// argument is at the definition. WHAT EACH DRAG OWES AFTER A WRITE IS ITS
+// argument is at the definition. WHAT EACH OWES AFTER A WRITE IS ITS
 // OWN: the value drag's cues alone under the displayed-basis freeze, the
-// tempo drag's re-warp at once.
+// tempo drag's re-warp at once, the nudge's the step's own tail
+// (warp_tempo_write_tail above).
 bool warp_tempo_drag_write(AppState& app, int idx, int64_t start_cents,
                            const std::optional<double>& start_scale,
                            int64_t target_cents);
@@ -113,7 +121,9 @@ bool warp_tempo_drag_commit(AppState& app, Undo& undo, int idx,
                             std::vector<GuiWarpMarker>&& pre_drag_snapshot);
 
 // Warp-authoring cluster. Covers the basic authoring operations (drop /
-// delete / toggle / adjust) and the pixel-column-anchored nudge — and, in
+// delete / toggle / adjust) and the Left / Right nudge in its two meanings
+// (nudge_selected_markers, the placement of source view, and
+// nudge_governor_tempo, the warp of target view) — and, in
 // adjust_tempo_cents + adjust_tempo_cents_group, THE TEMPO SURFACE'S KEYBOARD
 // HALF (its pointer half is two drags of a flag: the VALUE DRAG, architect
 // 2026-09-10 — a lamp-gated vertical pointer step of this same field, in
@@ -225,7 +235,9 @@ struct GuiWarpMarkersOps {
     // mutations the keyboard stop rule stops on (stop_playback_if_playing's
     // declaration, architect 2026-10-14).
     GuiOpRefusal adjust_iter_bound_cents(MarkerCell side, int64_t delta_cents);
-    // `step` is the press's one step in its unit (horizontal_arrow_step,
+    // THE POSITION NUDGE, the Left / Right nudge of SOURCE view (the
+    // dispatch picks it where horizontal_gesture_warps, app_state.h, is
+    // false). `step` is the press's one step in its unit (horizontal_arrow_step,
     // gui_input.h): on this column always ONE MILLISECOND (architect
     // 2026-11-15: no horizontal
     // ladder, the vertical one above standing), which the shared
@@ -235,6 +247,16 @@ struct GuiWarpMarkersOps {
     // forwarded to the shared tail untouched.
     GuiOpRefusal nudge_selected_markers(HorizontalArrowStep step,
                                         NudgeCamera camera);
+    // THE WARP NUDGE, the Left / Right nudge of TARGET view (architect
+    // 2026-12-24; the dispatch picks it where horizontal_gesture_warps is
+    // true): one press steps the tempo of the focused marker's GOVERNOR by
+    // one cent, Left earlier, and writes no marker's frame. `step` is read
+    // for its sign alone. It takes no camera: its tail is the tempo write's
+    // (warp_tempo_write_tail above), under which the picture moves on the
+    // map's blend. Returns the one sentence it cards, the cent step's own
+    // for a governor that is a label reference (kLabelRefHasNoTempoCard),
+    // else std::nullopt. The whole act is argued at the definition.
+    GuiOpRefusal nudge_governor_tempo(HorizontalArrowStep step);
 
    private:
     // The two batch verbs' ONE BODY EACH, the shifted form a flag on it

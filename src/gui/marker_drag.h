@@ -22,7 +22,9 @@ struct GuiTargetRender;
 // any flag — "we never allow multi-axis dragging; flags move up and down or
 // not at all" (architect 2026-09-10). With the lamp DARK this one is the
 // flag's plain drag wherever the view lets a marker be placed (S+W, S+P and
-// T+P); in T+W, where the home-view binding places no warp marker, the
+// T+P); in T+W, where a flag's horizontal gesture is the warp and places no
+// marker (horizontal placement of a warp marker is the source view's alone,
+// the rule at horizontal_gesture_warps, app_state.h), the
 // crossing begins THE TEMPO DRAG instead (tempo_drag_posture, app_state.h;
 // TempoDragOps, tempo_drag.{h,cpp}), which moves the flag under the pen by
 // stepping the previous marker's tempo and writes no marker's frame.

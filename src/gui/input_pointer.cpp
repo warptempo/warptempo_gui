@@ -382,7 +382,7 @@ constexpr ToolbarChord kToolbarChords[] = {
     // THE SINGLE-MARKER VERBS (2026-08-12; the bottom row's, architect
     // 2026-08-18): drop, delete, disable toggle and the inherit toggle —
     // authoring chords that OWN THEIR REFUSALS AND CARDS (read-only,
-    // the home view, an empty selection, the warp drop's occupied place,
+    // an empty selection, the warp drop's occupied place,
     // architect 2026-11-11), inherited whole through on_key; EACH KEY'S
     // PUBLISHED ENABLED BIT IS ITS OWN ARM in redesign_button_enabled (app_state.h)
     // — the Drop key greying where neither of its forms would act, the
@@ -2811,11 +2811,9 @@ void GuiInputHandler::run_marker_click_act(int hit, const GuiPointerPlace& at,
     // authoring_locked the horizontal drag under the lit mode). THE P
     // COLUMN'S PAYLOAD IS NO DOUBLE-TAP CELL AT ALL (marker_cell_double_taps:
     // no editor, and its horizontal drag, S+P and T+P with iterations dark,
-    // acts), so a second press there is an ordinary press. THE OFF-HOME COLUMN DOES NOT REFUSE
-    // (architect 2026-08-24): the payload editor edits a marker's VALUES and
-    // never its position, so it is a member of the fifth ruled exception to
-    // the home-view binding and opens in W+target too (the inventory is at
-    // active_column_authoring_allowed, app_state.h).
+    // acts), so a second press there is an ordinary press. NO AUDIO VIEW REFUSES
+    // (architect 2026-08-24): the payload editor opens in W+target as in
+    // W+source.
     // A RECOGNIZED SECOND PRESS ARMS NOTHING AND SEEDS NOTHING, OPENED OR
     // REFUSED — A DOUBLE TAP IS NEVER A DRAG (the rule and its inventory at
     // DoubleClickSurface, app_state.h): the return ahead of the arm below is
@@ -2882,7 +2880,7 @@ void GuiInputHandler::run_marker_click_act(int hit, const GuiPointerPlace& at,
     // ARM THE PENDING — the drag the plain press may become (the crossing
     // begins it, its gates there) and the SEED its motionless
     // release owes. UNCONDITIONAL past the double tap's return above: even a
-    // locked tab or an off-home column arms, because the release still seeds — only the DRAG is gated, at the
+    // locked tab arms, because the release still seeds — only the DRAG is gated, at the
     // crossing (a locked tab still selects and lands; read-only protects the
     // authored musical content, and a selection is navigation).
     app.pending_marker_press = PendingMarkerPress{};
@@ -3179,12 +3177,13 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
         return;
     }
 
-    // Pointer authoring is home-view gated like the keyboard: no drag
-    // MOVES A WARP MARKER in T+W, the one off-home state (the P column
-    // authors in both audio views, 2026-10-12) — the crossing never begins
+    // HORIZONTAL PLACEMENT OF A WARP MARKER IS SOURCE VIEW'S ALONE: no drag
+    // MOVES A WARP MARKER in T+W (the P column
+    // places in both audio views, 2026-10-12) — the crossing never begins
     // the marker drag there, and the flag's drag in that view is the tempo
     // drag, which writes the previous marker's tempo and no marker's frame
-    // (tempo_drag_posture, 2026-12-24). THE GATE LIVES AT THE
+    // (tempo_drag_posture, 2026-12-24; the rule at horizontal_gesture_warps,
+    // app_state.h). THE DRAG'S GATES LIVE AT THE
     // THRESHOLD CROSSING (2026-08-15), not at the press:
     // the press acts and arms unconditionally (its click is navigation and the
     // release still owes the seed), so the gate
@@ -3407,10 +3406,10 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
                 // land and the plain arm's double-tap open (architect
                 // 2026-11-21), which otherwise
                 // arms the pending that becomes the reposition drag past
-                // the threshold. The drag's gates (the lock; the home view
-                // through the value-drag posture) live at the crossing, never here: a
-                // locked tab and an off-home column still select and still
-                // land. The contract is at PendingMarkerPress (app_state.h).
+                // the threshold. The drag's gates (the lock; the postures'
+                // fork of which drag it is) live at the crossing, never here: a
+                // locked tab still selects and still
+                // lands. The contract is at PendingMarkerPress (app_state.h).
                 run_marker_click_act(mh_index, at, /*ctrl=*/false,
                                      dc_at_press);
             } else {
@@ -4014,9 +4013,13 @@ void GuiInputHandler::create_marker_at_empty_lane(double click_rel_x) {
     // nothing restated: the warp coincidence refusal, the phase resets'
     // anything-goes, the painted edge, the stop (a drop is a marker
     // mutation), ADD SEL's spend (selection_consumed), the single-select and
-    // the playhead's re-seat. The gates in front are the key's, answered
-    // SILENTLY where the key cards (the pointer's non-event): the lock and
-    // the home view. Place the playhead at the tapped place first — the
+    // the playhead's re-seat, IN BOTH AUDIO VIEWS ON EITHER COLUMN (the warp
+    // column's target view architect 2026-12-24: the drop there authors at
+    // the playhead's source instant and takes its target-view tail in the
+    // create body, GuiWarpMarkersOps::drop_marker). The one gate in front is
+    // the key's, answered
+    // SILENTLY where the key cards (the pointer's non-event): the lock.
+    // Place the playhead at the tapped place first — the
     // first tap's deferred click act already moved it there at its lift, so
     // this re-seats it at the second press's own place, inside the slack of
     // the first. The standing _at_playhead drops then author at that
@@ -4038,12 +4041,10 @@ void GuiInputHandler::create_marker_at_empty_lane(double click_rel_x) {
     // as the read-only half has always been here — the pointer's non-event is
     // its answer.
     if (authoring_locked(app)) return;
-    if (!active_column_authoring_allowed(app)) return;
     viewport.move_playhead_to(*landing);
-    // active_column_authoring_allowed admits W only in source view (warp
-    // drops legal there alone) and P in both audio views (S+P and T+P, each
-    // with the lead-in, architect 2026-10-12), so the
-    // view dispatch below needs no extra audio-view guard on either column.
+    // Both columns drop in both audio views (the P column with the lead-in
+    // in each, architect 2026-10-12; the warp column 2026-12-24), so the
+    // column dispatch below asks no audio view.
     // The drops' reason channel carries up to two refusals. THE OCCUPIED
     // PLACE (architect 2026-11-11, the drop coincidence rule;
     // kMarkerDropOccupiedCard) is the W column's alone: a marker coinciding
@@ -5520,8 +5521,8 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
     // Motion just continues whatever the press already armed — the drag's
     // gates ran once at the threshold crossing, so nothing here re-checks view
     // or column; the
-    // SWEEP below writes TRIM, which is not authored content, so neither the
-    // home-view gate nor read-only reaches it.
+    // SWEEP below writes TRIM, which is not authored content, so read-only
+    // does not reach it.
     // Per-site translation (drag anchor capture, motion delta
     // conversion, hit tests) lives in the handlers below.
     if (app.region_drag.active) {
@@ -5600,15 +5601,16 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         const PendingMarkerPress press = app.pending_marker_press;
         app.pending_marker_press = PendingMarkerPress{};
         // THE DRAG'S GATES LIVE HERE, not at the arm: they guard the DRAG
-        // (marker motion is authoring), never the click, so a LOCKED tab and
-        // an off-home column still selected and landed at the press and simply
-        // refuse to move anything. THE LOCK IS BOTH LOCKS (2026-09-10;
+        // (marker motion is authoring), never the click, so a LOCKED tab
+        // still selected and landed at the press and simply
+        // refuses to move anything. THE LOCK IS BOTH LOCKS (2026-09-10;
         // authoring_locked, app_state.h): a drag writes a position and pushes
         // an entry, so grid iterations refuses it exactly as the read-only bit
-        // does, and silently for the same reason. THE HOME-VIEW BINDING'S ONE
-        // OFF-HOME FLAG STATE — a WARP flag in target view (the P column drags
-        // in both audio views, S+P and T+P, 2026-10-12) — is the
-        // tempo drag's below, behind the lamp's fork: no marker moves there.
+        // does, and silently for the same reason. A WARP FLAG IN TARGET VIEW
+        // (the P column drags
+        // in both audio views, S+P and T+P, 2026-10-12) is the
+        // tempo drag's below, behind the lamp's fork: no marker moves there,
+        // horizontal placement being the source view's alone.
         // THE VALUE DRAG FORKS AHEAD OF THE LOCK (architect 2026-09-10): while
         // the VALUE DRAG LAMP stands lit (value_drag_posture, app_state.h,
         // where the whole rule is stated; the lamp 2026-10-11) the flag's
@@ -5622,8 +5624,8 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         // two AUTHORING GATES are not skipped, they are ASKED INSIDE the
         // target rule instead — value_drag_target reads
         // authoring_locked for the payload and the tab's read-only bit for a
-        // bound cell, each cell answering for what it authors — and the
-        // home-view gate has nothing to say here, this gesture moving no
+        // bound cell, each cell answering for what it authors — and no
+        // audio view is asked, this gesture moving no
         // marker at all. Silent either way, as this whole surface is.
         if (value_drag_posture(app)) {
             // THE TRAVEL COUNTS FROM THE CROSSING, NOT THE PRESS (architect
@@ -5641,16 +5643,17 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         }
         // THE DARK LAMP IN TARGET VIEW ON THE WARP COLUMN IS THE TEMPO DRAG
         // (architect 2026-12-24; tempo_drag_posture, app_state.h, and the
-        // rule at the head of tempo_drag.h): the home-view binding's one
-        // off-home flag state moves no marker, and this drag moves none — it
+        // rule at the head of tempo_drag.h): a flag's horizontal gesture
+        // there is the warp and moves no marker — it
         // steps the tempo of the marker before the grabbed one to the cent
         // that puts the flag under the pen. The return is unconditional, as
-        // the value drag's above: a flag with no governor the step admits
+        // the value drag's above: a flag with no governor the gesture may
+        // step
         // (the first surviving marker; a label reference or a coincident
         // member before it; a locked tab) does not drag at all, silent as
         // this whole surface is, the press's click acts standing. Its
         // authoring gate is asked inside its begin, of the governor it would
-        // write (value_drag_target's payload arm). ANCHORED AT THE PRESS's
+        // write (tempo_governor_of, app_state.h). ANCHORED AT THE PRESS's
         // place, the marker drag's own anchor, so the flag tracks the pen as
         // grabbed and the begin is followed by this event's own apply, which
         // folds the whole press-to-crossing travel into the first cent.
@@ -5659,10 +5662,11 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
                 tempo_drag.apply_motion(at.rx);
             return;
         }
-        // No home-view test: T+W returned above (the value drag under the
+        // No audio-view test: T+W returned above (the value drag under the
         // lamp, the tempo drag with it dark), so S+W, S+P (its drag taking
         // no lead-in offset and riding no overlay, architect 2026-10-12)
-        // and T+P reach here, all of them authoring views, grid iterations
+        // and T+P reach here, the three states a flag's drag places a marker
+        // in, grid iterations
         // dark in each (the mode arms the value drag, which returned
         // above).
         if (authoring_locked(app)) return;

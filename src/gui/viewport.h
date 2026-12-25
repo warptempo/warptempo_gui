@@ -206,7 +206,9 @@ struct Viewport {
     //    target-view plate itself re-warps. The members: THE TEMPO WRITES,
     //    through their one shared tail
     //    (warp_tempo_write_tail, warpmarkers_ops.cpp) — the bare Up/Down tempo
-    //    step (adjust_tempo_cents, singleton AND group) and the VALUE
+    //    step (adjust_tempo_cents, singleton AND group), the bare Left/Right
+    //    nudge of target view (nudge_governor_tempo, the same step on the
+    //    focus's governor; architect 2026-12-24) and the VALUE
     //    DRAG's commit (value_drag.cpp, once at the release, the drag having
     //    written the store per motion under the displayed-basis freeze) —
     //    THE TEMPO DRAG'S MOTIONS (TempoDragOps::apply_motion, tempo_drag.cpp;
@@ -222,23 +224,23 @@ struct Viewport {
     //    load_history_commit_in_place for the `h` view's commit load, and
     //    load_history_local_entry_in_place for that view's LOCAL walk, which
     //    puts a state of the session's own undo/redo timeline back), and
-    //    THE WARP STATUS/VALUE FAMILY: Ctrl+D
+    //    THE WARP STORE'S OTHER EDITS IN TARGET VIEW: Ctrl+D
     //    (GuiWarpMarkersOps::toggle_disabled), Ctrl+N (toggle_inherits), Delete
-    //    (delete_selected_marker) and the flag editor's payload commit
-    //    (GuiFlagEditor::commit_top_flag_edit), admitted in W+target as the
-    //    home-view binding's FIFTH ruled exception (architect 2026-08-24, the
-    //    split being POSITIONAL vs NOT) with the kick/re-land/trigger tail
+    //    (delete_selected_marker), the flag editor's payload commit
+    //    (GuiFlagEditor::commit_top_flag_edit) and THE DROP (drop_marker,
+    //    architect 2026-12-24), with the kick/re-land/trigger tail
     //    contracted once at the head of warpmarkers_ops.cpp.
     //    Each kicks so
     //    the plate takes the live map at the command boundary — or, where its
     //    terms hold, the map's blend toward it (canvas_scroll.h's THE MAP'S
     //    BLEND), which a contact on the canvas lands before the press aims
     //    anything — leaving no divergence window for the displayed-basis
-    //    gestures (the phase drags) to ride out. Warp PLACEMENT edits are what still never call this — the
-    //    drop, the marker drag and the position nudge — because THEY are what
-    //    the home-view binding gates (architect 2026-07-22: W+target authors
-    //    values, never position), so they author in warp's SOURCE home only,
-    //    where the source waveform has no map-dependent plate.
+    //    gestures (the phase drags) to ride out. THE WARP COLUMN'S TWO
+    //    PLACEMENT GESTURES never call this — the marker drag and the
+    //    position nudge — because horizontal placement of a warp marker is
+    //    the source view's alone (architect 2026-12-24, the rule at
+    //    horizontal_gesture_warps, app_state.h), where the source waveform
+    //    has no map-dependent plate.
     //
     // AXIS 2 — the CADENCE. EVERY MAP-EDIT SITE ABOVE BUT ONE IS A DISCRETE
     // ONE-SHOT per command. THE ONE MAP EDIT THAT RUNS PER POINTER EVENT IS

@@ -376,7 +376,11 @@ void Viewport::drag_playhead_to(int64_t new_sample) {
 // painted in before the drop, the undo singleton restore's precedent
 // (restore_history_entry, undo.cpp), so the bit stays truthful
 // (hold_derived_on_arrival): the playhead paints in the held column; a seat
-// that moved nothing (the warp drop, any same-sample re-affirm) only re-arms.
+// that moved nothing (the warp drop in source view, any same-sample
+// re-affirm) only re-arms. (The warp drop in TARGET view seats the new
+// marker's image under the map after its insert, architect 2026-12-24: the
+// frame the playhead held, or a few frames off it by the round trip's
+// rounding or a cut label reference, the moved-cursor arm then.)
 // WHERE THE WALK DOES CENTER THERE UNDER A BIT THAT STOOD (a lead-in seat
 // left of the window, which that level reaches only once a target-view map
 // edit has lengthened the domain under the standing level and camera, the
@@ -494,21 +498,23 @@ int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
 //
 // THE WRITE ALONE, WITH NO AUDITION END IN IT, and the callers who want it
 // that way are the ones whose write is NOT a movement (2026-08-19) —
-// NINE ROUTES, in two families (counted by route; the three tempo routes
+// NINE ROUTES (counted by route; the four tempo routes
 // share one call site, warp_tempo_write_tail, so the direct call sites are
-// seven):
+// six):
 //   * THE MAP-CHANGE RE-LANDS, all in a target-view re-warp tail: both arms of
-//     the Up/Down tempo cent step (warpmarkers_ops.cpp) and the tempo Value
-//     Drag (value_drag.cpp), all three through warp_tempo_write_tail, and
-//     the WARP STATUS/VALUE FAMILY admitted in W+target with them — Ctrl+D,
+//     the Up/Down tempo cent step, the Left/Right nudge of target view
+//     (warpmarkers_ops.cpp) and the tempo Value
+//     Drag (value_drag.cpp), all four through warp_tempo_write_tail, and
+//     the warp store's other target-view edits that re-land — Ctrl+D,
 //     Ctrl+N and Delete (warpmarkers_ops.cpp) and the flag editor's payload
 //     commit (flag_editor.cpp), whose shared contract is stated at the head of
-//     warpmarkers_ops.cpp; and THE ONE OTHER
+//     warpmarkers_ops.cpp (the drop, that contract's fifth member, seats the
+//     playhead through its own movement, seat_playhead_on_drop); and THE ONE OTHER
 //     WHOLE-MAP REWRITE, which keeps the playhead's INSTANT as the family
 //     does — the `h` view's WARP REVERT
 //     (input_key_dispatch.cpp; its phase arm is carved out, phase resets being
 //     no map input). (The settings editor's engine commit left with the
-//     piece's four typed keys, 2026-12-09.) In six of the eight the focus
+//     piece's four typed keys, 2026-12-09.) In seven of the nine the focus
 //     does not change and the
 //     playhead does not leave it — the marker's IMAGE moved out from under the
 //     cursor and the cursor follows it into the new domain. That is the `t`
@@ -1274,8 +1280,9 @@ void Viewport::invalidate_all() {
 // column's
 // unit is a HOP, so there the held subject slides
 // the waveform a hop's width per step. NO VIEW TERM:
-// in target view on the warp column the marker nudge is refused upstream
-// (active_column_authoring_allowed) and never arrives, while the playhead step
+// in target view on the warp column the marker lane's nudge is the warp
+// (GuiWarpMarkersOps::nudge_governor_tempo), whose tail is the tempo write's
+// and never arrives, while the playhead step
 // holds there as anywhere. THE ZOOM IS NEVER CHANGED HERE, and every caller
 // reaches this body only under the hold, at whatever level the hold stands
 // at — the levels it can stand at, the working zoom, a short file's ceiling

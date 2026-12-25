@@ -1403,8 +1403,13 @@ void land_canvas_fade(Viewport& viewport);
 // scale. Else the live map is painted at once, as every road painted it. THE
 // ACTS THAT REACH IT, each through one of the two seats with nothing special
 // to it (read 2026-12-07): the tempo step, Up and Down, singleton or group
-// (warp_tempo_write_tail), the value drag's lift (the same tail), the flag
-// editor's commit, Disable, Toggle Inherit, Delete, undo and redo, the car's
+// (warp_tempo_write_tail), the Left / Right nudge of target view (the same
+// tail on the focus's governor; architect 2026-12-24), the value drag's lift
+// (the same tail), the flag
+// editor's commit, Disable, Toggle Inherit, Delete, the drop where its
+// camera stood (off the working zoom with the playhead on screen; it shows
+// travel only where the new marker cut a label reference's piece),
+// undo and redo, the car's
 // two, and the held walk (its Moves, asked at its head through the map as
 // painted, re-aimed at its last step at the map it lands on,
 // Undo::walk_history; the walk shows its last map's blend). Load in Place

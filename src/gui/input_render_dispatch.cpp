@@ -85,9 +85,10 @@ AuthoringSnapshot GuiInputHandler::snapshot_current_authoring_state() const {
     s.view_zoom_level = app.zoom_level;
     if (app.active_audio_view == 'T') {
         // Already target-axis: take the live values verbatim. A SWEEP CELL
-        // REACHES THIS ARM, and ONLY THIS ARM (grid
-        // iterations lives in target view alone,
-        // AppState::iteration_mode_enabled), and it diverges here — the
+        // REACHES THIS ARM — a grid iteration's always (the mode lives in
+        // target view alone, AppState::iteration_mode_enabled), a BPM
+        // iteration's where its form was opened in target view (architect
+        // 2026-12-24) — and it diverges here — the
         // cell's own per-cell markers describe a different map than the live
         // one these values are expressed in — with the same answer: the wav-arm
         // writer clamp brings an out-of-domain browse position back in.
@@ -101,9 +102,12 @@ AuthoringSnapshot GuiInputHandler::snapshot_current_authoring_state() const {
         // position is the target image of the playhead with its screen
         // column preserved. At dispatch
         // the live stores equal the request's stores for plain dispatches,
-        // so the live map IS the entry's axis (a sweep cell, which rewrites
-        // markers per cell, never reaches this arm, the mode living in target
-        // view alone). If the live map cannot build (tripwire-class only),
+        // so the live map IS the entry's axis. (A BPM iteration's cell
+        // dispatched from source view rewrites its markers per cell and
+        // reaches this arm: its position is the live map's image, the target
+        // arm's divergence and its answer, the writer's clamp. A grid
+        // iteration's never reaches it, the mode living in target
+        // view alone.) If the live map cannot build (tripwire-class only),
         // fall back to the untranslated live values: the writer clamp keeps
         // them in-domain, and such a dispatch would surface the worker's own
         // resolve->build stderr refusal.

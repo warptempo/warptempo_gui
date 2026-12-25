@@ -1234,11 +1234,13 @@ bool GuiPaintHandler::live_plate_published() const {
 //      duration (the full-enqueue gate at maybe_enqueue_waveform_render, with
 //      on_waveform_render_done dropping the at-most-one job already in flight
 //      at the grab — see those two functions' own comments for the mechanics).
-//      The marker (reposition) drag runs only
-//      in its column's home view (W+source / P+target), likewise
-//      map-independent there — and off that home there is no marker pointer
-//      gesture at all (2026-07-29, marker_drag.h). No pointer gesture
-//      re-warps the plate.
+//      The marker (reposition) drag places a marker and changes no map
+//      the plate is drawn through: a warp flag's runs in source view alone,
+//      where no plate depends on the map, and a phase reset's in either
+//      audio view, a reset being no map input (marker_drag.h). THE ONE
+//      POINTER GESTURE THAT RE-WARPS THE PLATE is the tempo drag (a warp
+//      flag's sideways drag in target view, tempo_drag.h), on route 1: its
+//      every motion that moves the cent takes the synchronous kick.
 //
 // This is NOT "make everything synchronous." Async earns its keep for
 // UNDRIVEN changes — resize, the launch load, the tick's drift net — where no

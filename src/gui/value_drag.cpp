@@ -38,7 +38,7 @@ bool ValueDragOps::begin(int marker, MarkerCell cell, double origin_y) {
     // this the flag's plain drag (value_drag_posture) a flag that cannot be
     // dragged simply does not drag — and the lamp stays lit, nothing having
     // begun (only commit spends it).
-    if (!value_drag_target(app, audio, marker, cell)) return false;
+    if (!value_drag_target(app, marker, cell)) return false;
 
     // `column` is W or P, the column axis's two letters, so the `== 'P'` forks
     // below and in the motion body are exhaustive.

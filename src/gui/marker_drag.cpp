@@ -233,9 +233,11 @@ bool MarkerDragOps::begin_drag(int hit, double mouse_x) {
 // pointer-lockstep with the painted flag, so its mechanics run on the
 // DISPLAYED map (the paint basis); the commit's store write and the playhead's
 // final placement remain live-map (post-commit) territory. The live consumer
-// of the non-identity case is the PHASE reset drag in target view: under the
-// home-view binding (architect 2026-07-22) a WARP marker drag authors in
-// source view, where the displayed map is identity and both hops degenerate
+// of the non-identity case is the PHASE reset drag in target view: a WARP
+// marker drag authors in
+// source view alone (horizontal placement of a warp marker is the source
+// view's, the rule at horizontal_gesture_warps, app_state.h), where the
+// displayed map is identity and both hops degenerate
 // to orig + delta, while a phase reset drag authors in target view against a
 // real (non-identity) displayed map — where a live-map inverse would slip at
 // the slope ratio, and the displayed basis does not. Walls win as an
@@ -598,8 +600,8 @@ void MarkerDragOps::commit_drag() {
     // call runs AFTER the store write + reorder/remap, so
     // source_frame_to_active_domain reads the POST-commit map via the
     // generation-keyed display cache — the shared Tab placement basis
-    // (post-commit truth). A warp marker drag authors in the source home view
-    // (home-view binding, architect 2026-07-22), where that call is identity, so
+    // (post-commit truth). A warp marker drag authors in source view alone,
+    // where that call is identity, so
     // the playhead lands on the committed frame directly; a phase reset drag
     // in T+P maps through the post-commit map (identity in S+P).
     if (land_playhead) {
@@ -615,11 +617,11 @@ void MarkerDragOps::commit_drag() {
     // never writes, and no group extent is re-derived (architect 2026-07-29 —
     // groups are never moved; the doctrine is at the head of position_nudge.h).
     // No synchronous re-warp at commit: a marker drag cannot change the
-    // displayed target plate. Warp marker drags author in warp's SOURCE home
-    // view only (the home-view binding, architect 2026-07-22 — the THRESHOLD
+    // displayed target plate. Warp marker drags author in SOURCE
+    // view only (the THRESHOLD
     // CROSSING takes T+W into the lit lamp's value drag or the dark lamp's
     // tempo drag, each with its own tail, and never begins this one there, the
-    // arming press itself being unconditional so an off-home flag click
+    // arming press itself being unconditional so a flag click in that view
     // still selects and lands, and the view cannot toggle mid-gesture since the
     // drag owns the one touch and no view key can arrive while it
     // is active), where the source waveform has no map-dependent plate; and a phase

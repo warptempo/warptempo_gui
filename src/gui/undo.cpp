@@ -40,7 +40,8 @@ namespace {
 // THE STORES ARE THE WHOLE CONTENT the question has to consider, and the
 // entry's THIRD payload — its engine settings block — needs no term of its own:
 // the three coalescing kinds (GestureKind, undo.h: the
-// TWO position nudges — warp and phase reset — and the tempo cent step)
+// TWO columns' nudges — warp, in either of its meanings, and phase reset —
+// and the tempo cent step)
 // write no engine setting, and no engine-settings writer can run between a
 // burst's opener and a merged press without killing the stamp the merge was
 // verdicted on. There are two of them besides the restore itself, which
@@ -231,8 +232,9 @@ bool Undo::coalesce_gesture(GestureKind kind) {
         last_gesture_kind_ == kind && !app.history.undo_stack.empty();
 
     // (NO KIND-SPECIFIC SUBJECT TERM: the three kinds (GestureKind, undo.h:
-    // WarpNudge, PhaseResetNudge, TempoStep) are one-body kinds whose subject
-    // the selection carries whole; the iteration bound step pushes nothing,
+    // WarpNudge, PhaseResetNudge, TempoStep) are kinds whose subject
+    // the selection carries whole — the warp nudge of target view writes its
+    // focus's governor, which the focus determines; the iteration bound step pushes nothing,
     // the bracket being outside the undo domain (2026-09-10), so it has no
     // entry for a later tap to merge into.)
 
@@ -266,8 +268,12 @@ bool Undo::coalesce_gesture(GestureKind kind) {
         //     does, or Ctrl+Z would land the view the burst OPENED in while
         //     the last press was authored in the other. THE COLUMN NEEDS NO
         //     TERM OF ITS OWN: switching it clears the selection, and each
-        //     of the three has ONE BODY over ONE store, so there is no
-        //     second body on the other column for a tap to merge into.
+        //     of the three writes ONE store, so there is no
+        //     second body on the other column for a tap to merge into. (THE
+        //     WARP NUDGE HAS TWO BODIES OVER THE WARP STORE, source view's
+        //     placement and target view's warp, architect 2026-12-24; the
+        //     audio view term above parts them, so a burst of one never
+        //     takes a press of the other.)
         // The comparison runs on the clock's OWN duration, never on a
         // whole-millisecond count: duration_cast truncates toward zero, so
         // counting first would admit every real interval inside
@@ -289,9 +295,10 @@ bool Undo::coalesce_gesture(GestureKind kind) {
     // REFUSE for a reason the face cannot see leaves the stamp INVALID; a
     // press that COMMITS re-stamps it in record_gesture, which is why
     // clearing here costs the window nothing. WHAT IT PREVENTS: a press can
-    // REFUSE without committing (the eligible refusals here are the
-    // ineligible tempo steps — a label ref, or in target view a coincident
-    // member; the WALL refusals run ahead of this call, below), which pushes
+    // REFUSE without committing (a 2+ nudge whose focus, past its collapse,
+    // rests on its wall, paints past the edge or has no governor it may
+    // step; the WALL and KIND
+    // refusals of a singleton run ahead of this call, below), which pushes
     // nothing and so clears nothing; a later press of the same kind inside
     // the window would then find a same-kind stamp standing across a
     // refused act. Clearing on stack-top changes alone could not see this:
@@ -306,7 +313,7 @@ bool Undo::coalesce_gesture(GestureKind kind) {
     // so the wall test stands AHEAD of this call on every road that reaches
     // it and a wall press leaves the stamp as the greyed key does. THE THREE
     // WALL ROUTES run their wall test AHEAD of this call and refuse without
-    // reaching it: the position nudges' shared prologue (through
+    // reaching it: the nudges' shared prologue (through
     // marker_nudge_actionable, which is the Left / Right face's own term),
     // the singleton cent step (through tempo_cent_step_direction_actionable)
     // and the group cent step (through tempo_cent_step_group_actionable).
@@ -336,8 +343,9 @@ bool Undo::coalesce_gesture(GestureKind kind) {
     last_gesture_kind_ = GestureKind::None;
 
     // NO ACCEPTED DELTA REMAINS. record_gesture runs AFTER the push at every
-    // eligible route — FOUR routes over THREE call sites (the warp and
-    // phase-reset position nudges through their shared commit tail, and the
+    // eligible route — FIVE routes over FOUR call sites (the warp and
+    // phase-reset position nudges through their shared commit tail, the warp
+    // nudge of target view, and the
     // singleton and group arms of the Up/Down cent step) — and ONLY on the
     // accepted path, so a REFUSED press never enables a later merge into an
     // older entry. Presses beyond the window, or after a subject change,
@@ -377,11 +385,12 @@ void Undo::record_gesture(GestureKind kind, bool merged) {
     // window and the subject terms are untouched.
     //
     // ONE SEAM FOR EVERY KIND: every eligible route reaches this call
-    // post-mutation on its accepted path — FOUR routes over THREE call
+    // post-mutation on its accepted path — FIVE routes over FOUR call
     // sites: the warp and phase-reset position nudges through
-    // their shared commit tail, and the singleton and group arms of the
+    // their shared commit tail, the warp nudge of target view, and the
+    // singleton and group arms of the
     // Up/Down cent step — so the equality question has ONE owner here
-    // rather than four copies; the
+    // rather than five copies; the
     // per-column readers it uses are the row enumerations at the head of this
     // file. (The Up/Down BOUND step pushes nothing — the iteration bracket is
     // outside the undo domain — so it has no entry to pop and no kind to

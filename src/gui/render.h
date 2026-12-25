@@ -1928,7 +1928,11 @@ struct FlagCornerMorphs {
 //     COLUMN'S SWITCH, below) — both phase-reset pastes, which run from the
 //     warp column and land in the phase-reset column, among its roads —, AND
 //     THE HISTORY VIEW'S EDGES, the same motion (THE COLUMN'S SWITCH, below);
-//     A MARKER A KEY'S NUDGE MOVES SLIDES (A MOVE, below). Flatten and the
+//     A MARKER A KEY'S NUDGE MOVES SLIDES (A MOVE, below: the position
+//     nudges, which write the marker's frame; the warp column's nudge in
+//     target view writes no frame and asks no Move — the flags past its
+//     governor go to their new places with the map's blend, as after a
+//     tempo step, canvas_scroll.h's THE MAP'S BLEND). Flatten and the
 //     iterations as acts rewrite labels (A RESIZE, below); a drag moves under
 //     the hand, at once. Every other road that makes or removes markers is
 //     at once: a load, Load in Place, a pull (a load's flags, a pull's

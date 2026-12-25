@@ -16,8 +16,10 @@ struct GuiInputHandler;
 
 // UNDO COALESCING, THE TAP WINDOW (architect 2026-08-01: rapid manual taps
 // must not each push their own entry). A burst of eligible gestures — THREE
-// of them, GestureKind below: the TWO COLUMNS' position nudges (Left/Right
-// in the marker lane) and the one coalescing arm of the Up/Down VALUE STEP
+// of them, GestureKind below: the TWO COLUMNS' nudges (Left/Right
+// in the marker lane: the position nudges, and on the warp column in target
+// view the warp nudge, the governor's cent, architect 2026-12-24) and the
+// one coalescing arm of the Up/Down VALUE STEP
 // on the addressed cell — the tempo cent step — each blind to direction (the
 // record is at coalesce_gesture) — collapses into ONE undo entry: a press of
 // the same kind arriving within tap_coalesce_ms() of the last ACCEPTED
@@ -54,10 +56,15 @@ struct GuiInputHandler;
 // the verdict carries an explicit SUBJECT TEST (the stamped selection, A/B
 // tab and audio view must still stand); the derivation is at
 // coalesce_gesture's definition.
-// THE ELIGIBLE KINDS, one per coalescing gesture plus None: the TWO position
+// THE ELIGIBLE KINDS, one per coalescing gesture plus None: the TWO columns'
 // nudges and the Up/Down value step's one coalescing arm — the cent step
 // (TempoStep, singleton and group) — each its own kind, so a nudge burst and
-// a tempo burst stay separate. The iteration bound step is no kind: the
+// a tempo burst stay separate. WarpNudge IS THE WARP COLUMN'S LEFT / RIGHT IN
+// EITHER MEANING (architect 2026-12-24): the position nudge of source view
+// and the warp nudge of target view, which steps its focus's GOVERNOR and
+// so is no TempoStep, whose subject is the focus's own tempo; the audio
+// view, a term of the merge test, parts its two meanings. The iteration
+// bound step is no kind: the
 // bracket is outside the undo domain (architect 2026-09-10: "They just don't
 // go in the undo stack at all; they're considered transient by design"), so
 // the step pushes nothing and has nothing to coalesce INTO.
@@ -370,7 +377,9 @@ struct Undo {
     // entry instead of merging into an entry filed elsewhere. THE W/P COLUMN
     // IS NOT ONE OF THEM: switch_active_markers_view_to CLEARS the selection
     // (the scope rule) and every eligible family refuses without one, and each
-    // of the three has ONE BODY over ONE store, so the only way back into an
+    // of the three writes ONE store (the warp nudge's two bodies, source
+    // view's placement and target view's warp, both the warp store's and
+    // parted by the audio view), so the only way back into an
     // eligible press on the other column is a fresh selection act — which
     // changes the selection term the moment it names a different marker, and
     // cannot name the same one, there being no second body to merge into.

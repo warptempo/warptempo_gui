@@ -539,7 +539,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         // SO WHAT REMAINS IS A SENTENCE ABOUT A CHORD THAT REALLY WOULD HAVE
         // ACTED, OR CARDED ITS OWN REASON, ON A WRITABLE TAB IN THIS SAME
         // STATE. Where the act would ALSO have refused for its own reason —
-        // bare `s` in T+W, `i` in the P column, a verb with no selection — the
+        // bare `s` on an occupied place, `i` in the P column, a verb with no selection — the
         // lock still speaks, because the lock is the OUTERMOST STATE (a mode
         // entered on purpose, exactly as the `h` view is) and both refusals are
         // true; the ruling's target is the chord that MEANS NOTHING in the
@@ -598,31 +598,15 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         return;
     }
 
-    // Keyboard authoring is HOME-VIEW gated in the WARP column, not
-    // view-blind: warp markers author in source view, while the phase-reset
-    // column authors in both audio views (architect 2026-08-30 and
-    // 2026-10-12) — via the one
-    // predicate active_column_authoring_allowed consulted at the individual
-    // handlers below beside the read-only check above.
-    // WHAT IT GATES IS THE POSITIONAL FAMILY (architect 2026-08-24): the
-    // binding's own rationale is that a PLACEMENT edit in target view mutates
-    // the map the view is displayed in, which says nothing about a status, an
-    // existence or a value edit — so the predicate's consumers on this
-    // dispatch are the marker drop and the Ctrl+B bpm open (which rewrites
-    // tempo through a derivation over a SPAN).
-    // THE RULED EXCEPTIONS ARE ENUMERATED AT ONE SITE,
-    // active_column_authoring_allowed (app_state.h); the members that
-    // dispatch from here are the bare UP/DOWN TEMPO CENT STEP in W+target
-    // (singleton and group, the singleton freezing a pass as it does in
-    // source view — the whole tempo surface, marker_drag.h's head, bare
-    // Left/Right in W+target being a consumed refusal at the split below),
-    // the phase-reset
-    // propagate paste (a W-column act that lands in the P column of the audio
-    // view it was pressed in, land_paste_in_phase_reset_view, and switches no
-    // audio view), the iteration-bracket wipe, and the WARP STATUS/VALUE
-    // FAMILY (2026-08-24): Ctrl+D,
-    // Ctrl+N, Delete and the flag editor's Return open, each admitted in
-    // W+target with the cent step's re-land contract in its own tail.
+    // KEYBOARD AUTHORING ASKS NO AUDIO VIEW: both columns author in both
+    // audio views (the phase-reset column architect 2026-10-12, the warp
+    // column 2026-12-24; the rule's one statement at
+    // horizontal_gesture_warps, app_state.h), so no handler below gates on
+    // the view beside the read-only check above. THE ONE FORK ON THE VIEW is
+    // bare Left / Right's marker-lane branch on the warp column, whose press
+    // is placement in source view and the warp in target view. An act that
+    // edits the warp store in target view carries the re-warp and re-land
+    // tail in its own op (the contract at the head of warpmarkers_ops.cpp).
 
     // THE TWO AXES ARE REACHED THROUGH THE FOUR SELECTORS BELOW ALONE — the
     // keys and the chrome's two view pairs. (Bare 5 / 6, the tab pair
@@ -971,13 +955,12 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // phase-reset propagate pair is the letter P's.
     if (key == GuiKeys::Return && !ctrl && !shift && !alt) {
         selection.repair_last_selected();
-        // THE WARP COLUMN IS THE PAYLOAD EDITOR'S VIEW GATE (architect
+        // THE WARP COLUMN IS THE PAYLOAD EDITOR'S GATE, IN EITHER AUDIO VIEW
+        // (architect
         // 2026-08-24): the flag editor edits the marker's PAYLOAD — tempo,
         // label_def / label_ref, per-marker scale, the disabled bit — and
-        // never its position, so it is a member of the fifth ruled exception
-        // to the home-view binding and opens in W+target as well as W+source
-        // (the inventory is at active_column_authoring_allowed, app_state.h;
-        // the commit's own tail carries the target-view re-warp and playhead
+        // never its position, and it opens in W+target as well as W+source
+        // (the commit's own tail carries the target-view re-warp and playhead
         // re-land). P view refuses it — phase resets have no per-flag
         // editor — while the BOUND editor is both columns' (2026-09-09): a bound
         // cell is addressed on either column's eligible flags. THE REFUSALS ARE ONE
@@ -1048,9 +1031,9 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // by the clipboard's text through the editor's filter, cap and commit
     // judgment, all or nothing, one undo entry, the selection, the focus and
     // the playhead standing. THE CLIPBOARD IS READ HERE: an empty answer —
-    // no clip, no text on it, a failed read — pastes nothing, silently. A member of
-    // the warp status/value family, admitted in W+target as the editor's
-    // commit is (the tail's contract at warpmarkers_ops.cpp's head). One
+    // no clip, no text on it, a failed read — pastes nothing, silently. It
+    // acts in W+target as the editor's
+    // commit does (the tail's contract at warpmarkers_ops.cpp's head). One
     // act per press.
     if (is_label_paste_key(key, mods)) {
         selection.repair_last_selected();
@@ -1184,44 +1167,27 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         // STAYING IN THAT AUDIO VIEW (architect 2026-10-12: S+W lands in S+P,
         // T+W in T+P; the P column refuses it whole as already crossed — the
         // act's
-        // leading refusal). It sits ABOVE the home-view gate below because it
-        // does not need the gate's permission — it crosses to the P column,
-        // which authors in both audio views, and drops there, which is why it
-        // is not a sixth ruled exception to the binding (the note is at
-        // active_column_authoring_allowed, app_state.h). Shift-exact through
+        // leading refusal). Shift-exact through
         // the shared predicate, so this arm and the read-only allowlist cannot
         // drift; the act's own body carries every other refusal.
         if (is_phase_reset_drop_key(key, mods)) {
             drop_phase_reset_crossing();
             return;
         }
-        // THE BARE DROP, and the home-view gate lives INSIDE its arm rather
-        // than above it: the gate is the ACT'S refusal, so it must not
-        // swallow a spelling that never meant to drop — an unbound Alt+S
+        // THE BARE DROP, claimed bare-exact INSIDE its arm: an unbound
+        // Alt+S
         // falls past this block to the strict-modifier tail and is answered
         // as the unbound chord it is. One press, one answer, the right one.
         if (!ctrl && !shift && !alt) {
-            // T+W SAYS SO (architect 2026-08-30, the strictness ruling; bare
-            // `s` in the phase column drops in both audio views, S+P and T+P
-            // alike, the lead-in taken in each, architect 2026-10-12 — so the
-            // one refusal here is the warp column's and the card needs no
-            // fork). THE DROP BUTTON STAYS LIT OVER THIS REFUSAL WHILE
-            // ITS SHIFT TWIN WOULD ACT
-            // (the twin rule, recorded at its arm in
-            // redesign_button_enabled): in T+W its shift twin above — the
-            // long press, glass's only road — still crosses and drops, so
-            // the key stays lit and its tap reaches this card,
-            // dispatching this very chord; the hold acts wherever the warp
-            // column stands (phase_reset_drop_crossing_actionable), so the
-            // key never greys here on the drop's own terms.
-            if (!active_column_authoring_allowed(app)) {
-                notifications.notify(
-                    AppState::NotificationClass::Normal,
-                    "Markers are placed in source view");
-                return;
-            }
-            // Past the gate the column is W (in source view) or P, whose own
-            // in-column drop this is: the CROSSING chord Shift+S refuses
+            // THE DROP ACTS IN BOTH AUDIO VIEWS ON EITHER COLUMN, one body
+            // each (architect 2026-12-24 for the warp column: the playhead's
+            // source instant taken through the live map in target view,
+            // drop_at_playhead_source_frame, the copy-previous value whole,
+            // the target-view tail in the create body, drop_marker; the
+            // phase column's lead-in drop in S+P and T+P alike, architect
+            // 2026-10-12). No view refuses it and no card names one. On the
+            // P column this is the in-column drop: the CROSSING chord
+            // Shift+S refuses
             // in-column and leaves the drop to this key.
             // The drops' reason channel: the warp drop's occupied place
             // (kMarkerDropOccupiedCard — a warp marker already coinciding
@@ -1251,10 +1217,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // sentence lives where a press can be answered. Plain `n` and Shift+N are
     // unbound.
     if (key == GuiKeys::N && ctrl && !alt && !shift) {
-        // NO HOME-VIEW GATE (2026-08-24): a pass/owner conversion is a
-        // VALUE edit rather than a placement, so it joins the fifth ruled
-        // exception (the inventory is at active_column_authoring_allowed,
-        // app_state.h) and dispatches in W+target too. The op's own tail
+        // IT DISPATCHES IN W+TARGET AS IN W+SOURCE (2026-08-24): the op's
+        // own tail
         // carries the target-view re-warp and the playhead re-land.
         //
         // THE REFUSAL SAYS WHICH ONE IT IS (architect 2026-08-30), forked on
@@ -1353,11 +1317,9 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // a label definition toggled with its references (warp only). Plain `d`
     // and Shift+D are unbound.
     if (key == GuiKeys::D && ctrl && !alt) {
-        // NEITHER COLUMN TAKES A HOME-VIEW GATE. The WARP arm's disable
-        // toggle is a STATUS edit, not a placement, so it is a member of the
-        // fifth ruled exception to the home-view binding (architect
-        // 2026-08-24; the inventory is at active_column_authoring_allowed,
-        // app_state.h) and its op's tail carries the target-view re-warp and
+        // NEITHER COLUMN ASKS THE AUDIO VIEW. The WARP arm's disable
+        // toggle acts in both views (architect
+        // 2026-08-24), its op's tail carrying the target-view re-warp and
         // playhead re-land; the P column answers in both audio views
         // (architect 2026-08-30 and 2026-10-12). So BOTH ARMS'
         // ONE LEADING REFUSAL is the empty selection
@@ -1446,11 +1408,9 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         // Trim is not part of the selection system, so Delete never acts on a
         // bound (Shift+T is trim's clear; the sweep and the trim presets are
         // its setters).
-        // NEITHER COLUMN TAKES A HOME-VIEW GATE, the Ctrl+D arm's twin:
-        // deleting a marker is an EXISTENCE edit rather than a placement, so
-        // the WARP arm is a member of the fifth ruled exception to the
-        // home-view binding (architect 2026-08-24; the inventory is at
-        // active_column_authoring_allowed, app_state.h), its op's tail
+        // NEITHER COLUMN ASKS THE AUDIO VIEW, the Ctrl+D arm's twin:
+        // the WARP arm's delete acts in both views (architect 2026-08-24),
+        // its op's tail
         // carrying the target-view re-warp and the playhead re-land, and the
         // P column answers in both audio views (architect 2026-08-30 and
         // 2026-10-12).
@@ -1504,8 +1464,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // Tempo nudge, Up / Down (architect 2026-07-28). No view or selection
     // guard here — adjust_tempo_cents returns at once unless the warp view is
     // active with a non-empty selection and a valid focus, and it hands back the sentence for that refusal — and for the singleton's
-    // kind refusal (a label ref in either view, a coincident member
-    // in target view) and the group's wall — for this arm to card: the fact is
+    // kind refusal (a label ref, in either view) and the group's wall — for this arm to card: the fact is
     // the act's, the card is the dispatch's. THE SINGLETON'S BRACKET END IS
     // SILENT and the Up / Down buttons GREY on it instead
     // (tempo_cent_step_direction_actionable, app_state.h), the kind refusal
@@ -1652,10 +1611,11 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // arrows step one millisecond (a hop on the phase-reset column); the selection
     // decides which LANE that step happens in, and playhead_in_marker_lane is that
     // decision. With a selection the arrows move the FOCUSED MARKER and the
-    // always-visible cursor RIDES ALONG — the two routes below both re-land the
-    // playhead on their committed focus (finish_position_nudge), so the marker
+    // always-visible cursor RIDES ALONG — the routes below all re-land the
+    // playhead on their focus (finish_position_nudge; the warp nudge's tail,
+    // warp_tempo_write_tail), so the marker
     // and the cursor move together, visibly. HORIZONTAL MOVEMENT IS A FOCUS ACT
-    // (architect 2026-07-29): a 2+ selection COLLAPSES to its focus in the position
+    // (architect 2026-07-29): a 2+ selection COLLAPSES to its focus in the
     // nudges' shared prologue and the focus alone steps — groups are never moved
     // (the doctrine at the head of position_nudge.h). With no selection the
     // playhead is in
@@ -1663,27 +1623,30 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // to the bare-key tail, which steps the cursor alone. The lane is left by any
     // DESELECTING route (the lane model at playhead_in_marker_lane; Esc is NOT
     // one — it touches no selection),
-    // and there is no fallback, so an
-    // off-home marker-lane press is a consumed no-op, never a
+    // and there is no fallback, so a
+    // refused marker-lane press is a consumed no-op, never a
     // waveform-lane step. (The AUDITION SCRUB is a different gesture entirely — the waveform
     // lower-half one-shot press — and no arrow key reaches it.)
     // ROUTE BEFORE THE STOP: this branch must decide the route ahead of the
     // waveform-lane body's stop / selection-clear, because the two
-    // lanes carry DIFFERENT playback regimes — the position nudges stop in
-    // position_nudge_prologue even when they later refuse, while the
-    // W+target refusal below stops nothing at all (a refused press leaves a
-    // listening session running). Merging the regimes would give a refused press a
+    // lanes carry DIFFERENT playback regimes — the nudges stop in
+    // position_nudge_prologue, past its refusal set, even when a 2+ press
+    // later refuses at its focus's wall. Merging the regimes would give a
+    // refused press a
     // stop it does not have.
     // Trim is not part of the selection system, so the nudge never acts on a
     // bound (trim's one gesture is the sweep; the membership at
     // input_trim.cpp's head).
-    // ROUTING — TWO ROUTES AND ONE REFUSAL (architect 2026-07-29; the P column
-    // in both audio views, architect 2026-08-30 and 2026-10-12): the warp
-    // column's POSITION nudge runs in source view alone (the home-view
-    // binding), the phase-reset column's in either view, and W+TARGET is the
-    // CONSUMED REFUSAL — the tempo surface there is the bare UP/DOWN cent
-    // step alone, which is where tempo authoring lives (marker_drag.h's
-    // head). No fallback to the
+    // ROUTING — THREE ROUTES AND NO REFUSAL OF A VIEW (architect 2026-07-29;
+    // the P column in both audio views, 2026-08-30 and 2026-10-12; the warp
+    // column's target view, 2026-12-24): the phase-reset column's POSITION
+    // nudge in either view; on the warp column THE TWO MEANINGS OF THE ONE
+    // GESTURE, forked on horizontal_gesture_warps (app_state.h, the rule's
+    // one statement) — in source view the POSITION nudge, the marker's own
+    // frame one millisecond a press; in target view THE WARP NUDGE, the
+    // tempo of the focused marker's governor one cent a press, Left earlier,
+    // no frame written (GuiWarpMarkersOps::nudge_governor_tempo). No
+    // fallback to the
     // waveform-lane step, by the standing rule that a refused marker-lane press is
     // a consumed no-op. Read-only
     // tabs refuse both routes upstream: the allowlist admits the
@@ -1704,13 +1667,19 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // beside its count, so the hop step reaches the same twin, prologue and
     // landing owner as the millisecond and takes everything else the nudge
     // does. The WAVEFORM lane's twin is handle_plain_bare_keys' Left / Right
-    // case (input_key_dispatch.cpp), which asks the same owner.
+    // case (input_key_dispatch.cpp), which asks the same owner. THE WARP
+    // NUDGE READS THE STEP'S SIGN ALONE AND TAKES NO CAMERA: its unit is the
+    // governor's cent and its tail the tempo write's, the picture moving on
+    // the map's blend.
     //
     // THE NUDGE KEEPS THE HOLD POSTURE ACROSS ITS WHOLE ACT, the posture's
-    // first exemption (AppState::camera_hold): the camera is read BEFORE the
+    // first exemption (AppState::camera_hold), on all three routes: the
+    // camera is read BEFORE the
     // act and the bit written back after it, because the act lands the
     // playhead through a movement owner and may move the camera, each of
-    // which would otherwise put the posture out.
+    // which would otherwise put the posture out (the warp nudge's one
+    // movement is the collapse's land of a 2+ press; its tail's re-land is a
+    // translation and writes no bit).
     if (!ctrl && !alt && !shift &&
         (key == GuiKeys::Left || key == GuiKeys::Right) &&
         playhead_in_marker_lane()) {
@@ -1718,43 +1687,31 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
             key == GuiKeys::Left ? -1 : +1, app.active_markers_view);
         const NudgeCamera camera = nudge_camera(app);
         const bool hold_before = app.camera_hold;
-        // T+W IS THE CONSUMED REFUSAL, through the HOME-VIEW RULE'S OWN OWNER
-        // (active_column_authoring_allowed, app_state.h) rather than a second
-        // spelling of it: a one-owner rule with a hand copy beside it is a
-        // rule waiting to drift. It is the ONE refusal (the P column answers
-        // in both audio views, architect 2026-08-30 and 2026-10-12) — a WARP
-        // marker in target view — so the card needs no column fork.
-        // IT ASKS THE OWNER AND NOT THE COMPOSED PREDICATE, and the
-        // difference is the CARD: horizontal_arrow_step_actionable carries
-        // the marker's own WALL term for the Left / Right keys' face, and
-        // this sentence is about the VIEW — raising it for
-        // a marker resting on frame 0 would be a lie. The wall's refusal is
-        // the twins' own and it is SILENT (a benign one-dimensional refusal
-        // already at its state), so a walled press still runs the act and the
-        // act still writes nothing. The keys grey on both terms, so a tap
-        // reaches neither line.
-        if (!active_column_authoring_allowed(app)) {
-            notifications.notify(
-                AppState::NotificationClass::Normal,
-                "Markers are moved in source view");
-            return;
-        }
-        // The twins' reason channel, raised here where a press is known to
-        // have happened (GuiOpRefusal, warpmarkers_ops.h). Both twins carry
+        // The acts' reason channel, raised here where a press is known to
+        // have happened (GuiOpRefusal, warpmarkers_ops.h). The two position
+        // twins carry
         // ONE payload through it, kMarkerNudgeOffEdgeCard
         // (notifications.h), for the painted-edge refusal
         // (source_frame_off_right_edge — a landing past the last painted
-        // column at this zoom) and std::nullopt otherwise — the rest of the
-        // prologue's refusals are belts or an outer gate's card, and the
-        // wall is silent — and the arm stays because the
+        // column at this zoom), and the warp nudge ONE, the cent step's own
+        // sentence for a governor that is a label reference
+        // (kLabelRefHasNoTempoCard); std::nullopt otherwise — the rest of the
+        // prologue's refusals are belts or an outer gate's card, and a
+        // wall is silent, the keys greying on every one of these terms — and
+        // the arm stays because the
         // channel is the cluster's contract, not this gesture's private
         // arrangement.
-        // Past the gate the column is W (in source view) or P — one twin per
-        // column, each the same body over its own store.
-        const auto refusal =
-            app.active_markers_view == 'P'
-                ? phase_resets.nudge_selected_phase_resets(step, camera)
-                : warpops.nudge_selected_markers(step, camera);
+        // ONE BODY PER ROUTE: the phase-reset column's position twin, and on
+        // the warp column the fork of the two meanings
+        // (horizontal_gesture_warps): the warp in target view, the position
+        // twin in source view.
+        GuiOpRefusal refusal;
+        if (app.active_markers_view == 'P')
+            refusal = phase_resets.nudge_selected_phase_resets(step, camera);
+        else if (horizontal_gesture_warps(app))
+            refusal = warpops.nudge_governor_tempo(step);
+        else
+            refusal = warpops.nudge_selected_markers(step, camera);
         app.camera_hold = hold_before;
         card_op_refusal(notifications, refusal);
         return;
@@ -2617,8 +2574,7 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
 
     // A LIVE TOP-STRIP EDITOR CLOSES ON EVERY S<->T FLIP, WITHOUT COMMITTING
     // (the exact Esc teardown), IN BOTH DIRECTIONS: the payload editor is
-    // legal in both audio views (the fifth ruled exception to the home-view
-    // binding, active_column_authoring_allowed, app_state.h), and the reason
+    // legal in both audio views, and the reason
     // to close is symmetric by nature: the flip RE-EXPRESSES the marker
     // lane in the other domain, and this editor is the flag UNROLLED from its
     // marker's painted column with the playhead landed there, so a survivor

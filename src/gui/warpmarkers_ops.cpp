@@ -25,20 +25,18 @@
 // geometry helpers (resolve_inherited_tempo, current_samples_per_pixel,
 // waveform_area, ...) are free functions.
 
-// THE WARP STATUS/VALUE FAMILY'S TARGET-VIEW TAIL (architect 2026-08-24), one
-// statement of a contract FOUR sites share: Ctrl+D (toggle_disabled), Ctrl+N
-// (toggle_inherits), Delete (delete_selected_marker) and the flag editor's
-// payload commit (flag_editor.cpp) — Ctrl+Shift+D and Shift+Delete running
-// the Ctrl+D and Delete bodies (toggle_disabled_body, delete_selected_body,
-// 2026-10-29). They are the home-view binding's FIFTH
-// ruled exception, and the split that admits them is POSITIONAL vs NOT: the
-// binding exists because a PLACEMENT edit in target view mutates the map the
-// view is displayed in, and a status, an existence or a value edit does not
-// move a marker under the pointer that way (the ruling and the whole exception
-// inventory are at active_column_authoring_allowed, app_state.h). So each of
-// the four dispatches in W+TARGET as well as W+source, and each owes the same
-// tail when app.active_audio_view == 'T' — the flag-editor commit adding one
-// term its three siblings do not need, canonical_changed, because a commit
+// THE WARP STORE'S TARGET-VIEW TAIL (architect 2026-08-24; the drop
+// 2026-12-24), one statement of a contract FIVE sites share: Ctrl+D
+// (toggle_disabled), Ctrl+N (toggle_inherits), Delete
+// (delete_selected_marker), the flag editor's payload commit
+// (flag_editor.cpp) and THE DROP (drop_marker) — Ctrl+Shift+D and
+// Shift+Delete running the Ctrl+D and Delete bodies (toggle_disabled_body,
+// delete_selected_body, 2026-10-29). THE WARP COLUMN AUTHORS IN BOTH AUDIO
+// VIEWS (the rule at horizontal_gesture_warps, app_state.h), and a status, an
+// existence or a value edit made in target view changes the map the picture
+// is drawn through. So each of the five owes the same tail when
+// app.active_audio_view == 'T' — the flag-editor commit adding one
+// term its siblings do not need, canonical_changed, because a commit
 // that changed nothing serialized owes neither the kick nor the re-land (the
 // argument is at that site):
 //   1. viewport.kick_waveform_sync() — the synchronous re-warp, so the plate
@@ -46,9 +44,10 @@
 //      it (canvas_scroll.h's THE MAP'S BLEND), which a contact on the canvas
 //      lands before the press aims anything — no divergence window for the
 //      displayed-basis gestures (the phase drags) to ride out. These
-//      four JOIN the target-view re-warp inventory, whose one owner is
+//      five JOIN the target-view re-warp inventory, whose one owner is
 //      Viewport::kick_waveform_sync's declaration (viewport.h).
-//   2. The playhead RE-LAND, through Viewport::reseat_playhead_to and NEVER
+//   2. The playhead's place under the new map. FOUR OF THE FIVE RE-LAND IT,
+//      through Viewport::reseat_playhead_to and NEVER
 //      through a movement owner: the marker's IMAGE moved out from under a
 //      resting cursor and the cursor follows it, which is a TRANSLATION and
 //      not a movement (the rule at Viewport::move_playhead_to, viewport.cpp).
@@ -60,32 +59,32 @@
 //      takes the same two lines (2026-09-02) — capture the instant before the
 //      rewrite, re-land after it — arguing its own subject. The reseat's caller
 //      inventory is one owner, Viewport::reseat_playhead_to's definition
-//      (viewport.cpp).
+//      (viewport.cpp). THE DROP'S IS A MOVEMENT, in both audio views: a drop
+//      is a point command that seats the playhead on the marker it creates
+//      (Viewport::seat_playhead_on_drop), and in target view the seat is the
+//      new marker's image under the map as it stands AFTER the insert, taken
+//      past the kick.
 //   3. target_render.trigger(), unchanged and view-independent.
 // SOURCE VIEW NEEDS NOTHING: it is the identity domain, where no image moves
 // at all — exactly the cent step's own split, and the TEMPO WRITE'S TAIL
 // (warp_tempo_write_tail, below) argues the re-land in full as the precedent
-// these four take. That body is not theirs to call: it is the three TEMPO
-// sites' shared tail (the two cent-step arms and the value drag's commit),
-// whose subject is one field, while these four each argue a different subject
+// these take. That body is not theirs to call: it is the TEMPO
+// sites' shared tail (the two cent-step arms, the target-view nudge and the
+// value drag's commit),
+// whose subject is one field, while these five each argue a different subject
 // — an existence, a status, a whole-map rewrite — and the delete re-lands the
 // playhead's own musical instant rather than a focus. (THE TEMPO DRAG,
 // architect 2026-12-24, writes that same field and takes the tail's answer
 // in the hand's own form, per motion and at once: the kick, a TOW in place
 // of the reseat, and the trigger once at its lift — TempoDragOps,
 // tempo_drag.cpp, which says why each differs.)
-// THE POSITIONAL FAMILY IS NOT HERE and stays source-only IN THE WARP
-// COLUMN — the one such block, the P column authoring in both audio views
-// (architect 2026-08-30; 2026-10-12) — never acting in T+W: the keyboard
-// members and the pointer's drop refuse at their own DISPATCH site through
-// the one predicate (the keyboard members on a card, the pointer's drop
-// silent; the split is recorded at the predicate), and the flag's marker
-// drag is never begun there, the crossing giving that view's flag drag to
-// the value drag or the tempo drag: the drop (drop_marker / drop_copy_previous_at_playhead),
-// the flag's marker drag (marker_drag.cpp), the bare Left/Right nudge
-// (nudge_selected_markers) and the BPM sweep's open, which rewrites tempo
-// through a derivation over a SPAN. The predicate's own site owns the call-site
-// inventory (active_column_authoring_allowed, app_state.h).
+// WHAT IS NOT HERE: THE TWO PLACEMENT GESTURES — the flag's marker drag
+// (marker_drag.cpp) and the position nudge (nudge_selected_markers) — which
+// move a warp marker's own frame and are SOURCE VIEW'S ALONE, where no plate
+// depends on the map; in target view the same two gestures are the warp (the
+// tempo drag, and nudge_governor_tempo through the tempo write's tail). And
+// THE BPM FORM, which opens in either view and writes renders, never the map
+// on screen.
 
 // Index of the nearest marker strictly before `time_frame` that survives
 // into the render, or -1 if none. Uses the same participation verdict as
@@ -98,12 +97,12 @@
 // survival test at each step. `time_frame` need not be present in `mv` —
 // drop_copy_previous_at_playhead calls this with the prospective drop time
 // before insertion, landing on the same slot insert_marker's lower_bound would
-// place the new marker at, one step back. ITS SECOND READER is the tempo
-// drag's begin (TempoDragOps::begin, tempo_drag.cpp; architect 2026-12-24),
-// which asks it of the grabbed marker's own frame: the answer is that drag's
-// GOVERNOR, the marker whose piece of the map the grabbed one stands in,
-// taken as answered — a label reference there refuses the drag, the cent
-// step's own verdict, and is not stepped past.
+// place the new marker at, one step back. ITS SECOND READER is the governor's
+// owner (tempo_governor_of, below; architect 2026-12-24), which asks it of a
+// marker's own frame: the answer is that marker's GOVERNOR, the marker whose
+// piece of the map it stands in, taken as answered — a label reference there
+// refuses the sideways gesture, the cent step's own verdict, and is not
+// stepped past.
 int find_immediate_prior(const std::vector<GuiWarpMarker>& mv,
                           double time_frame) {
     auto it = std::lower_bound(
@@ -112,6 +111,37 @@ int find_immediate_prior(const std::vector<GuiWarpMarker>& mv,
     int i = static_cast<int>(it - mv.begin()) - 1;
     while (i >= 0 && effective_disabled(mv, i)) --i;
     return i;
+}
+
+// THE GOVERNOR OF A WARP MARKER AND WHETHER A SIDEWAYS GESTURE MAY STEP IT —
+// the contract, the four refusals and the readers are at the declaration
+// (app_state.h). The terms in their order: the column, the index belt, the
+// governor found, then the cent step's kind refusal (whose sentence the
+// answer carries), the lock through the pointer's target rule, and this
+// owner's own coincidence term.
+TempoGovernor tempo_governor_of(const AppState& a, const GuiAudio& audio,
+                                int marker) {
+    TempoGovernor g;
+    if (a.active_markers_view != 'W') return g;
+    const std::vector<GuiWarpMarker>& mv = a.warpmarkers.markers();
+    if (marker < 0 || marker >= static_cast<int>(mv.size())) return g;
+    const int gov = find_immediate_prior(
+        mv, static_cast<double>(mv[static_cast<size_t>(marker)].time_frame));
+    if (gov < 0) return g;   // the first surviving marker has none
+    g.index = gov;
+    g.kind_refusal = tempo_cent_step_kind_refusal_for(a, gov);
+    if (g.kind_refusal != nullptr) return g;
+    if (!value_drag_target(a, gov, MarkerCell::Payload)) return g;
+    // THE COINCIDENT GOVERNOR (the declaration's own term): a member of a
+    // coincident run renders 1.00 whatever it holds, so no cent of it moves
+    // the marker. The governor survives into the render, so the membership
+    // is asked with no enabled test beside it.
+    const std::set<int>& members = warp_red_flag_set_cached(
+        a, audio.sample_rate(),
+        static_cast<long>(audio.total_frames())).collapsed;
+    if (members.count(gov)) return g;
+    g.steps = true;
+    return g;
 }
 
 void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
@@ -140,8 +170,10 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     // strictness ruling, which is why no card composes here): both drop roads
     // author AT the playhead — the `s` key (the Drop key on glass) through
     // drop_copy_previous_at_playhead and the empty-lane double tap through
-    // the same body — and the playhead rests in [0, total-1] by every writer's
-    // own clamp, warp's SOURCE home making that conversion the identity. So
+    // the same body — and the drop's frame rests in [0, total-1]: in source
+    // view it is the playhead's own, kept there by every writer's clamp, and
+    // in target view the frame's one owner rests the map's inverse on this
+    // same wall (drop_at_playhead_source_frame, app_state.h). So
     // the wall is a structural belt, not a refusal a press can meet; an error
     // arm exists iff a producer exists, so this breach wall is silent.
     if (drop_frame > audio.total_frames() - 1)
@@ -201,13 +233,29 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     undo.recompute_dirty();
     viewport.invalidate_waveform_area();
 
-    // Re-affirm the playhead on the just-dropped marker. The drop is authored
+    // THE TARGET-VIEW TAIL, the contract at the head of this file (architect
+    // 2026-12-24: the drop acts in target view as in source view, one body):
+    // a drop is an EXISTENCE edit, Delete's sibling, so in W+target the plate
+    // re-warps synchronously. THE KICK IS OWED AT EVERY DROP THERE: the new
+    // marker adds a breakpoint to the time map, so the map's identity (its
+    // hash, the plate's fingerprint) moves even where the copied tempo leaves
+    // every instant where it stood — the usual case — and the mapping itself
+    // changes where the prior survivor is a label reference, whose piece the
+    // new marker cuts short. Source view needs nothing: no plate there
+    // depends on the map.
+    if (app.active_audio_view == 'T') viewport.kick_waveform_sync();
+    // Seat the playhead on the just-dropped marker. The drop is authored
     // AT the playhead (drop_copy_previous_at_playhead — the `s` command, the
-    // Drop key and the empty-lane double tap) in warp's
-    // SOURCE home view (the home-view binding, architect 2026-07-22), where
-    // source_frame_to_active_domain is identity, so this is a no-op
-    // reaffirmation — the marker is created under the playhead and the playhead
-    // simply stays there. It is not a selection sync. Done last so invalidations
+    // Drop key and the empty-lane double tap). In SOURCE view
+    // source_frame_to_active_domain is the identity, so this re-affirms the
+    // sample the playhead holds — the marker is created under the playhead
+    // and the playhead simply stays there. In TARGET view it is THE NEW
+    // MARKER'S IMAGE UNDER THE MAP AS IT STANDS AFTER THE INSERT, read past
+    // the kick above (whose reclamp rests the camera on the live total): the
+    // playhead's own target frame where the map kept every instant, to the
+    // whole-frame rounding of the round trip, and the marker's new place
+    // where the drop cut a label reference's piece. It is not a selection
+    // sync. Done last so invalidations
     // in the helper don't double-paint with the ones above.
     const int64_t sample = source_frame_to_active_domain(app, audio, drop_frame);
     // The seat is a movement owner, and the drop then lands as Tab does —
@@ -220,22 +268,21 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     // which keeps a standing hold bit where the walk does not arm (architect
     // 2026-10-12). PAST EVERY REFUSAL by
     // construction, which still matters because the seat is a movement: the
-    // callers' gates (read-only, active_column_authoring_allowed, the
+    // callers' gates (read-only, the
     // double tap's own in-area test) return before calling at all, and this
     // function's own two refusals — no sample rate, and a drop_frame past the
     // EOF wall — return above, before the insert. So a refused drop reaches
     // neither the insert nor the seat.
+    // THE CAMERA AND THE MAP'S BLEND ARE THE ACT'S, with no code here
+    // (canvas_scroll.h's THE CAMERA IN FLIGHT, THE LADDER and THE MAP'S
+    // BLEND): in target view the drop's map differs from the one its act
+    // began on, which is another picture for the camera, so a camera the
+    // seat's walk moved lands AT ONCE and the map with it; where the camera
+    // stood, the map's blend starts at the act's end and shows the travel a
+    // cut label reference made (none where every instant kept its place).
 
-    // No synchronous re-warp, and THIS OP ALONE IS WHAT THAT CLAIM COVERS: a
-    // DROP is a PLACEMENT, which is exactly what the home-view binding gates
-    // (architect 2026-07-22), so it authors in warp's source home view only,
-    // where the source waveform pixels don't depend on the warp map and there
-    // is no displayed target plate to re-warp. Its siblings do not share the
-    // answer — Ctrl+D, Ctrl+N, Delete and the flag-editor commit are the
-    // status/value family admitted in W+target (2026-08-24) and each carries
-    // the re-warp tail contracted at the head of this file. The target preview
-    // still invalidates here — a source-view warp edit changes the rendered
-    // target buffer.
+    // The view-independent preview trigger: a warp edit changes the rendered
+    // target buffer in either audio view.
     target_render.trigger();
 }
 
@@ -420,7 +467,8 @@ void GuiWarpMarkersOps::delete_selected_body(bool with_references) {
     // to survive the re-warp. active_domain_to_source_frame
     // (warp_frame_map_view.h) is the product's one inverse for a bare frame —
     // the identity in source view, the memoized target map's inverse in target
-    // view — so this costs two compares off home and is read unconditionally.
+    // view — so this costs two compares in source view and is read
+    // unconditionally.
     const int64_t playhead_source_frame =
         active_domain_to_source_frame(app, audio, app.playhead_cursor_sample);
 
@@ -754,8 +802,7 @@ void GuiWarpMarkersOps::toggle_disabled_body(bool with_references) {
     // the never-parked rule; a selection resting without one simply skips the
     // re-land, the toggle having nothing to follow.
     // (The phase-reset sibling in phaseresetmarkers_ops.cpp never touched the
-    // warp map and takes no sync; its column keeps its home-view gate at the
-    // dispatch, nothing having been ruled about it.)
+    // warp map and takes no sync.)
     if (app.active_audio_view == 'T') {
         viewport.kick_waveform_sync();
         const auto& mv_post = app.warpmarkers.markers();
@@ -848,11 +895,13 @@ void GuiWarpMarkersOps::flatten_tempo_deviations() {
 // Everything a warp-column TEMPO write owes AFTER its own damage: in TARGET
 // view the synchronous re-warp and the focus's re-land on its post-write
 // image, and then, in every view, the preview trigger. It is steps 1-3 of the
-// family contract at the head of this file, spelled once for the three sites
-// whose SUBJECT is identical — the singleton cent step, the group cent step
-// and the VALUE DRAG's commit (value_drag.cpp), which writes the very same
+// family contract at the head of this file, spelled once for the four sites
+// whose SUBJECT is identical — the singleton cent step, the group cent step,
+// the target-view nudge (nudge_governor_tempo, below: the same step on the
+// focus's governor) and the VALUE DRAG's commit (value_drag.cpp), which
+// writes the very same
 // field with a pointer instead of an arrow. The other members of that family
-// (Ctrl+D, Ctrl+N, Delete and the flag editor's commit) keep their own
+// (Ctrl+D, Ctrl+N, Delete, the drop and the flag editor's commit) keep their own
 // spelled tails: each argues a different subject — an existence, a status, a
 // whole-map rewrite — and the delete re-lands the playhead's own musical
 // instant rather than a focus, so there is nothing there for one body to own.
@@ -874,7 +923,11 @@ void GuiWarpMarkersOps::flatten_tempo_deviations() {
 // EARLIER in the timeline, whose spans then change duration and shift
 // everything downstream — the stepped marker's own image included. Re-landing
 // costs nothing when the image did not move: the playhead is written the value
-// it already holds. SOURCE VIEW NEEDS NOTHING — identity domain, the frame
+// it already holds. UNDER THE TARGET-VIEW NUDGE THE IMAGE ALWAYS MOVES, and
+// that is the gesture: the write is on the focus's GOVERNOR, whose piece the
+// focus stands at the end of, so the focus's image moves by the cent and the
+// re-land carries the playhead with it. SOURCE VIEW NEEDS NOTHING — identity
+// domain, the frame
 // never moved — which is the same split every member of the family takes.
 //
 // NO REGION WORK AT ALL, and none is owed: the region is the trim, whose
@@ -918,9 +971,9 @@ WarpTempoStart warp_tempo_step_start(const GuiWarpMarker& m,
     return {eff.base_cents, eff.scale};
 }
 
-// THE POINTER'S TEMPO WRITE, one body for the value drag's payload arm and
-// the tempo drag (the declaration, warpmarkers_ops.h, says what the two share
-// and what each keeps).
+// THE ABSOLUTE TEMPO WRITE, one body for the value drag's payload arm, the
+// tempo drag and the target-view nudge (the declaration, warpmarkers_ops.h,
+// says what the three share and what each keeps).
 bool warp_tempo_drag_write(AppState& app, int idx, int64_t start_cents,
                            const std::optional<double>& start_scale,
                            int64_t target_cents) {
@@ -929,7 +982,8 @@ bool warp_tempo_drag_write(AppState& app, int idx, int64_t start_cents,
     // A PASS'S CURRENT VALUE IS THE BEGIN'S SEED, not its stored field: a
     // marker that inherits carries whatever cents the parser left in the
     // struct, and the value the hand is walking is the EFFECTIVE base the
-    // begin resolved. Nothing can have written the field in between — the
+    // begin resolved (the nudge's begin is its own press: seed and write in
+    // one event). Nothing can have written the field in between — the
     // first write below clears `tempo_inherits`, so this arm is live for
     // exactly one write.
     const bool inherits = mv[static_cast<size_t>(idx)].tempo_inherits;
@@ -954,7 +1008,10 @@ bool warp_tempo_drag_write(AppState& app, int idx, int64_t start_cents,
     // effective base rests on a bracket edge, dragged toward it), which is
     // why tempo_cent_step_direction_actionable answers TRUE for a pass in
     // both directions and why the step loop's skip carries the same
-    // `!m.tempo_inherits` term.
+    // `!m.tempo_inherits` term. (The two sideways gestures never ask it for
+    // that write: the tempo drag writes only a cent that differs from its
+    // seed, and the nudge refuses a press whose landing is its seed,
+    // tempo_nudge_step.)
     if (!inherits && move.cents == cur) return false;
     GuiWarpMarker* m = app.warpmarkers.marker_mut(idx);
     if (m == nullptr) return false;
@@ -1013,16 +1070,17 @@ bool warp_tempo_drag_commit(AppState& app, Undo& undo, int idx,
 }
 
 // THE LABEL REFERENCE'S STEP SENTENCE (architect 2026-09-13) is
-// kLabelRefHasNoTempoCard (app_state.h, beside its second reader's
-// declaration, the flag editor's UP / DOWN). The step's kind refusal
+// kLabelRefHasNoTempoCard (app_state.h, where its readers are named). The
+// step's kind refusal
 // (tempo_cent_step_kind_refusal_for, below) asks it in BOTH audio views,
 // ahead of the write. It names no view because a reference refuses in both
 // — its tempo is the definition's.
 
 // Nudge the selected marker(s)' tempo along the 0.01 grid. SINGLETON ARM
 // ONLY, IN EITHER AUDIO VIEW: a label ref refuses on a card (no tempo to
-// nudge — convert via Ctrl+N first), as does a coincident member in
-// target view, both through the kind refusal the Up / Down face greys on;
+// nudge — convert via Ctrl+N first), through the kind refusal the Up / Down
+// face greys on; a COINCIDENT MEMBER steps in both views (architect
+// 2026-12-24), its number authored while the render reads its 1.00;
 // a DISABLED marker steps like any other (the one marker asked for is the one
 // stepped — the group arm and the value drag step one too, 2026-09-13); pass
 // markers resolve through the
@@ -1046,16 +1104,15 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
     // per-marker refusals below it are ALL FACED (architect 2026-09-13:
     // "shouldn't we grey out the up/down for label refs in source? we grey out
     // Left for a marker at 0"), and they differ only in what the key says:
-    // THE KIND REFUSAL — a label ref in either view and, in target view, a
-    // coincident member (tempo_cent_step_kind_refusal, app_state.h)
+    // THE KIND REFUSAL — a label ref, in either view
+    // (tempo_cent_step_kind_refusal, app_state.h)
     // — greys the Up / Down pair AND answers on a CARD, a fact about the
     // marker's kind rather than a value resting somewhere; THE BRACKET WALL
     // greys and is silent at the key. Both are read by the pair's face
     // through tempo_cent_step_direction_actionable, so both are refused at the
     // singleton arm's head, ahead of the coalesce stamp, and neither reaches
-    // the loop below. (A label ref is a plain field and the coincidence test
-    // reads the red cache's membership, memoized per store generation, so a
-    // per-tick face reads both for nothing.)
+    // the loop below. (A label ref is a plain field, so a per-tick face
+    // reads it for nothing.)
     //
     // THE BLOCK ANSWERS ON A CARD (architect 2026-08-30, the strictness
     // ruling): this act composes the sentence and RETURNS it, the dispatch
@@ -1083,24 +1140,24 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
     // A 2+ selection is the GROUP step (architect 2026-07-23): all-or-nothing,
     // owner-only, no freeze conversion. The singleton path below keeps its own
     // rules (the pass->owner freeze in both views, 2026-09-13, the
-    // target-only coincidence refusal, the constructive per-marker clamp).
+    // constructive per-marker clamp).
     // Its refusal is ITS OWN sentence, forwarded verbatim.
     if (app.selected_markers.size() >= 2)
         return adjust_tempo_cents_group(delta_cents);
     // THE KIND REFUSAL IS ASKED FIRST (architect 2026-09-13, the Up / Down
-    // pair greying on it): a label ref in either view, and in
-    // target view a coincident member, refuse on a CARD through the
-    // one owner (tempo_cent_step_kind_refusal, app_state.h — both tests, their
-    // order and both sentences), which the pair's face and its tooltip's
-    // dropped ladder line read too, so the grey, the line and the card are one
+    // pair greying on it): a label ref, in either view, refuses on a CARD
+    // through the
+    // one owner (tempo_cent_step_kind_refusal, app_state.h — the test and
+    // its sentence), which the pair's face reads too, so the grey and the
+    // card are one
     // decision. The ref test reads the marker's own authored fields, not the
     // resolved projection: the question is whether this marker names a
     // definition, which is payload. It runs AHEAD OF THE WALL because the
-    // directional predicate below answers FALSE on both, and the wall's
-    // exit is silent: asked the other way round, a coincident OWNER
-    // resting on a bracket end would fall into that exit and lose its
+    // directional predicate below answers FALSE on it too, and the wall's
+    // exit is silent: asked the other way round, a reference would fall
+    // into that exit and lose its
     // sentence. Before any mutation — no freeze, no undo, no dirty.
-    if (const char* refusal = tempo_cent_step_kind_refusal(app, audio))
+    if (const char* refusal = tempo_cent_step_kind_refusal(app))
         return refusal;
     // THE BRACKET WALL IS ASKED AHEAD OF THE COALESCE STAMP (2026-08-31),
     // through the DIRECTIONAL half of
@@ -1116,7 +1173,7 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
     // the kind refusal above sits ahead of the stamp too and nothing past this
     // line refuses at all (the stamp's side of the rule is at
     // Undo::coalesce_gesture).
-    if (!tempo_cent_step_direction_actionable(app, audio, delta_cents)) {
+    if (!tempo_cent_step_direction_actionable(app, delta_cents)) {
         // AND THE WALL SPENDS THE SELECTION: the press had a warp marker
         // selected and stepped its tempo, and the clamped landing is the value
         // the marker already holds — an act that lands where it stands, not a
@@ -1143,18 +1200,20 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
     // below.
     const bool merge =
         undo.coalesce_gesture(GestureKind::TempoStep);
-    // architect ruling 2026-07-22: the Up/Down tempo step stays reachable off
-    // its source home (target view is exactly where you want to hear/see a tempo
-    // change). It is the warp column's TEMPO exception there (the exceptions'
-    // list is at active_column_authoring_allowed, app_state.h), beside the
-    // pointer's two hands on it: the VALUE DRAG (2026-09-10) — a
+    // architect ruling 2026-07-22: the Up/Down tempo step acts in target view
+    // as in source view (target view is exactly where you want to hear/see a
+    // tempo change). Three more hands reach this same step: the VALUE DRAG
+    // (2026-09-10) — a
     // vertical pointer step (armed by bare `[`'s one-shot lamp in either view,
-    // 2026-10-11, value_drag_posture) — and THE TEMPO DRAG (2026-12-24: in
-    // target view with the lamp dark, a flag dragged sideways steps THE
-    // MARKER BEFORE IT, tempo_drag_posture), each through this arm's own
+    // 2026-10-11, value_drag_posture) — and, in target view, the two
+    // sideways gestures on a flag, which step THE MARKER BEFORE IT, its
+    // governor (2026-12-24): THE TEMPO DRAG (the lamp dark,
+    // tempo_drag_posture) and THE NUDGE (nudge_governor_tempo, below), each
+    // through this arm's own
     // landing owner and this arm's own kind refusal (warp_tempo_drag_write
-    // above; value_drag_target), so the three hands ask the same questions.
-    // W+target authors tempo only, never position. The tempo step there
+    // above; value_drag_target, tempo_governor_of), so the four hands ask
+    // the same questions.
+    // The tempo step in target view
     // CONVERTS A PASS exactly as source view does (architect 2026-09-13: "why
     // not just allow tempo step by collapsing the inherit as we already do in
     // S+W?" — Ctrl+N then Up already did it in two presses): the loop below
@@ -1255,8 +1314,8 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
     // of its own here.)
     // THE TAIL IS ONE BODY (warp_tempo_write_tail, above — the re-warp, the
     // re-land and the trigger, with the whole argument at its definition): the
-    // Up/Down step is a warp authoring gesture reachable off its source home
-    // (the ruled exception gated above), so it is one of the target-view
+    // Up/Down step is a warp authoring gesture that acts in target view, so
+    // it is one of the target-view
     // re-warp sites, and the VALUE DRAG's commit writes this same field with a
     // pointer and calls this same body, which is what keeps the two hands from
     // drifting.
@@ -1286,18 +1345,19 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
 // alike. The invisibility rule is the SWEEPS' — BPM
 // iterations and grid iterations — which author renders; a tempo step is an
 // edit of the one marker's own field, disabled or not.
-// The wall set (VIEW-INDEPENDENT, max strict): a pass (tempo_inherits), a ref
+// The wall set, THREE WALLS (VIEW-INDEPENDENT, max strict): a pass
+// (tempo_inherits), a ref
 // (non-empty label_ref) — the ref being the singleton step's payload
 // predicate too, the pass not, the singleton freezing one in both audio
-// views (the split is stated just below) — a
-// coincident ENABLED marker (warp_red_flag_set_cached's `collapsed`, the
-// parser's membership, never its paint cue `red` — the resolver renders every
-// enabled member as a plain 1.00 owner, so the write is render-inert), or
+// views (the split is stated just below) — or
 // a marker that cannot take the WHOLE step without leaving the tempo bracket
+// or its deviation chain's last term's wall
 // (the edge compare's generalization under the step ladder — at the bare ±1
-// the two are the same test). The coincidence is render-inert regardless of
-// the authoring view, so it walls in SOURCE view too — a DELIBERATE asymmetry with
-// the SINGLETON step, whose coincidence refusal is target-view-only, and whose
+// the two are the same test). A COINCIDENT MEMBER IS NO WALL (architect
+// 2026-12-24: "group up/down should allow coincident since coincident is
+// allowed as single"): it steps with the group as any owner does, a raw add
+// of the number it authors while the render reads its 1.00, so group
+// rigidity has nothing to say about it. The
 // pass->owner FREEZE CONVERSION stays a singleton-only act (a bulk payload
 // conversion from one keystroke is refused by design). No freeze conversion
 // here: every stepped member is already an owner, so a plain integer add is
@@ -1311,32 +1371,13 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
 // Declared in app_state.h beside the face
 // that reads it; the wall set and its GROUP RIGIDITY justification are here,
 // at the act.
-bool tempo_cent_step_group_actionable(const AppState& a, const GuiAudio& audio,
-                                      int64_t delta_cents) {
+bool tempo_cent_step_group_actionable(const AppState& a, int64_t delta_cents) {
     const auto& mv = a.warpmarkers.markers();
     const int   n  = static_cast<int>(mv.size());
-    const std::set<int>& collapsed = warp_red_flag_set_cached(
-        a, audio.sample_rate(),
-        static_cast<long>(audio.total_frames())).collapsed;
     for (int idx : a.selected_markers) {
         if (idx < 0 || idx >= n) continue;   // defensive; stale indices skipped
         const GuiWarpMarker& m = mv[idx];
         if (m.tempo_inherits || !m.label_ref.empty()) return false;
-        // THE COINCIDENCE TERM, the membership and not the whole paint cue.
-        // `collapsed` is the parser's coincident runs (warp_coincident_members,
-        // architect 2026-11-17: the same frame or under one millisecond,
-        // disabled rows counted), and an enabled member renders as a plain
-        // 1.00 owner whatever its authored tempo — so a step on it would
-        // author a number the render never applies, and the group walls.
-        // The red set's other producers, the label-ref fallbacks and the
-        // ambiguous definitions, are refs (walled above whatever their
-        // disabled bit) or definitions whose own tempo still renders, so
-        // nothing else of `red` is a wall here.
-        // THE TERM IS ASKED OF AN ENABLED MEMBER ALONE (2026-09-13, "disabled
-        // should be steppable"): a disabled marker's tempo renders nowhere
-        // while it is disabled, member or not, so it steps like any disabled
-        // marker.
-        if (collapsed.count(idx) && !effective_disabled(mv, idx)) return false;
         // THE WALL IS "CAN THIS MEMBER TAKE THE WHOLE STEP", not "is it AT the
         // bracket edge" (2026-08-31, with the step ladder): the group
         // arm applies delta_cents whole, so with the ten-cent chord a member
@@ -1361,8 +1402,8 @@ bool tempo_cent_step_group_actionable(const AppState& a, const GuiAudio& audio,
 // THE SINGLETON STEP'S KIND REFUSAL — the contract and the readers are at the
 // declaration (app_state.h). The terms are the act's own, in the act's own
 // order: a GROUP press and the P column are not this refusal's business, the
-// stale-focus belt says nothing, then the LABEL-REFERENCE refusal in EITHER
-// audio view and then, in target view alone, the coincident one.
+// stale-focus belt says nothing, then its ONE refusal, the LABEL REFERENCE's,
+// in EITHER audio view.
 //
 // ONE VERDICT FOR BOTH VIEWS (architect 2026-09-13: "shouldn't we grey out
 // the up/down for label refs in source? we grey out Left for a marker at
@@ -1379,31 +1420,17 @@ bool tempo_cent_step_group_actionable(const AppState& a, const GuiAudio& audio,
 // (kLabelRefHasNoTempoCard, app_state.h).
 //
 // NOR IS A DISABLED MARKER (architect 2026-09-13, "disabled should be
-// steppable"): the singleton steps the one marker asked for. THE COINCIDENCE
-// ARM IS ASKED OF AN ENABLED ROW ALONE (the same day): the parser's
-// membership (warp_coincident_members, copied into the red cache's
-// `collapsed`) INCLUDES disabled rows — a run is the same frame or under one
-// millisecond, disabled rows counted (architect 2026-11-17) — but a disabled
-// marker's tempo renders nowhere while it is disabled, member or not, so it
-// steps like any disabled marker. The GROUP arm steps a disabled member too,
-// its term skipped for one on the same argument
-// (tempo_cent_step_group_actionable).
+// steppable"): the singleton steps the one marker asked for, and the GROUP
+// arm steps a disabled member too (tempo_cent_step_group_actionable).
 //
-// THE COINCIDENCE REFUSAL (architect 2026-07-22; the membership
-// 2026-11-17): an enabled member of a coincident run renders as a plain 1.00
-// owner (resolve_warp_markers_for_render's stage 2), so its authored tempo is
-// render-inert and a step in target view, where the picture is the render's,
-// would move nothing. The run is fixed at the source in warp (source) view,
-// never adjusted from target view. It reads the red cache's MEMBERSHIP
-// (`collapsed`) and not the whole red set: the red set also carries the
-// label-ref fallbacks and the ambiguous definitions, neither of which is
-// this refusal's reason. For an OWNER the coincidence is the only render
-// normalization (the label-ref fallbacks are refs alone — a pass never
-// normalizes since the walk skips refs, architect 2026-09-13); the GROUP
-// step's wall scan reads the same `collapsed` set
-// (tempo_cent_step_group_actionable, above), walling passes before it asks.
-// The cache is memoized on the store's generation, which is what lets the
-// per-tick Up / Down face read it.
+// NOR IS A COINCIDENT MEMBER, IN EITHER VIEW (architect 2026-12-24: "also you
+// can enable up/down in target, since it collapses to 1 anyway"): an enabled
+// member of a coincident run renders as a plain 1.00 owner
+// (resolve_warp_markers_for_render's stage 2), so the step authors its number
+// and changes nothing the render reads, in target view as in source view;
+// the group arm steps one too. THE TWO SIDEWAYS GESTURES OF TARGET VIEW
+// refuse a coincident GOVERNOR by a term of their own (tempo_governor_of,
+// above), which is no reading of this refusal.
 //
 // THE BODY IS INDEX-SHAPED AND THE FOCUS FORM WRAPS IT (2026-09-10):
 // the verdict is a fact about ONE marker, so the subject is a
@@ -1412,8 +1439,7 @@ bool tempo_cent_step_group_actionable(const AppState& a, const GuiAudio& audio,
 // the value drag's begin (value_drag_target) asks it of the marker THE PRESS
 // HIT, which need not be the focus. A focus-shaped call there would let a
 // drag begin or refuse on the strength of a different flag entirely.
-const char* tempo_cent_step_kind_refusal_for(const AppState& a,
-                                             const GuiAudio& audio, int idx) {
+const char* tempo_cent_step_kind_refusal_for(const AppState& a, int idx) {
     // The index is the WARP store's: on the phase-reset column the pair steps
     // no tempo at all (the column gate, tempo_cent_step_actionable), so an
     // index there names another list and this refusal has nothing to say.
@@ -1421,36 +1447,16 @@ const char* tempo_cent_step_kind_refusal_for(const AppState& a,
     const auto& mv = a.warpmarkers.markers();
     if (idx < 0 || idx >= static_cast<int>(mv.size())) return nullptr;
     const GuiWarpMarker& m = mv[static_cast<size_t>(idx)];
-    if (!m.label_ref.empty()) return kLabelRefHasNoTempoCard;
-    return tempo_cent_step_coincident_refusal_for(a, audio, idx);
+    return m.label_ref.empty() ? nullptr : kLabelRefHasNoTempoCard;
 }
 
-// The kind refusal's coincident arm (the declaration, app_state.h): the
-// index form's second test, and the flag editor's UP / DOWN's.
-const char* tempo_cent_step_coincident_refusal_for(const AppState& a,
-                                                   const GuiAudio& audio,
-                                                   int idx) {
-    if (a.active_markers_view != 'W') return nullptr;
-    if (a.active_audio_view != 'T') return nullptr;
-    const auto& mv = a.warpmarkers.markers();
-    if (idx < 0 || idx >= static_cast<int>(mv.size())) return nullptr;
-    const std::set<int>& collapsed = warp_red_flag_set_cached(
-        a, audio.sample_rate(),
-        static_cast<long>(audio.total_frames())).collapsed;
-    // THE SENTENCE IS kCoincidentCollapseStepCard (app_state.h), named once.
-    return (collapsed.count(idx) && !effective_disabled(mv, idx))
-               ? kCoincidentCollapseStepCard
-               : nullptr;
-}
-
-const char* tempo_cent_step_kind_refusal(const AppState& a,
-                                         const GuiAudio& audio) {
+const char* tempo_cent_step_kind_refusal(const AppState& a) {
     // A GROUP PRESS IS NOT THIS REFUSAL'S BUSINESS — the group arm's own
     // refusals are the wall scan's — so the short-circuit stays here, on the
     // focus form, and does not travel into the index body: the value drag
     // presses ONE flag whatever the selection holds.
     if (a.selected_markers.size() >= 2) return nullptr;
-    return tempo_cent_step_kind_refusal_for(a, audio, a.last_selected_marker);
+    return tempo_cent_step_kind_refusal_for(a, a.last_selected_marker);
 }
 
 // THE BPM SWEEP'S OPEN VERDICT — the contract, the reader list and the arm
@@ -1477,8 +1483,6 @@ BpmSweepPlan bpm_sweep_plan(const AppState& a, const GuiAudio& audio) {
     };
     if (a.active_markers_view != 'W')
         return refused(BpmSweepRefusal::WrongColumn);
-    if (!active_column_authoring_allowed(a))
-        return refused(BpmSweepRefusal::OffHomeView);
     if (a.selected_markers.empty())
         return refused(BpmSweepRefusal::NothingSelected);
 
@@ -1542,17 +1546,16 @@ BpmSweepPlan bpm_sweep_plan(const AppState& a, const GuiAudio& audio) {
 // the kind refusal, and the PASS this deliberately answers TRUE for are at the
 // declaration (app_state.h).
 bool tempo_cent_step_direction_actionable(const AppState& a,
-                                          const GuiAudio& audio,
                                           int64_t delta_cents) {
     if (a.selected_markers.size() >= 2)
-        return tempo_cent_step_group_actionable(a, audio, delta_cents);
+        return tempo_cent_step_group_actionable(a, delta_cents);
     const auto& mv = a.warpmarkers.markers();
     const int   f  = a.last_selected_marker;
     if (f < 0 || f >= static_cast<int>(mv.size())) return true;  // belt
-    // THE KIND REFUSAL GREYS THE PAIR (architect 2026-09-13): a label ref in
-    // either view, a coincident member in target view — asked of the
+    // THE KIND REFUSAL GREYS THE PAIR (architect 2026-09-13): a label ref,
+    // in either view — asked of the
     // act's own owner, magnitude-blind, so every admitted rung refuses alike.
-    if (tempo_cent_step_kind_refusal_for(a, audio, f)) return false;
+    if (tempo_cent_step_kind_refusal_for(a, f)) return false;
     const GuiWarpMarker& m = mv[static_cast<size_t>(f)];
     // A PASS ALWAYS FREEZES (in both views) and so always changes. Only an
     // OWNER can rest on a wall, and its wall is the step's own move owner —
@@ -1568,8 +1571,8 @@ bool tempo_cent_step_direction_actionable(const AppState& a,
 GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
         int64_t delta_cents) {
     // THE WALL SCAN IS THE CONST OWNER ABOVE (2026-08-31;
-    // tempo_cent_step_group_actionable — the wall set, the red-flag cache
-    // read and the direction's bracket edge, all of it): ANY walled member
+    // tempo_cent_step_group_actionable — the wall set and the direction's
+    // bracket edge, all of it): ANY walled member
     // refuses the whole press, and the Up / Down buttons grey on that same
     // answer.
     // AND IT RUNS AHEAD OF THE COALESCE VERDICT (2026-08-31): A WALL NO-OP
@@ -1586,12 +1589,12 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
     // the screen keeps its card even where its button greys — a group step
     // would have moved every selected flag's value, so it is not the
     // one-dimensional already-at-its-state refusal, which is silent.
-    // The sentence is one for the whole wall set (a pass, a ref, a
-    // coincident member, a marker at the bracket edge) because what
+    // The sentence is one for the whole wall set (a pass, a ref, a marker
+    // at the bracket edge) because what
     // the press needs to know is that the GROUP could not move as a group, not
     // which member walled — naming the member would be a second act's worth
     // of detail for a press that changed nothing.
-    if (!tempo_cent_step_group_actionable(app, audio, delta_cents))
+    if (!tempo_cent_step_group_actionable(app, delta_cents))
         return "One of the selected markers cannot take this tempo change";
     // THE GROUP STEP STOPS A LIVE PLAY, the singleton's clause (architect
     // 2026-10-14; the keyboard stop rule at stop_playback_if_playing's
@@ -1674,8 +1677,8 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
     // generation damages every flag it changed, the struck label among them
     // (maybe_rebuild_flag_cache's tail), so the repaint is owed no damage
     // of its own here.)
-    // Target-view synchronous re-warp tail (the plate must re-warp when authoring
-    // off source home), THEN re-land the playhead on the FOCUSED marker's
+    // Target-view synchronous re-warp tail (the plate must re-warp when a
+    // tempo is authored there), THEN re-land the playhead on the FOCUSED marker's
     // post-step image: the marker lane owns the playhead (the rule is stated in
     // full at land_playhead_on_marker, input_pointer.cpp) applied to a value
     // gesture that moves images. A GROUP step changes EARLIER selected members'
@@ -1737,8 +1740,8 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
 // NOTHING
 // RENDERS: a bracket is not a map input (excluded from build_warp_frame_map
 // and from the render recipe alike, the flag editor's bracket-only commit
-// being the precedent), so there is no trigger, no target-view re-warp, no
-// re-land and no target-view kind refusal — the step is target-legal as the
+// being the precedent), so there is no trigger, no target-view re-warp and
+// no re-land — the step is target-legal as the
 // bracket is.
 //
 // AND NOTHING IS RECORDED (architect 2026-09-10: "They just don't go in the
@@ -1867,7 +1870,136 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_iter_bound_cents(
     return std::nullopt;
 }
 
-// Nudge the FOCUSED warp marker by one millisecond per press (below).
+// THE WHOLE STEP OF ONE TARGET-VIEW NUDGE — the contract, the direction and
+// the readers are at the declaration (app_state.h): the governor through its
+// one owner, then the singleton cent step's own seed and its own landing.
+// THE SLICE IS TAKEN FOR A PASS ALONE: the seed reads the projection only
+// where the governor inherits (warp_tempo_step_start returns an owner's
+// authored pair before it reads the list), and the Left / Right face asks
+// this on every tick.
+TempoNudgeStep tempo_nudge_step(const AppState& a, const GuiAudio& audio,
+                                int marker, int direction) {
+    TempoNudgeStep s;
+    s.governor = tempo_governor_of(a, audio, marker);
+    if (!s.governor.steps) return s;
+    const std::vector<GuiWarpMarker>& mv = a.warpmarkers.markers();
+    const GuiWarpMarker& g = mv[static_cast<size_t>(s.governor.index)];
+    const std::vector<WarpMarker> resolved =
+        g.tempo_inherits ? slice_to_warp_markers(mv)
+                         : std::vector<WarpMarker>{};
+    const WarpTempoStart start = warp_tempo_step_start(
+        g, resolved, s.governor.index, audio.sample_rate(),
+        static_cast<long>(audio.total_frames()));
+    s.start_cents = start.cents;
+    s.start_scale = start.scale;
+    // LEFT IS EARLIER IS ONE CENT MORE: the image falls as the cents rise.
+    s.cents = warp_tempo_step_move(start.cents, g.tempo_deviation_cents,
+                                   direction < 0 ? +1 : -1).cents;
+    return s;
+}
+
+// THE WARP NUDGE — bare Left / Right on a selected warp marker IN TARGET VIEW
+// (architect 2026-12-24: "left/right nudge can ride the drag (they are the
+// same action in target warp)"; the two gestures' rule is at
+// horizontal_gesture_warps, app_state.h, the drag at tempo_drag.h's head).
+// ONE PRESS IS ONE CENT OF THE GOVERNOR'S TEMPO: Left moves the focused
+// marker EARLIER (its governor one cent faster), Right later. IT MOVES NO
+// MARKER: the focused marker's time_frame is never written — its IMAGE moves,
+// as it moves under an Up / Down step of that same governor — so horizontal
+// placement stays the source view's (nudge_selected_markers, below).
+//
+// IT IS THE SINGLETON CENT STEP ON THE GOVERNOR, through that step's own
+// owners and its own tail, with the nudge's own prologue in front:
+//   * THE PROLOGUE IS THE NUDGES' SHARED ONE (position_nudge_prologue: the
+//     group-verb doctrine at the head of position_nudge.h stays one
+//     doctrine). Its refusal set is the nudge's verdict, whose T+W arm asks
+//     this act's own step owner (marker_nudge_verdict, tempo_nudge_step), so
+//     the Left / Right keys grey exactly where a singleton press refuses
+//     here; past it the coalesce verdict, the press's one playback stop, and
+//     for a 2+ selection THE COLLAPSE to the focus with the playhead landed
+//     on it. THE FOCUS STAYS THE NUDGED MARKER throughout: the governor is
+//     written and never selected.
+//   * THE GOVERNOR AND WHAT IT MAY BE are the tempo drag's, one owner
+//     (tempo_governor_of): no governor, a coincident one, a label reference
+//     and the lock refuse; a pass is frozen to owning by the write.
+//   * THE WRITE is the absolute tempo write the two drags make
+//     (warp_tempo_drag_write, above), handed the step owner's seed and
+//     landing: warp_tempo_step_move and warp_tempo_step_write, no second
+//     arithmetic.
+//   * THE UNDO AND THE BURST ARE THE NUDGE'S, COALESCING AS UP / DOWN'S DO:
+//     one whole-store entry at the burst's first press and none at a merged
+//     one, settled by Undo::record_gesture (the stamp, or the byte-equal
+//     pop), under GestureKind::WarpNudge — the warp column's Left / Right
+//     gesture in either meaning; the audio view is a term of the merge test,
+//     so a placement burst of source view and a warp burst of target view
+//     never share an entry, and neither merges with an Up / Down burst, whose
+//     subject is the focus's own tempo. NO IDENTITY HINT rides the entry, as
+//     none rides the singleton cent step's or the two tempo drags': the row
+//     a restore names is the row that changed, the governor.
+//   * THE TAIL IS THE TEMPO WRITE'S (warp_tempo_write_tail, above): the
+//     synchronous re-warp, the playhead re-landed on the FOCUS's image —
+//     which this write moved, so the playhead follows the nudged marker —
+//     and the preview's trigger. The picture moves on the map's blend as
+//     after Up / Down (canvas_scroll.h's THE MAP'S BLEND: the act's end
+//     starts it where its camera stood), and no camera is asked of the hold
+//     posture: a held column would be a camera move on a changed map, which
+//     lands at once.
+// ITS REFUSALS: one CARD, for a governor that is a label reference, on the
+// cent step's own sentence (kLabelRefHasNoTempoCard); every other is SILENT —
+// no governor, a coincident governor and the governor's wall are the
+// one-dimensional kind a greyed key answers, as the position nudge's wall is,
+// and the lock is the key gate's above the dispatch. THE PAINTED-EDGE REFUSAL
+// HAS NO MEANING HERE AND IS NOT ASKED: it refuses a FRAME authored where no
+// viewport paints it (kMarkerNudgeOffEdgeCard), and this act authors none.
+// IT SPENDS NO SELECTION POSTURE, the position nudge's own answer
+// (selection_consumed's WHAT IS NOT A CALLER, app_state.h). IT REPEATS WHILE
+// THE KEY IS HELD as every arrow does (redesign_button_repeats), each step an
+// ordinary tap inside the tap window.
+GuiOpRefusal GuiWarpMarkersOps::nudge_governor_tempo(HorizontalArrowStep step) {
+    const PositionNudgePrologue pro = position_nudge_prologue(
+        app, audio, playback_lifecycle, selection, viewport, undo,
+        GestureKind::WarpNudge, step);
+    const int direction = step.count < 0 ? -1 : +1;
+    if (!pro.ok) {
+        // The one carded term of the refusal set, reported by the prologue
+        // (MarkerNudgeVerdict::GovernorKind): the sentence is the step's own,
+        // read back from the owner that refused.
+        if (!pro.governor_kind) return std::nullopt;
+        const char* card =
+            tempo_governor_of(app, audio, app.last_selected_marker)
+                .kind_refusal;
+        return card != nullptr ? GuiOpRefusal{card} : std::nullopt;
+    }
+    // THE STEP, ASKED AGAIN PAST THE COLLAPSE: a singleton's is the one the
+    // prologue's verdict passed; a 2+ press passed that term unasked (the
+    // collapse changes the screen whatever the step then does), so its focus
+    // meets its governor here — carded on the reference's sentence, its face
+    // having stood lit, silent on the rest, the collapse, the land and the
+    // stop standing as the press's own acts.
+    const TempoNudgeStep s =
+        tempo_nudge_step(app, audio, pro.focused, direction);
+    if (s.governor.kind_refusal != nullptr)
+        return GuiOpRefusal{s.governor.kind_refusal};
+    if (!s.moves()) return std::nullopt;
+    std::vector<GuiWarpMarker> pre_state = app.warpmarkers.markers();
+    // The write: false only where the landing is the value standing, which
+    // moves() has already refused — a belt, silent.
+    if (!warp_tempo_drag_write(app, s.governor.index, s.start_cents,
+                               s.start_scale, s.cents))
+        return std::nullopt;
+    // One entry a burst (the head's THE UNDO AND THE BURST): a merged press
+    // skips the push, and the settlement runs post-mutation.
+    if (!pro.merge) undo.push_undo_warp(std::move(pre_state));
+    undo.record_gesture(GestureKind::WarpNudge, pro.merge);
+    undo.recompute_dirty();
+    // The governor's own flag shows its new number (the cent step's damage).
+    viewport.invalidate_top_strip();
+    warp_tempo_write_tail(app, audio, viewport, target_render);
+    return std::nullopt;
+}
+
+// THE POSITION NUDGE — bare Left / Right on a selected warp marker IN SOURCE
+// VIEW: nudge the FOCUSED warp marker by one millisecond per press (below).
 // direction: -1 for earlier (up/left), +1 for later (down/right).
 //
 // HORIZONTAL MOVEMENT IS A FOCUS ACT — GROUPS ARE NEVER MOVED (architect
@@ -1876,10 +2008,10 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_iter_bound_cents(
 // below is the singleton op unconditionally. The doctrine and the group-verb
 // rule it instances are stated once at the head of position_nudge.h.
 //
-// SOURCE HOME VIEW ONLY (the home-view binding, architect 2026-07-22 and
-// 2026-07-24: there is no warp position authoring in target view at all). In
-// W+TARGET bare Left/Right is a CONSUMED REFUSAL (2026-07-29) with no
-// fallback, the dispatch site in input_handler.cpp owning the routing.
+// SOURCE VIEW ONLY: horizontal placement of a warp marker is the source
+// view's alone (architect 2026-12-24, the rule at horizontal_gesture_warps,
+// app_state.h). In W+TARGET the same press is the warp, nudge_governor_tempo
+// above, the dispatch site in input_handler.cpp owning the routing.
 //
 // The wall regime over the identity map, one shape: the marker steps ONE
 // MILLISECOND per press (architect 2026-11-15; position_nudge.h's ONE
@@ -1902,7 +2034,7 @@ GuiOpRefusal GuiWarpMarkersOps::nudge_selected_markers(
     // (the playhead-follows / lead-in rationale lives at the declaration). ITS
     // refusals say NOTHING and that is the reason channel's own rule
     // (GuiOpRefusal, warpmarkers_ops.h): every one of them is either an OUTER
-    // gate's card already (the loading gate's, the dispatch's home-view card),
+    // gate's card already (the loading gate's),
     // a belt against an invariant the selection layer keeps, or the wall, whose
     // silence is paired with a greyed button — the prologue's own declaration
     // names each — BUT ONE, the painted-edge term (2026-09-26), which the
@@ -1932,7 +2064,8 @@ GuiOpRefusal GuiWarpMarkersOps::nudge_selected_markers(
     // verbatim copies became ONE when the Left / Right buttons' face needed the
     // landing as a const owner to compare against, a caller-side copy being the
     // drift the truthful-buttons rule exists to prevent. The anchoring basis is
-    // the DISPLAYED map there, which in warp's SOURCE home view is the empty
+    // the DISPLAYED map there, which in source view, this act's one view, is
+    // the empty
     // identity map — every commit a plain integer frame, at the working zoom
     // an exact multiple of the working column. Crossing a
     // neighbor is legal and goes through the reorder-and-remap below.

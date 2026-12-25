@@ -188,9 +188,9 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
     // they are admitted ONLY in the waveform lane, where that step is pure
     // navigation. In the MARKER lane (a non-empty selection) the very same press
     // steps the playhead AND the marker under it — a position nudge in either
-    // column — which is authoring, and this
-    // gate is the sole read-only defense on BOTH routes (the W+target
-    // combination is a consumed refusal, marker_drag.h):
+    // column, or on the warp column in target view the warp nudge, the
+    // governor's cent — which is authoring, and this
+    // gate is the sole read-only defense on ALL THREE routes:
     // position_nudge_prologue carries
     // no internal read-only check of its own. So a locked tab holding a selection REFUSES the
     // arrows outright (a consumed no-op); it does not fall back to the
@@ -2356,8 +2356,8 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
         return true;
     }
 
-    // BARE LEFT / RIGHT — THE PLAYHEAD STEP, T+W'S OWN LANE SPLIT OVER THE
-    // MODE'S FOCUS (architect 2026-09-26). With NO diff flag focused (or
+    // BARE LEFT / RIGHT — THE PLAYHEAD STEP, THE LIVE PAGE'S LANE SPLIT OVER
+    // THE MODE'S FOCUS (architect 2026-09-26). With NO diff flag focused (or
     // selected — history_mode_revert_subject_standing, the pair
     // clear_history_mode_focus tests and the mode arm of
     // playhead_end_jump_actionable reads as the live selection's analog) the
@@ -2371,8 +2371,7 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
     // mode's own pair is empty by this very branch, so the step clears
     // nothing.
     // With a diff flag focused the press is the MARKER LANE's, and the view
-    // authors nothing, so it refuses on a card — the shape of on_key's T+W
-    // refusal ("Markers are moved in source view"), which likewise stops
+    // authors nothing, so it refuses on a card and stops
     // nothing. The Left / Right keys grey on the same term
     // (horizontal_arrow_step_actionable's `h` arm, app_state.h), so a tap
     // never reaches the card.
@@ -4773,12 +4772,12 @@ void GuiInputHandler::run_iteration_sweep_render() {
     // here: every request above carries its own per-cell marker AND
     // phase-reset copies, so nothing dispatched reads the live iter fields.
     //
-    // IN TARGET VIEW THIS TAIL IS A GRANTED HOME-VIEW-BINDING EXCEPTION
-    // (architect 2026-08-07), target view being the only view the mode, and
+    // THIS TAIL RUNS IN TARGET VIEW
+    // (architect 2026-08-07), the only view the mode, and
     // so the sweep, can stand in (2026-09-13: AppState::iteration_mode_enabled).
-    // The wipe writes the WARP store, which off warp's home view the binding
-    // would otherwise refuse. The exception is admitted on the CENT STEP'S OWN CLASS of
-    // argument, and narrower: iter brackets are SESSION-ONLY fields on both
+    // The wipe writes the WARP store and OWES NO TARGET-VIEW TAIL (the
+    // contract at the head of warpmarkers_ops.cpp is a map edit's): iter
+    // brackets are SESSION-ONLY fields on both
     // columns — never serialized (no sidecar key, and the two slices drop them
     // at the render boundary), excluded from the render recipe, and outside
     // the undo domain (2026-09-10, so the wipe pushes nothing at all) — so the
@@ -4902,8 +4901,7 @@ bool GuiInputHandler::handle_render_dispatch_keys(GuiKey key,
     // bit. The sweep's own body
     // carries no view assumption (it builds per-cell marker copies off the
     // LIT COLUMN'S store and renders are view-independent); its success-tail
-    // wipe is the granted home-view-binding exception recorded at
-    // run_iteration_sweep_render.
+    // wipe is argued at run_iteration_sweep_render.
     //
     // THE MISCELLANEOUS CELL renders the current authoring
     // state — the SAME recipe the final render captures (live stores + the
@@ -8375,10 +8373,9 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
             // brackets — exiting the mode is the clear (wipe_iter_state,
             // shared with the sweep's success tail so the two exit routes
             // cannot drift). Runs before the flag flips.
-            // OFF EITHER COLUMN'S HOME THAT WIPE IS A GRANTED
-            // home-view-binding exception, the same one the sweep's success
-            // tail takes (architect 2026-08-07, recorded at
-            // run_iteration_sweep_render's tail where the class is argued in
+            // THE WIPE IS THE ONE THE SWEEP'S SUCCESS
+            // TAIL RUNS (architect 2026-08-07, argued at
+            // run_iteration_sweep_render's tail in
             // full): iter brackets are session-only fields, never serialized
             // and excluded from the render recipe, so the write reaches
             // neither disk nor a render — and it pushes no undo entry either
@@ -8417,8 +8414,9 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
     }
 
     // Ctrl+B: open the BPM form on the FIRST of a contiguous
-    // run of selected markers whose sections define the sweep span. Warp
-    // view only, and the P column is answered on a card. MUTUAL EXCLUSION WITH
+    // run of selected markers whose sections define the sweep span. The warp
+    // column only, in either audio view (architect 2026-12-24), and the P
+    // column is answered on a card. MUTUAL EXCLUSION WITH
     // GRID ITERATIONS IS A REFUSAL AND NOT A SWAP (architect 2026-09-10:
     // "we should card the exit, because it is still one button automatically
     // affecting the other"): this arm cannot be reached under a lit lamp at
@@ -8456,7 +8454,7 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
     // every road out).
     if (key == GuiKeys::B && ctrl && !shift && !alt) {
         // EVERY ARM OF THIS GATE NAMES THE RULE IT BROKE (architect
-        // 2026-08-30, the strictness ruling). The ladder is ten tests deep,
+        // 2026-08-30, the strictness ruling). The ladder is nine tests deep,
         // and one indistinguishable non-response for all of them is the
         // state a card exists for. Each arm returns on its own sentence, so
         // ONE press raises ONE card carrying the FIRST rule the selection
@@ -8473,22 +8471,19 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
         // section BOUNDARY. Each arm's reasoning follows its case.
         const BpmSweepPlan plan = bpm_sweep_plan(app, audio);
         switch (plan.refusal) {
+            // THE WARP COLUMN, IN EITHER AUDIO VIEW (architect 2026-12-24:
+            // the form writes renders, not the map on screen). Nothing of
+            // the form or its sweep reads the view: the span's durations are
+            // source frames of the store (bpm_sweep_bracket_admits,
+            // render_bpm_sweep), every cell is a marker list and a settings
+            // block of its own handed to the render worker, and the batch
+            // stands under the progress page and ends in the render player
+            // as every commanded render does from either view. The live
+            // store is written by the form's session fields alone, which are
+            // no input of the map.
             case BpmSweepRefusal::WrongColumn:
                 notifications.notify(AppState::NotificationClass::Normal,
                                      "BPM iterations work on warp markers");
-                return true;
-            // The BPM form is DELIBERATELY OMITTED from the warp
-            // status/value family admitted in W+target (architect
-            // 2026-08-24: "add the ones we can, and omit the ones we must
-            // omit"; the inventory is at active_column_authoring_allowed,
-            // app_state.h). Its reason is its own rather than placement: it
-            // rewrites tempo through a DERIVATION over a SPAN — the selected
-            // run's sections and their durations — rather than editing one
-            // marker's value, so it keeps warp's home (source) view; off home
-            // the card names that view.
-            case BpmSweepRefusal::OffHomeView:
-                notifications.notify(AppState::NotificationClass::Normal,
-                                     "BPM iterations work in source view");
                 return true;
             // Section-based span gate. A non-empty, contiguous run of selected
             // markers; the first owns, and the run covers the sections owned
@@ -8501,7 +8496,7 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
             // A BELT against the selection layer's own invariant (indices in
             // range), carded like the rest rather than left mute: it is the
             // one arm whose sentence describes a state the user cannot read
-            // off the screen, so silence here would be the worst of the ten.
+            // off the screen, so silence here would be the worst of the nine.
             case BpmSweepRefusal::StaleSelection:
                 notifications.notify(
                     AppState::NotificationClass::Normal,
@@ -8587,7 +8582,7 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
         // endpoint is explicit, so record it on the owner and keep the whole
         // selected run highlighted as the span cue.
         flag_editor.enter_bpm_mode();
-        // THE ONE SILENT ARM OF THE TEN, and unreachable (by
+        // THE ONE SILENT ARM OF THE NINE, and unreachable (by
         // enter_bpm_mode's head): that route's five bails are the
         // W column, an empty selection, an out-of-range owner and
         // bpm_popup_eligible_marker — every one of them re-asked from the
@@ -8606,7 +8601,7 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
         // THE BPM FORM OPENS (architect 2026-10-29), an overlay, so its open
         // takes the shared modal stop (stop_playback_for_modal_open, inside
         // open_bpm_form). Position is load-bearing: every refusal in the
-        // guard ladder above — the authoring gate, the span's contiguity /
+        // guard ladder above — the column, the span's contiguity /
         // label_ref / eligibility tests, and enter_bpm_mode's own bail —
         // returns before reaching here, so a refused Ctrl+B leaves a
         // listening session running. Space is the picker router's consumed
@@ -8658,8 +8653,7 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
     // drag is the posture's as usual.
     //
     // EVERY OTHER OMISSION IS DELIBERATE: it is legal in both
-    // columns and both audio views (a selection is not authored content, so
-    // the home-view binding has nothing to say about it), legal on a LOCKED
+    // columns and both audio views, legal on a LOCKED
     // tab (read_only_key_blocked admits it, where it drops the marker verbs'
     // own chords), and LEGAL IN THE `h` VIEW (architect 2026-09-17: "it
     // should work in the Git history… so that I can select two events") —
@@ -9727,8 +9721,8 @@ void GuiInputHandler::run_waveform_lane_playhead_step(
     // stops a stale focus from re-entering the marker lane on the next
     // selection gesture.
     // The stop lives HERE, in this lane only: the marker-lane routes carry
-    // their own playback regimes (the position nudges stop in their prologue,
-    // while the W+target refusal stops nothing at all), which is
+    // their own playback regime (the nudges stop in their shared prologue,
+    // past its refusal set), which is
     // exactly why on_key routes before reaching this body.
     // IN THE `h` VIEW THE LIVE CLEAR IS SKIPPED (architect 2026-09-26): the
     // live selection belongs to the live world and the view writes none of

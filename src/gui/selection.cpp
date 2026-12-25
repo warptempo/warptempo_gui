@@ -265,7 +265,8 @@ void Selection::collapse_to_focused() {
     //     selection both target last_selected only — its selection already a
     //     singleton there, the group step taking every 2+ press;
     //   * HORIZONTAL MOVEMENT, which is a FOCUS ACT (architect 2026-07-29 —
-    //     groups are never moved): both position nudges collapse here through
+    //     groups are never moved): both position nudges, and the warp nudge
+    //     of target view, collapse here through
     //     their shared prologue and then step the focus alone.
     // The doctrine, the group-verb rule both instance, and the architect's
     // general statement of it live at the head of position_nudge.h.

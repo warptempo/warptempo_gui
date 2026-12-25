@@ -15,9 +15,13 @@ struct GuiTargetRender;
 
 // HORIZONTAL MOVEMENT IS A FOCUS ACT — GROUPS ARE NEVER MOVED (architect
 // 2026-07-29). Both position nudges (bare Left/Right in the marker lane: the warp
-// nudge GuiWarpMarkersOps::nudge_selected_markers in source home, the phase reset
+// nudge GuiWarpMarkersOps::nudge_selected_markers in source view, the phase reset
 // nudge GuiPhaseResetMarkersOps::nudge_selected_phase_resets in either audio
-// view, S+P and T+P) and
+// view, S+P and T+P), THE WARP NUDGE of target view
+// (GuiWarpMarkersOps::nudge_governor_tempo, architect 2026-12-24: the same
+// press on the warp column in target view steps the tempo of the focused
+// marker's governor and moves its image, the rule at
+// horizontal_gesture_warps, app_state.h) and
 // the pointer marker DRAG act on ONE marker, the FOCUS: a 2+ selection COLLAPSES
 // TO ITS FOCUS and the focus takes the step (here, in the shared prologue below),
 // and a click on a member of a 2+ selection single-selects it like a click on
@@ -48,7 +52,9 @@ struct GuiTargetRender;
 //     on the iteration order — so every member resolves against the store as
 //     it stood before the press, and none reads another's new state
 //     (GuiWarpMarkersOps::toggle_inherits' head, warpmarkers_ops.cpp);
-//   * FOCUS-COLLAPSE where the act is POSITIONAL: all horizontal movement. One
+//   * FOCUS-COLLAPSE where the act is POSITIONAL: all horizontal movement,
+//     of a marker's own frame or, in T+W, of its image by its governor's
+//     tempo. One
 //     step per member and one rigid delta for all of them are different
 //     arrangements, and neither can be the honest reading of "move the
 //     selection".
@@ -61,7 +67,7 @@ struct GuiTargetRender;
 // collapse_to_focused + the marker land, the shape below.
 // THE COLLAPSE+LAND SITE, ONE (by grep over Selection::collapse_to_focused's
 // callers): this prologue serving
-// both position nudges. The singleton tempo step's call (warpmarkers_ops.cpp's
+// both position nudges and the warp nudge. The singleton tempo step's call (warpmarkers_ops.cpp's
 // Up/Down arm) is NOT one: its selection is already a singleton, so the
 // collapse moves no focus and owes no land.
 // `t` AND `c` CARRY THEIR GROUP (architect 2026-07-30): no group rests
@@ -102,7 +108,9 @@ struct GuiTargetRender;
 // nudges, with no recorded deviation.
 //
 // This file is the type-free flesh SHARED BY THE TWO POSITION NUDGE TWINS, all of
-// it singleton-scoped: an identical guard prologue (which owns the collapse),
+// it singleton-scoped: an identical guard prologue (which owns the collapse,
+// and which the warp nudge of target view takes too, and nothing else of this
+// file: its middle is the cent step's and its tail the tempo write's),
 // one step owner with its two units, an identical WALL-REGIME MIDDLE and an
 // identical commit tail. The middle (position_nudge_landing below) is a delta
 // clamped into the marker's own wall headroom, over warp's identity domain and
@@ -132,7 +140,10 @@ struct GuiTargetRender;
 // owner's walls, the
 // post-clamp identity no-op and the commit tail exactly as the millisecond
 // does; only the landing's step arithmetic forks, in position_nudge_landing,
-// and neither unit makes a pixel claim.
+// and neither unit makes a pixel claim. (THE WARP NUDGE OF TARGET VIEW READS THE
+// STEP'S SIGN ALONE: its unit is one cent of the governor's tempo, the cent
+// step's, which is no unit of this struct because no frame is landed —
+// tempo_nudge_step, app_state.h.)
 
 // Result of the shared guard prologue.
 struct PositionNudgePrologue {
@@ -140,12 +151,16 @@ struct PositionNudgePrologue {
     bool off_edge = false; // !ok by the painted-edge term, which the twins
                            // card (kMarkerNudgeOffEdgeCard, marker_nudge_
                            // verdict's declaration, app_state.h)
+    bool governor_kind = false;  // !ok by the warp nudge's one carded term,
+                                 // a governor that is a label reference
+                                 // (MarkerNudgeVerdict::GovernorKind)
     bool merge   = false;  // undo-coalesce verdict for this press
     int  focused = -1;     // app.last_selected_marker, validated against the
                            // active store by marker_nudge_actionable
 };
 
-// The shared guard prologue of the TWO position nudges, and the site that makes
+// The shared guard prologue of the TWO position nudges and of the warp nudge
+// of target view (architect 2026-12-24), and the site that makes
 // the gesture a FOCUS ACT. Order is IDENTICAL in every twin and preserved
 // exactly: (1) THE WHOLE REFUSAL SET, asked as ONE predicate —
 // marker_nudge_actionable (app_state.h), which is also the Left / Right
@@ -155,7 +170,9 @@ struct PositionNudgePrologue {
 // step and never reaches here, so it is a belt — a missing focus, a dead
 // sample rate, a non-positive samples-per-pixel, a stale focused index, the
 // ONLY index this gesture reads) plus THE MARKER'S OWN WALL, asked up front
-// rather than left to the twins' post-clamp identity no-op. A
+// rather than left to the twins' post-clamp identity no-op (in T+W, where
+// the nudge is the warp, the predicate's last term is its governor's
+// instead: whether the press would move the marker). A
 // 2+ selection passes the wall term unconditionally: it collapses and lands
 // below, so the press changes the screen whatever the step then does (the full
 // reasoning is at the predicate).
@@ -199,7 +216,9 @@ struct PositionNudgePrologue {
 // stated once at land_playhead_on_marker, input_pointer.cpp — do not restate them
 // here). The lead-in workflow (parking the playhead upstream to audition the
 // approach) is supplied by the audition scrub instead. The twins keep their own
-// GestureKind (WarpNudge / PhaseResetNudge).
+// GestureKind (WarpNudge / PhaseResetNudge); the warp nudge of target view
+// passes WarpNudge, the warp column's Left / Right gesture in either meaning,
+// the audio view parting the two in the merge test (Undo::coalesce_gesture).
 // `step` is the press's own ONE STEP
 // IN THE ACTIVE COLUMN'S UNIT (horizontal_arrow_step, gui_input.h) — ±1
 // millisecond on the warp column, ±1 hop on the phase-reset column — consumed by
@@ -228,7 +247,7 @@ PositionNudgePrologue position_nudge_prologue(
 // painted at its exact place, so every press shows — by that fraction. Each
 // tap is one press, and so is each step of a held key's run (architect
 // 2026-12-11, redesign_button_repeats; undo.h's head). Right then Left
-// returns the marker to its frame exactly in the source home (integer
+// returns the marker to its frame exactly in source view (integer
 // arithmetic off the walls). THE PHASE-RESET COLUMN'S HOP (2026-09-21) is the
 // other unit, the render's quantum under the LIVE map
 // (phase_reset_hop_step_frame), untouched by the millisecond.
@@ -307,7 +326,7 @@ int64_t position_nudge_landing(const AppState& app, const GuiAudio& audio,
 //     the playhead move at (e);
 // (e) PLAYHEAD FOLLOW: move_playhead_to the nudged marker's committed frame
 //     through the two-step placement basis (source_frame_to_active_domain —
-//     identity in source view, warp's home and S+P, a real map in T+P;
+//     identity in source view, S+W and S+P, a real map in T+P;
 //     committed_focused_frame is reorder-independent). The movement owner owns
 //     the clamp, invalidation, and keep-visible edge-align, writing the
 //     cursor field only (playback was stopped by the prologue, past its
@@ -349,8 +368,9 @@ int64_t position_nudge_landing(const AppState& app, const GuiAudio& audio,
 //     engine inputs, so each twin passes its own GuiTargetRender and a nudge
 //     dirties the preview.
 //
-// NO SYNCHRONOUS RE-WARP is needed at either home: the warp nudge authors in
-// warp's SOURCE home view, where the source waveform pixels do not depend on the
+// NO SYNCHRONOUS RE-WARP is needed by either twin: the warp column's position
+// nudge authors in source view alone, where the source waveform pixels do not
+// depend on the
 // warp map, and the phase nudge moves phase reset positions, which do not change
 // the warp map either — so there is no displayed target plate to re-warp. The
 // target preview still invalidates (a source-view warp edit changes the rendered

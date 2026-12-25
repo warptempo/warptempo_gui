@@ -110,7 +110,7 @@ void GuiPhaseResetMarkersOps::drop_phase_reset_at_position(double time_frame) {
     // whose camera is the Tab walk's (architect 2026-10-29) and which keeps a
     // standing hold bit where the walk does not arm (architect 2026-10-12).
     // PAST EVERY
-    // REFUSAL: the callers' read-only / home-view gates and the wrapper's own
+    // REFUSAL: the callers' read-only gate and the wrapper's own
     // sample-rate test return before this runs, and this function's two refusals
     // — no sample rate, a drop_frame past the EOF wall — return above, before the
     // insert, so a refused drop never reaches the seat.

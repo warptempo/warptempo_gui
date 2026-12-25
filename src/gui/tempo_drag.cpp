@@ -40,19 +40,17 @@ bool TempoDragOps::begin(int marker, double press_x) {
     const long total = static_cast<long>(audio.total_frames());
     if (sr <= 0 || total <= 0) return false;
 
-    // THE GOVERNOR (the head's paragraph): the nearest survivor strictly
-    // before the grabbed marker's frame, the walk the copy-previous drop
-    // takes. None — the grabbed marker is the first survivor — refuses.
+    // THE GOVERNOR AND WHAT IT MAY BE (the head's paragraphs), asked of
+    // their one owner and asked HERE rather than at the caller, so no caller
+    // can answer it differently (tempo_governor_of, app_state.h, the
+    // target-view nudge's owner too): the nearest survivor strictly before
+    // the grabbed marker's frame, refused where there is none, where it is a
+    // label reference or a coincident member, and under either lock. A
+    // refusal is SILENT and writes nothing.
     const int64_t grabbed = mv[static_cast<std::size_t>(marker)].time_frame;
-    const int gov = find_immediate_prior(mv, static_cast<double>(grabbed));
-    if (gov < 0) return false;
-    // WHAT IT MAY BE, asked of the pointer's one target rule and asked HERE
-    // rather than at the caller, so no caller can answer it differently
-    // (value_drag_target's payload arm, app_state.h: the warp column, either
-    // lock, and the cent step's own kind refusal — a label reference, and in
-    // target view an enabled coincident member). A refusal is SILENT and
-    // writes nothing.
-    if (!value_drag_target(app, audio, gov, MarkerCell::Payload)) return false;
+    const TempoGovernor governor = tempo_governor_of(app, audio, marker);
+    if (!governor.steps) return false;
+    const int gov = governor.index;
 
     // THE LIVE MAP'S OWN RESOLVED LIST, the one its standing map was built
     // from (TargetWarpFrameMapCache::resolved): what every candidate map of

@@ -13,7 +13,9 @@
 
 // The type-free flesh shared by the TWO position nudges
 // (GuiWarpMarkersOps::nudge_selected_markers and
-// GuiPhaseResetMarkersOps::nudge_selected_phase_resets). The
+// GuiPhaseResetMarkersOps::nudge_selected_phase_resets), its guard prologue
+// the target-view warp nudge's too (GuiWarpMarkersOps::nudge_governor_tempo,
+// architect 2026-12-24). The
 // full doctrine
 // (horizontal movement is a focus act; the group-verb doctrine it instances) and
 // the step-by-step ordering rationale live at the declarations in
@@ -73,15 +75,19 @@ PositionNudgePrologue position_nudge_prologue(
     // predicate takes the step in its unit and the act hands it the one it is
     // about to commit — the same step the FACE hands it, both asking
     // horizontal_arrow_step for the active column (gui_input.h).
-    // THE PAINTED-EDGE TERM is the one refusal here that CARDS: the prologue
+    // THE PAINTED-EDGE TERM is the one refusal of a position nudge that
+    // CARDS: the prologue
     // reports it (r.off_edge) and the twins raise kMarkerNudgeOffEdgeCard
     // through their reason channel (the rule at marker_nudge_verdict's
     // declaration, app_state.h). The button greys on it, so a press reaches
     // this with it standing only where the live state moved since the KEYS
-    // section's last publish (ui_key_tap's as-published gate).
+    // section's last publish (ui_key_tap's as-published gate). THE WARP
+    // NUDGE'S ONE CARDED TERM, a governor that is a label reference, is
+    // reported the same way (r.governor_kind) and raised by its act.
     const MarkerNudgeVerdict verdict = marker_nudge_verdict(app, audio, step);
     if (verdict != MarkerNudgeVerdict::Acts) {
-        r.off_edge = verdict == MarkerNudgeVerdict::OffEdge;
+        r.off_edge      = verdict == MarkerNudgeVerdict::OffEdge;
+        r.governor_kind = verdict == MarkerNudgeVerdict::GovernorKind;
         return r;
     }
     // The undo-coalescing verdict, the FIRST thing past the refusals — a
@@ -105,7 +111,9 @@ PositionNudgePrologue position_nudge_prologue(
     // marker_nudge_actionable EVERY PRESS ACTS — a 2+ press collapses and lands
     // below, and a singleton's wall was the predicate's last term, so its step
     // moves the marker (a landing equals its origin only at the wall the step
-    // points into, at any zoom) — and this is immediately ahead of the first
+    // points into, at any zoom; the warp nudge's singleton passed its own
+    // step owner's "would move the marker") — and this is immediately ahead
+    // of the first
     // write. ONE stop for both shapes; it precedes the land, which commits a
     // new cursor position.
     playback_lifecycle.stop_playback_if_playing();
@@ -148,9 +156,10 @@ int64_t position_nudge_landing(const AppState& app, const GuiAudio& audio,
         // millisecond as shown — landed back through the DISPLAYED paint
         // basis, displayed_or_live_target_map, the SAME map the flag
         // painters read, at full precision, then snap_authored_frame, the
-        // one double-to-authored route. In the warp column's SOURCE home,
-        // the one view its nudge runs in (a warp nudge in target view is
-        // refused upstream, active_column_authoring_allowed), that map is
+        // one double-to-authored route. In SOURCE view, the one view the
+        // warp column's position nudge runs in (in target view its Left /
+        // Right is the warp, and marker_nudge_verdict below never asks this
+        // landing there), that map is
         // the empty identity map and the commit is the plain integer
         // orig ± the count; under a real map the same expression carries
         // the millisecond through the map both ways (the marker drag's own
@@ -198,6 +207,20 @@ MarkerNudgeVerdict marker_nudge_verdict(const AppState& a,
     // doctrine at the head of position_nudge.h) and the collapse is the
     // press's own committed act, not a prelude to the step.
     if (a.selected_markers.size() >= 2) return V::Acts;
+    // WHERE THE NUDGE IS THE WARP (horizontal_gesture_warps, app_state.h:
+    // the warp column in target view; architect 2026-12-24) the singleton's
+    // terms are its GOVERNOR'S, asked of the act's own step owner
+    // (tempo_nudge_step): a governor the cent step refuses on its kind, the
+    // one carded term; else whether the press would move the marker — no
+    // governor, a coincident one and the lock both ways, the governor's wall
+    // the one way. No landing of a frame is asked: this nudge writes none,
+    // so the wall and the painted edge below are not its terms.
+    if (horizontal_gesture_warps(a)) {
+        const TempoNudgeStep s =
+            tempo_nudge_step(a, audio, f, step.count < 0 ? -1 : +1);
+        if (s.governor.kind_refusal != nullptr) return V::GovernorKind;
+        return s.moves() ? V::Acts : V::Refused;
+    }
     // The active column's store through its one selector (app_state.h), which
     // answers each column's own frame.
     const int64_t orig    = active_marker_time_frame(a, f);
@@ -324,9 +347,10 @@ void finish_position_nudge(
     // 2026-12-07, the blend's seat) — so the hold answers the pixels the
     // user saw even
     // while a viewport job (a resize re-clamp, a target-map publish) has moved
-    // the live viewport or map ahead of them. (A target-view nudge exists only
-    // on the P column, which is no map input, so the mutation leaves the map
-    // it painted under standing.) Captured before (e), whose keep-visible
+    // the live viewport or map ahead of them. (A target-view POSITION nudge
+    // exists only on the P column, which is no map input, so the mutation
+    // leaves the map it painted under standing; the warp column's target-view
+    // nudge is the warp and never reaches this tail.) Captured before (e), whose keep-visible
     // edge-align writes the live viewport; the item basis moves only with a
     // painted frame, so nothing between the step and here moves it.
     // AND WHERE A MOVE OF THIS MARKER RUNS AND HAS BEEN PAINTED (render.h's

@@ -413,8 +413,18 @@ int64_t drop_at_playhead_source_frame(const AppState& a,
                                       const GuiAudio& audio) {
     // The rule is at the declaration (app_state.h).
     const int64_t ph = a.playhead_cursor_sample;
-    if (a.active_markers_view != 'P')
-        return active_domain_to_source_frame(a, audio, ph);
+    if (a.active_markers_view != 'P') {
+        // THE MARKER WALL, total - 1 (the one wall both columns share,
+        // GuiWarpMarkersOps::drop_marker): in source view the playhead's own
+        // clamp keeps it and this is a no-op; in target view the playhead
+        // rests on the TARGET total's clamp, and where the song's tail plays
+        // at half speed or slower its last target frame comes back through
+        // the map's inverse within half a frame of the source's end and
+        // snaps ONE PAST the wall. The drop there lands on the wall.
+        const int64_t wall =
+            std::max<int64_t>(0, static_cast<int64_t>(audio.total_frames()) - 1);
+        return std::min(active_domain_to_source_frame(a, audio, ph), wall);
+    }
     return phase_reset_lead_in_source_frame(a, audio, ph);
 }
 

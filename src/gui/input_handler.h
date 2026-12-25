@@ -2209,8 +2209,9 @@ struct GuiInputHandler {
     // drop in W, the lead-in reset in P, the same two bodies bare `s` and the
     // Drop key run, the drop's own rules all theirs (the warp coincidence
     // refusal, the phase resets' anything-goes, the edge refusal, the stop,
-    // ADD SEL's spend, the single-select and the playhead land) — the lock
-    // and the home view gated silently, the drops' refusal cards raised.
+    // ADD SEL's spend, the single-select and the playhead land), in both
+    // audio views on either column — the lock
+    // gated silently, the drops' refusal cards raised.
     // Places the playhead at the clicked place first, then drops through the
     // standing _at_playhead paths so the create takes the full path (walls, undo,
     // selection, the lead-in offset) unchanged.
@@ -3928,10 +3929,6 @@ private:
     // accepted path, in the drop's create body (selection_consumed's
     // inventory, app_state.h).
     //
-    // THE HOME-VIEW BINDING IS NOT INVOLVED and this is not a sixth exception
-    // to it: the act authors in the P column, which authors in both audio
-    // views (the note is at active_column_authoring_allowed, app_state.h).
-    //
     // ONE CALLER: on_key's Shift+S arm, which the chrome's Drop Marker key
     // reaches through the ordinary chord dispatch — its hold reaches this
     // very chord (redesign_button_shift_admits), so there is no second
@@ -4059,9 +4056,10 @@ private:
     // horizontal arrows step one millisecond per press (a hop on the
     // phase-reset column); the lane decides WHAT
     // moves. A selection IS the marker lane: the step moves the FOCUSED MARKER
-    // and the always-visible cursor RIDES ALONG, because both marker-lane routes
-    // (the two position nudges) re-land the playhead on their committed focus.
-    // W+target is a consumed refusal (marker_drag.h). With no selection the
+    // and the always-visible cursor RIDES ALONG, because every marker-lane
+    // route (the two position nudges, and the warp column's warp nudge in
+    // target view, which moves the focus's image by its governor's tempo)
+    // re-lands the playhead on its focus. With no selection the
     // arrows are in the WAVEFORM lane and step the cursor alone. The model
     // stands on the marker-nudge behaviour itself. LANE EXIT IS ANY
     // DESELECTING ROUTE (architect 2026-07-29): Home/End, a waveform click, an

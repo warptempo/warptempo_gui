@@ -171,7 +171,11 @@ struct HorizontalArrowStep {
 // heard. Every reader of the horizontal pair's step asks this: the marker-
 // and waveform-lane dispatch, and the Left / Right face
 // (horizontal_arrow_step_actionable, app_state.h), so the face asks the step
-// the press will take.
+// the press will take. ONE MARKER-LANE READER TAKES THE STEP'S SIGN ALONE
+// (architect 2026-12-24): on the warp column in target view the press is the
+// warp nudge, whose unit is one cent of the governor's tempo and lands no
+// frame (GuiWarpMarkersOps::nudge_governor_tempo; tempo_nudge_step,
+// app_state.h); the waveform lane steps its millisecond there as anywhere.
 constexpr HorizontalArrowStep horizontal_arrow_step(int direction,
                                                     char markers_view) {
     if (markers_view == 'P') return HorizontalArrowStep::hops(direction);

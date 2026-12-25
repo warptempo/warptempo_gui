@@ -176,9 +176,7 @@ void GuiFlagEditor::enter_text_edit(int idx,
     // clicks' adjacency convention (selection then land, on the next line).
     // Reached in the WARP column alone — all three open routes gate the marker
     // view to it — so `idx` resolves against the warp store this helper reads.
-    // BOTH AUDIO VIEWS (2026-08-24; the payload editor is the home-view
-    // binding's fifth ruled exception; the inventory is at
-    // active_column_authoring_allowed, app_state.h), so the domain is not
+    // BOTH AUDIO VIEWS (2026-08-24), so the domain is not
     // always the identity one: land_playhead_on_marker translates through the
     // ACTIVE domain itself (source_frame_to_active_domain at its body), so the
     // land is right in target view with nothing to add here.
@@ -836,9 +834,9 @@ void GuiFlagEditor::payload_commit_tail(int reland_idx) {
     viewport.invalidate_waveform_area();
     // THE TARGET-VIEW TAIL (architect 2026-08-24). The payload editor is a
     // VALUE surface — tempo, label_def / label_ref, per-marker scale, the
-    // disabled bit — and never a placement one, so it is a
-    // member of the warp status/value family admitted in W+target, and it owes
-    // that family's contract: the contract is stated once at the head of
+    // disabled bit — and never a placement one; it commits in W+target as in
+    // W+source, and there it owes
+    // the warp store's target-view contract: the contract is stated once at the head of
     // warpmarkers_ops.cpp, and the target-view re-warp inventory it joins is
     // owned by Viewport::kick_waveform_sync's declaration (viewport.h). This
     // commit is the worked case for the re-land: a renamed label_def reprices
@@ -1027,9 +1025,8 @@ void GuiFlagEditor::paste_payload_onto_selection(
 // (2026-08-07): iteration mode is target-legal, so entering target view
 // neither exits the mode nor clears anything (the record is at
 // switch_active_audio_view_to, input_handler.cpp). BOTH callers can run in
-// TARGET view, where the write is the granted home-view-binding exception
-// argued at the sweep's tail (run_iteration_sweep_render,
-// input_key_dispatch.cpp).
+// TARGET view, where the write is argued at the sweep's tail
+// (run_iteration_sweep_render, input_key_dispatch.cpp).
 // THE LOAD IN PLACE IS NOT A ROUTE EITHER (architect 2026-09-02): iteration
 // mode is where you stand, so apply_recipe_in_place leaves the mode bit alone
 // and resets no bracket — and the load CANNOT RUN while the mode is lit at

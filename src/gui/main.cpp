@@ -2162,9 +2162,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // Backstop: if the live-domain total changed under the current view
         // the current zoom level and viewport may sit outside the new bounds.
         // Re-clamp both; when either actually moved, the displayed geometry
-        // changed discretely, so rebuild synchronously (same class as
-        // drop_marker — see warpmarkers_ops.cpp). Synchronous edit tails (scale
-        // commit, tempo edit, marker move in target view) now pre-clamp through
+        // changed discretely, so rebuild synchronously (the class of the edit
+        // tails' own kick, warpmarkers_ops.cpp's head). Synchronous edit
+        // tails (a tempo edit, the warp store's other target-view edits, the
+        // drop among them, a restore of the scale) pre-clamp through
         // kick_waveform_sync and render final geometry in one shot, so this
         // backstop finds their geometry already clamped (no movement, no second
         // render). live_total_frames is live-warp-map-derived, and every path

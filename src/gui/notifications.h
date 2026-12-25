@@ -84,16 +84,18 @@
 //     happened, never what to press instead — it is not a gesture hint. (A
 //     card, a label or a hover name never names a key (architect 2026-10-30,
 //     redesign_button_tooltip's head, app_state.h).)
-//   * THE VERBS' OWN REFUSALS, naming a subject or a view, never a chord: the
-//     home-view binding ("Markers are placed in source view", "Markers are
-//     moved in source view", Shift+S's "Already in phase reset view",
+//   * THE VERBS' OWN REFUSALS, naming a subject or a column, never a chord
+//     and never an audio view an act belongs to (both columns author in both,
+//     architect 2026-12-24): the crossing's (Shift+S's "Already in phase
+//     reset view",
 //     2026-11-10); the warp drop's occupied place (kMarkerDropOccupiedCard
 //     below, 2026-11-11); the
 //     subject refusals ("Select a marker to …", "Select a warp marker to …");
 //     the column ("Phase resets carry no tempo to inherit"); the value facts
 //     (the GROUP step's "One of the selected markers cannot take this tempo
-//     change", the singleton's "That marker coincides with another" and
-//     "A label reference has no tempo of its own"); the clipboard chords'
+//     change", and "A label reference has no tempo of its own", the
+//     singleton step's and the target-view nudge's for its governor); the
+//     clipboard chords'
 //     (kSelectOneRun and its siblings, input_key_dispatch.cpp); the value
 //     pair's (payload_eligibility — Ctrl+Shift+J and Ctrl+J); undo and redo's
 //     ("There is nothing to undo" / "…redo", "That step belongs to the other
@@ -519,7 +521,7 @@
 //     only sentence-case text a hover name carries is its second line.
 //   * SO ONE ACT SPLITS BY SURFACE, and that is the rule doing its work rather
 //     than a carve-out: a CARD naming an act stays a sentence because a card
-//     is a description ("BPM iterations work in source view"), while the
+//     is a description ("BPM iterations work on warp markers"), while the
 //     HOVER NAME naming the same act is that control's name ("Render Grid
 //     Iterations"), which is also the key's own
 //     ("BPM Iterations"). No reader compares any of these as strings, so
@@ -538,7 +540,7 @@
 //     word is a plain word, no letter underlined and never a bracket
 //     (architect 2026-10-30: an access key has no producer).
 //   * ACRONYMS KEEP THEIR CAPS wherever they fall, in either case ("BPM
-//     iterations work in source view", "GUI Scale", "URL").
+//     iterations work on warp markers", "GUI Scale", "URL").
 //   * DATA IS VERBATIM: user-authored marker labels, titles and filenames,
 //     literal settings and config KEY names shown as keys (`projects_path`),
 //     and the routing/category tokens that are data rather than prose.
@@ -826,8 +828,7 @@ inline constexpr const char* kMarkerDropOccupiedCard =
 // THE `h` VIEW'S ARROW REFUSAL (architect 2026-09-26), the marker lane's
 // sentence in the history view: with a diff flag focused (or selected) bare
 // Left / Right would be the live nudge's press, and the view authors nothing,
-// so the press refuses on this card — the T+W refusal's shape ("Markers are
-// moved in source view", on_key's marker-lane branch) over the mode's own
+// so the press refuses on this card, over the mode's own
 // focus. ONE RAISER, handle_history_mode_key's Left / Right arm
 // (input_key_dispatch.cpp); the Left / Right buttons grey on the same term
 // (horizontal_arrow_step_actionable's `h` arm, app_state.h), so a tap never

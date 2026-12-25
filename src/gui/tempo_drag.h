@@ -18,11 +18,12 @@ struct GuiTargetRender;
 // before it is stepped to the cent that puts it there.
 //
 // IT MOVES NO MARKER. The grabbed marker's time_frame is never written, so
-// the drag is no placement and target view on the warp column stays without
-// one: it is a member of the home-view binding's exception (1), the tempo
-// surface (active_column_authoring_allowed's block, app_state.h) — the
+// the drag is no placement: horizontal placement of a warp marker is the
+// source view's alone, and in target view a flag's two horizontal gestures
+// are the warp (the rule at horizontal_gesture_warps, app_state.h) — the
 // stretch and squish of that view done by the pen. The bare Left / Right
-// nudge there stays refused on its card.
+// nudge there is this drag's key (GuiWarpMarkersOps::nudge_governor_tempo):
+// one cent of the same governor a press.
 //
 // THE PRESS IS THE MARKER DRAG'S: run_marker_click_act ran at the press
 // (stop, select, land, address the cell) and armed PendingMarkerPress; the
@@ -40,12 +41,16 @@ struct GuiTargetRender;
 // copy-previous drop takes; a disabled marker is invisible to the map and is
 // stepped over). THE DRAG WRITES THE GOVERNOR'S TEMPO AND NOTHING ELSE.
 //
-// WHAT THE GOVERNOR MAY BE is what the singleton cent step admits of that
-// marker in target view, asked of the pointer's one target rule
-// (value_drag_target's payload arm, app_state.h): a label reference or an
-// enabled coincident member refuses, either lock refuses, and NO GOVERNOR —
-// M is the first surviving marker, the frame-0 seed's 1.00 standing before
-// it — refuses. A refusal is SILENT and begins nothing, the click's acts
+// WHAT THE GOVERNOR MAY BE has ONE OWNER, the nudge's too (tempo_governor_of,
+// app_state.h, where each term is argued): a label reference refuses (the
+// cent step's own kind refusal), either lock refuses (the pointer's target
+// rule, value_drag_target's payload arm), NO GOVERNOR — M is the first
+// surviving marker, the frame-0 seed's 1.00 standing before it — refuses,
+// and A COINCIDENT GOVERNOR refuses by that owner's own term: it renders
+// 1.00 whatever it holds, so no cent of it moves M, the nearest cent is the
+// one standing, and a sideways gesture never authors a number that moves
+// nothing (Up / Down step such a marker in both views, on purpose). A
+// refusal is SILENT and begins nothing, the click's acts
 // standing, as this whole surface refuses.
 //
 // THE WRITE IS THE CENT STEP'S OWN, through its own owners and no second
@@ -141,7 +146,7 @@ struct TempoDragOps {
 
     // Begin the drag on the grabbed `marker`, its travel counted from
     // `press_x`, the press's real place (window px). False where there is no
-    // governor or the target rule refuses it (or an index is stale), and
+    // governor or its owner refuses it (or an index is stale), and
     // nothing is written on that path — the caller drops the gesture.
     bool begin(int marker, double press_x);
     // One motion event's whole effect, the pen at `mouse_x` (window px): the
