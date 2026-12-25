@@ -1798,7 +1798,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // THE POINTER'S THREE HOOKS EACH END AT THE SEAT (architect 2026-12-17;
     // GuiInputHandler::settle_selection_on_playhead): a press, a release and
     // a motion are each an act of their own (a flag's tap, a double tap's
-    // drop, a drag's commit), with no camera bracket around them.
+    // drop, a drag's commit), with no camera bracket around them here: the
+    // two that fly a camera open their own inside their bodies (the value
+    // drag's lift and the double-tap drop, canvas_scroll.h's THE PEN'S TWO
+    // ENDS THAT ARE ACTS), which closes ahead of this seat.
     gui.set_on_button_press([&](const GuiPointerPlace& at,
                                 GuiInputState mods, int64_t event_ms) {
         if (open_unseen()) return;   // the open's hold (the block above)

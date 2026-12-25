@@ -1247,7 +1247,10 @@ struct GuiInputHandler {
     // THE CAMERA IN FLIGHT (architect 2026-12-03; the rule and its proof at
     // canvas_scroll.h's THE CAMERA IN FLIGHT, the bodies in canvas_scroll.cpp):
     //   * begin_camera_act / end_camera_act — around ONE ACT, main.cpp's
-    //     hooks for the chrome's commands, the car's buttons and the close:
+    //     hooks for the chrome's commands, the car's buttons and the close,
+    //     and the pen's two ends that are acts, each inside its own body
+    //     (lift_value_drag, create_marker_at_empty_lane; canvas_scroll.h's
+    //     THE PEN'S TWO ENDS THAT ARE ACTS):
     //     the entry seats the landing for the act's decisions, lowers the
     //     act's two marks, names the act for the flags' records
     //     (FlagWidthMotions' `act`) and seats the map's blend
@@ -1314,12 +1317,12 @@ struct GuiInputHandler {
     void step_map_blend(int64_t frame_ns);
     // THE VALUE DRAG'S LIFT (on_button_release's and the lost button's arms;
     // value_drag.cpp's ValueDragOps::commit, the gesture's one end owner):
-    // the commit, then the map's blend asked outright, whatever the commit's
-    // re-land did to the camera (start_map_blend; canvas_scroll.h's THE
-    // MAP'S BLEND: the re-warp at the lift is the program's, architect
-    // 2026-12-07, and glides under a camera the re-land paged, 2026-12-25;
-    // that camera stands at once, the lift being no act). The force-end
-    // (finalize_active_drags: a resize, the close) commits alone, at once.
+    // the commit INSIDE ONE ACT FOR THE CAMERA (architect 2026-12-25;
+    // canvas_scroll.h's THE PEN'S TWO ENDS THAT ARE ACTS): the re-warp at
+    // the lift is the program's and glides (architect 2026-12-07), and a
+    // camera the commit's re-land moved rides that blend, as the tempo
+    // step's act's does. The force-end (finalize_active_drags: a resize,
+    // the close) commits alone, at once.
     void lift_value_drag();
     // THE TEMPO DRAG'S LIFT (on_button_release's and the lost button's arms;
     // TempoDragOps::commit the gesture's one end owner; architect

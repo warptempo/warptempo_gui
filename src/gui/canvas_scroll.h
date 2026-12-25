@@ -82,7 +82,9 @@
 // WHAT ENDS A FLING, the pan's and the zoom's alike: its duration; a wall,
 // or the zoom's limit (below); A TOUCH — any contact on
 // the canvas's surface stops it at the down (the camera never moves under a
-// contact), and a contact on the rows that scroll with the song is THE
+// contact; its one exception is the double-tap drop's own flight, THE
+// CAMERA IN FLIGHT's THE PEN'S TWO ENDS THAT ARE ACTS), and a contact on the
+// rows that scroll with the song is THE
 // CATCH: its lift is no tap (a stock list swallows the click that stops a
 // fling; a contact that moves is a new pan, or with the barrel held a new
 // zoom about the retained anchor), and those rows are the whole
@@ -463,7 +465,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // chrome's commands (GuiInputHandler::on_ui_command — every key, its hold, a
 // menu's item, a question's answer, a page's row and act), of the car's
 // buttons (the media hook) or of the platform's close is ONE ACT
-// (begin_camera_act / end_camera_act, main.cpp's hooks), and its camera FLIES
+// (begin_camera_act / end_camera_act, main.cpp's hooks) — AND SO ARE THE
+// PEN'S TWO ENDS THAT ARE ACTS, below —, and its camera FLIES
 // where, at the act's end, all of these hold:
 //   * AN ANIMATED WRITER RAN (GuiCameraFlight::animated_write, raised by the
 //     landing owners that land a subject: Viewport::land_subject — the walk,
@@ -512,6 +515,38 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // THE HAND IS ITS OWN MOTION and passes no act: the pan, the pinch, the
 // barrel's zoom, their fling and stretch. A launch's camera is its centering
 // or FOLLOW's scroll, at once by its mark.
+//   THE PEN'S TWO ENDS THAT ARE ACTS (architect 2026-12-25; each body opens
+// and closes the bracket itself, begin_camera_act / end_camera_act, the
+// pointer's hooks carrying none): THE VALUE DRAG'S LIFT
+// (GuiInputHandler::lift_value_drag; his word 2026-12-25, of its re-land
+// paging: "that is a real use case, so good that it's fixed") — its commit's
+// tail is the tempo step's with the other hand, and the contact has left —,
+// and THE EMPTY STRIP'S DOUBLE-TAP DROP
+// (GuiInputHandler::create_marker_at_empty_lane, at the second tap's
+// press; put to him: "The double tap's drop jumps the picture under the
+// pen ... I recommend it flies. The cost in rules is that the camera would
+// move during the last moment of a contact; nothing is armed after that
+// tap, so nothing can be mis-aimed."; his word: "Number 3, I agree."), in
+// both audio views: its camera is the drop's seat's, the walk's centering
+// of the new marker at the working zoom (Viewport::seat_playhead_on_drop,
+// land_subject), an animated writer. THE DROP'S FLIGHT IS THE ONE CAMERA
+// THAT MOVES UNDER A CONTACT, and the rule it departs from (WHAT ENDS A
+// FLING, at this file's head: the camera never moves under a contact; 5,
+// below) guards nothing here. That rule keeps the picture still under a
+// press that will be converted through the camera at a later moment (a
+// pending click's column at its lift, a drag's every motion); THIS PRESS
+// SPENDS ITSELF ON THE CREATE AND ARMS NOTHING, so no later event of its
+// contact is converted at all: its motion is dead (on_button_press's lane
+// arm), the lane is off the navigation surface, so the contact pans and
+// zooms nothing (touch_point_in_pan_zone), and its lift delivers no act.
+// The flight therefore runs on under a pen that stays down or moves, to its
+// rest. THE CATCH IS A FIRST CONTACT'S DOWN ALONE (catch_canvas_scroll):
+// the next contact stops this flight where it stands as it stops any, and a
+// second finger landing beside the pen is no first contact — a pinch it
+// makes writes the camera, and the flight ends where that writer left it
+// (camera_flight_overtaken). The first tap of the pair and every other
+// press of the pointer fly nothing: a tap's placement moves no camera, and
+// a marker drag's commit and the tempo drag's lift stand at once.
 //
 // THE LADDER — WHERE TWO MOTIONS OF ONE ACT MEET: A SLIDE OF THE CANVAS
 // COLUMN IS OVER EVERYTHING, AND EVERY OTHER MOTION OF THE ACT RUNS, COMBINED
@@ -573,7 +608,9 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // both linear in s, so its x is (a zoom's path turns about its pivot, 2,
 // both ends exact).
 //   WHICH CAMERA RIDES (end_camera_act, on the verdict of the blend's start,
-// GuiMapSettle): where the act CHANGED THE MAP and its blend STARTED, a
+// GuiMapSettle): where the act CHANGED THE MAP and its blend STARTED (and
+// where the blend that started is the first showing of a map written ahead
+// of the act: the value drag's lift, THE MAP'S BLEND, WHERE IT STARTS), a
 // camera the act moved BY ANY WRITER, the two marks unread — an animated
 // one (a restore's centering of a marker off screen, its framing of a group
 // and the zoom-out among it, the drop's centering at the working zoom, the
@@ -690,7 +727,9 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // byte for byte today's, and the act's end puts THE CAMERA SHOWN back into
 // the fields and holds the landing here (`to`). THE PROOF THAT EVERY DECISION
 // READS THE LANDING: the brain decides on the camera at four seats only —
-//   (a) INSIDE AN ACT (the three hooks above): its entry SEATS THE LANDING
+//   (a) INSIDE AN ACT (the three hooks above and the pen's two ends that
+//       are acts, at each of which a contact's down has already stopped any
+//       flight, so their seat finds none): its entry SEATS THE LANDING
 //       (seat_camera_landing, canvas_scroll.cpp) — the live zoom_level,
 //       viewport_start_sample and viewport_lattice_origin, the chokepoint's
 //       memory beside them (AppState::camera_posture_identity), the displayed
@@ -1593,7 +1632,7 @@ void land_canvas_fade(Viewport& viewport);
 // (the act moved none, or one with no visible travel) a held Move is let go
 // of its hold and runs as asked (end_camera_act).
 //
-// WHERE IT STARTS (start_map_blend, the start's one body). ITS FOUR CALL
+// WHERE IT STARTS (start_map_blend, the start's one body). ITS TWO CALL
 // SITES, THE ONE ENUMERATION:
 // THE END OF AN ACT (end_camera_act's settle_map_blend), where the picture's
 // terms hold — no slide stands and its picture is
@@ -1601,16 +1640,14 @@ void land_canvas_fade(Viewport& viewport);
 // — WHATEVER ITS CAMERA DID: the act changed the map (THE ACT THAT CHANGED
 // THE MAP, below), or its entry landed a blend that goes on (A RE-WARP WHILE
 // ONE MOVES, below); an act that did neither finds the two maps' words equal
-// and starts nothing —, THE VALUE
-// DRAG'S LIFT (GuiInputHandler::lift_value_drag; his word 2026-12-07: frozen
-// under the hand as it stands, the re-warp at the lift is the program's and
-// moves), outright after its commit, whatever its re-land did to the camera
-// (architect 2026-12-25: the tempo step with the other hand), THE TEMPO
-// DRAG'S LIFT
-// (GuiInputHandler::lift_tempo_drag; architect 2026-12-24), from the mix the
-// pen held, as painted (THE HAND-HELD SHARE, below), and THE EMPTY STRIP'S
-// DOUBLE-TAP DROP (create_marker_at_empty_lane, a pointer's press and no
-// act; THE DOUBLE TAP, below). AND WHERE ALL OF THESE HOLD: target view with
+// and starts nothing —, the acts being the chrome's, the car's and the
+// close's and THE PEN'S TWO ENDS THAT ARE ACTS (THE CAMERA IN FLIGHT, WHICH
+// MOVES): THE VALUE DRAG'S LIFT (his word 2026-12-07: frozen under the hand
+// as it stands, the re-warp at the lift is the program's and moves) and THE
+// EMPTY STRIP'S DOUBLE-TAP DROP —, and THE TEMPO DRAG'S LIFT
+// (GuiInputHandler::lift_tempo_drag; architect 2026-12-24), outright, from
+// the mix the pen held, as painted (THE HAND-HELD SHARE, below), which moves
+// no camera and is no act. AND WHERE ALL OF THESE HOLD: target view with
 // audio and no load; the live map's word differs from the map as painted (a
 // change the plate has not yet shown); both maps warm (a cold displayed map
 // has nothing to leave: at once); no play standing (the scanner, above); no
@@ -1624,8 +1661,7 @@ void land_canvas_fade(Viewport& viewport);
 // CAMERA IN FLIGHT, WHICH MOVES); or REFUSED, a term failing. WHAT IT
 // MEASURES IT KEEPS for a flight that takes its share (GuiMapBlend::
 // travel_px and Carry; fly_camera). THE ACTS THAT REACH IT THROUGH AN ACT'S
-// END OR THE VALUE
-// DRAG'S LIFT, with nothing special to them and nothing raised in their
+// END, with nothing special to them and nothing raised in their
 // bodies (read 2026-12-07, and again 2026-12-25: every writer of the live
 // map's key — the warp store, the engine scale, the audio): the tempo step,
 // Up and Down, singleton or group (warp_tempo_write_tail), the Left / Right
@@ -1710,28 +1746,25 @@ void land_canvas_fade(Viewport& viewport);
 // the start answers that nothing travels, so an undo or a redo that changes
 // no map keeps its camera's flight exactly. OVER A RUNNING BLEND its entry
 // landed, a zoom key, Center or an undo of a phase-reset entry lets it go on
-// (A RE-WARP WHILE ONE MOVES, below). THE THREE
-// CALLERS THAT ARE NO ACT (the two lifts, the double tap) FLY NO CAMERA:
-// each asks the start at a contact's own end, where no spring's blend runs
-// (the contact's down landed one) and a map the contact did not change is
-// refused on the two maps' equal words; a camera such a caller moves stands
-// at once, so the value drag's lift whose re-land pages glides under the
-// paged camera (lift_value_drag).
-//   THE DOUBLE TAP IS NO ACT (a pointer's press, outside the three hooks), so
-// its body asks the start itself after the drop, outright
-// (create_marker_at_empty_lane): the start refuses on the two maps' equal
-// words wherever that press changed no map. That press arms nothing after
-// the create, so nothing aims through the glide. WHAT RUNS WHERE A DROP
-// CHANGES NO PICTURE (the usual copy, the new breakpoint on the line that
-// was there): the map's word differs, so the start is asked and finds a
-// travel of floating-point residue, far under its at-rest test; the spring's
-// first frame shows the picture as painted and it is at rest at its first
-// stepped frame, the live map painted — nothing moves. (The Drop key's
-// drop is an act: there a camera its seat moved rides that blend, the
-// motion the camera's own travel, or, where the residue is exactly nothing,
-// flies over the same picture by its marks, the new flag entering alike in
-// both. A drop onto the frame-0 seed changes no word: that act changed no
-// map, and its camera flies by its own rule.)
+// (A RE-WARP WHILE ONE MOVES, below).
+//   AT THE VALUE DRAG'S LIFT THE MAP'S WORD DOES NOT CHANGE INSIDE THE ACT:
+// the drag's motions wrote the store under the frozen picture, so the term
+// there is the start's own — the map as painted is not the live one and no
+// blend ran at the entry (the contact's down landed one) —, and a camera the
+// commit's tail moved rides that blend as under any map that moves the
+// picture (end_camera_act). A lift that wrote no map finds the two maps'
+// words equal and starts nothing.
+//   WHAT RUNS WHERE A DROP CHANGES NO PICTURE (the usual copy, the new
+// breakpoint on the line that was there; the Drop key's and the double
+// tap's alike): the map's word differs, so the start is asked and finds a
+// travel of floating-point residue, far under its at-rest test. A camera
+// the drop's seat moved rides that blend, the motion the camera's own
+// travel; where the residue is exactly nothing the picture is the same and
+// that camera flies by its marks, the new flag entering alike in both; and
+// with no camera moved the blend's own spring shows the picture as painted
+// on its first frame and rests at its first stepped one — nothing moves. (A
+// drop onto the frame-0 seed changes no word: that act changed no map, and
+// its camera flies by its own rule.)
 //   THE HAND-HELD SHARE — THE TEMPO DRAG'S PICTURE (architect 2026-12-24;
 // the drag's rule at the head of tempo_drag.h; GuiMapBlend::held, its one
 // writer hold_map_blend). While the pen drags a warp flag sideways in target

@@ -500,8 +500,13 @@ void GuiInputHandler::lift_canvas_scroll(bool pan_live,
             record_fling_camera(f, app);
         }
     }
-    cs.at_start.release(now);
-    cs.at_end.release(now);
+    // AN EDGE A KEY'S CAMERA IN FLIGHT FEEDS IS NOT THE LIFT'S TO RELEASE
+    // (the tick's rule, tick_canvas_scroll: the flight's frame holds it): a
+    // flight can stand at a lift — an act of the chrome's while a contact is
+    // down, the double-tap drop's own (canvas_scroll.h's THE PEN'S TWO ENDS
+    // THAT ARE ACTS).
+    if (!cs.start_fed_by_flight) cs.at_start.release(now);
+    if (!cs.end_fed_by_flight)   cs.at_end.release(now);
     // THE DRAG NO LONGER FEEDS A GIVE: its pivot stands where it last was,
     // through the release's spring, a catch and whatever drag comes over it
     // (GuiCanvasScroll::start_pivot_follows).
@@ -1121,15 +1126,19 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
     const GuiMapSettle st = settle_map_blend(a, act);
     const bool started = st.start == GuiMapBlendStart::Started;
     const bool by_marks = moved && f.animated_write && !f.at_once_write;
-    // THE CAMERA RIDES THE BLEND (THE LADDER): where the act changed the map
-    // and its blend started, a camera the act moved BY ANY WRITER — an
+    // THE CAMERA RIDES THE BLEND (THE LADDER): where the blend that started
+    // MOVES THE PICTURE'S MAP AT THIS END — the act changed the map, or the
+    // map as painted is not the live one and no blend ran at the entry (the
+    // value drag's lift: its motions wrote the store under the frozen
+    // picture) —, a camera the act moved BY ANY WRITER — an
     // animated one, the held column's at-once write, the kick's reclamp,
-    // which carries no mark — and a flight standing at its entry; where it
-    // changed no map and a blend its entry landed goes on, the camera this
+    // which carries no mark — and a flight standing at its entry; where a
+    // blend its entry landed merely goes on, the camera this
     // act flies by its own two marks and a flight it left unmoved.
+    const bool map_moves = st.changed || !b.carry.handed;
     const bool rides =
-        started && (st.changed ? moved || a.flying
-                               : by_marks || (a.flying && !moved));
+        started && (map_moves ? moved || a.flying
+                              : by_marks || (a.flying && !moved));
     bool joined = false;
     if (rides) {
         if (a.flying) restore_displayed_mirror(app, a);
@@ -1444,9 +1453,12 @@ bool GuiInputHandler::stop_camera_flight() {
 // A WRITER OUTSIDE AN ACT MOVED THE CAMERA OR CHANGED THE PICTURE since the
 // last frame, no seat having landed the flight first. NO ROAD OF GUI USE
 // REACHES IT WITH A FLIGHT STANDING: an act's change is landed at its entry
-// and ended at its end; the pointer's own writers — the double tap's drop,
-// the value drag's and the tempo drag's commits, a marker drag's — each
+// and ended at its end, the pen's two ends that are acts among them (the
+// value drag's lift, the double-tap drop); the pointer's other writers —
+// the tempo drag's motions and its commit, a marker drag's — each
 // follow a contact's down, which stopped the flight (catch_canvas_scroll);
+// a second contact's pinch beside the pen of a double-tap drop is the one
+// writer that can meet a flight, and ends it here;
 // the A/B audition's tick-driven legs land it first
 // (land_camera_flight_ahead's two seats); the tick's live-total backstop and
 // Magnify's kick re-validate the camera shown against its own domain and

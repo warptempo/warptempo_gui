@@ -4041,6 +4041,13 @@ void GuiInputHandler::create_marker_at_empty_lane(double click_rel_x) {
     // as the read-only half has always been here — the pointer's non-event is
     // its answer.
     if (authoring_locked(app)) return;
+    // ONE ACT FOR THE CAMERA, FROM HERE TO THIS BODY'S END (architect
+    // 2026-12-25; canvas_scroll.h's THE CAMERA IN FLIGHT, THE PEN'S TWO ENDS
+    // THAT ARE ACTS, the rule and its one exception to the camera standing
+    // under a contact): opened past the as-painted conversion and the
+    // silent gates above, so the placement, the drop and its seat's camera
+    // are the act's.
+    const GuiCameraAct act = begin_camera_act();
     viewport.move_playhead_to(*landing);
     // Both columns drop in both audio views (the P column with the lead-in
     // in each, architect 2026-10-12; the warp column 2026-12-24), so the
@@ -4067,17 +4074,13 @@ void GuiInputHandler::create_marker_at_empty_lane(double click_rel_x) {
             : warpops.drop_copy_previous_at_playhead();
     if (refusal)
         notifications.notify(AppState::NotificationClass::Normal, *refusal);
-    // THE DROP'S GLIDE, ASKED HERE BECAUSE THIS PRESS IS NO ACT
-    // (canvas_scroll.h's THE MAP'S BLEND, WHERE IT STARTS and THE DOUBLE
-    // TAP; architect 2026-12-24): an act's end starts the blend where the
-    // act changed the map; a pointer's press runs inside no act, so the
-    // start is asked now, outright — from the map as painted to the live
-    // map, under the camera the drop's seat left. IT REFUSES ON THE TWO
-    // MAPS' EQUAL WORDS wherever the press changed no map: a refused drop, a
-    // phase reset's, a drop in source view (the start's own term), one onto
-    // the frame-0 seed. Nothing aims through the glide: this press arms
-    // nothing after the create.
-    (void)start_map_blend();
+    // THE DROP'S CAMERA AND ITS GLIDE ARE THE ACT'S END'S (the bracket
+    // opened above; canvas_scroll.h's THE CAMERA IN FLIGHT, THE PEN'S TWO
+    // ENDS THAT ARE ACTS): a camera the drop's seat moved flies, and in
+    // target view rides the blend of the map the drop wrote; a refused drop
+    // moved nothing and ends as nothing. Nothing aims through the motion:
+    // this press arms nothing after the create.
+    end_camera_act(act);
 }
 
 // `mods` HAS ONE READER, the held bit at the top. No button is
@@ -4221,30 +4224,31 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
     marker_drag.commit_drag();
 }
 
-// THE VALUE DRAG'S LIFT (the declaration, input_handler.h): the commit, then
-// the map's blend asked OUTRIGHT, WHATEVER THE COMMIT'S CAMERA DID (architect
-// 2026-12-25; canvas_scroll.h's THE MAP'S BLEND, WHERE IT STARTS). The step
-// and the drag are one write with two hands (warp_tempo_write_tail's head),
-// so a lift whose re-land pages the camera to keep the focus in view glides
-// its re-warp as Up / Down's act does; the lift is no act, so it asks the
-// start itself, as the empty strip's double tap does, and the paged camera
-// stands at once under the glide (an act's camera rides its blend,
-// canvas_scroll.h's THE CAMERA RIDES THE BLEND; a contact's end flies none).
-// WHAT THE
-// START READS HERE, each read at this instant: THE FREEZE HAS ENDED — the
-// commit clears app.value_drag ahead of its tail, the pending press was
-// cleared at the crossing that began the drag, and no marker drag stands
-// beside it (displayed_basis_frozen's three members) —; THE MAP AS PAINTED
-// IS THE MAP THE DRAG STOOD FROZEN ON (act_painted_target_map outside an
-// act is the displayed map: no act's seat stands, the contact's down landed
-// any blend, and the tail's kicks, the page's among them, only STAGE a
-// basis, which a frame promotes), which is the picture on the glass and so
-// the blend's `from`; the travel is read at the live zoom, which no drag
-// writes. A lift that wrote no map (a bound's drag, a wander back to the
-// start) finds the two maps' words equal and starts nothing.
+// THE VALUE DRAG'S LIFT (the declaration, input_handler.h): THE COMMIT, INSIDE
+// ONE ACT FOR THE CAMERA (architect 2026-12-25; canvas_scroll.h's THE CAMERA
+// IN FLIGHT, THE PEN'S TWO ENDS THAT ARE ACTS). The step and the drag are
+// one write with two hands (warp_tempo_write_tail's head), so the lift ends
+// as Up / Down's act does: the re-warp glides, and a camera the commit's
+// tail moved — the reseat's page to keep the focus in view, the kick's
+// reclamp of a shortened song — rides that blend from the camera shown.
+// WHAT THE ACT'S END READS HERE, each read at this instant: THE FREEZE HAS
+// ENDED — the commit clears app.value_drag ahead of its tail, the pending
+// press was cleared at the crossing that began the drag, and no marker drag
+// stands beside it (displayed_basis_frozen's three members) —; THE MAP AS
+// PAINTED IS THE MAP THE DRAG STOOD FROZEN ON (the displayed map: the
+// contact's down landed any blend, so the act's entry seats none, and the
+// tail's kicks only STAGE a basis, which a frame promotes), which is the
+// picture on the glass and so the blend's `from`; THE MAP'S WORD DID NOT
+// CHANGE INSIDE THIS ACT (the motions wrote the store), so the blend's start
+// answers from the two maps themselves and the camera rides it as under any
+// map that moves the picture (end_camera_act's `map_moves`); the travel is
+// read at the live zoom, which no drag writes. A lift that wrote no map (a
+// bound's drag, a wander back to the start, a drag in source view) finds
+// the two maps' words equal, starts nothing and moves no camera.
 void GuiInputHandler::lift_value_drag() {
+    const GuiCameraAct act = begin_camera_act();
     value_drag.commit();
-    (void)start_map_blend();
+    end_camera_act(act);
 }
 
 // END every in-flight pointer gesture THROUGH ITS OWN RELEASE BODY. The one

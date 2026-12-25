@@ -306,10 +306,10 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     // the column the camera chose; where every instant kept its place the
     // motion is the camera's own travel (the blend's a rounding's residue,
     // or the picture simply the same one and the camera flying by its
-    // marks), the new flag entering alike. FOR THE DOUBLE TAP, WHICH IS NO
-    // ACT, the blend is started by its own body
-    // (create_marker_at_empty_lane) and a camera the seat moved stands at
-    // once. THE ONE DROP THAT LEAVES THE HASH STANDING, onto the frame-0
+    // marks), the new flag entering alike. THE DOUBLE TAP'S DROP IS AN ACT
+    // FOR THE CAMERA TOO, its bracket its own body's
+    // (create_marker_at_empty_lane; canvas_scroll.h's THE PEN'S TWO ENDS
+    // THAT ARE ACTS). THE ONE DROP THAT LEAVES THE HASH STANDING, onto the frame-0
     // seed (above), is the same picture: no blend, and its camera may fly
     // as in source view.
 
