@@ -17914,9 +17914,9 @@ uint64_t marker_lane_listing(const AppState& app);
 // left (a write by any other road then lands every enter, exit and Move,
 // GuiInputHandler::step_flag_widths). The nudge's Move is asked the same way
 // at the nudge's one tail (ask_flag_move, position_nudge.cpp; render.h's A
-// MOVE). Each ask carries the act standing (FlagWidthMotions' `act`), so
-// where that act's camera flies its asks land at the act's end (render.h's
-// THE LARGER MOTION; canvas_scroll.h's THE LADDER).
+// MOVE). Each ask carries the act standing (FlagWidthMotions' `act`), and
+// runs beside that act's flight and its map's blend (render.h's BESIDE THE
+// CAMERA; canvas_scroll.h's THE LADDER).
 //   ask_flag_enter — the create body's (GuiWarpMarkersOps::drop_marker,
 //     GuiPhaseResetMarkersOps::drop_phase_reset_at_position): `markers` the
 //     active column's store as the insert left it, `row` the new marker's
@@ -17987,8 +17987,8 @@ inline void ask_flag_exits(AppState& app, const MarkerVec& before,
 // jump to the committed place first, its painted x the new record's anchor
 // (`anchored`) — to its committed paint sample; none where the two places paint
 // alike, none under "Remove animations"; each record carries the act
-// standing (THE LARGER MOTION: dropped at the act's end where its camera
-// flies over a map the act did not write, the held one excepted). THE ASKER
+// standing (the held one rides that act's flight, and the act's end settles
+// its own under its blend, render.h's A MOVE). THE ASKER
 // LANDS the records on the rows'
 // frames first (land_flags_on) and records the stores' generations.
 // Defined in app_state.cpp.
@@ -18094,11 +18094,9 @@ inline void hold_flag_move(AppState& app, const CueKey& key) {
 //     "We actually do have a language for moving a marker automatically, and
 //     that's what happens to the trim markers. We could use something like
 //     that for the undo move"; motions that would stack or follow one another
-//     are combined into one, never dropped; and where the step's camera
-//     flies over a map the step did not write, every motion asked here lands
-//     at the act's end, the flight the one motion shown, render.h's THE
-//     LARGER MOTION; where the step wrote the map they run with its blend,
-//     the camera riding it), each row spent once,
+//     are combined into one, never dropped; and every motion asked here
+//     runs beside the step's own flight and its map's blend, render.h's
+//     BESIDE THE CAMERA), each row spent once,
 //     in order:
 //       (0) A ONE-SIDED HINT NAMES ITS ROWS: where the entry fills one side
 //           alone, those rows are the step's removals (a drop's undo, its
@@ -18348,11 +18346,10 @@ inline std::size_t lane_listing_items(AppState& app) {
 //     them, so the marker the act makes is one of the incoming flags, on the
 //     one motion — and the lane's motion starts, its share from 0 to 1 (its
 //     first frame records the time and moves nothing), its at-rest test the
-//     widest outgoing flag's until its first pass reads the incoming ones,
-//     the act standing its `act` (where that act's camera flies the lane
-//     lands at the act's end, the camera flying over the entered column
-//     standing placed: render.h's THE LARGER MOTION; canvas_scroll.h's THE
-//     LADDER). AT ONCE, asking nothing: under "Remove animations", while a slide
+//     widest outgoing flag's until its first pass reads the incoming ones.
+//     IT RUNS BESIDE ITS ACT'S FLIGHT AND ITS MAP'S BLEND (render.h's BESIDE
+//     THE CAMERA; canvas_scroll.h's THE LADDER): the ask reads neither.
+//     AT ONCE, asking nothing: under "Remove animations", while a slide
 //     flies (the picture is in motion: nothing enters during a switch of
 //     picture), where the listing did not change, and where neither listing
 //     has a flag to move (lane_listing_items). A page over the lanes or no
@@ -18375,7 +18372,6 @@ inline void ask_flag_lane(AppState& app,
     m.lane.listing  = listing;
     m.lane.sized    = false;
     m.lane.outgoing = outgoing;
-    m.lane.act      = m.act;
     m.lane.spring.animate_to(
         1.0, 0.0,
         FlagWidthMotions::kFlagWidthMinVisiblePx /

@@ -356,10 +356,10 @@ int64_t position_nudge_landing(const AppState& app, const GuiAudio& audio,
 //     the camera and ahead of the flag cache's rebuild, which lays the flag
 //     at its first shown place; the store, the cursor and every decision are
 //     the committed frame's at once. WHERE THE POSTURE IS DARK AND (e)'s
-//     edge-align pages, the camera's flight is the larger motion and the
-//     act's end lands the Move, the flag standing at its committed place on
-//     the moving picture; the held column's Move is the flight itself and
-//     stands (canvas_scroll.h's THE LADDER).
+//     edge-align pages, the Move runs beside the camera's flight, the flag
+//     sliding to its committed place on the moving picture; the held
+//     column's Move is the flight itself and stands (canvas_scroll.h's THE
+//     LADDER).
 // (g) THE A/B AUDITION: a position nudge ENDS it, unconditionally — (e) above
 //     and the prologue's collapse land are both playhead movement owners and
 //     end it there (the rule at Viewport::move_playhead_to, viewport.cpp), so

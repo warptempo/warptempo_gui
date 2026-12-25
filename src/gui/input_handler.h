@@ -1255,8 +1255,8 @@ struct GuiInputHandler {
     //     left untouched, else settles the map's blend (settle_map_blend)
     //     and, on its verdict, flies the act's camera with the blend's share
     //     (THE LADDER's THE CAMERA RIDES THE BLEND) or by the rule's WHICH
-    //     MOVES — retargets, goes on or lands —, and where an act that wrote
-    //     no map flies lands its flag motions (THE LADDER);
+    //     MOVES — retargets, goes on or lands —, the act's flag motions
+    //     running as asked beside it (THE LADDER);
     //   * land_camera_for_reading / restore_camera_after_reading — around
     //     the snapshot's publish: the landing seated for its reads, and the
     //     camera shown put back;
@@ -1306,7 +1306,7 @@ struct GuiInputHandler {
     //     share the flight sets is stepped in the flight's step.
     void seat_map_blend();
     GuiMapSettle settle_map_blend(const GuiCameraAct& a, uint64_t act);
-    bool map_blend_stands_over(const GuiCameraAct& a, uint64_t act) const;
+    bool map_blend_stands_over(const GuiCameraAct& a) const;
     bool map_blend_may_run() const;
     bool map_blend_picture_left() const;
     GuiMapBlendStart start_map_blend();
@@ -1791,8 +1791,7 @@ struct GuiInputHandler {
     //   lower_flag_seats — the pre-paint hook's last word on the lane,
     //     after the frame's passes (the owed rebuild, the flag cache's
     //     check, the in-place repaint) have read them: the seat and the
-    //     drag's re-key lowered, and the flags' relabel seat with them
-    //     (FlagWidthMotions::relabel_seat, render.h's THE LARGER MOTION).
+    //     drag's re-key lowered.
     //   settle_flag_corners — the settle's (settle_face_fades, on every
     //     tick and ahead of every frame): a record goes once its spring
     //     rests and its flag is painted at its value, or where no laid-out

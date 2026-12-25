@@ -237,7 +237,7 @@ enum class GuiMapBlendStart : uint8_t { Started, NothingTravels, Refused };
 // WHAT AN ACT'S END LEARNED OF ITS MAP (GuiInputHandler::settle_map_blend,
 // read by end_camera_act for the camera's answer): whether the act CHANGED
 // the map (its word at the act's two ends), whether the picture's terms of a
-// start STOOD (no slide, no lane switched, the tab, the audio view and the
+// start STOOD (no slide, and the tab, the audio view and the
 // history view's bit as the act began), and the start's own answer, REFUSED
 // where it was not asked.
 struct GuiMapSettle {
@@ -513,30 +513,34 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // barrel's zoom, their fling and stretch. A launch's camera is its centering
 // or FOLLOW's scroll, at once by its mark.
 //
-// THE LADDER — WHERE TWO MOTIONS OF ONE ACT WOULD MEET, THE LARGER SHOWS
-// (architect 2026-12-04: "should viewport move trump flag? i think so,
-// since it's larger, no? so the rule becomes larger move trumps smaller?";
-// to the ladder and to its holding on one column too, "yes and yes"; the
-// Doctrine's ONE ANIMATION AN ACT). THE RULE'S ONE STATEMENT. Its rungs, the
-// larger first:
+// THE LADDER — WHERE TWO MOTIONS OF ONE ACT MEET: A SLIDE OF THE CANVAS
+// COLUMN IS OVER EVERYTHING, AND EVERY OTHER MOTION OF THE ACT RUNS, COMBINED
+// (architect 2026-12-04, the rule of the larger motion: "should viewport
+// move trump flag? i think so, since it's larger, no? so the rule becomes
+// larger move trumps smaller?"; to the ladder and to its holding on one
+// column too, "yes and yes"; and 2026-12-25, his frame, "Once we started
+// having animations, any instant jump is jarring ... The purpose of the
+// animations is not so that I see what is happening ... They're purely
+// psychosomatic", with which an act's flags landing at once under its
+// flight were put to him, the recommendation that they run under the flight
+// everywhere, combined, not dropped: "Number two, agree."; the Doctrine's
+// ONE ANIMATION AN ACT: motions that would stack are combined into one,
+// never dropped). THE RULE'S ONE STATEMENT. Its two rungs:
 //   1. A SLIDE OF THE CANVAS COLUMN (THE SLIDE, below: a tab's, an audio
-//      view's);
-//   2. THE CAMERA'S FLIGHT (this rule);
-//   3. THE LANE'S SWITCH (render.h's FlagWidthMotions, THE COLUMN'S SWITCH:
-//      the Warp / Phase Reset column's, the history view's edges and its
-//      walk);
-//   4. THE MAP'S BLEND (THE MAP'S BLEND, below: a re-warp of the picture
-//      in target view; architect 2026-12-07, the rung placed by the
-//      planner), THE CAMERA RIDING IT WHERE THE ACT MOVED ONE (THE CAMERA
-//      RIDES THE BLEND, below), IN UNISON WITH
-//   5. ONE FLAG'S OWN ENTER, EXIT, RESIZE OR MOVE (the same rule's records:
+//      view's): the larger motion, and the one that shows alone — it
+//      carries another picture in, so the act's camera and its map stand at
+//      once inside it and nothing enters after it;
+//   2. EVERYTHING ELSE, IN UNISON, from the act's one instant: THE CAMERA'S
+//      FLIGHT (this rule), THE MAP'S BLEND (THE MAP'S BLEND, below: a
+//      re-warp of the picture in target view), the camera riding it where
+//      the act moved one (THE CAMERA RIDES THE BLEND, below), THE LANE'S
+//      SWITCH (render.h's FlagWidthMotions, THE COLUMN'S SWITCH: the Warp /
+//      Phase Reset column's, the history view's edges and its walk) and
+//      EACH FLAG'S OWN ENTER, EXIT, RESIZE OR MOVE (the same rule's records:
 //      ask_flag_enter, ask_flag_exits, ask_flag_restore, ask_flag_moves, and
-//      the pass's resize).
-// AN ACT SHOWS THE HIGHEST RUNG IT HAS AND EVERYTHING BELOW IT LANDS AT ONCE,
-// SAVE THE LAST TWO, WHICH ARE ONE ANIMATION: the blend and the act's own
-// flag motions start on the same frame, a Move on the blend's own spring
-// pair (the theme's default spatial pair), an enter, an exit or a resize on
-// the fast spatial pair a flag's size always takes.
+//      the pass's resize). The camera, the blend and a Move run on the
+//      theme's default spatial pair, the lane and a flag's size on the fast
+//      spatial pair a flag's size always takes.
 // THE ACT ITSELF IS AT ONCE EITHER WAY: every decision reads the stored
 // state, so the ladder is presentation alone.
 //
@@ -591,7 +595,7 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // mark holds at once stands, and the blend goes on alone under it. WHERE THE
 // BLEND DOES NOT START the camera's own rule answers (WHICH MOVES): over a
 // map under which NOTHING TRAVELS it may fly by its marks; where a term of
-// the start refuses (a slide, a lane switched, a play, a page, "Remove
+// the start refuses (a slide, a play, a page, "Remove
 // animations", a cold map) it stands at once with the map. A CAMERA WITH NO
 // VISIBLE TRAVEL OF ITS OWN STANDS (fly_camera's own answer) and the blend
 // runs alone.
@@ -607,10 +611,10 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // shortened would clamp the first moving frame at once. A landing the live
 // wall clamps overshoots into that wall's stretch by its excess past the
 // moving wall (3).
-//   THE FLAGS (render.h's A MOVE UNDER A MAP CHANGE). THE CAMERA THAT RIDES
-// THE BLEND IS THE BLEND'S MOTION, NOT A FLIGHT OF THE SECOND RUNG: the act's
-// flag motions run in unison with it as with any blend and land_act is not
-// called. A Move runs in the displayed domain from its flag's place under
+//   THE FLAGS (render.h's A MOVE UNDER A MAP CHANGE) run in unison with it,
+// as beside every flight and every blend (THE LADDER, above), the lane's
+// switch among them. A Move runs in the displayed domain from its flag's
+// place under
 // the map as painted to its committed place under the live map, and laid
 // through a camera on the same share it leaves from the x it was painted at;
 // A MOVE OF THE HOLD POSTURE STAYS HELD and rides the share itself
@@ -633,54 +637,49 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // blend's WHAT LANDS IT AT ONCE); a blend landed alone lets go of its flight,
 // which flies on over the live map (land_map_blend).
 //
-// How each rung holds:
-//   * THE SLIDE OVER THE FLIGHT AND THE FLAGS: a switch of tab or audio view
-//     is another picture (THE PICTURE IS THE SAME, above), so the act's
-//     camera stands at once; and nothing enters after a switch of picture
-//     (each switch lands every flag record, ask_flag_lane asks nothing while
-//     a slide flies, and the restore asks no flag motion on a crossed step,
+// How each holds:
+//   * THE SLIDE OVER THE FLIGHT, THE BLEND AND THE FLAGS: a switch of tab or
+//     audio view is another picture (THE PICTURE IS THE SAME, above), so the
+//     act's camera stands at once and its map lands at once (THE MAP'S
+//     BLEND, WHERE IT STARTS: a slide standing is a term of the start); and
+//     nothing enters after a switch of picture (each switch lands every flag
+//     record, ask_flag_lane asks nothing while a slide flies, and the
+//     restore asks no flag motion on a crossed step,
 //     Undo::restore_history_entry).
-//   * THE FLIGHT OVER THE LANE AND THE FLAGS: at the act's end, where THIS
-//     ACT'S CAMERA FLIES (a flight it started or retargeted) AND THE ACT
-//     WROTE NO MAP, every flag
-//     motion it asked lands at once (FlagWidthMotions::land_act, render.h's
-//     THE LARGER MOTION: each record carries the act it was asked in, and a
-//     label the act changed lands whole): an undo or a redo into the other
+//   * THE FLIGHT WITH THE LANE AND THE FLAGS: an act's flag motions and its
+//     lane's switch run as asked beside its flight, in either audio view and
+//     whether or not it wrote a map — an undo or a redo into the other
 //     column, the phase-reset pastes and Drop's hold from the warp column
-//     fly their camera over the entered column standing placed; an undo
-//     that restores a far marker flies to it over its flag standing; a
-//     nudge whose keep-visible edge-align pages flies over its flag standing
-//     at its committed place, riding the picture. Where the act's camera
-//     does not fly its flag motions run as asked, and so they do where the
-//     act wrote the map, whose flags run with its blend whether its camera
-//     rides it or flies over a map under which nothing travels (THE CAMERA
-//     RIDES THE BLEND, above: a drop's flag enters alike in both). THE ONE
-//     EXCEPTION, THE
-//     HELD COLUMN'S MOVE (render.h's A MOVE, THE HOLD POSTURE: the nudge
-//     under the hold, the undo's or the redo's singleton whose focus the step
-//     moves), rides the flight's own share — the flight itself, one motion
-//     already — and stands.
+//     fly their camera while the outgoing column's flags collapse and the
+//     incoming column's expand; an undo that restores a far marker flies to
+//     it while its flag enters or slides; a nudge whose keep-visible
+//     edge-align pages flies while its flag slides to its committed place,
+//     each record a mark in the song's time on the moving picture. THE HELD
+//     COLUMN'S MOVE (render.h's A MOVE, THE HOLD POSTURE: the nudge under
+//     the hold, the undo's or the redo's singleton whose focus the step
+//     moves) rides the flight's own share — the flight itself, no second
+//     spring — and stands.
 //   * THE LANE OVER ONE FLAG: the switch lands every flag record before the
 //     lane starts, and a marker the switching act makes or puts back is one
-//     of the incoming flags (ask_flag_lane).
-//   * THE SLIDE AND THE LANE OVER THE MAP'S BLEND: an act with a slide
-//     standing or whose lane switches lands its map at once, its camera
-//     with it, and the Moves it asked (THE MAP'S BLEND, WHERE IT STARTS).
+//     of the incoming flags (ask_flag_lane) — the lane's own rule for the
+//     records it replaces, whatever flies beside it.
+//   * THE LANE WITH THE MAP'S BLEND: an act whose lane switches and that
+//     changed the map (a restore into the other column in target view)
+//     starts its blend as any act does, its camera riding it, and the
+//     lane's flags are laid through the shown map frame by frame.
 //   * THE FLIGHT AND THE MAP'S BLEND ARE ONE MOTION WHERE THEY MEET (THE
-//     CAMERA RIDES THE BLEND, above): ONE ANIMATION AN ACT means combined,
-//     never one of the two dropped. An act that changes the map and moves
+//     CAMERA RIDES THE BLEND, above). An act that changes the map and moves
 //     its camera, an act that changes the map under a flight standing, and
 //     an act that flies its camera while a blend goes on each end in one
 //     share for both.
-//   * THE MAP'S BLEND WITH ONE FLAG'S: in unison, above; a Move asked on a
-//     map change runs from its place under the map as painted to its place
-//     under the live map, the blend's own arithmetic on its two frames, and
-//     the pass lays a moving flag at its Move's place alone, so no flag
-//     moves twice (THE MAP'S BLEND, ONE ANIMATION AN ACT).
-//   * ONLY THE ACT'S OWN: a flag motion an earlier act asked runs on through
-//     a later act's flight (4 below), and an act that moves no camera while
-//     an earlier act's flight stands leaves that flight running and its own
-//     flag motions running beside it (5 below).
+//   * THE MAP'S BLEND WITH ONE FLAG'S: a Move asked on a map change runs
+//     from its place under the map as painted to its place under the live
+//     map, the blend's own arithmetic on its two frames, and the pass lays a
+//     moving flag at its Move's place alone, so no flag moves twice (THE
+//     MAP'S BLEND, ONE ANIMATION AN ACT).
+//   * ACROSS ACTS: a flag motion an earlier act asked runs on through a
+//     later act's flight (4 below), and an act that moves no camera while
+//     an earlier act's flight stands leaves that flight running (5 below).
 //   * NOT ON THE LADDER: a flag's corners changing shape in place at a
 //     selection or a press (render.h's FlagCornerMorphs) run beside a flight
 //     as their own rule says.
@@ -869,9 +868,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // travel_px): no instant on screen travels further than the two together, so
 // the landing moves nothing by a visible amount (fly_camera). It runs with
 // Magnify's spring, the scrim's, a
-// flag's corners and every flag motion an earlier act asked, and stops none
-// of them (its own act's flag motions landed at its start where the act
-// wrote no map, THE LADDER);
+// flag's corners and every flag motion, its own act's and an earlier
+// act's, and stops none of them (THE LADDER);
 // FOLLOW's scroll is paused while it flies, as under a fling (main.cpp's
 // pre-paint).
 //
@@ -1577,11 +1575,13 @@ void land_canvas_fade(Viewport& viewport);
 // blend's own spring, so its place is the blend's arithmetic on its two
 // frames and the pass, which lays a moving flag at its Move's place alone,
 // never moves it twice (render.h's A MOVE is the blend's one-mark case).
-// UNDER THE SLIDE AND THE LANE: an act with a slide standing or whose lane
-// switches (its lane's motion asked: the Warp / Phase Reset column, the
-// history view's edges) lands its map at once, a re-render, and the Moves
-// it asked with it, each flag at its committed place (settle_map_blend); a
-// switch of tab or audio view is another picture and lands it too. UNDER A
+// UNDER THE SLIDE: an act with a slide standing lands its map at once, a
+// re-render, and the Moves it asked with it, each flag at its committed
+// place (settle_map_blend); a switch of tab, of audio view or of the history
+// view's bit is another picture and lands it too. BESIDE THE LANE'S SWITCH
+// IT RUNS (THE LADDER): an act that switches the Warp / Phase Reset column
+// and changes the map glides as any does, the collapsing and the expanding
+// flags laid through the shown map. UNDER A
 // CAMERA THE ACT MOVED THE CAMERA RIDES THE BLEND (architect 2026-12-25; THE
 // LADDER's THE CAMERA RIDES THE BLEND), AND A MOVE RUNS WITH BOTH: a Move's
 // two places are the displayed domain's, its start its flag's place under
@@ -1596,7 +1596,7 @@ void land_canvas_fade(Viewport& viewport);
 // WHERE IT STARTS (start_map_blend, the start's one body). ITS FOUR CALL
 // SITES, THE ONE ENUMERATION:
 // THE END OF AN ACT (end_camera_act's settle_map_blend), where the picture's
-// terms hold — no slide stands, the act switched no lane and its picture is
+// terms hold — no slide stands and its picture is
 // the one it began on but for the map (GuiInputHandler::map_blend_stands_over)
 // — WHATEVER ITS CAMERA DID: the act changed the map (THE ACT THAT CHANGED
 // THE MAP, below), or its entry landed a blend that goes on (A RE-WARP WHILE
@@ -1678,7 +1678,7 @@ void land_canvas_fade(Viewport& viewport);
 // in unison), and the playhead's line on it (the blend's `line`) one thing;
 // a delete's or a restore's exits stand at their frames' places on the shown
 // map, and a restore's Moves run with it (ONE ANIMATION AN ACT, above).
-// EVERY OTHER TERM OF THE START STANDS (a slide, a lane switched, a change
+// EVERY OTHER TERM OF THE START STANDS (a slide, a change
 // of tab, audio view or the history view's bit, a play, a page, "Remove
 // animations", a tempo drag standing): there the live map is painted at
 // once, and the act's camera stands at once with it.

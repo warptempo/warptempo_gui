@@ -888,10 +888,10 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // the pixels the user saw (head.painted), and the live map their
     // committed places are painted through (A MOVE UNDER A MAP CHANGE,
     // below). Where the step's
-    // camera flies, the act's end lands every motion asked here, the flight
-    // the one motion shown (canvas_scroll.h's THE LADDER; the held column's
-    // Move, the singleton arm's below, excepted) — BUT A STEP THAT CHANGES
-    // THE MAP KEEPS THEM RUNNING: a camera its tail moves rides the map's
+    // camera flies, every motion asked here runs beside the flight
+    // (canvas_scroll.h's THE LADDER; the held column's Move, the singleton
+    // arm's below, on the flight's own share) — AND WHERE THE STEP CHANGES
+    // THE MAP a camera its tail moves rides the map's
     // blend, one motion on one share, and every motion asked here runs with
     // both (architect 2026-12-25; canvas_scroll.h's THE LADDER, THE CAMERA
     // RIDES THE BLEND). A STEP THAT SWITCHES
@@ -1085,10 +1085,9 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // step ends in; ahead of the kick, whose rebuild lays the incoming flags
     // at the motion's first share. WHERE THE STEP'S CAMERA FLIES (the column
     // is no part of the picture it travels over, GuiCameraPicture), the
-    // larger motion shows: the act's end lands the lane, and the camera
-    // flies over the entered column standing placed (canvas_scroll.h's THE
-    // LADDER); where it does not, the lane moves over the standing picture:
-    // one motion either way.
+    // lane moves beside the flight, and beside the map's blend where the
+    // step changed the map (canvas_scroll.h's THE LADDER); where it does
+    // not, the lane moves over the standing picture.
     if (lane_switch) ask_flag_lane(app, lane_outgoing);
     else if (walk != nullptr && walk->last && walk->lane0 != nullptr)
         ask_flag_lane(app, walk->lane0);

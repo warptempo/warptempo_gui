@@ -1773,14 +1773,12 @@ static const CueDraw* previous_painted(const CueKey& key,
 // at, carrying the motion that stood (a resize's or an enter's, its px
 // velocity and its spring's clock, GuiSpring::hand_over), any enter
 // landing — none where the change is nothing, the
-// values stand under the hand, the relabel seat stands (FlagWidthMotions::
-// relabel_seat: an act whose camera flies) or the capacity is spent, the
+// values stand under the hand or the capacity is spent, the
 // flag then at its lane's width; else its resize's where a record stands
 // for its key; else its enter's where one stands; else, where an act asked
 // its key, an enter started from 0 (its first frame records the time and
 // moves nothing); otherwise its lane's (lane_paint_x1: whole where the lane
-// rests). A record started here carries its act (FlagWidthMotions' `act`):
-// an enter its ask's, a resize the act standing. Every record of the flag
+// rests). Every record of the flag
 // LANDS — dropped, the flag at its lane's width — where the system's
 // animations are off, a marker drag carries the flag's marker or the flag
 // has no pixel on the lane; an ask past the capacity starts none. `was` is
@@ -1822,13 +1820,12 @@ static void seat_flag_width(CueDraw& c, FlagWidthMotions* m, int x0, int w,
         drop_records();
         const double from   = was->paint_x1 - was->box_x0;
         const double change = (c.box_x1 - c.box_x0) - from;
-        if (under_hand || m->relabel_seat || change == 0.0 ||
+        if (under_hand || change == 0.0 ||
             m->resizes.size() >= FlagWidthMotions::kCapacity)
             return;
         FlagWidthMotions::Resize nr;
         nr.key    = c.key;
         nr.from_w = from;
-        nr.act    = m->act;
         nr.spring.hand_over(1.0, 0.0, v_px / change,
                             FlagWidthMotions::kFlagWidthMinVisiblePx /
                                 std::abs(change),
@@ -1849,7 +1846,6 @@ static void seat_flag_width(CueDraw& c, FlagWidthMotions* m, int x0, int w,
         if (m->enters.size() >= FlagWidthMotions::kCapacity) return;
         FlagWidthMotions::Enter nr;
         nr.key = c.key;
-        nr.act = ask->act;
         nr.spring.animate_to(1.0, 0.0,
                              FlagWidthMotions::kFlagWidthMinVisiblePx /
                                  (c.box_x1 - c.box_x0));

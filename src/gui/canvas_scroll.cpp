@@ -1074,16 +1074,14 @@ GuiCameraAct GuiInputHandler::begin_camera_act() {
 // with its flight; else the map's blend is settled (settle_map_blend) and
 // the camera answers on its verdict — WHERE THE BLEND STARTED AND A CAMERA
 // IS TO RIDE IT, the flight begun or retargeted with the blend's share
-// (fly_camera), the act's flag motions running in unison with both and a
-// held Move riding the share; else THE CAMERA'S OWN RULE: it FLIES where an
-// animated writer moved it, no at-once one ran, the picture is the one it
-// started on (or one under whose new map nothing travels), no page stands
-// over the lanes and the system animates — and then, by THE LADDER, every
-// flag motion an act that wrote no map asked lands at once
-// (FlagWidthMotions::land_act), the held column's Move excepted; a flight the
-// act left unmoved GOES ON from the camera shown, the act's flag motions
-// running beside it; else the act's camera stands at once, a flight standing
-// has LANDED (the entry's seat) and the act's flag motions run as asked.
+// (fly_camera); else THE CAMERA'S OWN RULE: it FLIES where an animated
+// writer moved it, no at-once one ran, the picture is the one it started on
+// (or one under whose new map nothing travels), no page stands over the
+// lanes and the system animates; a flight the act left unmoved GOES ON from
+// the camera shown; else the act's camera stands at once and a flight
+// standing has LANDED (the entry's seat). THE ACT'S FLAG MOTIONS RUN AS
+// ASKED IN EVERY ARM (THE LADDER), a held Move riding the share of the
+// flight this act started or retargeted.
 void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
     GuiCameraFlight& f = app.camera_flight;
     GuiMapBlend&     b = app.map_blend;
@@ -1101,7 +1099,7 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
     // the flight's spring never touched — and nothing is re-based.
     if (a.flying && !moved && b.seated_flown && now == a.picture &&
         b.to_hash == now.map_hash && !b.seated_painted.empty() &&
-        map_blend_stands_over(a, act) && map_blend_may_run()) {
+        map_blend_stands_over(a) && map_blend_may_run()) {
         b.live            = true;
         b.flown           = true;
         b.shown           = std::move(b.seated_painted);
@@ -1178,13 +1176,9 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
         gui_animators_enabled();
     if (by_marks && can_fly) {
         fly_camera(a.shown, after, a.flying, /*with_blend=*/false);
-        if (f.live) {
-            f.act = act;
-            // THE LARGER MOTION (THE LADDER): an act that changed no map
-            // lands its flag motions under its flight; one that wrote the
-            // map keeps them running, as under its blend.
-            if (!st.changed) app.flag_widths.land_act(act);
-        }
+        // THE ACT'S FLAG MOTIONS RUN BESIDE ITS FLIGHT (THE LADDER), a held
+        // Move on the flight's own share (its act the flight's).
+        if (f.live) f.act = act;
         return;
     }
     if (!moved && a.flying && can_fly) {
@@ -1990,8 +1984,8 @@ void keep_act_painted_map(AppState& app) {
 
 // THE ACT'S END (the rule's WHERE IT STARTS and ONE ANIMATION AN ACT;
 // architect 2026-12-25). THE START IS ASKED WHERE THE PICTURE'S TERMS STAND
-// (map_blend_stands_over: no slide, no lane switched by this act, the tab,
-// the audio view and the history view's bit as the act began), WHATEVER THE
+// (map_blend_stands_over: no slide, and the tab, the audio view and the
+// history view's bit as the act began), WHATEVER THE
 // ACT'S CAMERA DID; the start's own terms then answer (start_map_blend):
 // STARTED where the act changed the map (`changed`: the live map's word now
 // against the one the act's entry read, both camera_picture's, so no body of
@@ -2010,7 +2004,7 @@ GuiMapSettle GuiInputHandler::settle_map_blend(const GuiCameraAct& a,
     const GuiCameraPicture now = camera_picture(app, audio);
     GuiMapSettle st;
     st.changed = now.map_hash != a.picture.map_hash;
-    st.stood   = map_blend_stands_over(a, act);
+    st.stood   = map_blend_stands_over(a);
     if (st.stood) st.start = start_map_blend();
     b.seated          = false;
     b.seated_flown    = false;
@@ -2026,13 +2020,12 @@ GuiMapSettle GuiInputHandler::settle_map_blend(const GuiCameraAct& a,
 }
 
 // THE PICTURE'S TERMS OF A START AT AN ACT'S END (settle_map_blend's, and the
-// put-back's in end_camera_act): no slide stands, the act switched no lane,
-// and the tab, the audio view and the history view's bit are the ones the
-// act began on.
-bool GuiInputHandler::map_blend_stands_over(const GuiCameraAct& a,
-                                            uint64_t act) const {
-    const FlagWidthMotions::Lane& lane = app.flag_widths.lane;
-    return !app.canvas_slide.live && !(lane.live && lane.act == act) &&
+// put-back's in end_camera_act): no slide stands, and the tab, the audio
+// view and the history view's bit are the ones the act began on. A SWITCH OF
+// THE WARP / PHASE RESET COLUMN IS NO TERM: the lane's motion runs beside
+// the blend, as every flag's does (canvas_scroll.h's THE LADDER).
+bool GuiInputHandler::map_blend_stands_over(const GuiCameraAct& a) const {
+    return !app.canvas_slide.live &&
            app.active_tab_view == a.picture.tab_view &&
            app.active_audio_view == a.picture.audio_view &&
            app.history_mode.active == a.picture.history;

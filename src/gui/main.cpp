@@ -3093,9 +3093,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         paint_handler.damage_trim_flags();
         // THE CORNERS' SEAT ENDS HERE (render.h's FlagCornerMorphs): every
         // pass this frame owes — the owed rebuild, the flag cache's check,
-        // the repaint above — has read it, and the drag's re-key with it;
-        // AND THE RELABEL SEAT (FlagWidthMotions::relabel_seat, an act whose
-        // camera flew: its label changes landed whole in those passes).
+        // the repaint above — has read it, and the drag's re-key with it.
         input_handler.lower_flag_seats();
         // THE GL CANVAS'S FRAME OPENS (2026-10-13, canvas_sink.h): the frame
         // about to paint writes its draw list's clip again and builds the
