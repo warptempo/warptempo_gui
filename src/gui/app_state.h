@@ -509,8 +509,9 @@ struct DragState {
 
 // -- THE VALUE DRAG (architect 2026-09-10) ----------------------------------
 //
-// THE FLAG'S OTHER DRAG, and the ONE gesture that changes a marker's VALUE
-// with the pointer. While the VALUE DRAG LAMP stands lit (bare `[`, a one-shot
+// THE FLAG'S VERTICAL DRAG, and the pointer gesture that steps the value
+// UNDER THE PRESS (the tempo drag below, 2026-12-24, writes the tempo of the
+// marker BEFORE the pressed one). While the VALUE DRAG LAMP stands lit (bare `[`, a one-shot
 // spent by the drag it arms, and permanently lit under grid iterations,
 // 2026-10-11 — value_drag_armed and value_drag_posture, below, where the
 // posture's whole contract lives)
@@ -539,9 +540,9 @@ struct DragState {
 // IT IS THE MARKER DRAG'S SIBLING, NOT ITS STATE: DragState above holds a
 // POSITION proposal in the displayed domain with walls, an overlay and a
 // commit-time column snap, and none of that has a meaning here — a value has
-// no map, no column and no reorder. The two never stand together (the crossing
-// forks on the posture and begins exactly one of them), and each keeps its own
-// record so neither has to carry a field the other reads.
+// no map, no column and no reorder. The flag's drags never stand together (the
+// crossing forks on the postures and begins at most one of the three), and each
+// keeps its own record so none has to carry a field another reads.
 //
 // NOTHING HERE IS A CANCEL ORIGIN, the standing rule: pointer gestures have no
 // cancel (no key arrives mid-drag, architect 2026-10-30), and any end
@@ -595,6 +596,83 @@ struct ValueDragState {
     // tempo_inherits/tempo_cents PAIR (a pass converted and dragged back to its
     // own base moved the pair, not the cents). Empty on a bound drag by
     // construction — that arm pushes nothing.
+    std::vector<GuiWarpMarker> pre_drag_snapshot;
+};
+
+// -- THE TEMPO DRAG (architect 2026-12-24) -----------------------------------
+//
+// THE FLAG'S THIRD DRAG: in target view on the warp column, the value drag
+// lamp dark, a plain flag press-and-drag is THE PREVIOUS MARKER'S CENT STEP,
+// THE COUNT READ FROM THE PEN'S PLACE (the rule's one statement is at the
+// head of tempo_drag.h; the posture at tempo_drag_posture, below). This is
+// its record, from the threshold crossing to the lift.
+//
+// IT IS THE OTHER TWO DRAGS' SIBLING, NOT THE STATE OF EITHER: DragState
+// above holds a POSITION proposal with an overlay, walls and a reorder at the
+// commit, and this drag moves no marker — the grabbed marker's time_frame is
+// never written; ValueDragState holds a step count of the PRESSED cell read
+// off a vertical travel, and this drag writes ANOTHER marker's tempo (the
+// governor's) from a horizontal place. The crossing begins at most one of the
+// three, so at most one of the records is ever live.
+//
+// NOTHING HERE IS A CANCEL ORIGIN, the standing rule: every end commits what
+// stands. `start_cents` and `origin_target` are the anchors the per-motion
+// cent is derived from, absolute against the begin, and `pre_drag_snapshot`
+// is the undo payload.
+struct TempoDragState {
+    bool    active   = false;
+    // THE GRABBED MARKER, M: the pressed flag's index in the warp store. The
+    // drag writes NOTHING on it; it is read for its frame alone (the place
+    // the cent is found for, and the image the playhead is towed to). Its
+    // index holds for the drag's life: no frame is written, so no reorder.
+    int     marker   = -1;
+    // THE GOVERNOR, G: the nearest marker strictly before M's frame that
+    // survives into the render (find_immediate_prior, warpmarkers_ops.h),
+    // the one marker this drag writes, and of it the tempo alone.
+    int     governor = -1;
+    // THE PRESS'S REAL PLACE (window px), the marker drag's own anchor: the
+    // pen's travel is counted from it, so the flag tracks the pen as grabbed
+    // and the crossing's own travel is part of the count.
+    double  press_x  = 0.0;
+    // M'S PLACE ON THE TARGET TIMELINE AT THE BEGIN, in target frames, as
+    // painted (the displayed map's image of its frame).
+    double  origin_target = 0.0;
+    // TARGET FRAMES A DEVICE PX AT THE ZOOM STANDING AT THE BEGIN (the item
+    // basis's step, the one the grabbed flag was painted on). HELD, never
+    // re-read: a squeeze that brings the song's end inside the window moves
+    // the camera under the pen (the kick's reclamp), and a count read from
+    // the live camera would feed its own write back into itself.
+    double  frames_per_px = 0.0;
+    // THE SEED (warp_tempo_step_start, warpmarkers_ops.h, the step's own
+    // body): the governor's cents and typed scale at the begin, the
+    // EFFECTIVE pair where it is a pass, which the first write freezes it to
+    // owning at — ValueDragState's start_value and start_scale exactly.
+    int64_t               start_cents = 0;
+    std::optional<double> start_scale;
+    // THE STEP'S WALLS AS THEY STAND FOR THIS GOVERNOR, both asked of the
+    // step's move owner at the begin (warp_tempo_step_move: the bracket, and
+    // a deviation chain's last term). They hold for the drag's life: the
+    // total and the last term move by one delta, so neither wall's distance
+    // from the begin changes.
+    int64_t min_cents = 0;
+    int64_t max_cents = 0;
+    // THE CENT THE LAST MOTION LANDED ON, the begin's seed until one moves
+    // it: a motion whose cent has not moved writes nothing and owes nothing
+    // (ValueDragState's last_steps), so a pass governor is frozen at the
+    // first cent that differs, never by the crossing alone.
+    int64_t last_cents = 0;
+    // WHAT THE CENT IS FOUND ON (tempo_cents_placing_frame,
+    // warp_frame_map_view.h): the live map's own resolved list as it stood
+    // at the begin (TargetWarpFrameMapCache::resolved, the resolver's output
+    // the standing map was built from) and the slots in it that carry the
+    // governor's tempo — its own, then each pass's that inherits it. Taken
+    // once: the drag changes nothing else of the store, so every candidate
+    // is this list with those slots' cents replaced.
+    std::vector<MarkerForRender> resolved;
+    std::vector<std::size_t>     carriers;
+    // The undo payload, captured at the begin and pushed by the lift iff the
+    // governor's tempo_inherits / tempo_cents PAIR moved (the value drag's
+    // commit, one body: warp_tempo_drag_commit, warpmarkers_ops.h).
     std::vector<GuiWarpMarker> pre_drag_snapshot;
 };
 
@@ -973,9 +1051,12 @@ struct RegionDragState {
 // A CROSSING of drag_moved_threshold_px() (travel_passes_slop from the
 // press; the platform's touch slop, every drag's one gate, architect
 // 2026-11-30) begins
-// the reposition drag, or the value drag where
-// value_drag_posture holds (the lamp lit), or nothing where
-// horizontal_flag_drag_refused holds — the click's acts already stand from the press, so the
+// one of the flag's three drags: the value drag where
+// value_drag_posture holds (the lamp lit), the tempo drag where
+// tempo_drag_posture holds (target view on the warp column, the lamp dark;
+// architect 2026-12-24), else the reposition drag — or nothing, where the
+// drag it would begin refuses its subject. The click's acts already stand
+// from the press, so the
 // crossing runs no act. A lost button, the force-end finalizer and the touch
 // layer's ABNORMAL end (a touch hard end) disarm and seed nothing —
 // none of them is a clean click sequence, and the click itself is not theirs
@@ -1002,10 +1083,11 @@ struct RegionDragState {
 // so the plain arm itself is unconditional: even a press whose drag will refuse
 // must arm, because the motionless release still owes the SEED. THE VALUE
 // DRAG's posture (value_drag_posture, the lamp's answer) forks first into
-// the vertical gesture; with the lamp dark the view's refusal
-// (horizontal_flag_drag_refused) claims T+W whole — the home-view binding's
-// one off-home flag state — and T+P under grid iterations, dropping the
-// gesture, so the horizontal drag's one remaining gate is the lock.
+// the vertical gesture; with the lamp dark THE TEMPO DRAG's posture
+// (tempo_drag_posture) claims T+W whole — the home-view binding's one
+// off-home flag state, where that drag moves no marker and asks its own
+// gate of the governor it writes — so the horizontal marker drag's one
+// remaining gate is the lock.
 //
 // Session-only, never serialized. Cleared on the crossing (either the drag
 // takes over or the arm is spent), on release / lost button, by the force-end
@@ -1409,7 +1491,7 @@ enum class DoubleClickSurface {
 //                 next candidate at the PRESS's place, with the press's cell,
 //                 so the pairing stays press-to-press and a pair straddling a
 //                 seam opens the cell the first tap named. A press that
-//                 becomes a marker or value drag seeds nothing. A toggle tap
+//                 becomes a marker, tempo or value drag seeds nothing. A toggle tap
 //                 (the barrel, or ADD SEL lit on the flag box) seeds and
 //                 consumes nothing: no editor opens while a selection is
 //                 being built.
@@ -2257,7 +2339,9 @@ enum class RedesignButton {
     // EIGHTH member, IMMEDIATELY RIGHT OF ADD TO SELECTION (his reason: arm
     // Add to Selection, pick several flags, then arm this and drag them).
     // Bare `[`, a ONE-SHOT LAMP over AppState::value_drag_lamp: lit,
-    // every flag drag is the value drag in every view; dark, none is; the
+    // every flag drag is the value drag in every view; dark, none is (each
+    // is a sideways one: the marker drag, or in target view on the warp
+    // column the tempo drag, tempo_drag_posture); the
     // lift of a value drag that began puts it out (the rule is at
     // value_drag_posture). ITS FACE: the selected face while ARMED
     // (value_drag_armed: the lamp lit, or grid iterations standing), the
@@ -2488,9 +2572,10 @@ inline int64_t long_press_timeout_ms() {
 //   * RegionDragState — THE SWEEP, the TRIM arm lamp's touch drag, through
 //     apply_region_drag_motion's own gate;
 //   * PendingMarkerPress — the flag's plain press, its click already acted
-//     at the press (2026-08-17); its crossing is the ONE fork for both of
-//     the flag's drags, the horizontal reposition drag and the value drag
-//     (value_drag_posture, the lamp's).
+//     at the press (2026-08-17); its crossing is the ONE fork for the
+//     flag's three drags, the horizontal reposition drag, the value drag
+//     (value_drag_posture, the lamp's) and the tempo drag
+//     (tempo_drag_posture, 2026-12-24).
 // A FLAG, THE PANS AND THE SWEEPS SHARE THE ONE SLOP (architect 2026-11-21:
 // "what is the slop on the drag? Is it the same as on the markers? If not,
 // it should be").
@@ -2512,9 +2597,9 @@ inline int64_t long_press_timeout_ms() {
 // stays armed); once a drag, always a drag, so dragging back near the press
 // has no dead zone. No placed travel is lost at the crossing: the head drag
 // and the sweep place absolutely at the crossing motion's own column, and the
-// marker drag folds the whole press-to-crossing travel into its
-// first step (the value drag counts its steps from the crossing,
-// ValueDragState::origin_y).
+// marker drag and the tempo drag each fold the whole press-to-crossing
+// travel into their first step (the value drag counts its steps from the
+// crossing, ValueDragState::origin_y).
 inline int drag_moved_threshold_px() {
     return platform_gestures().touch_slop_px;
 }
@@ -3537,7 +3622,9 @@ struct AppState {
     //     file's own ceiling; the one exception: a target-view map edit that
     //     lengthens the domain under that standing level and camera, a tempo
     //     step or Value Drag, whose tail re-seats the focus
-    //     (warp_tempo_write_tail), settles the same five-field camera at the
+    //     (warp_tempo_write_tail), or a tempo drag's motion, whose kick
+    //     re-validates the camera and whose tow scrolls nothing
+    //     (TempoDragOps::apply_motion), settles the same five-field camera at the
     //     chokepoint and so keeps the bit, at a level then neither the working
     //     zoom nor the file's ceiling, until the next camera change puts it
     //     out).
@@ -3969,7 +4056,8 @@ struct AppState {
     //   band — each frame's one rebuild taking them all: nothing stops it but
     //   its own rest, and it stops nothing. ONE HOLD, ON THE PLATE ALONE:
     //   while the displayed basis is frozen (displayed_basis_frozen: a
-    //   marker or value drag, or a press aimed at a painted subject)
+    //   marker or value drag, or a press aimed at a painted subject; not a
+    //   tempo drag, whose own motions rebuild the plate)
     //   the step kicks no rebuild, since a synchronous rebuild there would
     //   publish what the freeze holds back (the value drag's live map); the
     //   spring runs on, and the first frame after the freeze republishes at
@@ -4557,7 +4645,8 @@ struct AppState {
     // pair may stand lit together after, and neither road cards for it.
     // THE VALUE DRAG LAMP IS NO EXCLUSION EITHER: the two may stand lit
     // together harmlessly and by construction — a plain press on the PAYLOAD
-    // under the sticky ctrl arms nothing, so no tempo drag can begin there
+    // under the sticky ctrl arms nothing, so no drag of a flag's tempo can
+    // begin there, the value drag's or the tempo drag's,
     // and the value drag lamp stays lit for a bound cell or a later press
     // (the account is at value_drag_posture).
     bool          add_to_selection = false;
@@ -4860,12 +4949,20 @@ struct AppState {
     DragState     drag;
 
     // THE FLAG'S VALUE DRAG (2026-09-10), the marker drag's sibling and never
-    // its neighbour: the crossing forks on the VALUE DRAG's posture and begins
-    // at most one of the two, so at most one of these records is ever live.
+    // its neighbour: the crossing forks on the postures and begins at most
+    // one of the flag's three drags, so at most one of these records is ever
+    // live.
     // Cleared at every gesture end through the same three roads (release /
     // lost button / the force-end finalizer, all of which COMMIT) and by the
     // load's own wholesale reset. The whole contract is at ValueDragState.
     ValueDragState value_drag;
+
+    // THE TEMPO DRAG (architect 2026-12-24), the flag's third drag and the
+    // sibling of the two above: the crossing begins at most one of the three.
+    // Cleared at every gesture end through the same three roads (release /
+    // lost button / the force-end finalizer, all of which COMMIT) and by the
+    // load's wholesale reset. The record's contract is at TempoDragState.
+    TempoDragState tempo_drag;
 
     // THE SWEEP's drag state (the TRIM arm lamp's touch sweep).
     // Cleared on button release / lost button, by the force-end finalizer, and
@@ -4975,7 +5072,9 @@ struct AppState {
     // the flags still on screen. THE PROMOTE IS NOT BEHIND THE DISPLAYED-BASIS
     // FREEZE, unlike the basis pair's: the flag SURFACE blits unconditionally
     // (a marker or value drag rebuilds it at every motion and the dragged flag
-    // must move on screen), so the stash that describes it promotes with it. The
+    // must move on screen; a tempo drag stands outside the freeze, its kick
+    // rebuilding plate and flags together), so the stash that describes it
+    // promotes with it. The
     // rebuild's own damage is every cue it changed and the playhead's line
     // where its stem record changed (2026-11-16, maybe_rebuild_flag_cache's
     // tail: the cues that differ from the rebuild before, and the line,
@@ -5721,12 +5820,15 @@ struct AppState {
         // from a contact's press on it that acts (the marker's click, a
         // toggle under ADD SEL or the barrel, an `h` item's focus click;
         // GuiInputHandler::hold_flag_at, at the press) until the contact
-        // lifts or the press becomes a drag, DRAGGED from the moment a
-        // marker drag or a value drag begins on it until the lift
+        // lifts or the press becomes a drag, DRAGGED from the moment one of
+        // the flag's three drags begins on it — a marker drag, a tempo drag
+        // (architect 2026-12-24: the grabbed flag wears the dragged state as
+        // a marker drag's does) or a value drag — until the lift
         // (GuiInputHandler::settle_held_flag, the settle's, from the drags'
         // own states and the pointer's held bit: no clock). Keyed by the
-        // flag's CueKey, which neither drag moves while it runs (a drag
-        // paints through its overlay and writes the frame at the lift). ITS
+        // flag's CueKey, which no drag moves while it runs (the marker drag
+        // paints through its overlay and writes the frame at the lift; the
+        // other two write no frame at all). ITS
         // LAYER LANDS AT ONCE, both ways — the chrome's own press shows at
         // the touch — and its corners run to their new radius on the
         // spring (render.h's FlagCornerMorphs); at the lift the flag returns to its rest, or, where the
@@ -9408,9 +9510,10 @@ inline int64_t snap_authored_frame(double frame) {
 }
 
 // The single query for "some pointer gesture is in flight" — a marker
-// drag or any other gesture on the canvas, SIX MEMBERS in the body's
+// drag or any other gesture on the canvas, SEVEN MEMBERS in the body's
 // order: the marker reposition drag, THE VALUE
-// DRAG (2026-09-10, the flag's vertical one), the strip-row
+// DRAG (2026-09-10, the flag's vertical one), THE TEMPO DRAG (2026-12-24,
+// the flag's sideways one in target view on the warp column), the strip-row
 // zoom/pan drag (scroll_drag, the pending click of the navigation surface),
 // the sweep (region_drag, the TRIM or ADD SEL sweep), A TRIM FLAG'S PRESS
 // (trim_flag_press, from its press through its drag to the lift, architect
@@ -9456,12 +9559,15 @@ inline int64_t snap_authored_frame(double frame) {
 // (beside the basis owners, below) tests a SUBSET of these members under its
 // own derivation — the absolute painted-subject drag, the pending that
 // aims it, and the value drag, which is there for the opposite reason (it
-// writes the live store per motion) — and answers a different question ("the displayed paint basis
+// writes the live store per motion and its picture holds until its lift;
+// the tempo drag writes it per motion too and is NO member, its picture
+// following at once) — and answers a different question ("the displayed paint basis
 // may not move", not "some pointer gesture is live"). Each states its own
 // membership; neither reads the other.
 inline bool any_pointer_gesture_active(const AppState& app) {
     return app.drag.active ||
            app.value_drag.active ||
+           app.tempo_drag.active ||
            app.scroll_drag.active ||
            app.region_drag.active ||
            app.trim_flag_press.active ||
@@ -9474,7 +9580,7 @@ inline bool any_pointer_gesture_active(const AppState& app) {
 // TRANSCRIPTION — laying the resets down over the steady source waveform in
 // the rough pattern of the exposition's, fine-tuned later in T+P, "the same
 // as S+W and T+W"; T+P alone reveals a reset's effect). THE ANALOGY HE GAVE:
-// T+W allows no horizontal movement, while S+P allows the normal phase-reset
+// T+W allows no horizontal movement of a marker, while S+P allows the normal phase-reset
 // operations — drop (with the lead-in, one calculation through the live map
 // at the drop, drop_at_playhead_source_frame), drag (no offset) and nudge —
 // but paints NO LEAD-IN OVERLAY ("the purpose of the overlay is
@@ -9495,7 +9601,15 @@ inline bool any_pointer_gesture_active(const AppState& app) {
 // number): (1) the bare UP/DOWN TEMPO CENT STEP in W+target
 // (adjust_tempo_cents — singleton and group, the singleton freezing a pass to
 // owning as it does in source view, 2026-09-13), the WHOLE tempo surface,
-// dispatched without consulting this predicate; (2) the phase-reset
+// dispatched without consulting this predicate — AND THE POINTER'S TWO HANDS
+// ON THAT SAME STEP: the value drag's tempo arm (the lamp lit,
+// value_drag_posture) and THE TEMPO DRAG (architect 2026-12-24, the lamp
+// dark: a flag dragged sideways in W+target steps THE PREVIOUS MARKER's
+// tempo to the cent that puts the flag under the pen; tempo_drag_posture,
+// and the rule at the head of tempo_drag.h). The drag is this exception's
+// member and no placement: the grabbed marker's time_frame is never written
+// — its IMAGE moves, as it moves under the arrows' step of that same
+// previous marker — so W+target stays without a placement; (2) the phase-reset
 // propagate (a warp-column gesture that authors phase resets and moves no
 // warp marker, so pressed in W+target it places nothing inside the map the
 // view is drawn from; its paste lands in the P column of the audio view it
@@ -9540,20 +9654,23 @@ inline bool any_pointer_gesture_active(const AppState& app) {
 // declaration.
 // WHAT IS OMITTED, and it is the positional family entire — all of it the
 // WARP column's block: the marker DROP (bare `s` and the empty-lane
-// double-click), the flag DRAG, the bare Left/Right position nudge, and the
+// double-click), the flag's MARKER DRAG (the reposition, marker_drag.cpp),
+// the bare Left/Right position nudge, and the
 // BPM opener — which is omitted for a reason of its own, rewriting tempo
 // through a derivation over a SPAN rather than editing one marker's value.
-// Those four refuse in T+W — three of them through this predicate, the flag
-// DRAG structurally (T+W is horizontal_flag_drag_refused's, so the
-// crossing's horizontal path never sees it). W+target has no pointer
-// authoring gesture that MOVES anything: bare Left/Right there with a
-// selection is a consumed refusal, and its pointer vocabulary is the payload
-// double-click, an editor open. There is no warp position authoring in
+// None of the four acts in T+W — three of them refusing through this
+// predicate, the MARKER DRAG structurally: the crossing never begins it
+// there, T+W being the value drag's under the lamp and the tempo drag's with
+// it dark (tempo_drag_posture). W+target has no gesture that MOVES A MARKER:
+// bare Left/Right there with a selection is a consumed refusal, and its
+// pointer vocabulary is the payload double-click, an editor open, and the
+// two drags of exception (1), which write a tempo. There is no warp
+// position authoring in
 // target view at all (2026-07-24), and exception (5) admits no gesture that
 // moves a marker. WHAT THE REFUSAL LOOKS LIKE (2026-08-30): the keyboard
 // routes say "Markers are placed/moved in source view" on a card and the
-// BPM opener's own is "BPM iterations work in source view", while the two
-// POINTER routes (the empty lane's double-tap drop and the flag drag) stay
+// BPM opener's own is "BPM iterations work in source view", while the one
+// POINTER route that refuses (the empty lane's double-tap drop) stays
 // SILENT, gesture-class, the unmoved marker being the answer.
 // SIX CALL SITES, re-grepped 2026-11-21 (every one answers TRUE in
 // every P-column state through this body's own P arm, S+P and T+P alike):
@@ -11891,11 +12008,12 @@ inline bool value_drag_armed(const AppState& a) {
 //     value_drag_armed): every plain flag press-and-drag is the
 //     value drag on whatever value_drag_target answers, and a press on a cell
 //     it cannot step is the silent non-event — never the horizontal move;
-//   * LAMP DARK — NO, IN EVERY VIEW: no flag drag is the value drag. Where
-//     the view refuses the horizontal move (horizontal_flag_drag_refused,
-//     below: T+W, and T+P under grid iterations) a flag press-and-drag does
-//     NOTHING; everywhere else it is the horizontal marker drag (S+W, and
-//     T+P with grid iterations dark);
+//   * LAMP DARK — NO, IN EVERY VIEW: no flag drag is the value drag, and
+//     every flag drag is a horizontal one. In target view on the warp column
+//     it is THE TEMPO DRAG (tempo_drag_posture, below; architect
+//     2026-12-24), which moves no marker; everywhere else — S+W, S+P and
+//     T+P — it is the horizontal marker drag. (Dark means grid iterations
+//     dark too: the mode arms the value drag by itself, value_drag_armed.);
 //   * THE `h` HISTORY VIEW — NO, lit or dark: its flags are the mode's DIFF
 //     flags, whose plain press is the mode's own focus click and arms no
 //     PendingMarkerPress, and whose indices belong to a different list (the
@@ -11929,51 +12047,59 @@ inline bool value_drag_armed(const AppState& a) {
 // IT MAY BE TRUE WHILE ADD TO SELECTION IS LIT, and the two compose PER BOX
 // (2026-09-19): the sticky ctrl turns a plain press on the PAYLOAD into
 // the membership toggle, which arms nothing, so no crossing exists THERE to
-// begin either drag. ON A BOUND CELL the lamp folds nothing, so the plain
+// begin any drag. ON A BOUND CELL the lamp folds nothing, so the plain
 // press arms what this posture arms.
 //
-// ONE READER, re-derived 2026-10-30, asking this and then
-// horizontal_flag_drag_refused: the THRESHOLD
+// ONE READER, re-derived 2026-12-24, asking this and then
+// tempo_drag_posture: the THRESHOLD
 // CROSSING (input_pointer.cpp's pending-marker-press arm, which begins the
-// value drag or nothing while this is true, and nothing at all where the
-// other is).
+// value drag or nothing while this is true, the tempo drag or nothing where
+// the other is, and the marker drag where neither is).
 inline bool value_drag_posture(const AppState& a) {
     return !a.history_mode.active && value_drag_armed(a);
 }
 
-// DOES THE VIEW REFUSE THE FLAG'S HORIZONTAL DRAG — the dark lamp's other
-// half (architect 2026-10-11): where this is true and value_drag_posture
-// above is false, a flag press-and-drag does NOTHING. Its two clauses are
-// exactly where the horizontal move cannot act:
-//   * TARGET VIEW ON THE WARP COLUMN — the home-view binding refuses the
-//     horizontal warp drag there, and this is where the crossing enforces it
-//     (marker_drag.begin_drag asks no home-view test of its own);
-//   * TARGET VIEW ON THE PHASE COLUMN WHILE GRID ITERATIONS IS LIT — the
-//     iteration lock refuses the horizontal move (authoring_locked would drop
-//     it at the crossing anyway).
-// Source view and T+P with grid iterations dark are false: the horizontal
-// drag authors there. The `h` view is false: its flags arm no drag at all
-// (value_drag_posture's account). The same reader as value_drag_posture,
-// asking it second.
-inline bool horizontal_flag_drag_refused(const AppState& a) {
-    if (a.history_mode.active) return false;
-    if (a.active_audio_view != 'T') return false;
-    switch (a.active_markers_view) {
-        case 'W': return true;
-        case 'P': return a.iteration_mode_enabled;
-    }
-    return false;
+// IS THE FLAG'S PLAIN DRAG THE TEMPO DRAG HERE — the dark lamp's fork
+// (architect 2026-12-24; his words and the rule's one statement are at the
+// head of tempo_drag.h): IN TARGET VIEW ON THE WARP COLUMN WITH THE VALUE
+// DRAG UNARMED, a plain flag press-and-drag past the drag gate is THE TEMPO
+// DRAG — the previous marker's cent step, the count read from the pen's
+// place. It is where the horizontal MARKER drag cannot act: the home-view
+// binding places no warp marker in target view
+// (active_column_authoring_allowed, above), and this drag places none — the
+// grabbed marker's frame is never written, so it is a member of that
+// binding's exception (1), the tempo surface, and no placement. THE FOUR
+// STATES OF THE DARK LAMP, each with its one drag: S+W,
+// S+P and T+P the marker drag, T+W this one. UNDER GRID ITERATIONS IT IS
+// FALSE in every view: the mode arms the value drag by itself
+// (value_drag_armed), so value_drag_posture above answers first and this
+// predicate says so too rather than leaning on the order it is asked in.
+// The `h` view is false: its flags arm no drag at all (value_drag_posture's
+// account). THE VALUE DRAG LAMP IS NOT READ PAST THAT AND NOT SPENT: a tempo
+// drag begins only with it dark, and its lift writes no lamp.
+// WHAT IT MAY WRITE is asked at the begin (TempoDragOps::begin): the
+// governor's payload through value_drag_target below, the singleton cent
+// step's own admission, and a refusal there is SILENT and begins nothing.
+// ONE READER: the THRESHOLD CROSSING (input_pointer.cpp's
+// pending-marker-press arm), asking it second, behind value_drag_posture.
+inline bool tempo_drag_posture(const AppState& a) {
+    return !a.history_mode.active && !value_drag_armed(a) &&
+           a.active_audio_view == 'T' && a.active_markers_view == 'W';
 }
 
 // CAN THE VALUE DRAG STEP THIS CELL RIGHT NOW — the gesture's ONE target rule
 // (architect 2026-09-10), asked with a marker index and the cell a press
-// landed on, and asked only where value_drag_posture above is true. `idx`
+// landed on, where value_drag_posture above is true. `idx`
 // indexes the ACTIVE column's store (the drag has no other subject) and an
 // out-of-range index answers false through the owners below.
 //
-// ONE READER (re-derived 2026-10-30): the THRESHOLD CROSSING's begin
-// (ValueDragOps::begin), which
-// begins the drag only where this is true.
+// TWO READERS (re-derived 2026-12-24), both the THRESHOLD CROSSING's
+// begins: the value drag's (ValueDragOps::begin), of the pressed marker and
+// cell, and THE TEMPO DRAG's (TempoDragOps::begin, where tempo_drag_posture
+// above is true), which asks the PAYLOAD arm alone and asks it of its
+// GOVERNOR, never of the pressed marker — what a pointer may write a base
+// tempo on is one rule whichever drag writes it. Each begins only where this
+// is true.
 //
 // THE PAYLOAD ARM IS THE BASE TEMPO OF A TEMPO OWNER, IN EITHER AUDIO VIEW
 // (architect 2026-10-11, the value drag lamp: "there's no reason not to
@@ -12595,10 +12721,11 @@ bool hold_derived_on_arrival(const AppState& a, const GuiAudio& audio);
 //     rather than the store's markers — and the act CLOSES THE VIEW, so it
 //     hands the user back to the live lane, where a lamp left lit would make
 //     his next plain flag click add rather than replace.
-// THE VALUE DRAG'S TEMPO COMMIT IS A MEMBER OF THE CLASS WITH NO LINE OF ITS
-// OWN, and it needs none by construction: the tempo is the PAYLOAD BOX's own
-// value, and while this lamp stands a plain press on that box takes the
-// membership-toggle branch and ARMS NOTHING, so a tempo drag can never begin
+// THE POINTER'S TWO TEMPO COMMITS — the value drag's tempo arm and the tempo
+// drag (2026-12-24) — ARE MEMBERS OF THE CLASS WITH NO LINE OF THEIR
+// OWN, and they need none by construction: each begins at a plain press on
+// the PAYLOAD BOX, and while this lamp stands a plain press on that box takes the
+// membership-toggle branch and ARMS NOTHING, so neither can begin
 // under it (the pair's harmlessness is argued at value_drag_posture) — a call
 // there could not run. A BOUND CELL'S drag can begin under the lamp, the
 // fold covering the payload box alone (2026-09-19), and it is outside this
@@ -18268,7 +18395,20 @@ act_painted_target_map(const AppState& app, const GuiAudio& audio);
 // OUT WITH IT (trim_flag_press, architect 2026-12-03): it writes the store
 // from the pen's place at every motion through the same item basis
 // (trim_bound_frame_at_x), the flag painted from the store, no overlay held
-// across the motions. This is a
+// across the motions. AND THE TEMPO DRAG STAYS OUT, IN THAT SAME CLASS
+// (tempo_drag, architect 2026-12-24; the rule at the head of tempo_drag.h):
+// it writes the store — its governor's tempo — from the pen's place at
+// every motion and the picture is painted from the store, the plate
+// re-warped to the live map and the flags re-laid AT ONCE at each motion
+// that moved the cent (its kick, a synchronous rebuild the pre-paint hook
+// pays once a frame), so the basis MUST move under it: that moving picture
+// is the gesture. It holds no painted subject whose aim a basis swap could
+// spoil — its count is the pen's travel from the press in target frames at
+// the begin's zoom, converted through no map and no camera — and no overlay
+// across the motions. Its PENDING press is a member like every flag
+// press's, so the picture stands still from the aimed press to the
+// crossing, where this drag's begin reads M's place as painted; the freeze
+// ends there. This is a
 // SUBSET of any_pointer_gesture_active under its own derivation, not a
 // consumer of it: that predicate answers "some pointer gesture is live", this
 // one "the displayed paint basis may not move".
@@ -18281,7 +18421,11 @@ act_painted_target_map(const AppState& app, const GuiAudio& audio);
 // so in target view every motion changes the target map's hash, and without
 // the freeze the tick's dirty-detect would dispatch a full waveform render per
 // step of travel and publish a NEW map (and a rebuilt flag row) under
-// the hand. The freeze protects the SCREEN from the store, which is what makes
+// the hand. (The tempo drag writes the same field per motion and is the
+// value drag's OPPOSITE here: its hand moves sideways, along the axis the
+// map moves the picture on, and the re-warp under it is what it shows; this
+// hand moves vertically, and a picture sliding sideways under it is what
+// the freeze keeps off the screen.) The freeze protects the SCREEN from the store, which is what makes
 // the gesture's own ruling true: motion damages the cues its step changed
 // alone (the flag cache's rebuild in the event, value_drag.cpp), the flags
 // keep sitting on the DISPLAYED basis, and the map re-lands ONCE, at the
@@ -18290,14 +18434,16 @@ act_painted_target_map(const AppState& app, const GuiAudio& audio);
 // rebuild lands in the ordinary unfrozen way, and the staged pair the deferral
 // held promotes at the first frame that carries the repair damage — the marker
 // drag's own road out. (Its own PENDING press is already a member
-// above: the same pending arms both drags, so the freeze covers this gesture
+// above: the same pending arms every flag drag, so the freeze covers this gesture
 // from the press through the crossing and on to the release with no gap.)
 //
 // NO GESTURE PATH REACHES A SYNCHRONOUS PLATE REBUILD WHILE THIS HOLDS
 // (architect 2026-09-24): force_synchronous_waveform_rebuild carries no freeze
 // check of its own, and the grep that it has no in-freeze caller is at its
 // definition (waveform_cache.cpp). The marker drag's playhead tow writes
-// through Viewport::tow_playhead_to and scrolls nothing.
+// through Viewport::tow_playhead_to and scrolls nothing. (The tempo drag's
+// kick runs outside it: that drag begins at the crossing, which has cleared
+// the pending, and is no member.)
 inline bool displayed_basis_frozen(const AppState& app) {
     return app.drag.active ||
            app.value_drag.active ||

@@ -269,7 +269,7 @@ void Viewport::invalidate_standing_scanner() {
 // input_pointer.cpp), and it has THREE EXEMPTIONS, none of which reaches an
 // owner: a TRANSLATION (reseat_playhead_to below, translate_playhead_to — the
 // undo/redo restore's re-land, which scrolls nothing — its twin
-// tow_playhead_to, the marker drag's tow, and
+// tow_playhead_to, the marker drag's tow and the tempo drag's, and
 // reseat_playhead_on_marker — the S/T flip, the map-change re-lands, the
 // coincidence auto-select's no-op — with its frame-shaped twin
 // reseat_playhead_on_domain_frame, the S/T flip's re-express of the `h`
@@ -682,8 +682,10 @@ void Viewport::translate_playhead_to(int64_t new_sample) {
     // to re-anchor.
 }
 
-// tow_playhead_to: THE MARKER DRAG'S PLAYHEAD TOW (MarkerDragOps::
-// apply_drag_motion, marker_drag.cpp; architect 2026-09-24) — THE
+// tow_playhead_to: A FLAG DRAG'S PLAYHEAD TOW — THE MARKER DRAG'S
+// (MarkerDragOps::apply_drag_motion, marker_drag.cpp; architect 2026-09-24),
+// argued below, AND THE TEMPO DRAG'S (TempoDragOps::apply_motion,
+// tempo_drag.cpp; architect 2026-12-24), at this block's foot — THE
 // TRANSLATION'S WRITE, the cursor to its new instant and the camera where it
 // stands. The cursor rides the dragged flag, and a keep-visible edge-align
 // there scrolled the viewport under the held hand on a grab whose stem stood
@@ -730,6 +732,15 @@ void Viewport::translate_playhead_to(int64_t new_sample) {
 // NO RENDER and NO PREDICTOR RESYNC: the drag's plate does not move, and the
 // drag runs with playback stopped (its arming press, with every launch
 // swallowed until the release).
+// THE TEMPO DRAG'S TOW (architect 2026-12-24): the same write for the same
+// reason — the cursor re-landed on the grabbed marker's image under the live
+// map at each motion that moved the cent, a translation with no keep-visible
+// scroll under a pen that is down. What differs is around it, not in it:
+// that drag stands OUTSIDE the displayed-basis freeze and has just kicked
+// (TempoDragOps::apply_motion), so the plate DOES move, the kick's own
+// damage is the whole area's and covers these columns, the rebuild is the
+// kick's to owe, and the clamp here re-validates a camera the kick has
+// already settled.
 void Viewport::tow_playhead_to(int64_t new_sample) {
     if (audio.total_frames() <= 0) return;
     if (!plate_playhead_column_) {

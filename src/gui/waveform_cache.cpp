@@ -793,7 +793,10 @@ void GuiPaintHandler::maybe_enqueue_waveform_render() {
     // THE DELIBERATE NON-MEMBERS are the predicate's to enumerate; the short
     // form: the grab-pan (the one nav drag, zoom phase included) drives its
     // own SYNCHRONOUS per-frame renders (kick_waveform_sync, which drains this
-    // worker rather than queuing behind it) and must keep rendering; and THE
+    // worker rather than queuing behind it) and must keep rendering, as does
+    // THE TEMPO DRAG, whose every motion that moves the cent kicks the same
+    // way (the owed-rebuild stand-down below is what keeps this tick's
+    // dispatch off its back); and THE
     // SWEEP (region_drag) writes the trim from a
     // FIXED anchor to the live pointer, so there is no grabbed subject for a
     // basis swap to slide, only the ordinary one-epoch lag every painted

@@ -2168,7 +2168,11 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // kick_waveform_sync and render final geometry in one shot, so this
         // backstop finds their geometry already clamped (no movement, no second
         // render). live_total_frames is live-warp-map-derived, and every path
-        // that can change that map is now synchronous (edits) or self-clamping
+        // that can change that map is now synchronous (edits, THE TEMPO DRAG's
+        // motions among them: each that moves the cent kicks through that
+        // same chokepoint in its own event, TempoDragOps::apply_motion, so
+        // this tick finds the total moved and the geometry already clamped)
+        // or self-clamping
         // (load / load-in-place) — WITH ONE NAMED EXCEPTION, THE VALUE DRAG,
         // which defers its map re-land to its commit and is answered by the
         // gate below — so no NAMED asynchronous case remains —
@@ -2178,9 +2182,13 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // for any future path that moves the total without clamping.
         //
         // THERE IS EXACTLY ONE NAMED LIVE-MAP MUTATION THAT REACHES THIS TICK
-        // BEFORE ITS COMMIT, AND THE GATE IS HOW IT IS ANSWERED (2026-09-10):
+        // UNCLAMPED BEFORE ITS COMMIT, AND THE GATE IS HOW IT IS ANSWERED
+        // (2026-09-10):
         // the VALUE DRAG writes tempo cents into the live warp store on every
         // motion event, so in target view the total moves under a held button.
+        // (THE TEMPO DRAG writes them per motion too and needs no gate: it
+        // clamps as it writes, above, the camera's move at the song's end
+        // being its own stated answer — tempo_drag.h's THE SONG'S END.)
         // The backstop DEFERS for the gesture rather than clamping into it — a
         // synchronous clamp+rebuild mid-drag would page the viewport sideways
         // under a hand that is moving vertically, which is precisely what the

@@ -299,7 +299,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // The touch window's one owner is why no downstream hotkey needs a drag
     // guard of its own: Tab, undo, `t`, and the rest never see a key
     // mid-drag. The gestures it covers are keyboard_owned_by_pointer_gesture's
-    // members — the marker and VALUE drags, the region drag, a trim flag's
+    // members — the marker, VALUE and TEMPO drags, the region drag, a trim flag's
     // press (architect 2026-12-03), the one nav drag and its pending click (scroll_drag, whose deferred click
     // reads playback state at the release) and the marker flag's pending
     // press — and none of them can meet a key between its press and its
@@ -1801,6 +1801,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
 // of it; its ruling and its ranking stay stated at its site in on_key.
 bool GuiInputHandler::keyboard_owned_by_pointer_gesture() const {
     return app.drag.active || app.value_drag.active ||
+           app.tempo_drag.active ||
            app.region_drag.active ||
            app.trim_flag_press.active ||
            app.scroll_drag.active ||

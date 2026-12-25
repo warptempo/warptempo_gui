@@ -164,6 +164,11 @@ set(WARPTEMPO_GUI_SOURCES
     # its own translation unit for marker_drag.cpp's reason, that it is a
     # cross-kind gesture the per-column authoring clusters do not own.
     src/gui/value_drag.cpp
+    # THE TEMPO DRAG (2026-12-24): the flag's third drag — in target view on
+    # the warp column, the previous marker's cent step counted from the pen's
+    # place — in its own translation unit beside its two siblings, being the
+    # arm of neither (tempo_drag.h's head).
+    src/gui/tempo_drag.cpp
     src/gui/file_loader.cpp
     src/gui/flag_editor.cpp
     src/gui/renders_dir.cpp

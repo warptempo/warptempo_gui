@@ -17,7 +17,8 @@ struct GuiTargetRender;
 // Index of the nearest non-disabled marker strictly before `time_frame`,
 // or -1 if none. See the definition in warpmarkers_ops.cpp for the full
 // doc comment (the resolver's survival test; the label-ref skip is the
-// caller's).
+// copy-previous drop's own, and the tempo drag, its other reader, takes
+// none).
 int find_immediate_prior(const std::vector<GuiWarpMarker>& mv,
                           double time_frame);
 
@@ -36,11 +37,13 @@ void warp_tempo_write_tail(AppState& app, const GuiAudio& audio,
                            GuiTargetRender& target_render);
 
 // WHERE A TEMPO STEP STARTS FROM — the cents it walks from and the typed scale
-// it carries with it, for ONE warp marker. TWO CALLERS AND THE SAME REASON
+// it carries with it, for ONE warp marker. THREE CALLERS AND THE SAME REASON
 // warp_tempo_write_tail has three (2026-09-10): the singleton cent step's own
-// loop (adjust_tempo_cents, warpmarkers_ops.cpp) and the VALUE DRAG's begin
-// (ValueDragOps::begin, value_drag.cpp) seed the same act with two hands, so
-// the seed is one body or it is a divergence waiting to happen.
+// loop (adjust_tempo_cents, warpmarkers_ops.cpp), the VALUE DRAG's begin
+// (ValueDragOps::begin, value_drag.cpp) and THE TEMPO DRAG's begin
+// (TempoDragOps::begin, tempo_drag.cpp; architect 2026-12-24), which seeds
+// its GOVERNOR — the same act with three hands, so the seed is one body or
+// it is a divergence waiting to happen.
 //
 // AN OWNER ANSWERS ITS OWN AUTHORED FIELDS. A PASS ANSWERS THE PROJECTION:
 // marker_effective (warp_frame_map_build.h, the engine-side owner) resolved
@@ -58,10 +61,10 @@ void warp_tempo_write_tail(AppState& app, const GuiAudio& audio,
 // is not a tempo — unreachable from a pass today, and a fallback rather than a
 // belt for exactly that reason.
 //
-// A LABEL REF IS NOT ITS SUBJECT: it has no tempo of its own, and both callers
-// refuse one ahead of this call (the loop's first `continue`, the value drag's
-// target rule). Handed one anyway this returns the ref's own authored fields,
-// which is the harmless reading and no caller's business.
+// A LABEL REF IS NOT ITS SUBJECT: it has no tempo of its own, and every caller
+// refuses one ahead of this call (the loop's first `continue`, the two drags'
+// target rule, value_drag_target). Handed one anyway this returns the ref's
+// own authored fields, which is the harmless reading and no caller's business.
 //
 // `resolved` is the store sliced to WarpMarker (slice_to_warp_markers,
 // warpmarkers.h) and `idx` indexes it; it is a parameter rather than a slice
@@ -75,12 +78,49 @@ WarpTempoStart warp_tempo_step_start(const GuiWarpMarker& m,
                                      int idx, long sample_rate,
                                      long total_frames);
 
+// THE POINTER'S TEMPO WRITE — ONE BODY FOR THE FLAG'S TWO TEMPO DRAGS
+// (2026-12-24): the VALUE DRAG's payload arm (ValueDragOps::apply_motion,
+// value_drag.cpp), whose cent is the pressed marker's start plus a count of
+// vertical steps, and THE TEMPO DRAG (TempoDragOps::apply_motion,
+// tempo_drag.cpp), whose cent is its governor's, found from the pen's place.
+// The two differ in WHICH marker and in HOW the cent is found, and in nothing
+// of the write, so the write is spelled once: `target_cents` is where the
+// hand wants marker `idx`'s tempo, ABSOLUTE against the drag's begin
+// (`start_cents` and `start_scale`, warp_tempo_step_start's seed above),
+// never an accumulation of deltas. It lands through the STEP'S OWN OWNERS and
+// no second arithmetic — warp_tempo_step_move, so the bracket and a deviation
+// chain's last term wall it in silence, and warp_tempo_step_write — and a
+// PASS is frozen to owning at its first write exactly as the arrow step
+// freezes it. Returns whether the store was written: a cent that lands where
+// the marker already stands writes nothing and bumps no generation (the pass's
+// freeze excepted, a change even where the cents do not move). The whole
+// argument is at the definition. WHAT EACH DRAG OWES AFTER A WRITE IS ITS
+// OWN: the value drag's cues alone under the displayed-basis freeze, the
+// tempo drag's re-warp at once.
+bool warp_tempo_drag_write(AppState& app, int idx, int64_t start_cents,
+                           const std::optional<double>& start_scale,
+                           int64_t target_cents);
+
+// THE POINTER'S TEMPO COMMIT — the same two drags' ONE UNDO ENTRY, at the
+// lift (2026-12-24): pushed iff marker `idx`'s tempo_inherits / tempo_cents
+// PAIR moved against `pre_drag_snapshot`, the store as the drag's begin found
+// it, and the dirty mark re-derived behind it. Returns whether it pushed,
+// which is each drag's changed path: the value drag's tail
+// (warp_tempo_write_tail above) and the tempo drag's preview trigger run on
+// it alone. The pair's reason and the fence from the tap-coalesce window are
+// at the definition.
+bool warp_tempo_drag_commit(AppState& app, Undo& undo, int idx,
+                            std::vector<GuiWarpMarker>&& pre_drag_snapshot);
+
 // Warp-authoring cluster. Covers the basic authoring operations (drop /
 // delete / toggle / adjust) and the pixel-column-anchored nudge — and, in
 // adjust_tempo_cents + adjust_tempo_cents_group, THE TEMPO SURFACE'S KEYBOARD
-// HALF (its pointer half is the VALUE DRAG, architect 2026-09-10 — a
-// lamp-gated vertical pointer step of this same field, through this same
-// landing owner, in value_drag.{h,cpp}).
+// HALF (its pointer half is two drags of a flag: the VALUE DRAG, architect
+// 2026-09-10 — a lamp-gated vertical pointer step of this same field, in
+// value_drag.{h,cpp} — and THE TEMPO DRAG, architect 2026-12-24 — in target
+// view with the lamp dark, the previous marker's cent step counted from the
+// pen's place, in tempo_drag.{h,cpp}; both through this same landing owner
+// and one write body, warp_tempo_drag_write above).
 // stop_playback_if_playing is reached through playback_lifecycle. The
 // reposition drag is not here: it is the one cross-kind gesture and
 // lives in MarkerDragOps in marker_drag.{h,cpp}.

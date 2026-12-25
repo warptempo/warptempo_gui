@@ -357,9 +357,10 @@ void MarkerDragOps::apply_drag_motion(double raw_delta) {
     // Reachable through the PHASE-RESET column in either audio view (S+P,
     // 2026-10-12, where the map below is the identity and the drag
     // takes no lead-in offset) — a warp drag is source-home
-    // because the THRESHOLD CROSSING drops T+W (horizontal_flag_drag_refused,
-    // or the lit lamp's value drag, value_drag_posture) before it begins this
-    // one; the gate lives there,
+    // because the THRESHOLD CROSSING takes T+W elsewhere (the dark lamp's
+    // tempo drag, tempo_drag_posture, or the lit lamp's value drag,
+    // value_drag_posture) and never begins this
+    // one there; the gate lives there,
     // not at the arming press, which is unconditional.
     // A marker drag can never run under live playback — the ARMING PRESS's
     // click act stops playback (run_marker_plain_select) and the drag-modal
@@ -616,8 +617,8 @@ void MarkerDragOps::commit_drag() {
     // No synchronous re-warp at commit: a marker drag cannot change the
     // displayed target plate. Warp marker drags author in warp's SOURCE home
     // view only (the home-view binding, architect 2026-07-22 — the THRESHOLD
-    // CROSSING drops T+W, into the lit lamp's value drag or into nothing,
-    // before beginning this one, the
+    // CROSSING takes T+W into the lit lamp's value drag or the dark lamp's
+    // tempo drag, each with its own tail, and never begins this one there, the
     // arming press itself being unconditional so an off-home flag click
     // still selects and lands, and the view cannot toggle mid-gesture since the
     // drag owns the one touch and no view key can arrive while it

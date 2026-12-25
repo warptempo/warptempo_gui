@@ -449,7 +449,7 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
     // gate legibility. The target-tab peek in undo.cpp (do_undo / do_redo)
     // stands as a backstop for entries that outlive a mid-history lock.
     // Delete, `i`'s ON edge, `[` (the value drag lamp, 2026-10-11: on a locked
-    // tab both flag drags refuse, so the lamp would arm nothing — Toggle
+    // tab every flag drag refuses, so the lamp would arm nothing — Toggle
     // Value Drag greys with the verbs) and the phase-reset propagate's two
     // paste chords (Ctrl+P, Ctrl+Shift+P) are likewise absent (blocked
     // here); so is `'`, the `h` view's LOAD (architect 2026-09-01), which
@@ -8652,9 +8652,10 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
     // refusal.
     // THE VALUE DRAG LAMP IS NO GATE EITHER: the two may stand lit together
     // harmlessly by construction — with this one lit a PAYLOAD press arms
-    // nothing, so no tempo drag begins there and the cursor answers Arrow on
-    // that box (value_drag_posture, app_state.h); a bound cell's drag is the
-    // posture's as usual.
+    // nothing, so no drag of a tempo begins there, the value drag's or the
+    // tempo drag's, and the cursor answers Arrow on that box
+    // (value_drag_posture, tempo_drag_posture, app_state.h); a bound cell's
+    // drag is the posture's as usual.
     //
     // EVERY OTHER OMISSION IS DELIBERATE: it is legal in both
     // columns and both audio views (a selection is not authored content, so
@@ -8689,14 +8690,15 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
 
     // BARE `[` (no modifiers): toggle THE VALUE DRAG LAMP (architect
     // 2026-10-11), the one-shot that arms the flag's value drag — lit,
-    // every flag drag is the value drag in every view; dark, none is
-    // (value_drag_posture, app_state.h, owns the rule). `k`'s shape exactly:
+    // every flag drag is the value drag in every view; dark, none is, each
+    // a sideways one (the marker drag, or in T+W the tempo drag;
+    // value_drag_posture and tempo_drag_posture, app_state.h, own the rule). `k`'s shape exactly:
     // one bit flipped both ways by one key, the chrome's Toggle
     // Value Drag key
     // dispatching this same chord. Its OTHER writer is the drag it arms
     // (ValueDragOps::commit puts it out at the lift of a value drag that
     // began). ITS GATES ARE ABOVE THIS DISPATCH: the read-only gate drops it
-    // on a locked tab with the lock's card (both flag drags refuse there, so
+    // on a locked tab with the lock's card (every flag drag refuses there, so
     // the lamp would arm nothing), the grid-iterations gate admits it (the
     // bound cells are the drag's targets — delta (b)), and the `h` view's
     // allowlist refuses it (its flags arm no drag). UNDER GRID ITERATIONS IT

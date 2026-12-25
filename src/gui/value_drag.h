@@ -7,8 +7,11 @@
 class GuiAudio;
 struct GuiTargetRender;
 
-// THE FLAG'S VALUE DRAG — the second plain-flag drag and the ONE pointer
-// gesture that changes a marker's VALUE (architect 2026-09-10). It runs only
+// THE FLAG'S VALUE DRAG — the second plain-flag drag, the VERTICAL one, and
+// the pointer gesture that steps the value UNDER THE PRESS (architect
+// 2026-09-10; the flag's third drag, the tempo drag of 2026-12-24, writes
+// the tempo of the marker BEFORE the pressed one, sideways, with the lamp
+// dark: tempo_drag.h). It runs only
 // while THE VALUE DRAG IS ARMED (value_drag_armed): THE VALUE DRAG LAMP lit —
 // bare `[`, the bottom row's Toggle Value Drag key, a ONE-SHOT this
 // unit's commit puts out — or grid iterations standing, under which it is
@@ -25,8 +28,8 @@ struct GuiTargetRender;
 // THE PRESS IS THE MARKER DRAG'S: run_marker_click_act runs at the press
 // (stop, select, land, address the cell) and arms
 // PendingMarkerPress; the crossing of the shared drag threshold forks on the
-// posture and begins at most one of the two gestures (with the lamp dark in
-// T+W, and in T+P under grid iterations, neither). So this unit owns no press
+// postures and begins at most one of the flag's three gestures (under the
+// lamp this one or, on a cell it cannot step, none). So this unit owns no press
 // path, no selection write and no playhead write — a value change is not a
 // movement, and the press already put the playhead where it belongs.
 //
@@ -76,8 +79,11 @@ struct GuiTargetRender;
 // act from end to end.
 //
 // NO MAP ARITHMETIC: this is a lamp-armed vertical STEP of the same values the
-// arrows step (architect 2026-09-10), never a target-view tempo drag that
-// bisects the warp map (closed, marker_drag.h's head).
+// arrows step (architect 2026-09-10), its count read off the hand's travel
+// alone. The gesture whose count is read off a PLACE on the target timeline
+// is its sibling, the tempo drag (tempo_drag.h), and what the two share is
+// the write and the commit, each one body (warp_tempo_drag_write,
+// warp_tempo_drag_commit, warpmarkers_ops.h).
 struct ValueDragOps {
     AppState&        app;
     const GuiAudio&  audio;

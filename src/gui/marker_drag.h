@@ -7,24 +7,25 @@
 class GuiAudio;
 struct GuiTargetRender;
 
-// Marker reposition drag — THE FLAG'S HORIZONTAL DRAG, one of the plain
-// flag drag's TWO gestures (architect 2026-09-10). A plain flag press runs
+// Marker reposition drag — THE FLAG'S HORIZONTAL MOVE, one of the plain
+// flag drag's THREE gestures (the value drag, architect 2026-09-10; the
+// tempo drag, architect 2026-12-24). A plain flag press runs
 // its click act AT THE PRESS and arms a pending; motion past the shared
 // threshold begins the move, the press's single-select already naming the
 // grabbed marker (the contract is at PendingMarkerPress, app_state.h). THE
-// CROSSING FORKS ON THE VALUE DRAG'S POSTURE and this gesture is the other
-// half: while the VALUE DRAG IS ARMED (the lamp, a one-shot, or grid
+// CROSSING FORKS ON THE TWO POSTURES and this gesture is what is left:
+// while the VALUE DRAG IS ARMED (the lamp, a one-shot, or grid
 // iterations standing; value_drag_armed / value_drag_posture, app_state.h,
 // 2026-10-11 — the phase reset view holds the lamp dark outside grid
 // iterations) the flag's plain drag is the VERTICAL one in every view
 // (ValueDragOps, value_drag.{h,cpp}) and this one does not begin at all, on
 // any flag — "we never allow multi-axis dragging; flags move up and down or
 // not at all" (architect 2026-09-10). With the lamp DARK this one is the
-// flag's plain drag wherever the view lets it author (S+W, and T+P with grid
-// iterations dark); where the view refuses it — T+W, the home-view binding,
-// and T+P under grid iterations, the lock — the crossing begins NOTHING
-// (horizontal_flag_drag_refused, app_state.h): a posture the view decided
-// changed a tempo unnoticed when he dragged sideways in T+W.
+// flag's plain drag wherever the view lets a marker be placed (S+W, S+P and
+// T+P); in T+W, where the home-view binding places no warp marker, the
+// crossing begins THE TEMPO DRAG instead (tempo_drag_posture, app_state.h;
+// TempoDragOps, tempo_drag.{h,cpp}), which moves the flag under the pen by
+// stepping the previous marker's tempo and writes no marker's frame.
 // Shared by BOTH COLUMNS and dispatched on app.active_markers_view (begin)
 // and app.drag.drag_mode (commit). It moves ONE marker: groups are never moved (architect 2026-07-29 —
 // the doctrine is at the head of position_nudge.h). It
@@ -35,18 +36,18 @@ struct GuiTargetRender;
 // Under the frozen-coord regime, motion writes app.drag.moveable_times only — the live per-list
 // stores stay untouched until commit_drag does the write-back.
 //
-// NO TARGET-VIEW TEMPO DRAG (architect 2026-07-29: "the tempo drag was an
-// Ableton-parity nicety; the keyboard step is just as good"): a horizontal
-// drag that solves a tempo through hypothetical map builds stays unproposed.
-// THE POINTER'S TEMPO GESTURE IS THE VALUE DRAG (architect 2026-10-11), a
-// different gesture in every way that ruling turned on: it is LAMP-GATED (a
-// one-shot spent by the drag it arms, the lamp permanently lit under grid
-// iterations), it is a VERTICAL STEP of the very value the arrows step,
-// through the arrows' own landing owner, and it carries NO map arithmetic at
-// all: no bisection, no hypothetical builds, no predecessor walk, no group
-// seed. Its whole contract is in value_drag.{h,cpp}. His reason was the
-// hand: without it there is no pointer road to the base tempo, and the
-// Up/Down ladder is cumbersome on glass.
+// THIS GESTURE WRITES NO TEMPO. The pointer's two tempo gestures are its
+// siblings, each a hand on the arrows' own cent step through one write body
+// (warp_tempo_drag_write, warpmarkers_ops.h): THE VALUE DRAG (architect
+// 2026-10-11), LAMP-GATED (a one-shot spent by the drag it arms, the lamp
+// permanently lit under grid iterations), a VERTICAL STEP of the pressed
+// marker's value with no map arithmetic at all — its contract is in
+// value_drag.{h,cpp}; and THE TEMPO DRAG (architect 2026-12-24), the lamp
+// dark in target view on the warp column, THE PREVIOUS MARKER'S cent step
+// with the count read from the pen's place — its contract, and the one
+// function that finds its cent on the map's own builder, are in
+// tempo_drag.{h,cpp} and at tempo_cents_placing_frame
+// (warp_frame_map_view.h).
 // NO Selection DEPENDENCY: the three bodies below neither read nor write
 // app.selected_markers. Naming the drag's subject is the CLICK ACT's, at its
 // one site (the arming press, run_marker_click_act) — the reasoning is at

@@ -28,7 +28,8 @@ std::vector<WarpFrameMapSegment> build_target_view_warp_frame_map(
     double scale,
     int sample_rate,
     long total_frames,
-    std::string* error_out) {
+    std::string* error_out,
+    std::vector<MarkerForRender>* resolved_out) {
     // Trim is render-time, not view-time — target view paints the WHOLE song,
     // and build_warp_frame_map builds the whole-song map, matching the
     // paint_handler construction so hit-test math and waveform paint walk the
@@ -42,6 +43,7 @@ std::vector<WarpFrameMapSegment> build_target_view_warp_frame_map(
     // error so readers can tell the failed build apart from a legitimate
     // identity state.
     if (error_out) error_out->clear();
+    if (resolved_out) resolved_out->clear();
     auto resolved = resolve_warp_markers_for_render(
         slice_to_warp_markers(markers), sample_rate, total_frames);
     auto r = build_warp_frame_map(
@@ -50,6 +52,9 @@ std::vector<WarpFrameMapSegment> build_target_view_warp_frame_map(
         if (error_out) *error_out = std::move(r.error());
         return {};
     }
+    // The list the map was built from, for the caller that keeps it (the
+    // declaration: the cache's, read by the tempo drag's begin).
+    if (resolved_out) *resolved_out = std::move(resolved);
     return std::move(*r);
 }
 
@@ -64,7 +69,7 @@ const TargetWarpFrameMapCache& target_view_warp_frame_map_cached(
     }
     c.warp_frame_map = build_target_view_warp_frame_map(
         app.warpmarkers.markers(), scale, sample_rate, total_frames,
-        &c.build_error);
+        &c.build_error, &c.resolved);
     c.hash         = warp_frame_map_hash(c.warp_frame_map);
     c.tgt_total_frames = target_total_frames_for_map(
         static_cast<int64_t>(total_frames), c.warp_frame_map);
@@ -74,6 +79,61 @@ const TargetWarpFrameMapCache& target_view_warp_frame_map_cached(
     c.total_frames = total_frames;
     c.valid        = true;
     return c;
+}
+
+int64_t tempo_cents_placing_frame(const std::vector<MarkerForRender>& resolved,
+                                  const std::vector<std::size_t>& carriers,
+                                  int64_t frame, double wanted,
+                                  int64_t lo_cents, int64_t hi_cents,
+                                  double scale, long sample_rate,
+                                  long total_frames) {
+    // The rule, the monotonicity and the cost are at the declaration.
+    if (carriers.empty() || carriers.front() >= resolved.size())
+        return lo_cents;   // no governor's slot: the caller's begin refuses first
+    const int64_t standing = resolved[carriers.front()].tempo_cents;
+    if (lo_cents >= hi_cents) return lo_cents;
+    std::vector<MarkerForRender> trial = resolved;
+    bool refused = false;
+    const auto image = [&](int64_t cents) {
+        for (std::size_t slot : carriers)
+            if (slot < trial.size()) trial[slot].tempo_cents = cents;
+        const auto map =
+            build_warp_frame_map(trial, scale, sample_rate, total_frames);
+        if (!map) {
+            refused = true;
+            return wanted;
+        }
+        return map_source_to_target(static_cast<double>(frame), *map);
+    };
+    // THE WALLS FIRST: the image falls as the cents rise, so the highest
+    // cent's image is the leftmost place there is and the lowest's the
+    // rightmost.
+    const double at_hi = image(hi_cents);
+    if (refused) return standing;
+    if (at_hi >= wanted) return hi_cents;
+    const double at_lo = image(lo_cents);
+    if (refused) return standing;
+    if (at_lo <= wanted) return lo_cents;
+    // THE BISECTION, its invariant image(below) > wanted >= image(above):
+    // it ends on two neighboring cents with the wanted place between their
+    // images, and the nearer is the answer.
+    int64_t below    = lo_cents;
+    int64_t above    = hi_cents;
+    double  at_below = at_lo;
+    double  at_above = at_hi;
+    while (above - below > 1) {
+        const int64_t mid    = below + (above - below) / 2;
+        const double  at_mid = image(mid);
+        if (refused) return standing;
+        if (at_mid > wanted) {
+            below    = mid;
+            at_below = at_mid;
+        } else {
+            above    = mid;
+            at_above = at_mid;
+        }
+    }
+    return (at_below - wanted) <= (wanted - at_above) ? below : above;
 }
 
 uint64_t warp_frame_map_hash(const std::vector<WarpFrameMapSegment>& map) {

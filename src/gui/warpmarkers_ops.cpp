@@ -69,14 +69,20 @@
 // sites' shared tail (the two cent-step arms and the value drag's commit),
 // whose subject is one field, while these four each argue a different subject
 // — an existence, a status, a whole-map rewrite — and the delete re-lands the
-// playhead's own musical instant rather than a focus.
+// playhead's own musical instant rather than a focus. (THE TEMPO DRAG,
+// architect 2026-12-24, writes that same field and takes the tail's answer
+// in the hand's own form, per motion and at once: the kick, a TOW in place
+// of the reseat, and the trigger once at its lift — TempoDragOps,
+// tempo_drag.cpp, which says why each differs.)
 // THE POSITIONAL FAMILY IS NOT HERE and stays source-only IN THE WARP
 // COLUMN — the one such block, the P column authoring in both audio views
-// (architect 2026-08-30; 2026-10-12) — refusing in T+W at its own DISPATCH
-// site, through
-// the one predicate (the keyboard members on a card, the two POINTER members
-// silent; the split is recorded at the predicate): the drop (drop_marker / drop_copy_previous_at_playhead),
-// the flag drag (marker_drag.cpp), the bare Left/Right nudge
+// (architect 2026-08-30; 2026-10-12) — never acting in T+W: the keyboard
+// members and the pointer's drop refuse at their own DISPATCH site through
+// the one predicate (the keyboard members on a card, the pointer's drop
+// silent; the split is recorded at the predicate), and the flag's marker
+// drag is never begun there, the crossing giving that view's flag drag to
+// the value drag or the tempo drag: the drop (drop_marker / drop_copy_previous_at_playhead),
+// the flag's marker drag (marker_drag.cpp), the bare Left/Right nudge
 // (nudge_selected_markers) and the BPM sweep's open, which rewrites tempo
 // through a derivation over a SPAN. The predicate's own site owns the call-site
 // inventory (active_column_authoring_allowed, app_state.h).
@@ -92,7 +98,12 @@
 // survival test at each step. `time_frame` need not be present in `mv` —
 // drop_copy_previous_at_playhead calls this with the prospective drop time
 // before insertion, landing on the same slot insert_marker's lower_bound would
-// place the new marker at, one step back.
+// place the new marker at, one step back. ITS SECOND READER is the tempo
+// drag's begin (TempoDragOps::begin, tempo_drag.cpp; architect 2026-12-24),
+// which asks it of the grabbed marker's own frame: the answer is that drag's
+// GOVERNOR, the marker whose piece of the map the grabbed one stands in,
+// taken as answered — a label reference there refuses the drag, the cent
+// step's own verdict, and is not stepped past.
 int find_immediate_prior(const std::vector<GuiWarpMarker>& mv,
                           double time_frame) {
     auto it = std::lower_bound(
@@ -907,6 +918,100 @@ WarpTempoStart warp_tempo_step_start(const GuiWarpMarker& m,
     return {eff.base_cents, eff.scale};
 }
 
+// THE POINTER'S TEMPO WRITE, one body for the value drag's payload arm and
+// the tempo drag (the declaration, warpmarkers_ops.h, says what the two share
+// and what each keeps).
+bool warp_tempo_drag_write(AppState& app, int idx, int64_t start_cents,
+                           const std::optional<double>& start_scale,
+                           int64_t target_cents) {
+    const std::vector<GuiWarpMarker>& mv = app.warpmarkers.markers();
+    if (idx < 0 || idx >= static_cast<int>(mv.size())) return false;
+    // A PASS'S CURRENT VALUE IS THE BEGIN'S SEED, not its stored field: a
+    // marker that inherits carries whatever cents the parser left in the
+    // struct, and the value the hand is walking is the EFFECTIVE base the
+    // begin resolved. Nothing can have written the field in between — the
+    // first write below clears `tempo_inherits`, so this arm is live for
+    // exactly one write.
+    const bool inherits = mv[static_cast<size_t>(idx)].tempo_inherits;
+    const int64_t cur = inherits ? start_cents
+                                 : mv[static_cast<size_t>(idx)].tempo_cents;
+    // THROUGH THE STEP'S MOVE OWNER (warp_tempo_step_move, app_state.h), as a
+    // delta from the value the store holds right now — so the tempo bracket
+    // clamps a drag exactly as it clamps a held Up, silently and with no
+    // second spelling of "at the bracket edge" — and it adds the DEVIATION
+    // CHAIN's own headroom: where the marker carries a chain, the hand walks
+    // the LAST TERM and the total together so the derived base holds still,
+    // and either wall stops both. A pass carries no chain by grammar, so its
+    // arm gets the plain bracket clamp and freezes to a plain base.
+    const WarpTempoStepMove move = warp_tempo_step_move(
+        cur, mv[static_cast<size_t>(idx)].tempo_deviation_cents,
+        target_cents - cur);
+    // Asked BEFORE marker_mut, which bumps the store generation on call: a
+    // cent that lands where the marker already stands must cost nothing at
+    // all, not a spurious generation bump and the cache rebuild behind it. A
+    // PASS IS THE ONE EXEMPTION and it is the arrow step's own: the freeze to
+    // owning is a change even where the cents do not move (a pass whose
+    // effective base rests on a bracket edge, dragged toward it), which is
+    // why tempo_cent_step_direction_actionable answers TRUE for a pass in
+    // both directions and why the step loop's skip carries the same
+    // `!m.tempo_inherits` term.
+    if (!inherits && move.cents == cur) return false;
+    GuiWarpMarker* m = app.warpmarkers.marker_mut(idx);
+    if (m == nullptr) return false;
+    // THE STEP'S OWN WRITES, in its own order, the middle one through the
+    // step's shared body (warp_tempo_step_write, app_state.h — the total and,
+    // where one stands, the chain's last term). On an owner the first and the
+    // last are no-ops (the seed's scale IS its scale), so spelling them costs
+    // nothing and keeps the hands one act rather than several that agree
+    // today.
+    m->tempo_inherits = false;
+    warp_tempo_step_write(*m, move);
+    m->tempo_scale    = start_scale;
+    return true;
+}
+
+// THE POINTER'S TEMPO COMMIT, the two drags' one undo entry (the
+// declaration).
+bool warp_tempo_drag_commit(AppState& app, Undo& undo, int idx,
+                            std::vector<GuiWarpMarker>&& pre_drag_snapshot) {
+    // THE ENTRY IS GATED ON NET CHANGE against the pre-drag snapshot rather
+    // than on whether motion occurred — the marker drag's own question, and
+    // for its own reason: a drag that wanders and returns to its starting
+    // value would otherwise push a snapshot byte-equal to the live store, a
+    // no-op entry that both undo and redo restore invisibly.
+    //
+    // THE COMPARE IS THE PAIR, NOT THE CENTS ALONE: a PASS dragged back to its
+    // own effective base is STILL an owner now, and that conversion is a real
+    // change the history must be able to take back. The keyboard step answers
+    // the same way and it is worth naming why, since the two roads look
+    // different: the step pushes at its first press, and its merged burst's
+    // byte-equal pop asks warp_row_fields_differ, which carries
+    // `tempo_inherits` — so a tap Up then a tap Down on a pass leaves the
+    // entry standing there exactly as this test leaves it standing here. The
+    // SCALE needs no term of its own: the only write that moves it is the
+    // freeze, which moves `tempo_inherits` with it; nor the CHAIN'S LAST
+    // TERM, which moves by the delta the cents move by.
+    const std::vector<GuiWarpMarker>& mv = app.warpmarkers.markers();
+    if (idx < 0 || idx >= static_cast<int>(mv.size()) ||
+        idx >= static_cast<int>(pre_drag_snapshot.size()))
+        return false;
+    const GuiWarpMarker& now = mv[static_cast<size_t>(idx)];
+    const GuiWarpMarker& was = pre_drag_snapshot[static_cast<size_t>(idx)];
+    if (now.tempo_inherits == was.tempo_inherits &&
+        now.tempo_cents == was.tempo_cents)
+        return false;
+    // ONE ENTRY FOR THE WHOLE DRAG, AND IT IS FENCED FROM THE TAP-COALESCE
+    // WINDOW WITHOUT A WORD HERE: push_undo_warp clears the coalescing stamp
+    // (last_gesture_kind_, undo.cpp), so an Up tapped straight after the
+    // release opens its own entry instead of merging into the drag's. That is
+    // exactly how MarkerDragOps::commit_drag is fenced — it records no gesture
+    // either — and it is why neither drag calls coalesce_gesture or
+    // record_gesture: a drag is one deliberate act, not a burst.
+    undo.push_undo_warp(std::move(pre_drag_snapshot));
+    undo.recompute_dirty();
+    return true;
+}
+
 // THE LABEL REFERENCE'S STEP SENTENCE (architect 2026-09-13) is
 // kLabelRefHasNoTempoCard (app_state.h, beside its second reader's
 // declaration, the flag editor's UP / DOWN). The step's kind refusal
@@ -1040,12 +1145,15 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
         undo.coalesce_gesture(GestureKind::TempoStep);
     // architect ruling 2026-07-22: the Up/Down tempo step stays reachable off
     // its source home (target view is exactly where you want to hear/see a tempo
-    // change). It is the warp column's TEMPO exception there (the list is at
-    // the head of marker_drag.h), beside the VALUE DRAG (2026-09-10) — a
+    // change). It is the warp column's TEMPO exception there (the exceptions'
+    // list is at active_column_authoring_allowed, app_state.h), beside the
+    // pointer's two hands on it: the VALUE DRAG (2026-09-10) — a
     // vertical pointer step (armed by bare `[`'s one-shot lamp in either view,
-    // 2026-10-11, value_drag_posture) through this arm's own landing owner and
-    // this arm's own kind refusal (value_drag.cpp), so the two hands ask the
-    // same questions.
+    // 2026-10-11, value_drag_posture) — and THE TEMPO DRAG (2026-12-24: in
+    // target view with the lamp dark, a flag dragged sideways steps THE
+    // MARKER BEFORE IT, tempo_drag_posture), each through this arm's own
+    // landing owner and this arm's own kind refusal (warp_tempo_drag_write
+    // above; value_drag_target), so the three hands ask the same questions.
     // W+target authors tempo only, never position. The tempo step there
     // CONVERTS A PASS exactly as source view does (architect 2026-09-13: "why
     // not just allow tempo step by collapsing the inherit as we already do in

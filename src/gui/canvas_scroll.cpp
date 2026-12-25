@@ -1750,8 +1750,13 @@ void GuiInputHandler::settle_map_blend(const GuiCameraAct& a, uint64_t act,
 // and lift_value_drag.
 bool GuiInputHandler::start_map_blend() {
     GuiMapBlend& b = app.map_blend;
+    // (THE TEMPO DRAG'S TERM, the rule's WHERE IT STARTS: the drag re-warps
+    // the picture at once at every motion, under the hand, and is no member
+    // of the freeze beside it, so it is named here — an act that ends while
+    // it stands, a car console's press refused mid-gesture, starts nothing
+    // between a motion's write and the frame that paints it.)
     if (app.active_audio_view != 'T' || app.playhead_scanner_active ||
-        displayed_basis_frozen(app) ||
+        displayed_basis_frozen(app) || app.tempo_drag.active ||
         canvas_scroll_veiled(app, audio, keyboard_modal_editor_active()) ||
         !gui_animators_enabled())
         return false;

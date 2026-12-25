@@ -1885,8 +1885,8 @@ static StampTone flag_tone(const CueDraw& c) {
 // neighbor (+infinity where none stands). A SEATED LANE (the corners' seat,
 // FlagCornerMorphs: a key may name another marker than the pass before's,
 // or the lane is another picture's) lands every resize and starts none;
-// `under_hand`, a value drag standing (CueLaneHover::values_under_hand),
-// starts none and lands each flag's.
+// `under_hand`, a value drag or a tempo drag standing
+// (CueLaneHover::values_under_hand), starts none and lands each flag's.
 static void lay_flags(std::vector<CueDraw>& cues, int x0, int w,
                       double right_wall_x, const GuiFont& font,
                       FlagCornerMorphs* corners, FlagWidthMotions* widths,
@@ -2233,7 +2233,7 @@ static void lay_lane(FlagWidthMotions* m, int x0, int w,
 // the pass's basis — ahead of the crowding, which then takes the flags as
 // they stand shown; the x it is laid at kept for the next act
 // (`painted_x`). UNDER THE HAND a Move lands: its flag carried by a marker
-// drag, or every one while a value drag stands. A MOVE WHOSE FLAG THIS PASS
+// drag, or every one while a value drag or a tempo drag stands. A MOVE WHOSE FLAG THIS PASS
 // DOES NOT LAY OUT — neither its committed place (the iterator's cull) nor
 // its shown place (render_flag_boxes_impl's second admission) on the lane at
 // the camera it paints — has no record, as a flag with no pixel has none:

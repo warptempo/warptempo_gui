@@ -24,6 +24,7 @@
 #include "file_drop.h"
 #include "phaseresetmarkers_ops.h"
 #include "marker_drag.h"
+#include "tempo_drag.h"
 #include "value_drag.h"
 #include "undo.h"
 #include "value_format.h"
@@ -716,6 +717,13 @@ struct GuiInputHandler {
     // are — the threshold crossing, the motion arm and the two end roads
     // (release and finalize_active_drags) — all in input_pointer.cpp.
     ValueDragOps             value_drag;
+    // THE TEMPO DRAG (architect 2026-12-24; tempo_drag.h's head owns the
+    // rule), the flag's third drag, OWNED HERE as the value drag above is
+    // and for its reason: five of this handler's own references and no
+    // consumer outside input_pointer.cpp, where its readers are its
+    // siblings' — the threshold crossing, the motion arm and the two end
+    // roads (the release and finalize_active_drags).
+    TempoDragOps             tempo_drag;
     GuiFlagEditor&           flag_editor;
     GuiRendersDir&           renders_dir;
     GuiActiveViews&          active_views;
@@ -804,6 +812,7 @@ struct GuiInputHandler {
           // members beside it: a reference member initialised from another
           // member depends on declaration order, and this one must not.
           value_drag(app_, audio_, viewport_, undo_, target_render_),
+          tempo_drag(app_, audio_, viewport_, undo_, target_render_),
           flag_editor(flag_editor_),
           renders_dir(renders_dir_),
           active_views(active_views_),
@@ -1272,7 +1281,8 @@ struct GuiInputHandler {
     //     stood, else the act's Moves landed where it changed the map;
     //   * start_map_blend — the start's one body (settle_map_blend's and
     //     lift_value_drag's): from the map as painted to the live map where
-    //     the rule's terms hold; whether it started;
+    //     the rule's terms hold — none while a tempo drag stands, whose
+    //     picture is the hand's; whether it started;
     //   * tick_map_blend — the tick's, ahead of its early returns: while it
     //     lives the damage that invites the next frame;
     //   * step_map_blend — the pre-paint hook's, at the frame's own time
@@ -1736,10 +1746,10 @@ struct GuiInputHandler {
     // THE HELD FLAG (AppState::FaceFades' THE HELD FLAG): hold_flag_at, at a
     // press on a flag that acts, holds the flag the press's own walk finds
     // at the pointer's real place (hit_test_flag_rect's key) PRESSED;
-    // settle_held_flag turns it DRAGGED while a marker drag, a value drag
-    // or a trim flag's drag stands and lets it go once no contact is held
-    // (AppState::pointer_button_held). (A trim flag's press holds its flag
-    // itself, run_trim_flag_press.)
+    // settle_held_flag turns it DRAGGED while a marker drag, a tempo drag,
+    // a value drag or a trim flag's drag stands and lets it go once no
+    // contact is held (AppState::pointer_button_held). (A trim flag's press
+    // holds its flag itself, run_trim_flag_press.)
     void hold_flag_at(const GuiPointerPlace& at);
     void settle_held_flag();
     // A FLAG'S CORNERS IN MOTION (render.h's FlagCornerMorphs, the rule;
@@ -1975,8 +1985,8 @@ struct GuiInputHandler {
     // END every in-flight pointer gesture through its own RELEASE body — a
     // commit, never a cancel: pointer gestures have no cancel (the rule is stated
     // at on_key's drag-modal statement). The marker drag commits its proposed
-    // position with its undo entry, the value drag commits, the sweep commits
-    // the trim it wrote, the navigation press
+    // position with its undo entry, the value drag and the tempo drag commit,
+    // the sweep commits the trim it wrote, the navigation press
     // (scroll_drag) disarms crossed or not (a crossed press began nothing),
     // and the marker pending disarms (its click already committed at its
     // press, so only its drag and its release-side seed die here — stated at

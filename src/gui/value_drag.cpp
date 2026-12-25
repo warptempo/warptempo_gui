@@ -131,52 +131,18 @@ void ValueDragOps::apply_motion(double mouse_y) {
 
     const int idx = app.value_drag.marker;
     if (app.value_drag.cell == MarkerCell::Payload) {
-        // THE TEMPO WRITE, through the ARROWS' OWN LANDING OWNER as a delta
-        // from the value the store holds right now — so the tempo bracket
-        // clamps this drag exactly as it clamps a held Up, silently and with
-        // no second spelling of "at the bracket edge" anywhere in this file.
-        const std::vector<GuiWarpMarker>& mv = app.warpmarkers.markers();
-        if (idx < 0 || idx >= static_cast<int>(mv.size())) return;
-        // A PASS'S CURRENT VALUE IS THE BEGIN'S SEED, not its stored field: a
-        // marker that inherits carries whatever cents the parser left in the
-        // struct, and the value the hand is walking is the EFFECTIVE base the
-        // begin resolved. Nothing can have written the field in between — the
-        // first write below clears `tempo_inherits`, so this arm is live for
-        // exactly one motion.
-        const bool inherits = mv[static_cast<size_t>(idx)].tempo_inherits;
-        const int64_t cur = inherits ? app.value_drag.start_value
-                                     : mv[static_cast<size_t>(idx)].tempo_cents;
-        // THROUGH THE STEP'S MOVE OWNER (warp_tempo_step_move, app_state.h),
-        // which composes that landing and adds the DEVIATION CHAIN's own
-        // headroom: where the marker carries a chain, the hand walks the
-        // LAST TERM and the total together so the derived base holds still,
-        // and either wall stops both. A pass carries no chain by grammar, so
-        // its arm gets the plain bracket clamp and freezes to a plain base.
-        const WarpTempoStepMove move = warp_tempo_step_move(
-            cur, mv[static_cast<size_t>(idx)].tempo_deviation_cents,
-            target - cur);
-        const int64_t cents = move.cents;
-        // Asked BEFORE marker_mut, which bumps the store generation on call:
-        // a step that lands where it already stands must cost nothing at all,
-        // not a spurious generation bump and the cache rebuild behind it. A
-        // PASS IS THE ONE EXEMPTION and it is the arrow step's own: the freeze
-        // to owning is a change even where the cents do not move (a pass whose
-        // effective base rests on a bracket edge, dragged toward it), which is
-        // why tempo_cent_step_direction_actionable answers TRUE for a pass in
-        // both directions and why the step loop's skip carries the same
-        // `!m.tempo_inherits` term.
-        if (!inherits && cents == cur) return;
-        if (GuiWarpMarker* m = app.warpmarkers.marker_mut(idx)) {
-            // THE STEP'S OWN WRITES, in its own order, the middle one through
-            // the step's shared body (warp_tempo_step_write, app_state.h —
-            // the total and, where one stands, the chain's last term). On an
-            // owner the first and the last are no-ops (the seed's scale IS
-            // its scale), so spelling them costs nothing and keeps the two
-            // hands one act rather than two that agree today.
-            m->tempo_inherits = false;
-            warp_tempo_step_write(*m, move);
-            m->tempo_scale    = app.value_drag.start_scale;
-        }
+        // THE TEMPO WRITE, THROUGH THE POINTER'S ONE WRITE BODY
+        // (warp_tempo_drag_write, warpmarkers_ops.h — the step's own move
+        // and write owners, a pass frozen at its first write, the bracket
+        // and a deviation chain's last term walling it in silence), which
+        // the tempo drag calls too (tempo_drag.cpp): the two write the same
+        // field of a warp marker and differ only in which marker and in how
+        // the cent is found, here the pressed marker's start plus the step
+        // count. A cent that lands where the marker stands wrote nothing,
+        // and owes nothing below.
+        if (!warp_tempo_drag_write(app, idx, app.value_drag.start_value,
+                                   app.value_drag.start_scale, target))
+            return;
     } else if (app.value_drag.column == 'P') {
         const std::vector<GuiPhaseResetMarker>& pv =
             app.phaseresetmarkers.markers();
@@ -291,42 +257,17 @@ void ValueDragOps::commit() {
     // simply ends.
     if (st.cell == MarkerCell::Lower || st.cell == MarkerCell::Upper) return;
 
-    // THE TEMPO ARM'S ONE ENTRY, gated on NET CHANGE against the pre-drag
-    // snapshot rather than on whether motion occurred — the marker drag's own
-    // question, and for its own reason: a drag that wanders and returns to its
-    // starting value would otherwise push a snapshot byte-equal to the live
-    // store, a no-op entry that both undo and redo restore invisibly.
-    //
-    // THE COMPARE IS THE PAIR, NOT THE CENTS ALONE: a PASS dragged back to its
-    // own effective base is STILL an owner now, and that conversion is a real
-    // change the history must be able to take back. The keyboard step answers
-    // the same way and it is worth naming why, since the two roads look
-    // different: the step pushes at its first press, and its merged burst's
-    // byte-equal pop asks warp_row_fields_differ, which carries
-    // `tempo_inherits` — so a tap Up then a tap Down on a pass leaves the
-    // entry standing there exactly as this test leaves it standing here. The
-    // SCALE needs no term of its own: the only write that moves it is the
-    // freeze, which moves `tempo_inherits` with it.
-    const std::vector<GuiWarpMarker>& mv = app.warpmarkers.markers();
-    if (st.marker < 0 || st.marker >= static_cast<int>(mv.size()) ||
-        st.marker >= static_cast<int>(st.pre_drag_snapshot.size()))
+    // THE TEMPO ARM'S ONE ENTRY, THROUGH THE POINTER'S ONE COMMIT BODY
+    // (warp_tempo_drag_commit, warpmarkers_ops.h, which the tempo drag's
+    // lift calls too): pushed iff the marker's tempo_inherits / tempo_cents
+    // PAIR moved against the pre-drag snapshot — a wander that returns to its
+    // start pushes nothing, a pass converted and dragged back to its own base
+    // does — the dirty mark re-derived behind it, and fenced from the
+    // tap-coalesce window by the push itself. Nothing moved: nothing below is
+    // owed.
+    if (!warp_tempo_drag_commit(app, undo, st.marker,
+                                std::move(st.pre_drag_snapshot)))
         return;
-    const GuiWarpMarker& now = mv[static_cast<size_t>(st.marker)];
-    const GuiWarpMarker& was =
-        st.pre_drag_snapshot[static_cast<size_t>(st.marker)];
-    if (now.tempo_inherits == was.tempo_inherits &&
-        now.tempo_cents == was.tempo_cents)
-        return;
-
-    // ONE ENTRY FOR THE WHOLE DRAG, AND IT IS FENCED FROM THE TAP-COALESCE
-    // WINDOW WITHOUT A WORD HERE: push_undo_warp clears the coalescing stamp
-    // (last_gesture_kind_, undo.cpp), so an Up tapped straight after this
-    // release opens its own entry instead of merging into the drag's. That is
-    // exactly how MarkerDragOps::commit_drag is fenced — it records no gesture
-    // either — and it is why nothing in this unit calls coalesce_gesture or
-    // record_gesture: a drag is one deliberate act, not a burst.
-    undo.push_undo_warp(std::move(st.pre_drag_snapshot));
-    undo.recompute_dirty();
     // THE VIEWPORT'S LANES AND THE WAVEFORM, WHOLE, ONCE, AT THE GESTURE'S
     // END: one wide frame a gesture, at the lift, with the freeze cleared
     // above — where the motion's steps each damaged their changed cues alone

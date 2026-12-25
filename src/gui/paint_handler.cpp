@@ -1002,10 +1002,11 @@ CueLaneHover GuiPaintHandler::cue_hover_of() {
     // by the pass.
     out.corners = &app.flag_corners;
     // THE ENTERS, EXITS AND RESIZES (render.h's FlagWidthMotions), read,
-    // started and laid out by the pass, and the value drag that holds every
-    // label change at once (A RESIZE).
+    // started and laid out by the pass, and the two drags that rewrite a
+    // label at every motion — the value drag and the tempo drag, its
+    // governor's — which hold every label change at once (A RESIZE).
     out.widths            = &app.flag_widths;
-    out.values_under_hand = app.value_drag.active;
+    out.values_under_hand = app.value_drag.active || app.tempo_drag.active;
     if (!lane_hover_weights_.empty())
         out.weight_of = [this](const CueKey& k) {
             for (const std::pair<CueKey, double>& e : lane_hover_weights_)

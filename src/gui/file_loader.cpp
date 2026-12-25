@@ -496,6 +496,8 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // this body leaves standing — the fresh AppState's own, both dark: it
     // resets the in-flight GESTURE state alone.
     app.value_drag = ValueDragState{};
+    // And the third, the tempo drag (TempoDragState, app_state.h).
+    app.tempo_drag = TempoDragState{};
     app.region_drag = RegionDragState{};
     app.pending_marker_press = PendingMarkerPress{};
     app.scroll_drag = ScrollDragState{};

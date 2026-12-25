@@ -262,8 +262,9 @@ struct GuiPlaybackLifecycle {
     //     marker store — the warp or the phase-reset one — inside the undo
     //     domain stops a live play. The classes: the drops; the deletes; the
     //     status toggles (Ctrl+D, Ctrl+N's pass/owner conversion); the flatten;
-    //     the Up/Down tempo step, singleton and group, and its pointer hand
-    //     the value drag; the marker drag; the flag editor's payload commit;
+    //     the Up/Down tempo step, singleton and group, and its two pointer
+    //     hands, the value drag and the tempo drag; the marker drag; the flag
+    //     editor's payload commit;
     //     both phase-reset pastes (the placement paste and the state paste,
     //     which flips disabled flags); the position nudges; undo and redo; and
     //     the whole-store rewrites (the history revert, load in place). Each

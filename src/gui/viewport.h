@@ -209,6 +209,10 @@ struct Viewport {
     //    step (adjust_tempo_cents, singleton AND group) and the VALUE
     //    DRAG's commit (value_drag.cpp, once at the release, the drag having
     //    written the store per motion under the displayed-basis freeze) —
+    //    THE TEMPO DRAG'S MOTIONS (TempoDragOps::apply_motion, tempo_drag.cpp;
+    //    architect 2026-12-24), each that moves its governor's cent, kicking
+    //    in its own event with no tail and no blend (the picture under the
+    //    hand is at once; AXIS 2 below says what its cadence costs),
     //    undo/redo
     //    (Undo::restore_history_entry), and THE LOAD-IN-PLACE
     //    FAMILY, which reaches this through its ONE shared body
@@ -236,12 +240,14 @@ struct Viewport {
     //    values, never position), so they author in warp's SOURCE home only,
     //    where the source waveform has no map-dependent plate.
     //
-    // AXIS 2 — the CADENCE. EVERY MAP-EDIT SITE ABOVE IS A DISCRETE ONE-SHOT
-    // per command: no map edit runs per pointer frame.
-    // (The live-per-event kick is apply_strip_drag_zoom — a
+    // AXIS 2 — the CADENCE. EVERY MAP-EDIT SITE ABOVE BUT ONE IS A DISCRETE
+    // ONE-SHOT per command. THE ONE MAP EDIT THAT RUNS PER POINTER EVENT IS
+    // THE TEMPO DRAG (2026-12-24), and it pays what the other sustained
+    // movers pay: one full rebuild per displayed frame, however many of its
+    // motions the frame's drain held, the rebuild being owed, below.
+    // (The other live-per-event kick is apply_strip_drag_zoom — a
     // generic viewport rebuild, not a map edit, a sustained pointer gesture
-    // or a following play's scroll (follow_scanner) paying one full rebuild
-    // per displayed frame, the rebuild being owed, below.)
+    // or a following play's scroll (follow_scanner) paying the same.)
     //
     // The ASYNC worker path (the request_waveform_sync_ fallback above,
     // kick_waveform_render) is not a map-edit route: it serves the UNDRIVEN
@@ -323,6 +329,11 @@ struct Viewport {
         // it, and the one edit that defers its re-land to a gesture's commit
         // (the value drag) is gated out of that backstop for the gesture's
         // life, so it reaches the tick exactly once, here, through this call.
+        // UNDER THE TEMPO DRAG THIS RECLAMP IS THE ONE ROAD BY WHICH THE
+        // CAMERA MOVES UNDER A PEN THAT IS DOWN: a squeeze that brings the
+        // song's end inside the window walls the viewport at the shorter
+        // song (tempo_drag.h's THE SONG'S END says what the picture does,
+        // and why the drag's count cannot feed back).
         clamp_viewport_start(app, audio, ViewportLattice::Keep);
         // Repair the resting playhead and any live region against the (possibly
         // shrunk) live domain, AFTER the zoom/viewport reclamp so it reads the
@@ -456,14 +467,18 @@ struct Viewport {
     // restore's map-change re-land (undo.cpp), with the whole waveform
     // area's damage; the contract is at the definition (viewport.cpp).
     void translate_playhead_to(int64_t new_sample);
-    // THE TOW — the translation's write for THE MARKER DRAG'S PLAYHEAD
-    // (marker_drag.cpp, architect 2026-09-24: no scroll under a held hand),
+    // THE TOW — the translation's write for A FLAG DRAG'S PLAYHEAD (the
+    // marker drag's, marker_drag.cpp, architect 2026-09-24: no scroll under
+    // a held hand),
     // WITH THE PLAYHEAD'S OWN NARROW DAMAGE (architect 2026-11-16): the
     // cursor's old and new columns on the plate basis, nothing else. A
     // second entry rather than a flag on the
-    // translation, the movement owners' convention again; ONE CALLER,
-    // MarkerDragOps::apply_drag_motion. The contract is at the definition
-    // (viewport.cpp).
+    // translation, the movement owners' convention again; THREE CALLERS
+    // (grepped 2026-12-24), each a drag of a flag towing the playhead at its
+    // every motion: MarkerDragOps::apply_drag_motion, a trim flag's drag
+    // (GuiInputHandler::apply_trim_flag_drag, input_trim.cpp) and the tempo
+    // drag (TempoDragOps::apply_motion, tempo_drag.cpp). The contract is at
+    // the definition (viewport.cpp).
     void tow_playhead_to(int64_t new_sample);
     // The waveform lane's Left / Right step, in the step's own unit
     // (playhead_arrow_step_landing, app_state.h): one millisecond, or on

@@ -2,9 +2,11 @@
 
 #include "gui_display_context.h"  // GuiDisplayContext (the translation bodies' subject)
 #include "warp_frame_map.h"
+#include "warp_frame_map_build.h"  // MarkerForRender (the cache's resolved list)
 #include "warpmarkers.h"   // GuiWarpMarker (the view-overload signature)
 
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <set>
 #include <string>
@@ -24,18 +26,24 @@
 // nothing on screen (validate_target_view_entry, input_handler.h). Callers
 // in target view route this through render_flags / the trim painters so hit-test
 // math and paint stay in sync.
-// EVERY BUILD IS LOUD: nothing suppresses resolve_warp_markers_for_render's
+// EVERY RESOLVE IS LOUD: nothing suppresses resolve_warp_markers_for_render's
 // normalization stderr lines, here or in the frozen parser (2026-07-29, an
 // explicit surgical freeze approval from the architect), because no caller
-// builds a hypothetical never-live candidate map that would want silence. The
-// parser-side inventory of the resolve call sites is recorded at that
-// function's declaration.
+// RESOLVES a hypothetical never-live candidate store that would want silence.
+// THE ONE CALLER THAT BUILDS CANDIDATE MAPS, the tempo drag's cent
+// (tempo_cents_placing_frame, below; architect 2026-12-24), resolves nothing:
+// it hands build_warp_frame_map, which does not log, the live resolve's own
+// output with a tempo replaced. `resolved_out`, when non-null, receives that
+// output — the list this map was built from, empty on a failed build — which
+// the cache below keeps for exactly that caller. The parser-side inventory of
+// the resolve call sites is recorded at that function's declaration.
 std::vector<WarpFrameMapSegment> build_target_view_warp_frame_map(
     const std::vector<GuiWarpMarker>& markers,
     double scale,
     int sample_rate,
     long total_frames,
-    std::string* error_out = nullptr);
+    std::string* error_out = nullptr,
+    std::vector<MarkerForRender>* resolved_out = nullptr);
 
 struct AppState;
 class GuiAudio;
@@ -58,6 +66,13 @@ struct TargetWarpFrameMapCache {
     long      total_frames = 0;
     std::vector<WarpFrameMapSegment> warp_frame_map;
     uint64_t  hash         = 0;
+    // THE RESOLVED LIST THE MAP WAS BUILT FROM (resolve_warp_markers_for_render's
+    // output for the live store, the builder's input), kept beside the map
+    // it gave so a reader that needs both takes them from one resolve; empty
+    // on a failed build. ITS ONE READER is the tempo drag's begin
+    // (TempoDragOps::begin, tempo_drag.cpp), which copies it as the list its
+    // candidate maps are built from.
+    std::vector<MarkerForRender> resolved;
 
     // Empty when the last rebuild succeeded; otherwise the
     // resolve_warp_markers_for_render / build_warp_frame_map error string
@@ -82,6 +97,48 @@ struct TargetWarpFrameMapCache {
 // reference).
 const TargetWarpFrameMapCache& target_view_warp_frame_map_cached(
     const AppState& app, int sample_rate, long total_frames);
+
+// THE TEMPO DRAG'S CENT — THE ONE FUNCTION (architect 2026-12-24; the rule at
+// the head of tempo_drag.h): of the cents in [lo_cents, hi_cents], THE ONE
+// WHOSE IMAGE OF `frame` STANDS NEAREST `wanted` on the target timeline, a
+// tie going to the lower. PURE: it reads its arguments and writes nothing.
+//
+// THE IMAGE IS THE MAP'S OWN BUILDER'S, never a second map arithmetic: each
+// candidate is `resolved` — the resolver's output the live map was built
+// from (TargetWarpFrameMapCache::resolved) — with the tempo_cents of every
+// slot in `carriers` replaced by the candidate, handed to
+// build_warp_frame_map with the settings `scale`, and `frame` read through
+// the map it returns (map_source_to_target). `carriers` are the slots that
+// take the stepped tempo: the governor's own and each pass's that inherits
+// it, which the resolver materialized with the governor's value. NO RESOLVE
+// RUNS FOR A CANDIDATE (the builder does not log, the resolver always does),
+// so a candidate differs from what the resolver would give for that cent in
+// ONE case alone, recorded here: a label reference whose implied tempo
+// crosses the resolver's envelope [0.125, 8.0] between the begin's cent and
+// the candidate's is normalized (or honored again) by the resolver and not
+// by this list. There the cent found is the nearest under the begin's
+// binding, and the flag still stands where the live map puts it — the store's
+// truth is never this function's.
+//
+// A MONOTONE SEARCH, because the image falls as the cents rise: a higher
+// tempo shortens the governor's own piece, and every other piece that takes
+// it — a pass's that inherits it, a reference's to a label it or such a pass
+// defines, EARLIER references included, which move the governor's own place
+// — shortens with it, while no piece lengthens. So one bisection serves the
+// plain governor (one linear piece) and the coupled ones alike. AT A WALL the
+// answer is the wall: `hi_cents` where even its image stands right of
+// `wanted`, `lo_cents` where even its image stands left of it. ITS COST: two
+// builds for the walls, then one a halving and none after — at most 11 over
+// the whole tempo bracket's 376 cents — each build one pass over the resolved
+// list. A candidate the builder refuses (none from a resolved list with an
+// in-bracket tempo replaced: a tripwire) answers the cents standing in the
+// governor's slot of `resolved`, the first of `carriers`.
+int64_t tempo_cents_placing_frame(const std::vector<MarkerForRender>& resolved,
+                                  const std::vector<std::size_t>& carriers,
+                                  int64_t frame, double wanted,
+                                  int64_t lo_cents, int64_t hi_cents,
+                                  double scale, long sample_rate,
+                                  long total_frames);
 
 // A MAP'S IDENTITY: FNV-1a over every breakpoint's two doubles' bits, 0 for
 // the empty map — the cache's `hash` above (its one computation, this) and

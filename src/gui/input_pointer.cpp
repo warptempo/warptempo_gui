@@ -468,7 +468,7 @@ constexpr ToolbarChord kToolbarChords[] = {
     // Selection's shape exactly — the lamp reads the bit the chord flips, the
     // tap dispatches the chord. ITS
     // GATES ARE THE CHORD'S BY CONSTRUCTION: the read-only allowlist does not
-    // name it (the lock refuses both flag drags, so the lamp would arm
+    // name it (the lock refuses every flag drag, so the lamp would arm
     // nothing), the iteration gate admits it (the bound cells are its
     // targets), and the `h` view's allowlist does not name it, so the derived
     // partition greys it there, in its seat. The phase reset view
@@ -2802,9 +2802,11 @@ void GuiInputHandler::run_marker_click_act(int hit, const GuiPointerPlace& at,
     // 2026-11-21, each refuse the drag the second press would otherwise arm
     // too (the crossing's own gates, on_motion), so the consume costs no
     // gesture: READ-ONLY, a locked tab, on any cell (authoring_locked
-    // refuses the horizontal drag and the payload's value drag, the tab's
-    // read-only bit a bound cell's); THE ITERATION LOCK on the W payload
-    // (authoring_locked, both drags); A TIE FOLLOWER'S bound cell, the
+    // refuses the horizontal marker drag, the payload's value drag and,
+    // through that same target rule asked of its governor, the tempo drag;
+    // the tab's read-only bit a bound cell's); THE ITERATION LOCK on the W
+    // payload (authoring_locked, the marker drag and the value drag's
+    // payload arm; the tempo drag has no posture under the mode); A TIE FOLLOWER'S bound cell, the
     // open's own belt (value_drag_target refuses its value drag,
     // authoring_locked the horizontal drag under the lit mode). THE P
     // COLUMN'S PAYLOAD IS NO DOUBLE-TAP CELL AT ALL (marker_cell_double_taps:
@@ -3177,11 +3179,12 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
         return;
     }
 
-    // Pointer authoring is home-view gated like the keyboard: the marker DRAG
-    // never moves a warp flag in T+W — selecting and landing but MOVING
-    // NOTHING, the one off-home state (the P column authors in both audio
-    // views, 2026-10-12) — the crossing refusing the horizontal move there
-    // (horizontal_flag_drag_refused, 2026-10-11). THE GATE LIVES AT THE
+    // Pointer authoring is home-view gated like the keyboard: no drag
+    // MOVES A WARP MARKER in T+W, the one off-home state (the P column
+    // authors in both audio views, 2026-10-12) — the crossing never begins
+    // the marker drag there, and the flag's drag in that view is the tempo
+    // drag, which writes the previous marker's tempo and no marker's frame
+    // (tempo_drag_posture, 2026-12-24). THE GATE LIVES AT THE
     // THRESHOLD CROSSING (2026-08-15), not at the press:
     // the press acts and arms unconditionally (its click is navigation and the
     // release still owes the seed), so the gate
@@ -4165,7 +4168,7 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
         // LAST position while the press carries its down point. THE TWO
         // STAMPS are the press's and this release's, the window's two tests,
         // the family's rule on every surface (double_tap_timeout_ms). (A consumed open armed nothing, so it cannot reach
-        // this seed; a crossed pending became app.drag and seeds nothing, the
+        // this seed; a crossed pending became a drag (or nothing) and seeds nothing, the
         // moved-drag rule.)
         const PendingMarkerPress press = app.pending_marker_press;
         app.pending_marker_press = PendingMarkerPress{};
@@ -4190,6 +4193,15 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
         // arm's one undo entry, or nothing at all on a bound — and its
         // re-warp moves (lift_value_drag).
         lift_value_drag();
+        return;
+    }
+    if (app.tempo_drag.active) {
+        // THE TEMPO DRAG'S OWN END (tempo_drag.h's THE LIFT): the release
+        // commits what the motion wrote — the one undo entry and the
+        // preview's trigger where the governor's tempo netted a change —
+        // and moves nothing, the picture standing on the live map already,
+        // so no blend is asked here as the value drag's lift asks one.
+        tempo_drag.commit();
         return;
     }
     if (!app.drag.active) return;
@@ -4222,11 +4234,12 @@ void GuiInputHandler::lift_value_drag() {
 // must agree, because a caller's whole promise is
 // that what follows lands on a gesture-free state, and that predicate is what
 // "gesture-free" means to the key dispatch and the touch navigation. THE
-// SIX, in this body's order: the marker reposition drag, THE VALUE DRAG
-// (2026-09-10, the flag's vertical one), the sweep (region_drag), a trim
-// flag's press (trim_flag_press, its drag or its pending, architect
-// 2026-12-03), the pending click (scroll_drag), and the marker press's
-// pending. WHAT EACH
+// SEVEN, in this body's order: the marker reposition drag, THE VALUE DRAG
+// (2026-09-10, the flag's vertical one), THE TEMPO DRAG (2026-12-24, the
+// flag's sideways one in target view on the warp column), the sweep
+// (region_drag), a trim flag's press (trim_flag_press, its drag or its
+// pending, architect 2026-12-03), the pending click (scroll_drag), and the
+// marker press's pending. WHAT EACH
 // LEAVES DIFFERS AND EACH ARM SAYS SO: the drags COMMIT what stands, and the
 // pendings commit NOTHING (a force-end is not a click — the standing
 // abnormal-end rule).
@@ -4239,6 +4252,10 @@ void GuiInputHandler::finalize_active_drags() {
     // a resize or the window's close leaves the value the hand had
     // reached and, on the tempo arm, the one undo entry that takes it back.
     if (app.value_drag.active) value_drag.commit();
+    // THE TEMPO DRAG COMMITS TOO (2026-12-24) — the release path exactly:
+    // the governor's tempo stands where the pen had put it, with the one
+    // undo entry that takes it back.
+    if (app.tempo_drag.active) tempo_drag.commit();
     // THE SWEEP wrote the trim live; the force-end COMMITS it exactly as the
     // release would, through the gesture's one end owner. Trim is history-less
     // by ruling, so what it wrote is not undoable — the standing trim gap, not
@@ -4559,9 +4576,10 @@ void GuiInputHandler::hold_flag_at(const GuiPointerPlace& at) {
 
 // THE HELD FLAG'S SETTLE (the declaration): gone once no contact is held
 // (the lift, or a hard end of the touch stream, writes the held bit), else
-// DRAGGED while the marker drag or the value drag stands (each begins on
-// the held flag's own marker, the press's), else as it stands. Stored
-// state alone; the lanes' comparator damages its change.
+// DRAGGED while one of the flag's three drags stands — the marker drag, the
+// tempo drag or the value drag, each begun on the held flag's own marker,
+// the press's — or a trim flag's own, else as it stands. Stored state
+// alone; the lanes' comparator damages its change.
 void GuiInputHandler::settle_held_flag() {
     AppState::FaceFades& h = app.face_fades;
     if (h.held.none()) return;
@@ -4570,7 +4588,7 @@ void GuiInputHandler::settle_held_flag() {
         h.held_look = FlagHold::None;
         return;
     }
-    if (app.drag.active || app.value_drag.active ||
+    if (app.drag.active || app.tempo_drag.active || app.value_drag.active ||
         (app.trim_flag_press.active && app.trim_flag_press.moved))
         h.held_look = FlagHold::Dragged;
 }
@@ -5565,8 +5583,8 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         }
         // THE DRAG GATE (drag_moved_threshold_px, app_state.h; the
         // platform's touch slop, every drag's, architect 2026-11-30) — and
-        // this one crossing is where BOTH of the flag's drags fork, the value
-        // drag and the horizontal reposition below.
+        // this one crossing is where the flag's THREE drags fork: the value
+        // drag, the tempo drag and the horizontal reposition below.
         if (!travel_passes_slop(app.pending_marker_press.press_x,
                                 app.pending_marker_press.press_y, at.rx,
                                 at.ry, drag_moved_threshold_px())) {
@@ -5588,9 +5606,9 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         // authoring_locked, app_state.h): a drag writes a position and pushes
         // an entry, so grid iterations refuses it exactly as the read-only bit
         // does, and silently for the same reason. THE HOME-VIEW BINDING'S ONE
-        // OFF-HOME FLAG DRAG — a WARP flag in target view (the P column drags
+        // OFF-HOME FLAG STATE — a WARP flag in target view (the P column drags
         // in both audio views, S+P and T+P, 2026-10-12) — is the
-        // view refusal's below, behind the lamp's fork.
+        // tempo drag's below, behind the lamp's fork: no marker moves there.
         // THE VALUE DRAG FORKS AHEAD OF THE LOCK (architect 2026-09-10): while
         // the VALUE DRAG LAMP stands lit (value_drag_posture, app_state.h,
         // where the whole rule is stated; the lamp 2026-10-11) the flag's
@@ -5621,18 +5639,32 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
                 value_drag.apply_motion(at.ry);
             return;
         }
-        // THE DARK LAMP WHERE THE VIEW REFUSES THE HORIZONTAL MOVE (architect
-        // 2026-10-11): T+W, the home-view binding's one off-home flag state,
-        // and T+P under grid iterations, whose lock refuses the move — the
-        // drag is NOTHING there, silent as this whole surface is, the press's
-        // click acts standing (horizontal_flag_drag_refused, app_state.h).
-        // The view never makes it the value drag there: a sideways drag
-        // would change a tempo unnoticed.
-        if (horizontal_flag_drag_refused(app)) return;
-        // No home-view test: T+W returned above, so S+W, S+P (its drag
-        // taking no lead-in offset and riding no overlay, architect
-        // 2026-10-12) and T+P with grid iterations dark reach here, all of
-        // them authoring views.
+        // THE DARK LAMP IN TARGET VIEW ON THE WARP COLUMN IS THE TEMPO DRAG
+        // (architect 2026-12-24; tempo_drag_posture, app_state.h, and the
+        // rule at the head of tempo_drag.h): the home-view binding's one
+        // off-home flag state moves no marker, and this drag moves none — it
+        // steps the tempo of the marker before the grabbed one to the cent
+        // that puts the flag under the pen. The return is unconditional, as
+        // the value drag's above: a flag with no governor the step admits
+        // (the first surviving marker; a label reference or a coincident
+        // member before it; a locked tab) does not drag at all, silent as
+        // this whole surface is, the press's click acts standing. Its
+        // authoring gate is asked inside its begin, of the governor it would
+        // write (value_drag_target's payload arm). ANCHORED AT THE PRESS's
+        // place, the marker drag's own anchor, so the flag tracks the pen as
+        // grabbed and the begin is followed by this event's own apply, which
+        // folds the whole press-to-crossing travel into the first cent.
+        if (tempo_drag_posture(app)) {
+            if (tempo_drag.begin(press.marker, press.press_x))
+                tempo_drag.apply_motion(at.rx);
+            return;
+        }
+        // No home-view test: T+W returned above (the value drag under the
+        // lamp, the tempo drag with it dark), so S+W, S+P (its drag taking
+        // no lead-in offset and riding no overlay, architect 2026-10-12)
+        // and T+P reach here, all of them authoring views, grid iterations
+        // dark in each (the mode arms the value drag, which returned
+        // above).
         if (authoring_locked(app)) return;
         // Begin the drag anchored at the PRESS's place so the marker tracks the
         // pointer 1:1, this first apply folding the whole press->crossing delta
@@ -5659,15 +5691,27 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
     // THE VALUE DRAG'S LIVE ARM (2026-09-10), ahead of the marker drag's own
     // and in its shape exactly: a lost button ends the gesture through its
     // commit (every end of a pointer gesture commits what stands), and a held
-    // one applies the motion. The two are mutually exclusive by construction —
-    // the crossing above begins one or the other — so this arm's rank costs
-    // the marker drag nothing.
+    // one applies the motion. The flag's drags are mutually exclusive by
+    // construction — the crossing above begins at most one of the three — so
+    // this arm's rank costs the others nothing.
     if (app.value_drag.active) {
         if (!mods.primary_button_held) {
             lift_value_drag();
             return;
         }
         value_drag.apply_motion(at.ry);
+        return;
+    }
+    // THE TEMPO DRAG'S LIVE ARM (architect 2026-12-24), in the same shape:
+    // a lost button ends it through its commit, a held one applies the
+    // motion, the pen's real x (tempo_drag.h's THE COUNT). Exclusive of the
+    // two beside it by construction, the crossing beginning at most one.
+    if (app.tempo_drag.active) {
+        if (!mods.primary_button_held) {
+            tempo_drag.commit();
+            return;
+        }
+        tempo_drag.apply_motion(at.rx);
         return;
     }
     // No gesture stands: the hovers were walked at this body's head

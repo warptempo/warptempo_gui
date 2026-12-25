@@ -1398,7 +1398,8 @@ void land_canvas_fade(Viewport& viewport);
 // both maps warm (a cold displayed map has nothing to leave: at once); no
 // play standing (the scanner, above); no
 // page of the chrome over the lanes (canvas_scroll_veiled); the system
-// animates (gui_animators_enabled); and some instant travels on screen's
+// animates (gui_animators_enabled); NO TEMPO DRAG STANDING (below); and some
+// instant travels on screen's
 // scale. Else the live map is painted at once, as every road painted it. THE
 // ACTS THAT REACH IT, each through one of the two seats with nothing special
 // to it (read 2026-12-07): the tempo step, Up and Down, singleton or group
@@ -1410,6 +1411,17 @@ void land_canvas_fade(Viewport& viewport);
 // stands under its page or a switch of picture: at once. (No engine key is
 // committed under the Settings page since 2026-12-09: the engine scale is
 // written by the load, Load in Place and the undo restore alone.)
+//   THE TEMPO DRAG IS NO ACT OF THESE AND RIDES NO BLEND (architect
+// 2026-12-24; the rule at the head of tempo_drag.h): its every motion that
+// moves the cent re-warps the picture AT ONCE (TempoDragOps::apply_motion's
+// kick) — the map moves under the hand, and under the hand everything is at
+// once — and its lift moves nothing, the picture standing on the live map
+// already, so it asks no start as the value drag's lift does. NO BLEND
+// STARTS WHILE IT STANDS (start_map_blend's own term, the drag being no
+// member of the freeze beside it): an act that ends meanwhile — a car
+// console's press, refused mid-gesture — finds the live map a motion ahead
+// of the map as painted and starts nothing. NONE IS RUNNING WHEN IT BEGINS:
+// its contact's down landed one (the catch, below).
 //   A RE-WARP WHILE ONE MOVES (Magnify's toggle mid-flight the precedent: never
 // restarted from rest) starts again FROM THE MAP AS SHOWN, the motion's
 // velocity carried — the old share's velocity on its travel, re-based on the
@@ -1473,7 +1485,8 @@ void land_canvas_fade(Viewport& viewport);
 // fade band and weight. NO FREEZE STANDS UNDER IT: every member of displayed_basis_frozen
 // begins at a contact's down, whose catch lands the blend first, and none
 // starts while one stands (start_map_blend's term: nothing publishes a plate
-// under the freeze). ITS AT-REST
+// under the freeze); NOR A TEMPO DRAG, on the same two grounds (WHERE IT
+// STARTS, above). ITS AT-REST
 // TEST is SpringForce's, its least visible change the canvas's quarter of a
 // device px (the scrim's, Magnify's and the camera's quarter) of the largest
 // travel of any source instant, in px at the zoom standing at the start (no

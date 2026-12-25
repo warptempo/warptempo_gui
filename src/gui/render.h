@@ -2047,9 +2047,10 @@ struct FlagCornerMorphs {
 //     second Drop, Delete, undo or redo while records run adds its own. A
 //     resize also lands, and none starts, UNDER THE HAND: where a drag
 //     carries its marker (in_drag) and, on every flag, while a value drag
-//     stands (CueLaneHover::values_under_hand: it rewrites a label at every
-//     motion, so the label follows the hand at once, and its lift writes no
-//     new label, so nothing runs at the lift).
+//     or a tempo drag stands (CueLaneHover::values_under_hand: each rewrites
+//     a label at every motion — the pressed marker's, or the tempo drag's
+//     governor's — so the label follows the hand at once, and its lift
+//     writes no new label, so nothing runs at the lift).
 //   THE COLUMN'S SWITCH (architect 2026-12-04, reopening the switch at
 //     once by his word: "I did intend for the warp to phase and vice versa
 //     switch to also have animations ... they would basically be the
@@ -2266,8 +2267,8 @@ struct FlagCornerMorphs {
 //     standing at its committed place and riding the moving picture as every
 //     mark does.
 //     WHAT LANDS A MOVE AT ONCE (the flag at its committed place on the next
-//     pass): under the hand (a marker drag carrying it, a value drag
-//     standing: paint_cues), "Remove animations", a page over the lanes or no
+//     pass): under the hand (a marker drag carrying it, a value drag or a
+//     tempo drag standing: paint_cues), "Remove animations", a page over the lanes or no
 //     audio, a switch of tab, column or audio view, the history view and its
 //     edges, a load, Load in Place, the lane's seat (land_all's roads), an
 //     act's drop, delete, undo or redo on its frame (land_flags_on) — A
@@ -2640,8 +2641,8 @@ struct FlagWidthMotions {
 // reads and starts, and THE ENTERS, EXITS AND RESIZES (`widths`,
 // FlagWidthMotions above: AppState::flag_widths), which a pass reads, starts
 // and lays out, and THE VALUES UNDER THE HAND (`values_under_hand`: a value
-// drag stands, AppState::value_drag, so every label change lands at once,
-// FlagWidthMotions' A RESIZE). An empty `weight_of` paints every cue at
+// drag or a tempo drag stands, AppState::value_drag, AppState::tempo_drag,
+// so every label change lands at once, FlagWidthMotions' A RESIZE). An empty `weight_of` paints every cue at
 // rest, no `corners` every flag at its state's radius and seats the lane
 // (no resize starts), and no `widths` every flag whole.
 struct CueLaneHover {
