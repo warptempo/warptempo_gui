@@ -45,7 +45,9 @@ struct GuiTargetRender;
 // (warp_tempo_drag_write, warpmarkers_ops.h): THE VALUE DRAG (architect
 // 2026-10-11), LAMP-GATED (a one-shot spent by the drag it arms, the lamp
 // permanently lit under grid iterations), a VERTICAL STEP of the pressed
-// marker's value with no map arithmetic at all — its contract is in
+// marker's value, its count read off the hand's travel and no place on the
+// map (in target view its tempo arm's picture follows the pen, mixed from
+// two candidate maps) — its contract is in
 // value_drag.{h,cpp}; and THE TEMPO DRAG (architect 2026-12-24), the lamp
 // dark in target view on the warp column, THE PREVIOUS MARKER'S cent step
 // with the count read from the pen's place — its contract, and the one

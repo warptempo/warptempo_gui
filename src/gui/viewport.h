@@ -209,14 +209,20 @@ struct Viewport {
     //    step (adjust_tempo_cents, singleton AND group), the bare Left/Right
     //    nudge of target view (nudge_governor_tempo, the same step on the
     //    focus's governor; architect 2026-12-24) and the VALUE
-    //    DRAG's commit (value_drag.cpp, once at the release, the drag having
-    //    written the store per motion under the displayed-basis freeze) —
-    //    THE TEMPO DRAG'S WRITES (TempoDragOps::apply_motion, tempo_drag.cpp;
-    //    architect 2026-12-24), each motion that moves its governor's nearest
-    //    cent, kicking in its own event with no tail (between two writes the
-    //    picture is the map's blend held by the pen, whose frames owe the
-    //    plate through owe_camera_frame and no reclamp; AXIS 2 below says
-    //    what its cadence costs),
+    //    DRAG's commit (value_drag.cpp, once at the release; in target view
+    //    its motions have kicked already, next, and this kick re-validates) —
+    //    THE TWO DRAGS' WRITES UNDER THE PEN: THE TEMPO DRAG'S
+    //    (TempoDragOps::apply_motion, tempo_drag.cpp; architect 2026-12-24),
+    //    each motion that moves its governor's nearest cent, and THE VALUE
+    //    DRAG'S TEMPO ARM'S IN TARGET VIEW (ValueDragOps::apply_tempo_motion,
+    //    value_drag.cpp; architect 2026-12-25), each motion whose write
+    //    changes the pressed marker's tempo, each kicking in its own event
+    //    with no tail (between two writes the picture is the map's blend
+    //    held by the pen, whose frames owe the plate through
+    //    owe_camera_frame and no reclamp; AXIS 2 below says what their
+    //    cadence costs; the value drag's other arms write no map the plate
+    //    is drawn through and kick nothing, under the displayed-basis
+    //    freeze),
     //    undo/redo
     //    (Undo::restore_history_entry), and THE LOAD-IN-PLACE
     //    FAMILY, which reaches this through its ONE shared body
@@ -244,11 +250,12 @@ struct Viewport {
     //    horizontal_gesture_warps, app_state.h), where the source waveform
     //    has no map-dependent plate.
     //
-    // AXIS 2 — the CADENCE. EVERY MAP-EDIT SITE ABOVE BUT ONE IS A DISCRETE
-    // ONE-SHOT per command. THE ONE MAP EDIT THAT RUNS PER POINTER EVENT IS
-    // THE TEMPO DRAG (2026-12-24), and it pays what the other sustained
-    // movers pay: one full rebuild per displayed frame, however many of its
-    // motions the frame's drain held, the rebuild being owed, below.
+    // AXIS 2 — the CADENCE. EVERY MAP-EDIT SITE ABOVE BUT TWO IS A DISCRETE
+    // ONE-SHOT per command. THE TWO MAP EDITS THAT RUN PER POINTER EVENT ARE
+    // THE TEMPO DRAG (2026-12-24) AND THE VALUE DRAG'S TEMPO ARM IN TARGET
+    // VIEW (2026-12-25), and they pay what the other sustained
+    // movers pay: one full rebuild per displayed frame, however many of
+    // their motions the frame's drain held, the rebuild being owed, below.
     // (The other live-per-event kick is apply_strip_drag_zoom — a
     // generic viewport rebuild, not a map edit, a sustained pointer gesture
     // or a following play's scroll (follow_scanner) paying the same.)

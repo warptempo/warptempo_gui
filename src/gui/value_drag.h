@@ -51,9 +51,16 @@ struct GuiTargetRender;
 // should allow the drag on passes as well"; a target in both views,
 // 2026-10-11, the lamp's posture). The seed is the arrow step's own
 // body — warp_tempo_step_start (warpmarkers_ops.h) — so the value the hand
-// walks from is the EFFECTIVE base the flag shows, and the first motion writes
-// the step's own three fields: `tempo_inherits` false, the landed cents, and
-// the effective scale that keeps the freeze lossless. A LABEL REF is still no
+// walks from is the EFFECTIVE base the flag shows, and THE FIRST MOTION THAT
+// MOVES THE HAND'S NEAREST CENT writes the step's own three fields:
+// `tempo_inherits` false, the landed cents, and the effective scale that
+// keeps the freeze lossless. That motion is half a step from the crossing
+// (the crossing's own motion has zero travel and writes nothing), AND IT
+// FREEZES A PASS AT A WALL TOO: where the pass's effective base rests on a
+// bracket edge and the hand goes toward that edge, the cents cannot move and
+// the pass still becomes an owner at them, as the arrow step makes it (the
+// write's trigger is the hand's own cent, unclamped,
+// ValueDragOps::apply_tempo_motion). A LABEL REF is still no
 // target, the arrows' own kind refusal, while a COINCIDENT MEMBER is one in
 // both views (architect 2026-12-24, the arrows' ruling) and so is a DISABLED
 // marker, as the singleton arrow step
@@ -99,9 +106,9 @@ struct GuiTargetRender;
 // (tempo_drag.h's THE PICTURE IS CONTINUOUS UNDER THE PEN) for the PRESSED
 // marker's tempo, the cents counted from the hand's vertical travel where
 // that drag finds them from the pen's place:
-//   * THE STORE HOLDS THE NEAREST CENT, written when the nearest changes
-//     (the label ticks under the hand, at the half step), so the live map
-//     is always a whole cent's;
+//   * THE STORE HOLDS THE NEAREST CENT, written when the hand's nearest
+//     changes (the label ticks under the hand, at the half step) and walled
+//     by the write's own owner, so the live map is always a whole cent's;
 //   * THE PICTURE STANDS AT THE HAND'S REAL VALUE: the mix of the candidate
 //     map of the neighboring cent on the hand's side and the live map
 //     (tempo_candidate_map and blend_warp_frame_maps, warp_frame_map_view.h),

@@ -2337,12 +2337,14 @@ GuiMapBlendStart GuiInputHandler::start_map_blend(bool act_changed_map) {
     // THE PACED START (canvas_scroll.h's THE PACED SHARE): the share from 0
     // on the map as shown to 1 on the live map in the time T, its pace
     // 1 / T. A RUN'S STEP THAT CHANGED THE MAP takes ONE PERIOD of the
-    // system's key repeat (key_repeat_period_s, app_state.h) after the time
-    // the ride it lands on still had (nothing from rest, or over a spring's
-    // blend) — so the arrivals fall one period apart whatever the steps'
-    // own jitter — and where that ride had already run out before this step
-    // came, after the time since its clock instead: a late step stretches
-    // its leg, no frame standing still for it. AN ACT THAT CHANGED NO MAP
+    // system's key repeat (key_repeat_period_s, app_state.h) after the
+    // LARGER of two times counted from the leg's clock: the time the ride
+    // it lands on still had (nothing from rest, or over a spring's blend) —
+    // a step that came before that ride ran out ends its leg one period
+    // after that ride would have — and the time since the clock — a step
+    // that came after it, the usual state, ends its leg one period after
+    // its own instant, so the leg's pace follows that step's lateness (the
+    // rule's WHAT THAT GUARANTEES). AN ACT THAT CHANGED NO MAP
     // lets the ride go on in the time it had. ITS CLOCK is the seated one,
     // the last painted frame's, so its first frame steps from the map as
     // shown; from rest it is this instant's. A time of nothing (a period
@@ -2510,7 +2512,7 @@ void GuiInputHandler::step_map_blend(int64_t frame_ns) {
         return;
     }
     // THE RUN PACES THE SHARE (canvas_scroll.h's THE PACED SHARE): the
-    // even pace in place of the spring, landed at its arrival.
+    // leg's pace in place of the spring, landed at its arrival.
     if (b.paced) {
         if (step_paced_share(b.spring, camera_now_ns(frame_ns))) {
             land_map_blend(viewport);

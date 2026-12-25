@@ -575,8 +575,11 @@ struct ValueDragState {
     MarkerCell cell    = MarkerCell::Payload;
     // Window px: THE TRAVEL IS MEASURED FROM HERE, and here is the y of the
     // motion event that crossed the drag gate, not the press's (architect
-    // 2026-09-29) — the gate's own travel buys no step, so the first step
-    // lands one full value_drag_px_per_step() past the crossing.
+    // 2026-09-29) — the gate's own travel buys no step, so A BOUND'S first
+    // step lands one full value_drag_px_per_step() past the crossing, and
+    // THE TEMPO'S first cent half a step past it, the nearest cent's
+    // (upward just over the half, the tie going to the lower cent; the two
+    // counts at ValueDragOps::apply_motion).
     // THE POINTER'S REAL y (architect 2026-11-15, the no-grid arc): the
     // travel is real, so a step is crossed where the pen crosses it.
     double     origin_y = 0.0;
@@ -601,13 +604,16 @@ struct ValueDragState {
     // value_drag_px_per_step() writes nothing and damages nothing.
     int64_t    last_steps  = 0;
     // THE TEMPO ARM'S CENT, IN BOTH AUDIO VIEWS (architect 2026-12-25; the
-    // count's rule at ValueDragOps::apply_motion): the cent the last motion
-    // landed on — the NEAREST whole cent to the hand's real value, the
-    // begin's seed until one moves it (TempoDragState's last_cents) — and
-    // THE STEP'S WALLS for this marker, asked of the step's move owner at
-    // the begin as the tempo drag asks its governor's (warp_tempo_step_move:
-    // the bracket, and a deviation chain's last term), which the real value
-    // is held to.
+    // count's rule at ValueDragOps::apply_motion): THE HAND'S OWN NEAREST
+    // CENT AT THE LAST MOTION — the whole cent nearest the begin's cents
+    // plus the real travel, a tie to the lower, UNCLAMPED, the begin's seed
+    // until the hand moves it — which is the write's trigger and its target
+    // (the write's owner walls it; a trigger read off the walled cent would
+    // never freeze a pass resting on a wall, ValueDragOps::apply_tempo_motion)
+    // — and THE STEP'S WALLS for this marker, asked of the step's move owner
+    // at the begin as the tempo drag asks its governor's
+    // (warp_tempo_step_move: the bracket, and a deviation chain's last
+    // term), which THE PICTURE'S value alone is held to.
     int64_t    last_cents = 0;
     int64_t    min_cents  = 0;
     int64_t    max_cents  = 0;
@@ -2701,8 +2707,10 @@ inline int drag_moved_threshold_px() {
 // slop and 8 of step on this tablet, the two in proportion on any other.
 // It does not shape the first step: the travel is counted from the CROSSING
 // of the drag gate (2026-09-29, ValueDragState::origin_y), so the gate's own
-// travel buys nothing and the first step always lands one full step past
-// it. ASKED ONLY BY A VALUE DRAG, which no press can begin before the start
+// travel buys nothing: a bound's first step always lands one full step past
+// it, and the tempo's first cent half a step past it, its count taking the
+// nearest cent (ValueDragOps::apply_motion, the two counts). ASKED ONLY BY A
+// VALUE DRAG, which no press can begin before the start
 // has the platform's numbers (announce_platform_gestures, the start's
 // tripwire, refuses a start without them).
 inline double value_drag_px_per_step() {
@@ -3744,12 +3752,14 @@ struct AppState {
     //     WORKING ZOOM (on a file too short for it, `c`'s clamped level, the
     //     file's own ceiling; the one exception: a target-view map edit that
     //     lengthens the domain under that standing level and camera, a tempo
-    //     step, a target-view nudge or a Value Drag, whose tail re-seats the
-    //     focus
+    //     step, a target-view nudge or a Value Drag's lift, whose tail
+    //     re-seats the focus
     //     (warp_tempo_write_tail; the step and the drag only where the
-    //     focus's own image stands), or a tempo drag's write, whose kick
-    //     re-validates the camera and whose tow scrolls nothing
-    //     (TempoDragOps::apply_motion), settles the same five-field camera at the
+    //     focus's own image stands), or a tempo drag's write or a Value
+    //     Drag's in target view, whose kick re-validates the camera and
+    //     whose tow scrolls nothing (TempoDragOps::apply_motion,
+    //     ValueDragOps::apply_tempo_motion, the latter putting the bit out
+    //     itself where its tow moves the cursor), settles the same five-field camera at the
     //     chokepoint and so keeps the bit, at a level then neither the working
     //     zoom nor the file's ceiling, until the next camera change puts it
     //     out).
@@ -4234,10 +4244,13 @@ struct AppState {
     //   band — each frame's one rebuild taking them all: nothing stops it but
     //   its own rest, and it stops nothing. ONE HOLD, ON THE PLATE ALONE:
     //   while the displayed basis is frozen (displayed_basis_frozen: a
-    //   marker or value drag, or a press aimed at a painted subject; not a
-    //   tempo drag, whose own motions rebuild the plate)
+    //   marker drag, a value drag whose picture stands through the gesture,
+    //   or a press aimed at a painted subject; not a tempo drag nor a value
+    //   drag's tempo arm in target view, whose own motions rebuild the
+    //   plate)
     //   the step kicks no rebuild, since a synchronous rebuild there would
-    //   publish what the freeze holds back (the value drag's live map); the
+    //   publish what the freeze holds back (a basis under an aimed press or
+    //   a grabbed subject); the
     //   spring runs on, and the first frame after the freeze republishes at
     //   the share then standing (magnify_kicked_word). A REBUILD OWED FROM
     //   BEFORE THE PRESS (a pan's kick and the press in one drain; THE OWED
@@ -5249,9 +5262,11 @@ struct AppState {
     // blit: a press landing between a rebuild and its frame resolves against
     // the flags still on screen. THE PROMOTE IS NOT BEHIND THE DISPLAYED-BASIS
     // FREEZE, unlike the basis pair's: the flag SURFACE blits unconditionally
-    // (a marker or value drag rebuilds it at every motion and the dragged flag
-    // must move on screen; a tempo drag stands outside the freeze, its owed
-    // frames rebuilding plate and flags together), so the stash that describes it
+    // (a marker drag, and a value drag that stands under the freeze, rebuild
+    // it in the event at every motion that changes it, and the dragged flag
+    // must move on screen; a tempo drag, and a value drag's tempo arm in
+    // target view, stand outside the freeze, their owed frames rebuilding
+    // plate and flags together), so the stash that describes it
     // promotes with it. The
     // rebuild's own damage is every cue it changed and the playhead's line
     // where its stem record changed (2026-11-16, maybe_rebuild_flag_cache's
@@ -9736,10 +9751,12 @@ inline int64_t snap_authored_frame(double frame) {
 // THE DISPLAYED-BASIS FREEZE IS NOT A CONSUMER AT ALL: displayed_basis_frozen
 // (beside the basis owners, below) tests a SUBSET of these members under its
 // own derivation — the absolute painted-subject drag, the pending that
-// aims it, and the value drag, which is there for the opposite reason (it
-// writes the live store per motion and its picture holds until its lift;
-// the tempo drag writes it at each cent too and is NO member, its picture
-// following the pen, the map's blend held by the hand) — and answers a different question ("the displayed paint basis
+// aims it, and the value drag where its picture stands through the gesture
+// (every arm but its tempo arm in target view), which is there for the
+// opposite reason (it writes the live store per motion and its picture
+// holds; the tempo drag, and the value drag's tempo arm in target view,
+// write it at each cent too and are NO members, their picture following
+// the pen, the map's blend held by the hand) — and answers a different question ("the displayed paint basis
 // may not move", not "some pointer gesture is live"). Each states its own
 // membership; neither reads the other.
 inline bool any_pointer_gesture_active(const AppState& app) {

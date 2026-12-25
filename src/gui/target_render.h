@@ -134,7 +134,7 @@ struct GuiTargetRender {
     //     no per-key bookkeeping. EACH STEP'S RUN BIT ALSO TELLS THE MAP'S
     //     BLEND at that door (architect 2026-12-25), which keeps its own
     //     bit: a step that re-warps the picture in target view moves it at
-    //     the run's even pace in place of a tap's spring (canvas_scroll.h's
+    //     the run's own pace in place of a tap's spring (canvas_scroll.h's
     //     THE PACED SHARE, the rule; GuiMapBlend::run_step). The run's end
     //     is this unit's alone, and the picture's ride and the preview's
     //     wait read neither's state.

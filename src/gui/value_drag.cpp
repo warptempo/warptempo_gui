@@ -152,24 +152,50 @@ void ValueDragOps::apply_tempo_motion(double steps) {
     ValueDragState& st = app.value_drag;
     const std::vector<GuiWarpMarker>& mv = app.warpmarkers.markers();
     if (st.marker < 0 || st.marker >= static_cast<int>(mv.size())) return;
-    // THE HAND'S REAL VALUE, ABSOLUTE AGAINST THE ORIGIN AND HELD TO THE
-    // STEP'S WALLS: the begin's cents plus the real travel, a real number
-    // of cents. Past a wall it is the wall's cent while the hand goes on.
+    // THE HAND'S REAL VALUE, ABSOLUTE AGAINST THE ORIGIN: the begin's cents
+    // plus the real travel, a real number of cents, AS THE HAND ASKS IT, no
+    // wall applied.
+    const double asked = static_cast<double>(st.start_value) + steps;
+    // THE WRITE'S TRIGGER IS THE HAND'S OWN NEAREST CENT, UNCLAMPED: the
+    // whole cent nearest the asked value, a tie going to the lower (the
+    // tempo drag's rule), written when IT changes and handed to the write
+    // as its target. THE WRITE'S OWNER WALLS IT, in silence
+    // (warp_tempo_drag_write, through warp_tempo_step_move: the bracket,
+    // and a deviation chain's last term), so THE WALLS ARE SPELLED TWICE
+    // HERE AND FOR TWO SUBJECTS: by that owner for THE STORE, and by the
+    // begin's min_cents / max_cents, asked of the same owner, for THE
+    // PICTURE alone (below). WHY THE TRIGGER IS NOT THE WALLED CENT: A PASS
+    // WHOSE EFFECTIVE BASE RESTS ON A WALL, DRAGGED TOWARD IT, IS STILL
+    // FROZEN TO OWNING — the walled cent there never leaves the begin's, so
+    // a trigger read off it would never ask the write, and the write's own
+    // pass exemption (a freeze is a change even where the cents do not
+    // move; the arrow step's, warpmarkers_ops.cpp) is what makes it. AN
+    // OWNER ON A WALL DRAGGED OUTWARD WRITES NOTHING: each cent asked past
+    // the wall lands where the marker stands and the write answers false.
+    // A HAND THAT GOES OUT PAST A WALL AND COMES BACK LANDS WHERE IT
+    // STARTED: the target is absolute, and the wall held the store while
+    // the hand was beyond it.
+    const double  asked_floor = std::floor(asked);
+    const int64_t hand_cents =
+        static_cast<int64_t>(asked_floor) +
+        ((asked - asked_floor) <= 0.5 ? 0 : 1);
+    // THE PICTURE'S VALUE IS THE ASKED ONE HELD TO THE STEP'S WALLS (past a
+    // wall it is the wall's cent while the hand goes on), with THE TWO
+    // NEIGHBORING CENTS AROUND IT and THE NEAREST OF THEM, the same tie:
+    // the cent the store holds, the write's owner having walled the hand's
+    // cent to it. At a wall, or where the walls leave one cent, the pair is
+    // one cent.
     const double value =
-        std::clamp(static_cast<double>(st.start_value) + steps,
-                   static_cast<double>(st.min_cents),
+        std::clamp(asked, static_cast<double>(st.min_cents),
                    static_cast<double>(st.max_cents));
-    // THE TWO NEIGHBORING CENTS AROUND IT, and THE NEAREST, a tie going to
-    // the lower (the tempo drag's rule): the cent the store holds. At a
-    // wall, or where the walls leave one cent, the pair is one cent.
     const int64_t below = std::clamp(
         static_cast<int64_t>(std::floor(value)), st.min_cents, st.max_cents);
     const int64_t above = std::min(below + 1, st.max_cents);
     const int64_t cents =
         (value - static_cast<double>(below)) <= 0.5 ? below : above;
     const int64_t grabbed = mv[static_cast<size_t>(st.marker)].time_frame;
-    if (cents != st.last_cents) {
-        st.last_cents = cents;
+    if (hand_cents != st.last_cents) {
+        st.last_cents = hand_cents;
         // THE TEMPO WRITE, THROUGH THE POINTER'S ONE WRITE BODY
         // (warp_tempo_drag_write, warpmarkers_ops.h — the step's own move
         // and write owners, a pass frozen at its first write, the bracket
@@ -178,9 +204,10 @@ void ValueDragOps::apply_tempo_motion(double steps) {
         // field of a warp marker and differ only in which marker and in how
         // the cent is found, here the pressed marker's start plus the
         // hand's travel, to the nearest. A cent that lands where the marker
-        // stands wrote nothing, and owes nothing below.
+        // stands wrote nothing (a pass's freeze excepted), and owes nothing
+        // below.
         if (warp_tempo_drag_write(app, st.marker, st.start_value,
-                                  st.start_scale, cents)) {
+                                  st.start_scale, hand_cents)) {
             if (st.rides) {
                 // THE STORE'S ANSWER IN TARGET VIEW, THE TEMPO DRAG'S OWN
                 // (TempoDragOps::apply_motion; the two halves of
@@ -289,8 +316,9 @@ void ValueDragOps::apply_motion(double mouse_y) {
     // THE TEMPO ARM, IN BOTH AUDIO VIEWS, TAKES THE NEAREST CENT: the
     // hand's travel is a real number of cents, the store holds the nearest
     // whole one (written when the nearest changes, so the label ticks at
-    // the half step, the first cent half a step from the crossing either
-    // way), and in target view the picture stands at the real value
+    // the half step: the first cent down at half a step from the crossing,
+    // the first up just past it, the tie going to the lower), and in target
+    // view the picture stands at the real value
     // between two cents — "value drag should stretch the waveform
     // continuously and then round at the end". The hand's travel writes
     // the same cent whichever view shows it.

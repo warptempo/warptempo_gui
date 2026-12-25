@@ -1905,8 +1905,9 @@ void land_canvas_fade(Viewport& viewport);
 // stood, retargets both, or leaves it landed, by THE CAMERA RIDES THE BLEND.
 // (Where a held key's run paces the share, the flight's spring only carries
 // it: THE PACED SHARE, next.)
-//   THE PACED SHARE — UNDER A HELD KEY'S RUN THE PICTURE MOVES AT ONE EVEN
-// SPEED FROM CENT TO CENT (architect 2026-12-25, of the held tempo step: "it
+//   THE PACED SHARE — UNDER A HELD KEY'S RUN THE PICTURE RIDES FROM CENT TO
+// CENT AT A STRAIGHT PACE, NO SPRING (architect 2026-12-25, of the held
+// tempo step: "it
 // should move fluidly when key repeat is held, though it should continue to
 // step when a single step is given"; GuiMapBlend::paced; THE RULE'S ONE
 // STATEMENT, its bodies start_map_blend and step_paced_share,
@@ -1927,30 +1928,44 @@ void land_canvas_fade(Viewport& viewport);
 //     the brain's camera and its landing stand on the live map from each
 //     step's instant, every decision as ever; no step is delayed and none
 //     dropped. ONLY THE PICTURE'S ROAD from the map as shown to the live map
-//     changes: an even pace in place of a spring started again at each step.
+//     changes: a straight pace in place of a spring started again at each
+//     step.
 //   * THE START (start_map_blend, at the step's act's end; the act's bit,
 //     GuiMapBlend::run_step, raised by the commands' door on the KeyTap's
 //     run bit): the share from 0 on the map as shown to 1 on the live map
-//     in the time T, at the pace 1 / T. T IS ONE PERIOD AFTER THE TIME THE
-//     RIDE IT LANDS ON STILL HAD (the seat's; nothing from rest), so the
-//     picture reaches each cent one period after the cent before, whatever
-//     the steps' own jitter; AND WHERE THAT RIDE HAD RUN OUT BEFORE THE
-//     STEP CAME — the chrome posts each step a period after the last one
-//     ran, so the steps come a little slower than the pace — one period
-//     after this instant, counted from the ride's clock: the leg is
-//     stretched and the pace falls to the steps' own, no frame standing
-//     still. ITS CLOCK is the seated one, the last painted frame's, so its
-//     first frame steps from the map as shown; from rest it is the step's
-//     instant. THE STEADY STATE OF A RUN IS THE SECOND CASE: each step comes
-//     just after the ride before it was due on its cent, and usually before
-//     a frame has painted that arrival, so the seat finds the ride still
-//     live at the last painted frame's share, a fraction of a cent short;
-//     the leg starts there, on that frame's clock, and takes the time since
-//     that clock and one period. Where a frame did paint inside the wait
-//     the ride has landed on its cent, and the leg starts from rest at the
-//     step's instant and takes one period. OVER A SPRING'S BLEND IN MOTION (a glide the run begins
-//     inside; the car's Previous under a run, an undo's glide) THE STEP
-//     TAKES THAT GLIDE'S REST WITH ITS OWN CENT IN ITS ONE PERIOD.
+//     in the time T, at the pace 1 / T, ON A CLOCK: the seated one, the
+//     last painted frame's, so the leg's first frame steps from the map as
+//     shown; from rest, the step's instant. T IS ONE PERIOD AFTER THE
+//     LARGER OF TWO TIMES, both counted from that clock: the time the ride
+//     it lands on still had (the seat's; nothing from rest, or over a
+//     spring's blend), and the time since the clock.
+//     WHAT THAT GUARANTEES, AND NO MORE:
+//       - WITHIN A LEG THE SHARE IS LINEAR IN FRAME TIME: every source
+//         instant moves at one speed from the leg's first frame to its
+//         arrival;
+//       - A LEG ENDS ONE PERIOD AFTER THE RIDE BEFORE IT WOULD HAVE, ONLY
+//         WHERE ITS STEP CAME BEFORE THAT RIDE RAN OUT; there the step's
+//         own earliness changes nothing;
+//       - IN THE USUAL STATE IT DID NOT. The chrome posts each step a
+//         period after the last one ran (UiKeys.Repeat), so the steps come
+//         a little slower than the pace, and each finds the ride before it
+//         just arrived or a fraction of a frame short. Where no frame has
+//         painted that arrival, the seat finds the ride live at the last
+//         painted frame's share, a fraction of a cent short, and the leg
+//         covers that fraction and the new cent in THE TIME SINCE THAT
+//         FRAME'S CLOCK AND ONE PERIOD. Where a frame did paint inside the
+//         wait, the ride has landed and the picture stands on its cent
+//         until the step; the leg then starts from rest at the step's
+//         instant and takes one period;
+//       - SO A LEG'S PACE FOLLOWS ITS OWN STEP'S LATENESS, lower by about
+//         the lateness over the period, and two legs differ in speed as
+//         their steps differ in lateness: the ride is straight within each
+//         step's leg, and from leg to leg only as even as the chrome's
+//         steps are regular. No frame steps backward (the clock never runs
+//         back, step_paced_share).
+//     OVER A SPRING'S BLEND IN MOTION (a glide the run begins inside; the
+//     car's Previous under a run, an undo's glide) THE STEP TAKES THAT
+//     GLIDE'S REST WITH ITS OWN CENT IN ITS ONE PERIOD.
 //   * EACH FRAME (step_map_blend; step_camera_flight where a camera rides)
 //     moves the share by the pace times the frame time since its clock,
 //     HELD AT 1, NEVER PASSING THE STORE'S CENT, where it lands as any
@@ -1976,7 +1991,7 @@ void land_canvas_fade(Viewport& viewport);
 //     render's alone, GuiInputHandler::on_ui_command): THE RIDE GOES ON TO
 //     THE STORE'S CENT AND STANDS THERE, as it does at a wall, and no spring
 //     takes it. So every run ends the same way: the picture reaches the
-//     last cent at the even pace and stops on it. WHY NO SPRING SETTLES IT:
+//     last cent at its leg's straight pace and stops on it. WHY NO SPRING SETTLES IT:
 //     the chrome learns of the release only at the next step's own time
 //     (UiKeys.Repeat's run() finds the button no longer pressed), so the
 //     end reaches the door about one period after the last step, which is
@@ -2003,8 +2018,12 @@ void land_canvas_fade(Viewport& viewport);
 //     steps; the comparator lands it at a play, a page or a switch.
 //   * A SINGLE TAP IS NO RUN: its KeyTap carries no run bit, the act's bit
 //     stays down and the start is the spring's.
-// THE STORE LEADS THE PICTURE by up to one cent after a step; every act's
-// entry lands the ride, so no decision reads a picture behind the store.
+// THE STORE LEADS THE PAINTED PICTURE BY MORE THAN ONE CENT between a step's
+// arrival and the next paint: by the new cent and whatever the ride before
+// had left at the last painted frame (up to a frame's travel where that
+// ride was on time, more where legs were stretched), the lead then falling
+// straight through the leg to nothing at its arrival. Every act's entry
+// lands the ride, so no decision reads a picture behind the store.
 //   A RE-WARP WHILE ONE MOVES (Magnify's toggle mid-flight the precedent: never
 // restarted from rest) starts again FROM THE MAP AS SHOWN, the motion's
 // velocity carried — the old share's velocity on its travel, re-based on the
@@ -2137,7 +2156,8 @@ struct GuiMapBlend {
     // Raised by fly_camera, cleared by the one landing.
     bool      flown = false;
     // PACED BY A HELD KEY'S RUN (the rule's THE PACED SHARE; architect
-    // 2026-12-25): the share advances at an even pace of frame time and no
+    // 2026-12-25): the share advances at a straight pace of frame time, set
+    // at each leg's start, and no
     // SpringForce runs. It says WHO STEPS the share, not where it lives: the
     // share stays in the spring that carries it — `spring` below, or the
     // flight's where `flown` — its `velocity` the pace (share a second) and

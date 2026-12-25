@@ -1238,10 +1238,13 @@ bool GuiPaintHandler::live_plate_published() const {
 //      The marker (reposition) drag places a marker and changes no map
 //      the plate is drawn through: a warp flag's runs in source view alone,
 //      where no plate depends on the map, and a phase reset's in either
-//      audio view, a reset being no map input (marker_drag.h). THE ONE
-//      POINTER GESTURE THAT RE-WARPS THE PLATE is the tempo drag (a warp
-//      flag's sideways drag in target view, tempo_drag.h), on route 1: its
-//      every motion that moves the cent takes the synchronous kick.
+//      audio view, a reset being no map input (marker_drag.h). THE TWO
+//      POINTER GESTURES THAT RE-WARP THE PLATE are the tempo drag (a warp
+//      flag's sideways drag in target view, tempo_drag.h) and the value
+//      drag's tempo arm in target view (its vertical drag under the lamp,
+//      value_drag.h), on route 1: every motion of either that writes the
+//      tempo takes the synchronous kick, and between two writes the frames
+//      of the mix the pen holds are owed the same way (owe_camera_frame).
 //
 // This is NOT "make everything synchronous." Async earns its keep for
 // UNDRIVEN changes — resize, the launch load, the tick's drift net — where no
