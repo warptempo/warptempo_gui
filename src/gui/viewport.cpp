@@ -290,7 +290,10 @@ void Viewport::invalidate_standing_scanner() {
 // movement of the posture's subject; the skip's seat clears as the lands do).
 // The three exemptions are the nudge, which
 // keeps the bit across its whole act, the undo/redo singleton restore
-// under the hold, which holds the column after its land and re-arms the bit,
+// under the hold, which holds the column after its land and re-arms the bit
+// (but the restore of a target-view nudge's or a tempo drag's entry, which
+// re-arms the bit and pins no column: Undo::restore_visual_tail's THE HOLD
+// POSTURE),
 // and the marker drop where the walk it lands by does not arm
 // (seat_playhead_on_drop, below, this owner's act with no keep-visible
 // scroll; at the working zoom that walk arms the bit itself, architect

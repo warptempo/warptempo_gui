@@ -1278,13 +1278,18 @@ struct GuiInputHandler {
     //     act's decisions, the map as painted and its velocity kept;
     //   * settle_map_blend — end_camera_act's, with the act's entry, its name
     //     and whether its camera moved: the start where the act's camera
-    //     stood, else the act's Moves landed where it changed the map;
-    //   * start_map_blend — the start's one body (settle_map_blend's and
-    //     lift_value_drag's): from the map as painted to the live map where
-    //     the rule's terms hold — none while a tempo drag stands, whose
-    //     picture is the hand's; whether it started;
-    //   * tick_map_blend — the tick's, ahead of its early returns: while it
-    //     lives the damage that invites the next frame;
+    //     stood, OR WHERE THE ACT ASKED THE GLIDE whatever its camera did
+    //     (the warp drop and the warp delete, GuiMapBlend::glide_asked),
+    //     else the act's Moves landed where it changed the map;
+    //   * start_map_blend — the start's one body, FOUR CALL SITES
+    //     (settle_map_blend, lift_value_drag, lift_tempo_drag and the empty
+    //     strip's double-tap drop, create_marker_at_empty_lane): from the
+    //     map as painted to the live map where the rule's terms hold — none
+    //     while a tempo drag stands, whose picture is the hand's; whether
+    //     it started;
+    //   * tick_map_blend — the tick's, ahead of its early returns: while a
+    //     SPRING's blend lives the damage that invites the next frame (a
+    //     blend held by the pen asks none: its motions owe their own);
     //   * step_map_blend — the pre-paint hook's, at the frame's own time
     //     `frame_ns` (0: now): the comparator's landings, the share stepped,
     //     the shown map and the plate's rebuild owed, or its rest landed.

@@ -75,9 +75,10 @@
 // — an existence, a status, a whole-map rewrite — and the delete re-lands the
 // playhead's own musical instant rather than a focus. (THE TEMPO DRAG,
 // architect 2026-12-24, writes that same field and takes the tail's answer
-// in the hand's own form, per motion and at once: the kick, a TOW in place
+// in the hand's own form, at each write: the kick, a TOW in place
 // of the reseat, and the trigger once at its lift — TempoDragOps,
-// tempo_drag.cpp, which says why each differs.)
+// tempo_drag.cpp, which says why each differs; between two writes its
+// picture is the map's blend held by the pen.)
 // WHAT IS NOT HERE: THE TWO PLACEMENT GESTURES — the flag's marker drag
 // (marker_drag.cpp) and the position nudge (nudge_selected_markers) — which
 // move a warp marker's own frame and are SOURCE VIEW'S ALONE, where no plate

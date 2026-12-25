@@ -149,11 +149,14 @@ const TargetWarpFrameMapCache& target_view_warp_frame_map_cached(
 //   * THIS SEARCH'S CANDIDATE PARTS FROM THE LIVE MAP: the cent found is the
 //     nearest under the begin's binding, and the store's truth is never this
 //     function's;
-//   * THE TEMPO DRAG'S PICTURE UNDER THE HAND STAYS THE CANDIDATES' (its
-//     mix's share is read from the two maps themselves, tempo_drag.h's THE
-//     PICTURE), the flag within a cent of the pen, AND THE JUMP COMES AT ITS
-//     LIFT: the picture glides from that mix to the live map, where the
-//     store's cent truly puts the flag, by up to the reference's piece;
+//   * THE TEMPO DRAG'S GRABBED FLAG STAYS ON THE PEN (its mix's share is
+//     read from the two maps themselves, tempo_drag.h's THE PICTURE) AND
+//     THE REFERENCE'S PART OF THE PICTURE JUMPS UNDER THE HAND, at the
+//     midpoint where the nearest cent becomes the one that flips the
+//     binding: the mix's `to` is the live map, so that part jumps by the
+//     live map's share of the mix (about half where the reference stands
+//     after the grabbed marker, little where it stands before the
+//     governor), and its lift takes the rest;
 //   * THE NUDGE'S LEFT CAN MOVE THE FLAG LATER, AND ITS RIGHT EARLIER, the
 //     press being that one cent.
 // IT IS THE GOVERNOR'S OWN CENT STEP DOING WHAT UP / DOWN ON THAT MARKER

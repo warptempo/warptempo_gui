@@ -1397,16 +1397,19 @@ void land_canvas_fade(Viewport& viewport);
 // another picture and lands it too. THE DROP AND THE DELETE ARE THE CAMERA
 // TERM'S ONE EXCEPTION (WHERE IT STARTS, below).
 //
-// WHERE IT STARTS (start_map_blend, the start's one body). Its three seats:
+// WHERE IT STARTS (start_map_blend, the start's one body). ITS FOUR CALL
+// SITES, THE ONE ENUMERATION:
 // THE END OF AN ACT (end_camera_act's settle_map_blend), where the act's own
 // terms hold — no flight stood at its entry, it moved no camera (THE DROP
 // AND THE DELETE excepted, below), no slide
 // stands, it switched no lane and its picture is the one it began on but for
 // the map —, THE VALUE DRAG'S LIFT (GuiInputHandler::lift_value_drag; his
 // word 2026-12-07: frozen under the hand as it stands, the re-warp at the
-// lift is the program's and moves), where its camera stood, and THE TEMPO
+// lift is the program's and moves), where its camera stood, THE TEMPO
 // DRAG'S LIFT (GuiInputHandler::lift_tempo_drag; architect 2026-12-24),
-// from the mix the pen held, as painted (THE HAND-HELD SHARE, below). AND WHERE ALL OF
+// from the mix the pen held, as painted (THE HAND-HELD SHARE, below), and
+// THE EMPTY STRIP'S DOUBLE-TAP DROP (create_marker_at_empty_lane, a
+// pointer's press and no act; THE DROP AND THE DELETE, below). AND WHERE ALL OF
 // THESE HOLD: target view with audio and no load; the live map's word
 // differs from the map as painted (a change the plate has not yet shown);
 // both maps warm (a cold displayed map has nothing to leave: at once); no
@@ -1416,8 +1419,8 @@ void land_canvas_fade(Viewport& viewport);
 // under no pen that holds the share, THE HAND-HELD SHARE); and some
 // instant travels on screen's
 // scale. Else the live map is painted at once, as every road painted it. THE
-// ACTS THAT REACH IT, each through one of the two seats with nothing special
-// to it (read 2026-12-07): the tempo step, Up and Down, singleton or group
+// ACTS THAT REACH IT THROUGH AN ACT'S END OR THE VALUE DRAG'S LIFT, with
+// nothing special to them (read 2026-12-07): the tempo step, Up and Down, singleton or group
 // (warp_tempo_write_tail), the Left / Right nudge of target view (the same
 // tail on the focus's governor; architect 2026-12-24), the value drag's lift
 // (the same tail), the flag
@@ -1457,9 +1460,11 @@ void land_canvas_fade(Viewport& viewport);
 // glide. WHAT RUNS WHERE THE DROP CHANGES NO PICTURE (the usual copy, the
 // new breakpoint on the line that was there): the map's word differs, so
 // the start is asked and finds a travel of floating-point residue, far
-// under its at-rest quarter of a px; the spring is at rest at its first
-// step and the live map is painted — nothing moves. (A drop onto the
-// frame-0 seed changes no word and asks no start; its camera may fly.)
+// under its at-rest test; the spring's first frame shows the picture as
+// painted and it is at rest at its first stepped frame, the live map
+// painted — nothing moves. (A drop onto the frame-0 seed changes no word:
+// the ask is raised and the start is asked as for any drop, and refuses on
+// the two maps' equal words; its camera may fly.)
 // NO OTHER ACT ASKS IT: an undo, a redo, the editor's commit, Disable,
 // Toggle Inherit and a tempo step whose re-land pages keep the camera term.
 //   THE HAND-HELD SHARE — THE TEMPO DRAG'S PICTURE (architect 2026-12-24;
@@ -1487,13 +1492,25 @@ void land_canvas_fade(Viewport& viewport);
 //     rebuild a painted frame, and a pen at rest asks none;
 //   * THE ONE LANDING lands it as any (an act's entry, a contact on the
 //     canvas): the live map painted, and the pen's next motion holds the mix
-//     again;
+//     again. AN ACT'S ENTRY LANDS IT EVEN WHILE ITS DRAG STANDS, AND THAT
+//     STAYS (2026-12-24): an act decides on the live map, and acts do run
+//     under a standing gesture — the platform's close, which ends the
+//     gesture itself and then asks and saves, and the chrome's dismissal of
+//     a timed notice. So an event that opens an act while the pen rests
+//     mid-drag — also one its owner then consumes, as a returning audio
+//     focus is (the media hook's bracket opens before the car's transport
+//     reads the kind) — snaps the held picture to the store's whole cent
+//     until the pen's next motion, and A LIFT BEFORE THAT MOTION IS AT ONCE
+//     (nothing is held to glide from). The store and the drag's undo
+//     payload are untouched by it;
 //   * NO SPRING STARTS UNDER IT (the start's term, above), and NONE IS
 //     RUNNING WHEN THE DRAG BEGINS: its contact's down landed one;
 //   * THE LIFT lets go of the share and STARTS THE BLEND as any is started,
-//     from rest, from the mix as painted to the live map — the nearest
-//     cent's, half a cent of travel at most — or paints the live map at once
-//     where the start's terms refuse (lift_tempo_drag).
+//     from rest, FROM THE MAP AS PAINTED to the live map, the nearest
+//     cent's — half a cent of travel at most where the last motion's mix
+//     was painted, more where a last motion arrived with the release and
+//     was never painted (tempo_drag.h's THE LIFT) — or paints the live map
+//     at once where the start's terms refuse (lift_tempo_drag).
 // A share of 1 (a wall, a pair of one cent) is no mix and stands landed.
 //   A RE-WARP WHILE ONE MOVES (Magnify's toggle mid-flight the precedent: never
 // restarted from rest) starts again FROM THE MAP AS SHOWN, the motion's

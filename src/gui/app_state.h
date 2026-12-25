@@ -670,7 +670,10 @@ struct TempoDragState {
     // `above`, `at_below` >= `at_above`), and their candidate maps
     // (tempo_candidate_map), kept while the wanted place stays between the
     // two images — or past the wall the pair touches — so a motion inside
-    // the pair builds no map at all. `pair` false until the first motion.
+    // the pair skips the search and the two candidate builds (it still
+    // rebuilds the live map where it crosses the pair's midpoint and writes
+    // the store, and builds the shown mix wherever the share moves). `pair`
+    // false until the first motion.
     bool    pair     = false;
     int64_t below    = 0;
     int64_t above    = 0;
@@ -3701,9 +3704,16 @@ struct AppState {
     //     before the restore (Viewport::hold_subject_column_after_nudge) in
     //     place of the landing owner, and RE-ARMS the bit after both have put
     //     it out (restore_history_entry's visual tail, undo.cpp) — so the hold
-    //     survives an undo of a tempo step or a nudge with the cursor on its
-    //     column. A restore that moved no cursor moves no camera and keeps
-    //     the bit. A WALK TO A HISTORY'S END decides once, at its last step
+    //     survives an undo of a tempo step or a position nudge with the
+    //     cursor on its column. A restore that moved no cursor moves no
+    //     camera and keeps the bit. THE ONE SINGLETON THAT PINS NO COLUMN
+    //     (architect 2026-12-24; Undo::RestoreHead::held_unwritten,
+    //     restore_visual_tail's THE HOLD POSTURE): an undo or a redo of a
+    //     target-view nudge or of a tempo drag, whose entry names the marker
+    //     the hand held and wrote its governor — the bit stays lit, the
+    //     camera is the dark hold's (standing while the marker's restored
+    //     place is on screen, centered where it is not) and THE CURSOR
+    //     CHANGES COLUMNS with its marker. A WALK TO A HISTORY'S END decides once, at its last step
     //     (Undo::walk_history, THE CAMERA ONCE): ending in the tab and the
     //     audio view it began in, on the bit as it stood at its head, seated
     //     back there, so its earlier steps' lands put out nothing its decision
@@ -9635,8 +9645,10 @@ inline bool any_pointer_gesture_active(const AppState& app) {
 //     reference the governor's tempo prices crosses the resolver's envelope
 //     (the one statement at tempo_cents_placing_frame's declaration,
 //     warp_frame_map_view.h): there the image jumps, either way, as it does
-//     under Up / Down on the governor at that cent — at the nudge's press,
-//     and for the drag at its lift.
+//     under Up / Down on the governor at that cent — at the nudge's press;
+//     under the drag the grabbed flag stays on the pen while the part of
+//     the picture that reference governs jumps under the hand, the lift
+//     taking the rest (tempo_drag.h's AT AN ENVELOPE CROSSING).
 // HORIZONTAL PLACEMENT OF A WARP MARKER STAYS THE SOURCE VIEW'S ALONE: in
 // target view nothing writes a standing warp marker's time_frame (the drop
 // there creates one at the playhead's source instant and moves none). The

@@ -1292,14 +1292,21 @@ void Undo::apply_post_restore_selection(
 //     and wrote its GOVERNOR's tempo (`from.held_unwritten`, written by
 //     restore_history_entry: the hint's one row is equal before and after),
 //     so its undo or redo IS THE GESTURE RUN BACKWARD, OR FORWARD AGAIN: the
-//     land on the held marker, THE CAMERA STANDING (the landing owner's
-//     Restore, which moves nothing while the marker is on screen, as with
-//     the hold dark), everything before the governor standing, and the
-//     held marker's flag gliding to its restored place on the map's blend,
-//     which the act's end starts because its camera stood. The bit is
-//     re-armed as the nudge's dispatch keeps it. Every other singleton
-//     entry pins the column as above: its focus is a row the step moved or
-//     rewrote.
+//     land on the held marker, and THE CAMERA THE DARK HOLD'S, the landing
+//     owner's Restore. WHILE THE MARKER'S RESTORED PLACE IS ON SCREEN that
+//     moves nothing, so the act's end starts the map's blend (its camera
+//     stood) and the held marker's flag glides to its restored place, what
+//     the governor's tempo does not reach standing — the picture before the
+//     governor, BUT FOR A REFERENCE TO A LABEL THE GOVERNOR DEFINES (or a
+//     pass that inherits it defines) standing earlier, which re-times with
+//     the step and glides too, forward and on the undo. WHERE THE RESTORED
+//     PLACE IS OFF SCREEN the Restore centers it, a camera move on a
+//     changed map, so that undo's map lands AT ONCE with the marker
+//     centered and nothing glides (canvas_scroll.h's THE LADDER: the camera
+//     term, which only the drop and the delete are excepted from). The bit
+//     is re-armed either way, as the nudge's dispatch keeps it. Every other
+//     singleton entry pins the column as above: its focus is a row the
+//     step moved or rewrote.
 //   * A RESTORE THAT CROSSED THE TAB OR THE AUDIO VIEW NEVER HOLDS THE
 //     COLUMN (architect 2026-09-29): the held column was painted in the
 //     view the restore left, so the arm reads the tab and the audio view
@@ -1381,10 +1388,11 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
                 // THE HOLD STANDS AND THE STEP LEFT ITS HELD MARKER'S ROW AS
                 // IT WAS (a target-view nudge's or a tempo drag's entry;
                 // the rule above): no column is pinned. The camera is the
-                // dark hold's, the landing owner's Restore (nothing while
-                // the marker is on screen), so the act's end starts the
+                // dark hold's, the landing owner's Restore: nothing while
+                // the marker is on screen, so the act's end starts the
                 // map's blend and the flag glides to its restored place;
-                // the bit, which the land put out where it moved the
+                // centered where it is not, and then the map lands at once.
+                // The bit, which the land put out where it moved the
                 // cursor, is re-armed.
                 (void)viewport.land_subject(app.playhead_cursor_sample,
                                             app.playhead_cursor_sample,

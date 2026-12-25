@@ -161,8 +161,10 @@ void TempoDragOps::apply_motion(double mouse_x) {
     // FUNCTION (tempo_cents_placing_frame, warp_frame_map_view.h) and kept
     // with their candidate maps while the wanted place stays between the
     // two images, or past the wall the pair touches. So a motion inside the
-    // pair builds nothing; one that leaves it pays the search (at most 12
-    // builds of the resolved list) and the pair's two maps.
+    // pair skips the search and the two candidate builds; one that leaves
+    // it pays the search (at most 12 builds of the resolved list) and the
+    // pair's two maps. (Neither saves the live map's rebuild at a write,
+    // below, nor the shown mix's build at each change of the share.)
     const bool inside =
         st.pair &&
         (wanted <= st.at_below || st.below == st.min_cents) &&

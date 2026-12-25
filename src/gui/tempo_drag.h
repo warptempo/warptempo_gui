@@ -96,8 +96,12 @@ struct GuiTargetRender;
 // the live map as a blend's are — a new cut where the nearest cent changes,
 // as a re-warp's first render — and placed stretched between. ONE REBUILD A
 // PAINTED FRAME, however many motions arrive in it (the frame is owed, the
-// pre-paint hook pays it once); a motion that stays inside the pair builds
-// no map at all, one that leaves it pays the search and the pair's two maps.
+// pre-paint hook pays it once). WHAT THE KEPT PAIR SAVES: a motion that
+// stays inside it skips the search and the two candidate builds, which one
+// that leaves it pays. It does not save the rest: a motion that crosses the
+// pair's midpoint writes the store, so the live map is rebuilt (the
+// resolver's, keyed on the store's generation), and every motion that moves
+// the share builds the shown mix (blend_warp_frame_maps, in hold_map_blend).
 // THE PLAYHEAD'S LINE rides the grabbed flag's place on the shown map (the
 // blend's `line`); THE STORED CURSOR is M's image under the live map, towed
 // there at each write as a TRANSLATION with no keep-visible scroll
@@ -111,13 +115,21 @@ struct GuiTargetRender;
 //
 // AT AN ENVELOPE CROSSING (stated in full at tempo_cents_placing_frame's
 // declaration: a label reference the governor's tempo prices rebinds in the
-// live map at one cent and not in the candidates) THE PICTURE UNDER THE HAND
-// STAYS THE CANDIDATES': the share is read from the two maps themselves, so
-// past that cent the mix is almost wholly the neighboring cent's candidate
-// and the flag stays within a cent of the pen, while the store holds the
-// nearest cent and its labels (the struck reference) show at once. THE TRUTH
-// ARRIVES AT THE LIFT, on the glide, a long one there: the governor's own
-// cent step doing what Up / Down on that marker does at that cent.
+// live map at one cent and not in the candidates) THE GRABBED FLAG STAYS ON
+// THE PEN AND THE REFERENCE'S PART OF THE PICTURE JUMPS UNDER IT. The mix's
+// `to` is the live map, so at the midpoint where the nearest cent becomes
+// the one that flips the binding, one end of the mix honors the reference
+// and the other no longer does, and the part of the picture that reference
+// governs jumps there, under the hand, by the live map's share of the mix:
+// about half of it where the reference stands after the grabbed marker
+// (the share is then the cent's own, and it goes on toward the whole as the
+// pen nears that cent's place), little where it stands before the governor
+// (the flag's own live place is then far, and the share that keeps the flag
+// on the pen is small). The share is read from the two maps themselves, so
+// the flag itself is on the wanted place through it. The labels (the struck
+// reference) show at once, and THE LIFT TAKES THE REST, on the glide. It is
+// the governor's own cent step doing what Up / Down on that marker does at
+// that cent; the case is left as built (architect 2026-12-24).
 //
 // THE SONG'S END. A squeeze that brings the song's end inside the window
 // moves the camera under the pen, the one case: at each write the kick's
@@ -151,12 +163,25 @@ struct GuiTargetRender;
 // running preview and dispatches another (GuiTargetRender::trigger). THE
 // PICTURE GLIDES THE REST OF THE WAY (GuiInputHandler::lift_tempo_drag, the
 // release's and the lost button's): the store already holds the nearest
-// cent, the hand lets go of the share, and the map's blend runs from the mix
-// as painted to the live map on its own spring, from rest — half a cent of
-// travel at most (but past an envelope crossing, above), at once where that
-// is under the blend's at-rest quarter of a px or the system's animations
-// are off. The force-end commits alone and the blend's step lands the hold
-// at once. THE VALUE DRAG LAMP IS NOT READ AND NOT SPENT.
+// cent, the hand lets go of the share, and the map's blend runs FROM THE MAP
+// AS PAINTED — the displayed map, the mix the last PAINTED frame showed — to
+// the live map on its own spring, from rest. HOW FAR: half a cent of travel
+// at most WHERE THE LAST MOTION'S MIX WAS PAINTED; a last motion that
+// arrives with the release, before a frame painted it, was never on the
+// glass, so after a quick drag the glide starts from the older picture and
+// can travel several cents (and past an envelope crossing, the reference's
+// part, above). WHERE LITTLE OR NOTHING TRAVELS: the start is asked for any
+// travel at all and refuses only a travel of exactly nothing; a small one
+// starts the spring, whose first frame shows the picture as painted and
+// whose own at-rest test (its place within three quarters of a quarter px
+// of the end, and its velocity under its threshold) lands it at its first
+// stepped frame or soon after, so nothing visible moves; with the system's
+// animations off the live map is painted at once. WHERE AN ACT'S ENTRY
+// LANDED THE HOLD WHILE THE PEN RESTED (canvas_scroll.h's THE HAND-HELD
+// SHARE) and no motion followed, the picture already stands on the live
+// map and the lift glides nothing. The force-end commits alone and the
+// blend's step lands the hold at once. THE VALUE DRAG LAMP IS NOT READ AND
+// NOT SPENT.
 //
 // IT IS A UNIT OF ITS OWN beside its two siblings because it is neither's
 // arm: the marker drag proposes a POSITION in an overlay and writes a frame
