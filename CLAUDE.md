@@ -1,6 +1,6 @@
 # Warptempo GUI
 
-Custom C++23 in-process PGHI phase-vocoder GUI, an Android APK for one tablet (Galaxy Tab S10 FE), for time-warping audio toward historically-informed tempos. The laptop only cross-builds the APK and holds no project. Single developer and user (the architect). NEAR FEATURE COMPLETE: what remains is small bug fixes, layout refinement and `docs/engineering/ruled_not_built.md`. THE CHROME IS REAL MATERIAL 3 (the port, for good): everything that is not the canvas is Android's own Material components (Views, Java), in THE TABLET'S OWN PALETTE, the system's face and Material Symbols, all stock. C++ keeps the engine, the deciding (state, predicates, acts) and THE CANVAS; A CONTRACT of published byte sections and typed commands joins the two halves.
+Custom C++23 in-process PGHI phase-vocoder GUI, an Android APK for one tablet (Galaxy Tab S10 FE), for time-warping audio toward historically-informed tempos. The laptop only cross-builds the APK and holds no project. One developer and user (the architect). NEAR FEATURE COMPLETE: what remains is small fixes, layout refinement and `docs/engineering/ruled_not_built.md`. THE CHROME IS REAL MATERIAL 3 (the port, for good): everything that is not the canvas is Android's own Material components (Views, Java), in THE TABLET'S OWN PALETTE, the system's face and Material Symbols, all stock. C++ keeps the engine, the deciding (state, predicates, acts) and THE CANVAS; A CONTRACT of published byte sections and typed commands joins the two halves.
 
 THE CODE IS THE AUTHORITY. Every rule and its reason lives in a comment at the symbol that owns it; when this file, a doc or a memory disagrees with the code, the code wins — read it before asserting anything. FOR THE CHROME THE AUTHORITY IS STOCK MATERIAL 3 / ANDROID AS GOOGLE WRITES IT (Doctrine): a question stock answers is not put to him.
 
@@ -30,14 +30,14 @@ ONE PRODUCT, THE TABLET'S LIBRARY: CMake has NO OPTIONS, a non-Android configura
 
 ## Dependencies
 
-The APK's native half: every library static from the gitignored `deps/prebuilt/`, cross-built by `deps/*.sh`, the NDK / build-tools / JDK fetched by `deps/toolchain/`; the platform's own libraries are the nine of `apk/build_apk.sh`'s DT_NEEDED check. The Java half: Material Components 1.14.0 over AppCompat, 54 files pinned by sha256 (`deps/toolchain/material_closure.txt`). THE BUILD RENDERS NOTHING AND BUNDLES NO FACE AND NO DRAWING OF ITS OWN: one asset (`assets/device_config_defaults`), an XML launcher icon, Material Symbols as vector drawables. Audio I/O is in-tree and WAV-only. `-Wall -Wextra`. No Pango, SDL, GTK, GLFW; nothing asks fontconfig. targetSdk 34 (`deps/toolchain/00_env.sh`). Licences and ported code: `THIRD_PARTY.md`.
+The APK's native half: every library static from the gitignored `deps/prebuilt/`, cross-built by `deps/*.sh`, the NDK / build-tools / JDK fetched by `deps/toolchain/`; the platform's own libraries are the nine of `apk/build_apk.sh`'s DT_NEEDED check. The Java half: Material Components 1.14.0 over AppCompat, 54 files pinned by sha256 (`deps/toolchain/material_closure.txt`). THE BUILD RENDERS NOTHING AND BUNDLES NO FACE AND NO DRAWING OF ITS OWN: one asset (`assets/device_config_defaults`), an XML launcher icon, Material Symbols as vector drawables. Audio I/O is in-tree and WAV-only. `-Wall -Wextra`. Nothing asks fontconfig. targetSdk 34 (`deps/toolchain/00_env.sh`). Licences and ported code: `THIRD_PARTY.md`.
 
 ## Testing / Verification
 
 There is NO automated test suite: a constraint. Do not propose automated tests, regression harnesses or commercial-tool comparisons (the engine is frozen).
 THERE IS NO LAPTOP EYEBALL ROAD: every GUI check is adb on the tablet — `input tap` + `screencap` (two builds through the same states, byte for byte, the status row excepted, prove a change left the picture alone); `adb logcat -s warptempo:I` when the screen dozes (a dozing tablet screencaps black); `dumpsys SurfaceFlinger --timestats` is the cadence proof (`android_notes.md` §18, the instrument and its traps). A reboot kills wireless adb: re-arm over USB with `adb tcpip 5555`. The tablet's config: `adb shell run-as com.warptempo.gui`.
 
-THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.py`; settled): THE iCCP TAG SAYS WHAT THE BYTES ARE (tagged: Display-P3 coordinates; untagged: sRGB). A TABLET SCREENCAP IS sRGB BYTES UNDER AN sRGB TAG SINCE ONE UI 9: `road.py check` says which, `road.py srgb` gives the authored hex.
+THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.py`): THE iCCP TAG SAYS WHAT THE BYTES ARE (tagged: Display-P3 coordinates; untagged: sRGB). A TABLET SCREENCAP IS sRGB BYTES UNDER AN sRGB TAG SINCE ONE UI 9: `road.py check` says which, `road.py srgb` gives the authored hex.
 
 ## Roles and Process
 
@@ -83,7 +83,7 @@ THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.
 - NO DROP-DOWN ON THE PAGE: every act a key of a row; FOLLOW AND RESTRICT two lamps (`MainPageSurface`'s class comment).
 - THE PAIRS: connected button groups, a required single selection; A PRESS ON THE LIT MEMBER DOES NOTHING AT ALL (`Widget.Warptempo.Pair`; `selector_names_standing_value`; `redesign_button_enabled`'s view-pair arm, with the recorded asymmetry: A / B and Source / Target slide the canvas column, Warp / Phase Reset expands and collapses its flags). THE TAB PAIR is never greyed (`is_tab_selector_key`).
 - THE TAP'S GATE IS NATIVE AND WHOLE (`GuiInputHandler::ui_key_tap`, `run_roster_key`); under an editor, a question or the progress page THE WHOLE ROSTER IS GREYED (`roster_greyed_whole`).
-- THE HOLD IS THE SYSTEM'S LONG CLICK (`UiKeys.Binding.bindHold`, `redesign_button_shift_admits`); THE TWINS LIVE ON THE HOLD ALONE. A LAMP CARRIES NO SECOND ACTION; A DOOR MAY (Open, Save, Undo, Redo, Render, Presets, Play Renders, Play, the skips, Paste, the marker verbs, the walk pairs). A SKIP LANDS AS THE WALK DOES (`run_playhead_end_jump`, `seat_playhead_on_skip`). THE STEP KEYS REPEAT WHILE HELD, THE RENDER WAITING FOR THE RELEASE (`redesign_button_repeats`, `key_run_ended`).
+- THE HOLD IS THE SYSTEM'S LONG CLICK (`UiKeys.Binding.bindHold`, `redesign_button_shift_admits`); THE TWINS LIVE ON THE HOLD ALONE. A LAMP CARRIES NO SECOND ACTION; A DOOR MAY (Open, Save, Undo, Redo, Render, Presets, Play Renders, Play, the skips, Paste, the marker verbs, the walk pairs). A SKIP LANDS AS THE WALK DOES (`run_playhead_end_jump`, `seat_playhead_on_skip`). THE STEP KEYS REPEAT WHILE HELD, THE RENDER WAITING FOR THE RELEASE, THE PICTURE PACED (`redesign_button_repeats`, `key_run_ended`, `GuiMapBlend::paced`).
 - THE WALK TO AN END: Undo's and Redo's holds walk the whole history, one animation (`Undo::walk_history`).
 - THE ONE DIRTY DOT, ON SAVE: unsaved marker text; in the history view, markers that differ from the newest commit (`save_badge_shown`, `markers_differ_from_last_commit`).
 - SAVE IS LIVE WHENEVER ANYTHING IS UNSAVED, AND LIGHTS LIBERALLY (`plain_save_actionable`); in the history view it is Force Save and Commit (`save_button_publishes`); AT A CLOSE ONLY MARKER CHANGES ASK.
@@ -118,7 +118,7 @@ THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.
 
 ### The canvas
 
-- THE CANVAS IS OURS, DRAWN FROM MATERIAL'S PARTS, painted by C++ alone; each borrowing is a line of `stock_deviations.md`.
+- THE CANVAS IS OURS, DRAWN FROM MATERIAL'S PARTS, painted by C++ alone (Doctrine).
 - THE SURFACE IS THE CANVAS COLUMN: ONE LANE, 48 U (THE RULER'S STRIP 20 U over THE FLAGS' STRIP 28 U; `kRulerU`, `kMarkerLaneU`), then THE WAVEFORM, edge to edge. NO LINE ANYWHERE ON THE CANVAS, AND ONE GROUND: the lane and the waveform share the page's surface (render.h; main.cpp's lane table).
 - THE RULER IN ITS STRIP: the numbers at the majors, the slider's stop dots at the minors (`GuiPaintHandler::paint_ruler_row`; `kRulerDotU`, `kRulerDotClearU`, `kRulerLadderMs`).
 - ON A FRAME WITH NO AUDIO THE LANE STANDS EMPTY (`on_redraw`'s paint order).
@@ -149,7 +149,7 @@ THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.
 - THE COINCIDENCE RULE IS ONE RULE: an act changing the lane shown or the picture and ending with nothing selected selects the marker on the playhead; the playhead's moves and the skips never do (`settle_selection_on_playhead`).
 - THE WARP COINCIDENCE IS THE PARSER'S (`warp_coincident_members`); PHASE RESETS: ANYTHING GOES.
 - THE GROUP VERBS: Toggle Inherit acts on every selected marker; the positional verbs collapse to the focus (position_nudge.h's head).
-- THE WARP COLUMN AUTHORS IN BOTH AUDIO VIEWS: ITS SIDEWAYS DRAG AND NUDGE PLACE IN SOURCE VIEW AND WARP IN TARGET VIEW, stepping the governor's tempo, continuous under the pen, seated at the lift (`horizontal_gesture_warps`; tempo_drag.h's head).
+- THE WARP COLUMN AUTHORS IN BOTH AUDIO VIEWS: ITS SIDEWAYS DRAG AND NUDGE PLACE IN SOURCE VIEW AND WARP IN TARGET VIEW, stepping the governor's tempo, continuous under the pen, seated at the lift, THE VALUE DRAG'S TEMPO ARM TOO (`horizontal_gesture_warps`; tempo_drag.h, value_drag.h).
 - THE TWO DOUBLE TAPS: on a flag its editor, on the empty strip a drop that flies; Android's window and slop (`DoubleClickSurface`, `double_tap_at`). NO HOLD ON THE WAVEFORM.
 - THE MARKER'S HOVER IS THE CANVAS'S OWN, on the chrome's own motion (`AppState::FaceFades`). THE CANVAS'S HOVER GATE: every hover follows the platform's hover alone; AFTER A LIFT HOVER RETURNS AT ONCE (`hover_admitted`).
 - THE WAVEFORM'S HOVER IS MATERIAL'S HOVER STATE LAYER: a 4 U band, and its bar in the lane, where a tap would move the playhead (`AppState::HoverLine`, `render_hover_line`).
