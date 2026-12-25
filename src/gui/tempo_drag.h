@@ -112,7 +112,12 @@ struct GuiTargetRender;
 // governor's tempo_inherits / tempo_cents pair moved against the pre-drag
 // snapshot, the dirty mark re-derived (warp_tempo_drag_commit,
 // warpmarkers_ops.h, the value drag's commit's one body, its fence from the
-// tap-coalesce window included), and on that changed path THE PREVIEW
+// tap-coalesce window included). THE ENTRY NAMES M, THE GRABBED MARKER
+// (2026-12-24; the identity hints' reason (c), restore_touched_indices,
+// app_state.h): an undo or a redo of the drag selects M, the playhead on
+// its image, and M's flag goes back, or forward again, with the map's
+// blend — never the governor, whose row is the one the drag wrote. And on
+// that changed path THE PREVIEW
 // TRIGGER ONCE — never per motion: in target view a trigger kills the
 // running preview and dispatches another (GuiTargetRender::trigger). NOTHING
 // ON SCREEN MOVES AT THE LIFT: the picture already stands on the live map,

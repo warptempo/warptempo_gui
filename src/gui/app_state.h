@@ -374,9 +374,11 @@ struct UndoEntry {
     // for the restore's flags' pairing, ask_flag_restore, which reads both
     // sides as one-for-one pairs where both are filled), filled
     // ONLY by producers whose touched rows the diff reconstruction cannot
-    // recover — either because a moved row can land field-identical on an
-    // untouched one, or because a row added or removed inside a COINCIDENT
-    // GROUP is indistinguishable to a by-frame match. THE PRODUCER ENUMERATION
+    // recover — because a moved row can land field-identical on an
+    // untouched one, because a row added or removed inside a COINCIDENT
+    // GROUP is indistinguishable to a by-frame match, or because THE MARKER
+    // THE GESTURE HELD IS NOT THE ROW IT WROTE (target view's two sideways
+    // gestures, which write the held marker's governor). THE PRODUCER ENUMERATION
     // LIVES AT ONE SITE, restore_touched_indices below, which is where the arms
     // that consume the hints are ranked; nothing restates it here. A hint may
     // name ONE row or MANY (the group tempo step, the deletes and
@@ -673,7 +675,8 @@ struct TempoDragState {
     std::vector<std::size_t>     carriers;
     // The undo payload, captured at the begin and pushed by the lift iff the
     // governor's tempo_inherits / tempo_cents PAIR moved (the value drag's
-    // commit, one body: warp_tempo_drag_commit, warpmarkers_ops.h).
+    // commit, one body: warp_tempo_drag_commit, warpmarkers_ops.h), its
+    // identity hint the grabbed marker, `marker`.
     std::vector<GuiWarpMarker> pre_drag_snapshot;
 };
 
@@ -12942,8 +12945,8 @@ inline bool phase_reset_rows_equal(const std::vector<GuiPhaseResetMarker>& a,
 //     (defensive) does the diff reconstruction run.
 //
 //     THE HINT PRODUCERS, THE ONE ENUMERATION (every other producer pushes
-//     none and takes the reconstruction below). TWO REASONS, and a producer
-//     owes a hint under either:
+//     none and takes the reconstruction below). THREE REASONS, and a producer
+//     owes a hint under any:
 //       (a) A MOVED ROW CAN LAND FIELD-IDENTICAL ON AN UNTOUCHED ROW (a
 //           column-snapped move onto a row-identical marker), which the
 //           same-count arm cannot tell apart: the reposition drag
@@ -12977,6 +12980,23 @@ inline bool phase_reset_rows_equal(const std::vector<GuiPhaseResetMarker>& a,
 //           rows on the LIVE side. Shift+S's lead-in drop and the `s` drop are
 //           not separate producers: every drop road funnels through the drop
 //           bodies named.
+//       (c) THE MARKER THE GESTURE HELD IS NOT THE ROW IT WROTE (2026-12-24):
+//           target view's two sideways gestures on a warp flag move the held
+//           marker's IMAGE by writing the tempo of its GOVERNOR, the marker
+//           before it, so the one row the diff finds changed is a marker the
+//           hand never held, and a restore that selected it would hand the
+//           next press of the gesture to another marker (its Left / Right
+//           would then step the governor's own governor). AN UNDO OR A REDO
+//           OF ONE SELECTS THE MARKER THE GESTURE HELD, the playhead on its
+//           image, exactly as an undo of Up / Down leaves the stepped marker
+//           selected. The two producers: THE TARGET-VIEW NUDGE
+//           (GuiWarpMarkersOps::nudge_governor_tempo: the nudged focus, hinted
+//           by the burst's opener and standing through every merged press)
+//           and THE TEMPO DRAG's commit (warp_tempo_drag_commit: the grabbed
+//           flag), each filling BOTH coordinate spaces with the one index,
+//           which no write of theirs moves (no frame is written, so nothing
+//           reorders). The governor's own row, rewritten in place, is
+//           selected by neither direction.
 //   * A GROWN COLUMN: the after-rows whose time_frame no before-row can be
 //     spent on, one match per row.
 //   * A SHRUNK COLUMN: a removal leaves no touched row at all, so the answer is
@@ -18008,7 +18028,14 @@ inline void hold_flag_move(AppState& app, const CueKey& key) {
 //       (a) THE HINTS, where both sides are filled and pair one for one (the
 //           drag and the two nudges, one row; the group tempo step, its
 //           survivors): a pair whose frames differ is A MOVE, a pair on one
-//           frame a rewrite (its label's change the pass's resize);
+//           frame a rewrite (its label's change the pass's resize). THE HELD
+//           MARKER OF A TARGET-VIEW NUDGE OR A TEMPO DRAG (the hints' reason
+//           (c), restore_touched_indices) is a pair on one frame whose row
+//           did not change at all: it asks NO MOVE and no resize, and its
+//           flag goes to its restored place with the map's blend, which lays
+//           it as it lays every flag past the governor (canvas_scroll.h's
+//           THE MAP'S BLEND) — one motion, never a Move beside the blend.
+//           The governor's row, unhinted, is (d)'s rewrite in place;
 //       (b) THE UNTOUCHED: rows equal in every field, frame by frame;
 //       (c) A HINT-LESS MOVE, on an entry that carries no hint on either side
 //           (an edit's commit that types a position, Revert Selection,

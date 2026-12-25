@@ -117,8 +117,17 @@ bool warp_tempo_drag_write(AppState& app, int idx, int64_t start_cents,
 // (warp_tempo_write_tail above) and the tempo drag's preview trigger run on
 // it alone. The pair's reason and the fence from the tap-coalesce window are
 // at the definition.
+// `held` IS THE MARKER THE GESTURE HELD, and WHERE IT IS NOT THE ROW WRITTEN
+// THE ENTRY NAMES IT (2026-12-24; the identity hints' reason (c),
+// restore_touched_indices, app_state.h): the tempo drag holds the grabbed
+// flag and writes its governor, so its entry carries the grabbed marker in
+// both coordinate spaces and an undo or a redo of the drag selects it, the
+// playhead on its image. The value drag holds the marker it writes (`held`
+// is `idx`), owes no hint and pushes none, the diff reconstruction naming its
+// row.
 bool warp_tempo_drag_commit(AppState& app, Undo& undo, int idx,
-                            std::vector<GuiWarpMarker>&& pre_drag_snapshot);
+                            std::vector<GuiWarpMarker>&& pre_drag_snapshot,
+                            int held);
 
 // Warp-authoring cluster. Covers the basic authoring operations (drop /
 // delete / toggle / adjust) and the Left / Right nudge in its two meanings

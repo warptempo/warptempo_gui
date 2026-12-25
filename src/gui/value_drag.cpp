@@ -263,10 +263,14 @@ void ValueDragOps::commit() {
     // PAIR moved against the pre-drag snapshot — a wander that returns to its
     // start pushes nothing, a pass converted and dragged back to its own base
     // does — the dirty mark re-derived behind it, and fenced from the
-    // tap-coalesce window by the push itself. Nothing moved: nothing below is
+    // tap-coalesce window by the push itself. THE MARKER THIS DRAG HELD IS
+    // THE ROW IT WROTE, so the entry carries no identity hint (the body's
+    // `held` rule) and a restore names the row by its diff. Nothing moved:
+    // nothing below is
     // owed.
     if (!warp_tempo_drag_commit(app, undo, st.marker,
-                                std::move(st.pre_drag_snapshot)))
+                                std::move(st.pre_drag_snapshot),
+                                /*held=*/st.marker))
         return;
     // THE VIEWPORT'S LANES AND THE WAVEFORM, WHOLE, ONCE, AT THE GESTURE'S
     // END: one wide frame a gesture, at the lift, with the freeze cleared

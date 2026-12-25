@@ -200,10 +200,14 @@ void TempoDragOps::commit() {
     // THE ONE UNDO ENTRY, THE POINTER'S ONE COMMIT BODY
     // (warp_tempo_drag_commit, warpmarkers_ops.h, the value drag's): pushed
     // iff the governor's tempo_inherits / tempo_cents pair moved against the
-    // pre-drag snapshot, the dirty mark re-derived behind it. A drag that
+    // pre-drag snapshot, the dirty mark re-derived behind it. IT NAMES THE
+    // GRABBED MARKER, the one the hand held (`held`), so an undo or a redo
+    // of the drag selects M and lands the playhead on its image, never on
+    // the governor the drag wrote. A drag that
     // netted nothing ends here, owing nothing.
     if (!warp_tempo_drag_commit(app, undo, st.governor,
-                                std::move(st.pre_drag_snapshot)))
+                                std::move(st.pre_drag_snapshot),
+                                /*held=*/st.marker))
         return;
     // THE PREVIEW, ONCE A DRAG AND HERE (the head's THE LIFT): in target
     // view a trigger kills the running preview and dispatches another, so

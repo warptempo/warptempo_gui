@@ -1030,7 +1030,8 @@ bool warp_tempo_drag_write(AppState& app, int idx, int64_t start_cents,
 // THE POINTER'S TEMPO COMMIT, the two drags' one undo entry (the
 // declaration).
 bool warp_tempo_drag_commit(AppState& app, Undo& undo, int idx,
-                            std::vector<GuiWarpMarker>&& pre_drag_snapshot) {
+                            std::vector<GuiWarpMarker>&& pre_drag_snapshot,
+                            int held) {
     // THE ENTRY IS GATED ON NET CHANGE against the pre-drag snapshot rather
     // than on whether motion occurred — the marker drag's own question, and
     // for its own reason: a drag that wanders and returns to its starting
@@ -1064,7 +1065,14 @@ bool warp_tempo_drag_commit(AppState& app, Undo& undo, int idx,
     // exactly how MarkerDragOps::commit_drag is fenced — it records no gesture
     // either — and it is why neither drag calls coalesce_gesture or
     // record_gesture: a drag is one deliberate act, not a burst.
-    undo.push_undo_warp(std::move(pre_drag_snapshot));
+    // THE IDENTITY HINT (the declaration's `held`): the held marker where it
+    // is not the row written — the tempo drag's grabbed flag, in both
+    // coordinate spaces, its index standing since no frame was written — and
+    // NONE where they are one, the value drag's entry, which is then the
+    // hint-less push it has always been.
+    std::vector<int> hint;
+    if (held != idx) hint.push_back(held);
+    undo.push_undo_warp(std::move(pre_drag_snapshot), hint, hint);
     undo.recompute_dirty();
     return true;
 }
@@ -1933,9 +1941,18 @@ TempoNudgeStep tempo_nudge_step(const AppState& a, const GuiAudio& audio,
 //     gesture in either meaning; the audio view is a term of the merge test,
 //     so a placement burst of source view and a warp burst of target view
 //     never share an entry, and neither merges with an Up / Down burst, whose
-//     subject is the focus's own tempo. NO IDENTITY HINT rides the entry, as
-//     none rides the singleton cent step's or the two tempo drags': the row
-//     a restore names is the row that changed, the governor.
+//     subject is the focus's own tempo. THE ENTRY NAMES THE NUDGED MARKER
+//     (2026-12-24; the identity hints' reason (c), restore_touched_indices,
+//     app_state.h): the row written is the governor's, which the hand never
+//     held, so the burst's opener pushes its entry with the FOCUS in both
+//     coordinate spaces, and an undo or a redo of the burst selects the
+//     nudged marker, the playhead on its image, as an undo of Up / Down
+//     leaves the stepped marker selected. A MERGED PRESS PUSHES NOTHING AND
+//     THE OPENER'S HINT STANDS: the merge test holds the selection equal to
+//     the one the opener left (Undo::coalesce_gesture), so every press of
+//     the burst nudged that one marker, and its index never moves, no frame
+//     being written and nothing reordered (the position nudges, which
+//     reorder, refresh theirs).
 //   * THE TAIL IS THE TEMPO WRITE'S (warp_tempo_write_tail, above): the
 //     synchronous re-warp, the playhead re-landed on the FOCUS's image —
 //     which this write moved, so the playhead follows the nudged marker —
@@ -1987,9 +2004,13 @@ GuiOpRefusal GuiWarpMarkersOps::nudge_governor_tempo(HorizontalArrowStep step) {
     if (!warp_tempo_drag_write(app, s.governor.index, s.start_cents,
                                s.start_scale, s.cents))
         return std::nullopt;
-    // One entry a burst (the head's THE UNDO AND THE BURST): a merged press
+    // One entry a burst (the head's THE UNDO AND THE BURST), naming the
+    // nudged marker on both sides: a merged press
     // skips the push, and the settlement runs post-mutation.
-    if (!pro.merge) undo.push_undo_warp(std::move(pre_state));
+    if (!pro.merge)
+        undo.push_undo_warp(std::move(pre_state),
+                            /*touched_snapshot=*/{pro.focused},
+                            /*touched_live=*/{pro.focused});
     undo.record_gesture(GestureKind::WarpNudge, pro.merge);
     undo.recompute_dirty();
     // The governor's own flag shows its new number (the cent step's damage).
