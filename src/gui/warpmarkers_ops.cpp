@@ -256,16 +256,7 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     // with its like. The kick asks nothing of which case it is: it owes one
     // rebuild from the live map. Source view needs nothing: no plate there
     // depends on the map.
-    // AND THE GLIDE IS ASKED (architect 2026-12-24: "a drop or a delete
-    // happens instantly, but then causes a gliding motion so that the
-    // waveform catches up"; canvas_scroll.h's THE DROP AND THE DELETE): the
-    // act's end — or, for the double tap, its own body — starts the map's
-    // blend from the map as painted to the live map also where the seat
-    // below moves the camera.
-    if (app.active_audio_view == 'T') {
-        viewport.kick_waveform_sync();
-        app.map_blend.glide_asked = true;
-    }
+    if (app.active_audio_view == 'T') viewport.kick_waveform_sync();
     // Seat the playhead on the just-dropped marker. The drop is authored
     // AT the playhead (drop_copy_previous_at_playhead — the `s` command, the
     // Drop key and the empty-lane double tap). In SOURCE view
@@ -303,14 +294,19 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     // BLEND): in target view the drop's map is another than the one its act
     // began on — by its hash, the new breakpoint's, even where the mapping
     // stood — which is another picture for the camera, so a camera the
-    // seat's walk moved lands AT ONCE; and THE PICTURE THEN GLIDES, the
-    // map's blend started under that camera by the ask above, from the map
-    // as painted to the live map: it shows the travel a cut reference's or
-    // a cut definition's piece made, the new flag and the playhead's line
-    // on it arriving in the column the camera chose, and nothing where
-    // every instant kept its place. THE ONE DROP THAT LEAVES THE HASH
-    // STANDING, onto the frame-0 seed (above), is the same picture: no
-    // blend, and its camera may fly as in source view.
+    // seat's walk moved lands AT ONCE; and THE PICTURE THEN GLIDES, as after
+    // every act that changed the map (architect 2026-12-24: "a drop or a
+    // delete happens instantly, but then causes a gliding motion so that the
+    // waveform catches up"; the rule for every act 2026-12-25): the map's
+    // blend started under that camera by the act's end, which finds the
+    // map's word changed — or, for the double tap, which is no act, by its
+    // own body (create_marker_at_empty_lane) —, from the map as painted to
+    // the live map: it shows the travel a cut reference's or a cut
+    // definition's piece made, the new flag and the playhead's line on it
+    // arriving in the column the camera chose, and nothing where every
+    // instant kept its place. THE ONE DROP THAT LEAVES THE HASH STANDING,
+    // onto the frame-0 seed (above), is the same picture: no blend, and its
+    // camera may fly as in source view.
 
     // The view-independent preview trigger: a warp edit changes the rendered
     // target buffer in either audio view.
@@ -546,13 +542,13 @@ void GuiWarpMarkersOps::delete_selected_body(bool with_references) {
     // delete reshapes the map from the deleted marker onward, so in W+target
     // the plate re-warps and the PLAYHEAD re-lands — on its own musical
     // instant, captured above, because the delete clears the selection and
-    // leaves no focus whose image could be the subject. AND THE GLIDE IS
-    // ASKED, the drop's clause (architect 2026-12-24; canvas_scroll.h's THE
-    // DROP AND THE DELETE): the act's end starts the map's blend also where
-    // the re-land below pages the camera.
+    // leaves no focus whose image could be the subject. THE PICTURE THEN
+    // GLIDES with no code here (canvas_scroll.h's THE MAP'S BLEND, WHERE IT
+    // STARTS; architect 2026-12-24, 2026-12-25): the act's end finds the
+    // map changed and starts the blend, also where the re-land below pages
+    // the camera, which then stands at once.
     if (app.active_audio_view == 'T') {
         viewport.kick_waveform_sync();
-        app.map_blend.glide_asked = true;
         viewport.reseat_playhead_to(
             source_frame_to_active_domain(app, audio, playhead_source_frame));
     }
@@ -2007,9 +2003,11 @@ TempoNudgeStep tempo_nudge_step(const AppState& a, const GuiAudio& audio,
 //     which this write moved, so the playhead follows the nudged marker —
 //     and the preview's trigger. The picture moves on the map's blend as
 //     after Up / Down (canvas_scroll.h's THE MAP'S BLEND: the act's end
-//     starts it where its camera stood), and no camera is asked of the hold
-//     posture: a held column would be a camera move on a changed map, which
-//     lands at once.
+//     starts it, the map changed, also where the re-land paged the camera),
+//     and NO CAMERA IS ASKED OF THE HOLD POSTURE: this is the tempo drag's
+//     act by a key, so the nudged marker's flag goes to its new place on the
+//     glass with the blend, the playhead's line on it, as it goes under the
+//     pen; the camera stands but for the re-land's keep-visible page.
 // ITS REFUSALS: one CARD, for a governor that is a label reference, on the
 // cent step's own sentence (kLabelRefHasNoTempoCard); every other is SILENT —
 // no governor, a coincident governor and the governor's wall (its bracket's

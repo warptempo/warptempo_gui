@@ -478,9 +478,10 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //     switch of any of them, the history view's entry and exit, a piece's
 //     load and a map edit that changes the domain move the camera at once;
 //     a switch of the Warp / Phase Reset column is no change of it, THE
-//     LADDER below). THE MAP'S OWN CHANGE, WHERE THE ACT'S CAMERA STOOD, IS
-//     ITS OWN MOTION (THE MAP'S BLEND, below): the camera stands and the
-//     picture goes from the map as painted to the live one;
+//     LADDER below). THE MAP'S OWN CHANGE IS ITS OWN MOTION (THE MAP'S
+//     BLEND, below): the act's camera stands, at once where the act moved
+//     it, and the picture goes from the map as painted to the live one
+//     under it;
 //   * NO PAGE OF THE CHROME STANDS OVER THE LANES (canvas_scroll_veiled);
 //   * AND THE SYSTEM'S ANIMATIONS ARE ON (gui_animators_enabled, the rule of
 //     every spring of the canvas).
@@ -538,18 +539,23 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //   * THE LANE OVER ONE FLAG: the switch lands every flag record before the
 //     lane starts, and a marker the switching act makes or puts back is one
 //     of the incoming flags (ask_flag_lane).
-//   * THE SLIDE, THE FLIGHT AND THE LANE OVER THE MAP'S BLEND: an act whose
-//     camera moves (a map change is another picture for the camera, so it
-//     moves at once and never flies), with a slide standing or whose lane
-//     switches lands its map at once, and the Moves it asked with it (THE
-//     MAP'S BLEND, WHERE IT STARTS). BUT A WARP DROP'S AND A WARP DELETE'S
-//     RE-WARP ALWAYS GLIDES (architect 2026-12-24: "a drop or a delete
-//     happens instantly, but then causes a gliding motion so that the
-//     waveform catches up"): the act, its camera included, lands at once,
-//     and the picture then runs from the map as painted to the live map
-//     under the camera as the act left it. The camera's move there is no
-//     motion (at once), so the blend is still the act's one animation; a
-//     slide standing or a lane switched lands it as any.
+//   * THE SLIDE, THE FLIGHT AND THE LANE OVER THE MAP'S BLEND: an act with
+//     a slide standing or whose lane switches lands its map at once, and
+//     the Moves it asked with it (THE MAP'S BLEND, WHERE IT STARTS). THE
+//     FLIGHT AND A MAP CHANGE NEVER MEET IN ONE ACT: a map change is another
+//     picture for the camera, so a camera the act moved stands at once and
+//     never flies, AND THE RE-WARP OF AN ACT THAT CHANGED THE MAP GLIDES
+//     WHATEVER ITS CAMERA DID (architect 2026-12-24, of the warp drop and
+//     the warp delete: "a drop or a delete happens instantly, but then
+//     causes a gliding motion so that the waveform catches up"; 2026-12-25,
+//     every such act): the act, its camera included, lands at once, and the
+//     picture then runs from the map as painted to the live map under the
+//     camera as the act left it. The camera's move there is no motion (at
+//     once), so the blend is still the act's one animation. WHERE THE
+//     FLIGHT DOES STAND OVER THE BLEND: an act that changes no map and
+//     moves its camera while a blend runs (a zoom key, Center, an undo of a
+//     phase-reset entry) leaves that blend landed, as its entry landed it,
+//     and its flight, or its camera at once, is its one motion.
 //   * THE MAP'S BLEND WITH ONE FLAG'S: in unison, above; a Move asked on a
 //     map change runs from its place under the map as painted to its place
 //     under the live map, the blend's own arithmetic on its two frames, and
@@ -1341,15 +1347,15 @@ void land_canvas_fade(Viewport& viewport);
 // FUNCTION: each source instant at (1 − s) of its old place and s of its new,
 // in target frames, the breakpoints the union of both maps', non-decreasing
 // on every frame by its hold on the share, proved there). THE CAMERA STANDS
-// (WHERE IT STARTS, below): a tempo step of a marker that defines no label
-// changes the map after its marker
+// WHILE IT RUNS, where the act left it (WHERE IT STARTS, below): a tempo
+// step of a marker that defines no label changes the map after its marker
 // alone, so what lies left of it stands and what lies right of it stretches
 // or gathers into its new place (one that DEFINES A LABEL re-times every
 // reference to it too, the earlier ones among them, so there the picture
-// before the marker moves with the blend as well). THE ACT IS AT ONCE: the stores, the live
-// map, the domain's total, the cursor, the selection, the walls, the render's
-// trigger and every decision read the live map from the act's instant; the
-// shown map is presentation alone.
+// before the marker moves with the blend as well). THE ACT IS AT ONCE: the
+// stores, the live map, the domain's total, the cursor, the selection, the
+// camera, the walls, the render's trigger and every decision read the live
+// map from the act's instant; the shown map is presentation alone.
 //   ITS ONE READER FOR THE PICTURE is the plate's input
 // (GuiPaintHandler::compute_waveform_render_inputs: the shown map in place
 // of the live map, the live map beside it as the map the bars are cut
@@ -1388,85 +1394,134 @@ void land_canvas_fade(Viewport& viewport);
 // blend's own spring, so its place is the blend's arithmetic on its two
 // frames and the pass, which lays a moving flag at its Move's place alone,
 // never moves it twice (render.h's A MOVE is the blend's one-mark case).
-// UNDER THE CAMERA, THE SLIDE AND THE LANE: an act whose camera moves (at
-// once: a map change is another picture for the camera, THE PICTURE IS THE
-// SAME), with a slide standing or whose lane switches (its lane's motion
-// asked: the Warp / Phase Reset column, the history view's edges) lands its
-// map at once, a re-render, and the Moves it asked with it, each flag at its
-// committed place (settle_map_blend); a switch of tab or audio view is
-// another picture and lands it too. THE DROP AND THE DELETE ARE THE CAMERA
-// TERM'S ONE EXCEPTION (WHERE IT STARTS, below).
+// UNDER THE SLIDE AND THE LANE: an act with a slide standing or whose lane
+// switches (its lane's motion asked: the Warp / Phase Reset column, the
+// history view's edges) lands its map at once, a re-render, and the Moves
+// it asked with it, each flag at its committed place (settle_map_blend); a
+// switch of tab or audio view is another picture and lands it too. UNDER A
+// CAMERA THE ACT MOVED (at once: a map change is another picture for the
+// camera, THE PICTURE IS THE SAME) THE BLEND RUNS ALL THE SAME (WHERE IT
+// STARTS, below; architect 2026-12-25), AND A MOVE WITH IT: a Move's two
+// places are the displayed domain's, so its start is its flag's place under
+// the map as painted SEEN FROM THE CAMERA AS THE ACT LEFT IT — the very
+// place the first frame's plate, drawn through that map from that camera,
+// has it —, and flag and picture leave from one place; A MOVE OF THE HOLD
+// POSTURE IS LET GO OF ITS HOLD THERE (settle_map_blend; render.h's A MOVE,
+// THE HOLD POSTURE: no flight is such an act's to ride), so the held
+// column's camera stands at once and flag, line and picture glide into the
+// column together.
 //
 // WHERE IT STARTS (start_map_blend, the start's one body). ITS FOUR CALL
 // SITES, THE ONE ENUMERATION:
 // THE END OF AN ACT (end_camera_act's settle_map_blend), where the act's own
-// terms hold — no flight stood at its entry, it moved no camera (THE DROP
-// AND THE DELETE excepted, below), no slide
-// stands, it switched no lane and its picture is the one it began on but for
-// the map —, THE VALUE DRAG'S LIFT (GuiInputHandler::lift_value_drag; his
-// word 2026-12-07: frozen under the hand as it stands, the re-warp at the
-// lift is the program's and moves), where its camera stood, THE TEMPO
-// DRAG'S LIFT (GuiInputHandler::lift_tempo_drag; architect 2026-12-24),
-// from the mix the pen held, as painted (THE HAND-HELD SHARE, below), and
-// THE EMPTY STRIP'S DOUBLE-TAP DROP (create_marker_at_empty_lane, a
-// pointer's press and no act; THE DROP AND THE DELETE, below). AND WHERE ALL OF
-// THESE HOLD: target view with audio and no load; the live map's word
-// differs from the map as painted (a change the plate has not yet shown);
-// both maps warm (a cold displayed map has nothing to leave: at once); no
-// play standing (the scanner, above); no
+// terms hold — IT CHANGED THE MAP, WHATEVER ITS CAMERA DID (THE ACT THAT
+// CHANGED THE MAP, below), or it changed none, no flight stood at its entry
+// and it moved no camera (the going-on of a blend its entry landed, A
+// RE-WARP WHILE ONE MOVES, below); AND no slide stands, it switched no lane
+// and its picture is the one it began on but for the map —, THE VALUE
+// DRAG'S LIFT (GuiInputHandler::lift_value_drag; his word 2026-12-07: frozen
+// under the hand as it stands, the re-warp at the lift is the program's and
+// moves), outright after its commit, whatever its re-land did to the camera
+// (architect 2026-12-25: the tempo step with the other hand), THE TEMPO
+// DRAG'S LIFT
+// (GuiInputHandler::lift_tempo_drag; architect 2026-12-24), from the mix the
+// pen held, as painted (THE HAND-HELD SHARE, below), and THE EMPTY STRIP'S
+// DOUBLE-TAP DROP (create_marker_at_empty_lane, a pointer's press and no
+// act; THE DOUBLE TAP, below). AND WHERE ALL OF THESE HOLD: target view with
+// audio and no load; the live map's word differs from the map as painted (a
+// change the plate has not yet shown); both maps warm (a cold displayed map
+// has nothing to leave: at once); no play standing (the scanner, above); no
 // page of the chrome over the lanes (canvas_scroll_veiled); the system
 // animates (gui_animators_enabled); NO TEMPO DRAG STANDING (a spring starts
-// under no pen that holds the share, THE HAND-HELD SHARE); and some
-// instant travels on screen's
-// scale. Else the live map is painted at once, as every road painted it. THE
-// ACTS THAT REACH IT THROUGH AN ACT'S END OR THE VALUE DRAG'S LIFT, with
-// nothing special to them (read 2026-12-07): the tempo step, Up and Down, singleton or group
-// (warp_tempo_write_tail), the Left / Right nudge of target view (the same
-// tail on the focus's governor; architect 2026-12-24), the value drag's lift
-// (the same tail), the flag
-// editor's commit, Disable, Toggle Inherit, Delete and the drop (below),
-// undo and redo, the car's
-// two, and the held walk (its Moves, asked at its head through the map as
-// painted, re-aimed at its last step at the map it lands on,
-// Undo::walk_history; the walk shows its last map's blend). Load in Place
-// stands under its page or a switch of picture: at once. (No engine key is
-// committed under the Settings page since 2026-12-09: the engine scale is
-// written by the load, Load in Place and the undo restore alone.)
-//   THE DROP AND THE DELETE — THEIR RE-WARP ALWAYS GLIDES (architect
-// 2026-12-24: "then just apply the same gliding motion after the drop. So a
-// drop or a delete happens instantly, but then causes a gliding motion so
-// that the waveform catches up."). The warp drop (the Drop key's tap, the
-// empty strip's double tap) and the warp delete (Delete and its hold), in
-// target view, ASK THE GLIDE (GuiMapBlend::glide_asked, raised in their
-// bodies beside the kick), and the act's end then starts the blend ALSO
-// WHERE THE ACT MOVED ITS CAMERA or a flight stood at its entry — the drop's
-// centering at the working zoom, its held column under the hold posture, the
-// delete's keep-visible page. THE ACT IS AT ONCE, ITS CAMERA INCLUDED: the
-// store, the selection, the cursor and the camera stand on the live map from
-// the act's instant (a map change is another picture, so that camera never
-// flies), AND THE PICTURE THEN RUNS FROM THE MAP AS PAINTED TO THE LIVE MAP
-// UNDER THAT CAMERA. So the first frame shows the picture as it was painted,
-// seen from the camera's new place, and the blend carries it to the live
-// map: the new marker's flag, laid through the shown map and entering in
-// unison, and the playhead's line on it (the blend's `line`) start where
-// that instant stood under the old map and arrive in the column the act's
-// camera chose for them — the center, or the held column; a delete's exits
-// stand at their frames' places on the shown map. THE EVERY OTHER TERM OF
-// THE START STANDS (a slide, a lane switched, a play, a page, "Remove
-// animations", nothing travelling): there the live map is painted at once.
-// THE DOUBLE TAP IS NO ACT (a pointer's press, outside the three hooks), so
-// its body asks the start itself after the drop (create_marker_at_empty_lane);
-// that press arms nothing after the create, so nothing aims through the
-// glide. WHAT RUNS WHERE THE DROP CHANGES NO PICTURE (the usual copy, the
-// new breakpoint on the line that was there): the map's word differs, so
-// the start is asked and finds a travel of floating-point residue, far
-// under its at-rest test; the spring's first frame shows the picture as
-// painted and it is at rest at its first stepped frame, the live map
-// painted — nothing moves. (A drop onto the frame-0 seed changes no word:
-// the ask is raised and the start is asked as for any drop, and refuses on
-// the two maps' equal words; its camera may fly.)
-// NO OTHER ACT ASKS IT: an undo, a redo, the editor's commit, Disable,
-// Toggle Inherit and a tempo step whose re-land pages keep the camera term.
+// under no pen that holds the share, THE HAND-HELD SHARE); and some instant
+// travels on screen's scale. Else the live map is painted at once, as every
+// road painted it. THE ACTS THAT REACH IT THROUGH AN ACT'S END OR THE VALUE
+// DRAG'S LIFT, with nothing special to them and nothing raised in their
+// bodies (read 2026-12-07, and again 2026-12-25: every writer of the live
+// map's key — the warp store, the engine scale, the audio): the tempo step,
+// Up and Down, singleton or group (warp_tempo_write_tail), the Left / Right
+// nudge of target view (the same tail on the focus's governor; architect
+// 2026-12-24), the value drag's lift (the same tail), the flag editor's
+// commit and the label paste (one tail), Disable, Toggle Inherit, Delete
+// and the drop, undo and redo, the car's two, and the held walk (its Moves,
+// asked at its head through the map as painted, re-aimed at its last step
+// at the map it lands on, Undo::walk_history; the walk shows its last map's
+// blend). THE WRITERS THAT STAND UNDER ANOTHER TERM, at once: the history
+// view's warp revert leaves the view, another picture; Load in Place leaves
+// the view too, or, from the render player's page, replaces the stores the
+// map as painted was drawn from, which goes cold with them
+// (reset_displayed_target_basis); a piece's load the same. (No engine key
+// is committed under the Settings page since 2026-12-09: the engine scale
+// is written by the load, Load in Place and the undo restore alone. Flatten,
+// the iteration bounds and the tie write spelling or session fields: the
+// map's word stands.)
+//   THE ACT THAT CHANGED THE MAP — ITS RE-WARP GLIDES WHATEVER ITS CAMERA
+// DID (architect 2026-12-24, of the warp drop and the warp delete: "then
+// just apply the same gliding motion after the drop. So a drop or a delete
+// happens instantly, but then causes a gliding motion so that the waveform
+// catches up."; 2026-12-25, every act: undo and redo, their held walk, the
+// editor's commit, Disable, Toggle Inherit, a tempo step whose re-land
+// pages, glide as the drop and the delete do). THE TERM IS DERIVED AT THE
+// ACT'S END AND RAISED BY NO BODY (settle_map_blend): the live map's word
+// there against the word the act's entry read (GuiCameraPicture::map_hash,
+// the camera's own term for another picture), so a new writer of the map
+// inside an act glides with no line of its own. The act's end then starts
+// the blend ALSO WHERE THE ACT MOVED ITS CAMERA or a flight stood at its
+// entry — the drop's centering at the working zoom, its held column under
+// the hold posture, the keep-visible page of a delete's or a tempo step's
+// re-land, a restore's centering of a marker off screen, its framing of a
+// group, the zoom-out among it, its singleton's held column. THE ACT IS AT
+// ONCE, ITS CAMERA INCLUDED: the store, the selection, the cursor and the
+// camera stand on the live map from the act's instant (a map change is
+// another picture, so that camera never flies), AND THE PICTURE THEN RUNS
+// FROM THE MAP AS PAINTED TO THE LIVE MAP UNDER THAT CAMERA. So the first
+// frame shows the picture as it was painted, seen from the camera's new
+// place, and the blend carries it to the live map. THE TRAVEL IS THE MAP'S,
+// NEVER THE CAMERA'S: each source instant goes from its place under the old
+// map to its place under the new, so a focus whose image the change left
+// standing (a tempo step's marker that defines no label, its undo) stands
+// from the first frame where the camera put it, what the map re-timed
+// gathering or stretching beside it, and a focus whose image moved (a
+// definition re-timing an earlier reference, a cut piece, a nudged marker)
+// starts where that instant stood under the old map, off screen where that
+// is, and arrives in the column the act's camera chose for it — the
+// center, the held column, the page's edge —, its flag, laid through the
+// shown map (a new or restored one entering in unison), and the playhead's
+// line on it (the blend's `line`) one thing; a delete's or a restore's
+// exits stand at their frames' places on the shown map, and a restore's
+// Moves run with it (ONE ANIMATION AN ACT, above). EVERY OTHER TERM OF THE
+// START STANDS (a slide, a lane switched, a change of tab, audio view or
+// the history view's bit, a play, a page, "Remove animations", nothing
+// traveling, a tempo drag standing): there the live map is painted at
+// once.
+//   AN ACT THAT CHANGED NO MAP KEEPS THE CAMERA TERM, AND THAT IS WHY THE
+// TERM IS THE MAP'S OWN WORD and never an ask raised in a tail: over a
+// running blend, a zoom key, Center or an undo of a phase-reset entry finds
+// it landed at its entry and LEAVES IT LANDED where its camera moved — its
+// flight, or its camera at once, is its one motion, THE LADDER's rung —
+// and starts it again as it stood where its camera did not (A RE-WARP WHILE
+// ONE MOVES, below); an ask raised in a restore's tail whatever the entry
+// restored would start the landed blend again under that flight. An undo or
+// a redo that changes no map keeps its camera's flight exactly. THE THREE
+// CALLERS THAT ARE NO ACT (the two lifts, the double tap) HAVE NO CAMERA
+// TERM AT ALL: each asks the start at a contact's own end, where no
+// spring's blend runs to be kept landed (the contact's down landed one) and
+// a map the contact did not change is refused on the two maps' equal words;
+// so the value drag's lift whose re-land pages glides under the paged
+// camera, as the tempo step's act does (lift_value_drag).
+//   THE DOUBLE TAP IS NO ACT (a pointer's press, outside the three hooks), so
+// its body asks the start itself after the drop, outright
+// (create_marker_at_empty_lane): the start refuses on the two maps' equal
+// words wherever that press changed no map. That press arms nothing after
+// the create, so nothing aims through the glide. WHAT RUNS WHERE A DROP
+// CHANGES NO PICTURE (the usual copy, the new breakpoint on the line that
+// was there): the map's word differs, so the start is asked and finds a
+// travel of floating-point residue, far under its at-rest test; the spring's
+// first frame shows the picture as painted and it is at rest at its first
+// stepped frame, the live map painted — nothing moves. (A drop onto the
+// frame-0 seed changes no word: that act changed no map, so its camera term
+// decides, the start, where asked, refuses on the two maps' equal words, and
+// its camera may fly.)
 //   THE HAND-HELD SHARE — THE TEMPO DRAG'S PICTURE (architect 2026-12-24;
 // the drag's rule at the head of tempo_drag.h; GuiMapBlend::held, its one
 // writer hold_map_blend). While the pen drags a warp flag sideways in target
@@ -1520,7 +1575,8 @@ void land_canvas_fade(Viewport& viewport);
 // ratio) AND ITS CLOCK KEPT (GuiSpring::hand_over, the seat's clock;
 // architect 2026-12-09: the picture is moving, so the first frame steps by
 // the time since the map as shown was painted instead of standing a beat in
-// mid-air). An act that changes no map while one moves starts it again from
+// mid-air), under the camera as the re-warping act left it. An act that
+// changes no map and moves no camera while one moves starts it again from
 // the map as shown to the same map, its velocity so re-based and its clock
 // kept, which for a linear spring is the same motion: it goes on, frame for
 // frame (with the share inside blend_warp_frame_maps' hold, the new pair's
@@ -1598,14 +1654,9 @@ struct GuiMapBlend {
     // at the pen's share. Written by hold_map_blend alone, cleared by the
     // one landing and by the drag's lift.
     bool      held = false;
-    // THE GLIDE ASKED WHATEVER THE ACT'S CAMERA DID (the rule's WHERE IT
-    // STARTS, THE DROP AND THE DELETE; architect 2026-12-24): raised by the
-    // warp drop's and the warp delete's bodies in target view
-    // (GuiWarpMarkersOps::drop_marker, delete_selected_body), read and
-    // lowered by the act's end (settle_map_blend) or, for the empty strip's
-    // double tap, which is no act, by its own body
-    // (create_marker_at_empty_lane); lowered at every act's entry.
-    bool      glide_asked = false;
+    // (NO FIELD SAYS AN ACT CHANGED THE MAP: the act's end derives it from
+    // the map's word at its two ends, the rule's THE ACT THAT CHANGED THE
+    // MAP, settle_map_blend.)
     // THE SHARE s, 0 at `from`, 1 at `to`, on the default spatial pair.
     GuiSpring spring;
     std::vector<WarpFrameMapSegment> from;   // the map as painted at the start

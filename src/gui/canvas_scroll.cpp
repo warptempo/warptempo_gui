@@ -1080,7 +1080,10 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
     const bool moved = after != a.before;
     // THE MAP'S BLEND AT THE ACT'S END (canvas_scroll.h's THE MAP'S BLEND,
     // WHERE IT STARTS; THE LADDER's rung): before the camera's own answer,
-    // which reads none of it.
+    // which reads none of it. THE TWO NEVER SHOW IN ONE ACT: an act that
+    // changed the map is another picture below (`can_fly` false), so its
+    // camera stands at once under the blend and land_act never lands its
+    // records; an act that changed none may fly, and then starts no blend.
     settle_map_blend(a, act, moved);
     if (!a.flying && !moved) return;
     if (a.flying) restore_displayed_mirror(app, a);
@@ -1752,10 +1755,13 @@ void hold_map_blend(Viewport& viewport,
 // THE ACT'S ENTRY (the rule's WHAT LANDS IT AT ONCE): a running blend landed
 // for the act's decisions, the map as painted, the share's velocity and the
 // spring's clock kept for the act's end (settle_map_blend), which starts it
-// again from there — the clock read before the landing clears it.
+// again from there where the act changed the map or moved no camera, and
+// leaves it landed otherwise — the clock read before the landing clears it.
+// NOTHING ELSE IS SEATED: whether the act changes the map is read at its end
+// from the map's own word, which the camera's seat keeps
+// (GuiCameraAct::picture, begin_camera_act).
 void GuiInputHandler::seat_map_blend() {
     GuiMapBlend& b = app.map_blend;
-    b.glide_asked     = false;   // an ask is one act's (THE DROP AND THE DELETE)
     b.seated          = b.live;
     b.seated_velocity = 0.0;
     b.seated_clock    = GuiSpringClock{};
@@ -1767,23 +1773,40 @@ void GuiInputHandler::seat_map_blend() {
     land_map_blend(viewport);
 }
 
-// THE ACT'S END (the rule's WHERE IT STARTS and ONE ANIMATION AN ACT): the
-// start asked where the act's own terms hold — no flight stood at its entry
-// (a.flying) and it moved no camera, OR IT ASKED THE GLIDE WHATEVER ITS
-// CAMERA DID (the warp drop and the warp delete, the rule's THE DROP AND THE
-// DELETE: the ask read and lowered here), no slide stands, it switched no
-// lane and
-// its picture is the one it began on but for the map —; where it changed
-// the map and no blend starts, its Moves land (a re-render: each flag at its
-// committed place, the plate's). The seat is spent either way.
+// THE ACT'S END (the rule's WHERE IT STARTS and ONE ANIMATION AN ACT;
+// architect 2026-12-25 for the first term). THE START IS ASKED WHERE:
+//   * THE ACT CHANGED THE MAP, WHATEVER ITS CAMERA DID (`changed`: the live
+//     map's word now against the one the act's entry read, both
+//     camera_picture's, so no body of any act raises anything for it), OR
+//     IT CHANGED NO MAP, NO FLIGHT STOOD AT ITS ENTRY (a.flying) AND IT
+//     MOVED NO CAMERA — the going-on of a blend its entry landed (the
+//     rule's A RE-WARP WHILE ONE MOVES). THE SECOND ARM'S CAMERA TERM IS
+//     WHAT KEEPS ONE ANIMATION AN ACT WHERE NO MAP CHANGED: an act that
+//     moves its camera over a running blend and changes no map (a zoom key,
+//     Center, an undo of a phase-reset entry) leaves that blend landed, as
+//     its entry left it, and its camera flies or stands by the flight's own
+//     rule, which this body does not touch;
+//   * AND no slide stands, the act switched no lane, and its picture is the
+//     one it began on but for the map (the tab, the audio view, the history
+//     view's bit).
+// The start's own terms then answer (start_map_blend). WHERE THE ACT CHANGED
+// THE MAP AND NO BLEND STARTS, its Moves land (a re-render: each flag at its
+// committed place, the plate's). WHERE IT CHANGED THE MAP AND THE BLEND
+// STARTS, A MOVE OF ITS OWN IN THE HOLD POSTURE IS LET GO OF THE HOLD
+// (render.h's A MOVE, THE HOLD POSTURE): a map change is another picture
+// for the camera, so no flight is ever this act's (end_camera_act flies only
+// over the same picture, and so never lands this act's records either), and
+// the Move runs as asked, on its own spring from its flag's place under the
+// map as painted to its committed place under the live map — places of the
+// displayed domain, so seen from the camera as the act left it, flag and
+// picture leaving from one place. The seat is spent either way.
 void GuiInputHandler::settle_map_blend(const GuiCameraAct& a, uint64_t act,
                                        bool moved) {
     GuiMapBlend& b = app.map_blend;
     const GuiCameraPicture now = camera_picture(app, audio);
     const FlagWidthMotions::Lane& lane = app.flag_widths.lane;
-    const bool asked = b.glide_asked;
-    b.glide_asked = false;
-    const bool stood = (asked || (!a.flying && !moved)) &&
+    const bool changed = now.map_hash != a.picture.map_hash;
+    const bool stood = (changed || (!a.flying && !moved)) &&
                        !app.canvas_slide.live &&
                        !(lane.live && lane.act == act) &&
                        now.tab_view == a.picture.tab_view &&
@@ -1794,10 +1817,16 @@ void GuiInputHandler::settle_map_blend(const GuiCameraAct& a, uint64_t act,
     b.seated_velocity = 0.0;
     b.seated_clock    = GuiSpringClock{};
     b.seated_painted.clear();
-    if (started || act == 0 || now.map_hash == a.picture.map_hash) return;
-    std::erase_if(app.flag_widths.moves, [&](const FlagWidthMotions::Move& mv) {
-        return mv.act == act;
-    });
+    if (act == 0 || !changed) return;
+    if (!started) {
+        std::erase_if(app.flag_widths.moves,
+                      [&](const FlagWidthMotions::Move& mv) {
+                          return mv.act == act;
+                      });
+        return;
+    }
+    for (FlagWidthMotions::Move& mv : app.flag_widths.moves)
+        if (mv.act == act) mv.held = false;
 }
 
 // THE START'S ONE BODY (the rule's WHERE IT STARTS): from the map as painted

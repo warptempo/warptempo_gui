@@ -1277,10 +1277,12 @@ struct GuiInputHandler {
     //   * seat_map_blend — begin_camera_act's: a running blend landed for the
     //     act's decisions, the map as painted and its velocity kept;
     //   * settle_map_blend — end_camera_act's, with the act's entry, its name
-    //     and whether its camera moved: the start where the act's camera
-    //     stood, OR WHERE THE ACT ASKED THE GLIDE whatever its camera did
-    //     (the warp drop and the warp delete, GuiMapBlend::glide_asked),
-    //     else the act's Moves landed where it changed the map;
+    //     and whether its camera moved: the start WHERE THE ACT CHANGED THE
+    //     MAP, WHATEVER ITS CAMERA DID (architect 2026-12-25; derived there
+    //     from the map's word at the act's two ends, raised by no body), or
+    //     where it changed none and its camera stood (a running blend goes
+    //     on); where it changed the map and no blend starts its Moves land,
+    //     and where one starts its held Move is let go of the hold;
     //   * start_map_blend — the start's one body, FOUR CALL SITES
     //     (settle_map_blend, lift_value_drag, lift_tempo_drag and the empty
     //     strip's double-tap drop, create_marker_at_empty_lane): from the
@@ -1300,10 +1302,12 @@ struct GuiInputHandler {
     void step_map_blend(int64_t frame_ns);
     // THE VALUE DRAG'S LIFT (on_button_release's and the lost button's arms;
     // value_drag.cpp's ValueDragOps::commit, the gesture's one end owner):
-    // the commit, then where its camera stood the map's blend asked
-    // (start_map_blend; canvas_scroll.h's THE MAP'S BLEND: the re-warp at the
-    // lift is the program's, architect 2026-12-07). The force-end
-    // (finalize_active_drags: a resize, the close) commits alone, at once.
+    // the commit, then the map's blend asked outright, whatever the commit's
+    // re-land did to the camera (start_map_blend; canvas_scroll.h's THE
+    // MAP'S BLEND: the re-warp at the lift is the program's, architect
+    // 2026-12-07, and glides under a paged camera as the tempo step's act
+    // does, 2026-12-25). The force-end (finalize_active_drags: a resize, the
+    // close) commits alone, at once.
     void lift_value_drag();
     // THE TEMPO DRAG'S LIFT (on_button_release's and the lost button's arms;
     // TempoDragOps::commit the gesture's one end owner; architect

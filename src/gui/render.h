@@ -2246,7 +2246,10 @@ struct FlagCornerMorphs {
 //     hold_flag_move seating the record; a restore whose entry left its
 //     held marker's row as it was, a target-view nudge's or a tempo drag's,
 //     pins no column at all and its flag goes with the map's blend,
-//     Undo::restore_visual_tail's THE HOLD POSTURE), and while THE ACT'S OWN FLIGHT
+//     Undo::restore_visual_tail's THE HOLD POSTURE; AND AN ACT THAT CHANGED
+//     THE MAP FLIES NO CAMERA, its held Move let go of the hold or landed
+//     at its end, A MOVE UNDER A MAP CHANGE below), and while THE ACT'S OWN
+//     FLIGHT
 //     stands — the flight this act started or retargeted (GuiCameraFlight::
 //     act the Move's own `act`; each repeat tap a new act that retargets the
 //     flight and carries the Move on under its own stamp), its landing the
@@ -2311,9 +2314,24 @@ struct FlagCornerMorphs {
 //     they run in unison with the map's blend, which
 //     lays every other flag — A MOVE is the blend's one-mark case, and the
 //     pass lays a moving flag at its Move's place alone, so none moves
-//     twice; where the blend does not run (the act's camera moved, a slide,
-//     a lane's switch) they land at the act's end with the map, a re-render
-//     (GuiInputHandler::settle_map_blend).
+//     twice; where the blend does not run (a slide, a lane's switch, the
+//     start's own refusals) they land at the act's end with the map, a
+//     re-render (GuiInputHandler::settle_map_blend). UNDER A CAMERA THAT
+//     ACT MOVED AT ONCE THE MOVES RUN ALL THE SAME, WITH THE BLEND
+//     (architect 2026-12-25: a re-warp glides whatever its act's camera
+//     did): both of a Move's places are the displayed domain's, so it
+//     starts at its flag's place under the map as painted SEEN FROM THE
+//     CAMERA AS THE ACT LEFT IT, where the first frame's plate, drawn
+//     through that map from that camera, has it — no flag ahead of the
+//     picture, none moving twice; only the x it was painted at (`x_from`,
+//     the old camera's) is the held column's term, and NO HOLD STANDS
+//     THERE: a map change is another picture for the camera, so no flight
+//     is that act's to ride (nor does its end land its records, THE LARGER
+//     MOTION below), and the act's end LETS GO OF THE HOLD where the blend
+//     starts (settle_map_blend), the Move running as asked — an undo's or a
+//     redo's singleton under the hold posture has its camera hold the
+//     focus's column at once, and flag, line and picture glide into that
+//     column together from where the old map had them.
 //     THE COST: a moving frame re-lays and repaints the flags' strip once on
 //     the CPU (a pan's frame of the lane: every flag the iterator admits laid
 //     and painted, the moved flag's boxes declared by the narrow road), and
