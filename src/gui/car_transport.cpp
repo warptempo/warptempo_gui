@@ -126,10 +126,12 @@ void GuiCarTransport::car_toggle() {
 //   LIVE — a standing A/B audition consumes the press in silence; otherwise
 //     the press meets Space's own head gates (a pointer drag cards as Space
 //     does) and then THE SEEK, kCarSeekSeconds of the bound buffer at the
-//     source rate, whose walls and silent refusals are the lifecycle's
-//     (GuiPlaybackLifecycle::seek_live_session_by). A seek that moved bumps
-//     the jump epoch, so the next tick re-pushes the console's clock at the
-//     new place. NO HISTORY STEP ON THIS ARM, whatever the seek answered.
+//     source rate, whose walls, silent refusals and end of a once-through
+//     play are the lifecycle's (GuiPlaybackLifecycle::seek_live_session_by).
+//     A seek that moved bumps the jump epoch, so the next tick re-pushes the
+//     console's clock at the new place; a press that ended the play moved
+//     nothing, and the tick pushes on the playing bit's own edge. NO HISTORY
+//     STEP ON THIS ARM, whatever the seek answered.
 //   AT REST — undo / redo whole (run_undo_redo_without_key: Ctrl+Z's and
 //     Ctrl+Shift+Z's head gates, refusals and cards), and NOTHING PLAYS: the
 //     step is the whole press.

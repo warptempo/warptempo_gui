@@ -118,7 +118,8 @@ void GuiPlaybackLifecycle::stop_playback_if_playing() {
     // the facts and the ruling at kDisplayKeepAliveFastStopMs,
     // playback_lifecycle.h): THIS ARM IS THE ONE SEAT EVERY STOP OF A
     // PROJECT PLAY CROSSES — the user's own (bare Space's stop edge, the
-    // car's pause and Stop), the waveform's placement and marker clicks, the
+    // car's pause and Stop, and its Next past a once-through play's end,
+    // seek_live_session_by), the waveform's placement and marker clicks, the
     // scrub's stop half ahead of its relaunch, the natural end and
     // RESTRICT's edge (the tick's two), a modal open and every authoring
     // stop of the keyboard stop rule above — and a stop of a play the user
@@ -576,6 +577,11 @@ static bool frame_past_painted_window_right(const AppState& a,
 // plays on from the target — what the press asked of a play that was still
 // sounding when it was pressed. A natural end BEFORE the read answers
 // nothing playing and the seek is silent; the tick tears the scanner down.
+// A FORWARD STEP PAST A ONCE-THROUGH PLAY'S END publishes nothing: it takes
+// the one stop body, whose fence orders it after any fill in flight, and a
+// natural end landing between the read and that stop is torn down by it as
+// the tick would have (stop() idempotent; the tick then finds both bits
+// down and has nothing to end).
 bool GuiPlaybackLifecycle::seek_live_session_by(int64_t delta_frames) {
     if (delta_frames == 0) return false;
     // A STANDING A/B AUDITION IS NO SEEK'S (the caller drops it; a belt),
@@ -615,13 +621,24 @@ bool GuiPlaybackLifecycle::seek_live_session_by(int64_t delta_frames) {
         const int64_t wall = began_in_trim ? trim_begin : w.start;
         if (delta_frames > 0) {
             target = cur + delta_frames;
-            // PAST THE WINDOW'S END — fewer than two frames left, the launch
-            // body's remainder rule — THE PLAY RUNS ON TO ITS OWN END.
-            if (target >= w.end - 1) return false;
-            // AND PAST RESTRICT'S EDGE, a restrictable play's own end.
-            if (app.restrict && restrictable_play &&
-                frame_past_painted_window_right(app, audio, target))
+            // PAST THE PLAY'S OWN END THE PLAY ENDS NOW (architect
+            // 2026-12-26: "the truthful answer"), as it would have ended by
+            // itself a few seconds later: THE ONE STOP BODY, the natural
+            // end's own tear-down (main.cpp's tick), so the state left is
+            // the natural end's — the scanner down, the resting playhead
+            // where it stood, nothing authored, no lamp. The play's end is
+            // the window's end — fewer than two frames left, the launch
+            // body's remainder rule — or, under a lit RESTRICT, a
+            // restrictable play's painted window's right edge (the pre-paint
+            // stop, main.cpp). NOTHING MOVED, so the answer is false: the
+            // console's push rides the playing bit's own edge
+            // (GuiCarTransport::tick), as after its Stop.
+            if (target >= w.end - 1 ||
+                (app.restrict && restrictable_play &&
+                 frame_past_painted_window_right(app, audio, target))) {
+                stop_playback_if_playing();
                 return false;
+            }
         } else {
             target = std::max(cur + delta_frames, wall);
         }

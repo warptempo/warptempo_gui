@@ -2961,7 +2961,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // back past the window's left edge (GuiPlaybackLifecycle::
         // seek_live_session_by, 2026-11-20), and that play runs on into the
         // window and stops at its edge like any other. (A seek forward past
-        // the edge is refused at the seek, its own end being this edge.) THE
+        // the edge ends the play at the seek, through the same stop body, its
+        // own end being this edge: architect 2026-12-26.) THE
         // CURSOR IS NOT WRITTEN: the stop body moves no cursor (its contract,
         // playback_lifecycle.cpp), so the playhead rests where it stood before
         // the play, every stop edge's rule — after a Space play the point the

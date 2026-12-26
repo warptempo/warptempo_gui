@@ -182,10 +182,13 @@ struct GuiInputHandler;
 //     forward step to or past the trim's end lands on the trim's begin, the
 //     overshoot dropped (architect 2026-12-26), and its back step stops at
 //     that begin; a
-//     once-through play stops back at its lower wall and runs on to its own
-//     end where a forward step would pass it. NEVER AN UNDO OR A REDO,
-//     whatever the seek's own outcome: a refused or clamped seek steps no
-//     history. A STANDING A/B AUDITION CONSUMES BOTH IN SILENCE
+//     once-through play stops back at its lower wall and ENDS where a forward
+//     step would pass its own end, as it would have ended by itself
+//     (architect 2026-12-26: "the truthful answer"), so the press after it
+//     meets the transport at rest, where Next is Redo. NEVER AN UNDO OR A
+//     REDO, whatever the seek's own outcome: a refused or clamped seek, and
+//     the press that ends the play, step no history. A STANDING A/B
+//     AUDITION CONSUMES BOTH IN SILENCE
 //     (architect 2026-11-20: ruled as built): the act is four
 //     bounded plays, a pair on each tab, each the same span from that tab's
 //     resting playhead with rests and a tab switch between, and its promise

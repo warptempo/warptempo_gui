@@ -175,7 +175,7 @@ struct GuiPlaybackLifecycle {
     // their own buffers and never reach the launch body.) TWO READERS: the
     // stop in main.cpp's pre_paint_advance, and the console's seek
     // (seek_live_session_by: under a lit RESTRICT a restrictable play's
-    // forward landing past the window's right edge is its silent no-op).
+    // forward landing past the window's right edge ends the play).
     // Meaningful only while a project play runs; its value at rest is never
     // read.
     bool restrictable_play = false;
@@ -499,7 +499,8 @@ struct GuiPlaybackLifecycle {
     // positive forward — and answer whether it moved. ONE CALLER,
     // GuiCarTransport::car_skip's live arm, which has dropped the A/B
     // audition and asked the play's key gates first.
-    // THE ROAD IS A NEW PUBLISH OVER THE LIVE SESSION — the render player's
+    // THE ROAD OF A SEEK THAT MOVES IS A NEW PUBLISH OVER THE LIVE SESSION —
+    // the render player's
     // live seek's road (GuiRenderPlayer::seek_to): the same window, the same
     // loop target, a new start (live_window_ below, the launch's record), so
     // the stream keeps running, no stop and no fence, and the next callback
@@ -519,21 +520,31 @@ struct GuiPlaybackLifecycle {
     //     inside the trim, else the session's own start (a source-view play
     //     launched outside the trim never seeks onto ground it did not start
     //     from; that fallback architect 2026-11-20: ruled as built);
-    //     FORWARD PAST THE WINDOW'S END IS A SILENT NO-OP — the play runs on
-    //     to its own end and the session keeps its once-through window
-    //     (architect 2026-11-20: ruled as built; an end there would turn the
-    //     next press into a Redo under a repeated press, "I don't like to
-    //     feel hurried"). UNDER A LIT RESTRICT a restrictable play's own end
-    //     is the painted window's right edge (the pre-paint stop, main.cpp),
-    //     so a forward landing past it is the same silent no-op (architect
-    //     2026-11-20: ruled as built); a back landing left of the window
-    //     runs on into it, as a play does after a pan carried the camera
-    //     past it.
+    //     FORWARD PAST THE PLAY'S OWN END ENDS THE PLAY NOW, through the one
+    //     stop body, as it would have ended by itself a few seconds later
+    //     and as a playlist with no repeat ends (architect 2026-12-26: "It's
+    //     safer but less truthful. Let's go with the truthful answer,
+    //     because realistically, I'm not mixing. If I'm using the tablet, my
+    //     hands and eyes are both are all on the tablet. And if I'm driving
+    //     or using the car console, it's because the tablet's
+    //     unavailable."); the cost he accepted: the press after it meets the
+    //     transport at rest, where the console's forward is Redo. The play's
+    //     own end is the window's end (fewer than two frames left, the launch
+    //     body's remainder rule) or, UNDER A LIT RESTRICT, a restrictable
+    //     play's painted window's right edge (the pre-paint stop, main.cpp),
+    //     so a forward landing past that edge ends the play too; a back
+    //     landing left of the window runs on into it, as a play does after a
+    //     pan carried the camera past it.
+    // THE ANSWER is whether the read position moved in a play that goes on:
+    // a step that ends the play answers false, nothing having moved, and the
+    // console's push rides the playing bit's own edge (GuiCarTransport::
+    // tick), as after the console's Stop.
     // A seek that cannot move — nothing playing (the natural end in flight
     // before the tick tears the scanner down), already at the back wall, a
     // degenerate or crossed trim, an unknown rate — is SILENT and writes
-    // nothing. NOTHING AUTHORED IS WRITTEN: the resting playhead stays where
-    // it was, no undo entry, no restrict or follow lamp touched. THE CAMERA
+    // nothing. NOTHING AUTHORED IS WRITTEN, the end of a play included: the
+    // resting playhead stays where it was, no undo entry, no restrict or
+    // follow lamp touched. THE CAMERA
     // is the pre-paint advance's: with FOLLOW lit and not suspended the next
     // frame's follow scroll takes the new place by Viewport::follow_scanner's
     // rule (a place off screen to the left or right of the center centered,
