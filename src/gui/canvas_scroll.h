@@ -797,12 +797,12 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // off screen (GuiCameraFlight::found_write: its page, 5 % in, is a tap's
 // flight on the spring); the playhead's held column, an at-once write
 // (WHICH MOVES); and a period never sent (act_is_paced_run_step). OVER A
-// SPRING'S FLIGHT IN THE AIR (a tap's tail the run begins inside, a found
-// step's page) A STEP THAT MOVES ITS CAMERA TAKES THAT FLIGHT'S REST WITH
-// ITS OWN TRAVEL IN ITS ONE PERIOD, on that flight's clock, as the paced
-// share takes a spring's blend in motion (THE PACED SHARE's THE START); one
-// that moves none leaves the spring flying. WHERE THE STEP'S MAP MOVES THE
-// PICTURE the camera
+// SPRING'S FLIGHT IN THE AIR (a found step's page, a tap's tail the run
+// begins inside) NO STEP TOUCHES THE SPRING: a step that moves its camera
+// re-bases the landing at the pace, its travel added to the spring's path
+// (THE PACED SHARE's THE LONG WAY IN, the rule, for both audio views), and
+// one that moves none leaves the spring flying. WHERE THE STEP'S MAP MOVES
+// THE PICTURE the camera
 // rides the blend's paced share as it did (THE LADDER's THE CAMERA RIDES THE
 // BLEND; THE PACED SHARE's WHERE THE SHARE LIVES), the bit raised there by
 // the same body. THE RULES OF A FLIGHT HOLD OF IT (4 and 5, below) BUT THE
@@ -1192,6 +1192,34 @@ struct GuiCameraFlight {
     // Raised by fly_camera where the act's end joins the two, lowered with
     // the blend's landing (land_map_blend) and with the flight's every end.
     bool          carries_blend = false;
+    // THE LEG ON A SPRING'S FLIGHT (THE MAP'S BLEND's THE PACED SHARE, THE
+    // LONG WAY IN, the rule; architect 2026-12-25): what the steps of a
+    // held key's run add to a flight that stands on its spring, never
+    // touching that spring. `legged`: the path has a paced part (set by the
+    // first such step, cleared by fly_camera and with the flight's every
+    // end; false, the path is the spring's alone, exactly as written before
+    // the rule). `carried`: the frames those steps have added to the
+    // landing since the spring started, so the spring's own landing is
+    // `to` less it. `leg`: the carrier of the leg's share p, 0 to 1 at the
+    // run's pace on the step's leg (act_run_leg), stepped by
+    // step_camera_flight and never by SpringForce; `leg_live` while it
+    // rides; `carried_from` the offset shown where this leg began. THE
+    // CAMERA SHOWN IS THE SPRING'S PATH TO ITS OWN LANDING PLUS THE OFFSET
+    // SHOWN (camera_at_share): `carried_from` + (`carried` − `carried_from`)
+    // · p while the leg rides, `carried` once it has arrived.
+    // `blend_on_leg`: the blend this flight carries takes ITS share from
+    // the leg, not from the spring (the step's own re-warp, paced);
+    // lowered, with the leg landed, wherever that blend lands
+    // (land_map_blend). ITS WRITERS: fly_camera (the long way's start in
+    // target view, the blend on the leg from the first frame),
+    // rebase_flight_leg (every later step), the put-back (end_camera_act),
+    // land_map_blend and the flight's ends.
+    bool          legged       = false;
+    bool          leg_live     = false;
+    bool          blend_on_leg = false;
+    int64_t       carried      = 0;
+    double        carried_from = 0.0;
+    GuiSpring     leg;
     // THE LANDING WRITTEN BACK AND NOT YET PAINTED (land_camera_flight_now),
     // lowered by the pre-paint hook once its flush has published the landing's
     // plate: until then the plate's basis is a camera the brain has left
@@ -1206,6 +1234,17 @@ struct GuiCameraFlight {
 // made cold.
 struct GuiCameraAct {
     bool             flying = false;
+    // THE FLIGHT'S OWN BITS AS THE ENTRY FOUND THEM, read ahead of the
+    // blend's seat, whose landing lowers them with a blend the flight
+    // carried (land_map_blend): whether its spring carried a run's paced
+    // share (`paced`), and its leg where it stood on its spring (`leg_live`,
+    // `carried_from`, `blend_on_leg`; GuiCameraFlight's THE LEG). The act's
+    // end puts them back with a blend it puts back, and re-bases a leg from
+    // them.
+    bool             paced        = false;
+    bool             leg_live     = false;
+    bool             blend_on_leg = false;
+    double           carried_from = 0.0;
     GuiCameraPose    shown{};
     int64_t          shown_total = 0;
     GuiCameraPose    before{};
@@ -2099,12 +2138,77 @@ void land_canvas_fade(Viewport& viewport);
 //     (THE LADDER's THE CAMERA RIDES THE BLEND, unchanged in which camera
 //     rides: the keep-visible edge-align of a re-land, the kick's reclamp
 //     of a shortened song, the held column), the flight taking the start's
-//     pace and clock in place of its least squares (fly_camera). A FAR MOVE
-//     OF THE CAMERA BY A RUN'S STEP WHOSE MAP MOVES THE PICTURE — the
-//     playhead off screen when the hold begins, the first step's
-//     keep-visible bringing it in — therefore takes one period, where a tap
-//     flies it (with no map moved, that step's page is a tap's flight: THE
-//     CAMERA IN FLIGHT's A RUN'S STEP PACES ITS CAMERA, NOT PACED).
+//     pace and clock in place of its least squares (fly_camera).
+//   * THE LONG WAY IN — A RUN BEGUN WITH ITS SUBJECT OFF SCREEN BRINGS ITS
+//     CAMERA IN ON A TAP'S FLIGHT, AND NO STEP OF THE RUN TOUCHES THAT
+//     SPRING (architect 2026-12-25, of a hold that brought the camera in
+//     over one period where a tap flies it in over about 350 ms: "the
+//     motion is not bad ... it's not instant. That would have been the
+//     problem. But ... why can't we slow down the hold to the 350
+//     milliseconds? ... The 100 seems neither here nor there."; and, to a
+//     form that would have hidden the steps' ripple inside the flight: "I
+//     think the 350 milliseconds or so sounds right. But not as a means of
+//     hiding a defect. The even pace should be applied there too. I'm
+//     asking, does wobble to be removed, not because I can see it, but
+//     because it should just not be there in practice if we can be avoided
+//     at all."). THE RULE'S ONE STATEMENT, IN EITHER AUDIO VIEW; its state
+//     GuiCameraFlight's THE LEG, its bodies end_camera_act, fly_camera,
+//     rebase_flight_leg, camera_at_share and step_camera_flight
+//     (canvas_scroll.cpp). TWO MOTIONS AT ONCE, ADDED:
+//       - THE LONG WAY IS ONE FLIGHT ON THE SPRING, A TAP'S, STARTED ONCE.
+//         What tells it is a fact of the act and no number: the step FOUND
+//         its subject off screen (GuiCameraFlight::found_write, Viewport's
+//         ONE METHOD OF PAGING) and its keep-visible paged it 5 % in. That
+//         step starts the flight as a tap starts it — from rest, or as a
+//         tap retargets one in the air —, its at-rest test the camera's
+//         own. Where the step's map moves the picture the flight still
+//         carries the blend (the shown song's walls each frame, every
+//         landing as ever), BUT THE BLEND'S SHARE IS THE PACE, in the
+//         flight's leg and not in its spring.
+//       - EVERY LATER STEP OF THE RUN, WHILE A SPRING'S FLIGHT STANDS IN
+//         THE AIR, RE-BASES THE LANDING AT THE PACE AND NEVER STARTS OR
+//         RETARGETS THE SPRING (rebase_flight_leg): what the step added to
+//         the brain's landing — the little an edge follow, a held column or
+//         a shortened song's reclamp moves it, or nothing — goes into the
+//         flight's leg, a share p on the step's own leg (act_run_leg), and
+//         THE CAMERA SHOWN IS THE SPRING'S PATH TO ITS OWN LANDING PLUS THE
+//         OFFSET THE LEGS HAVE BROUGHT. So the subject's road on the glass
+//         is the tap's flight exactly, and what a step carries rides the
+//         pace exactly, as with no flight at all. A SPRING'S FLIGHT A TAP
+//         LEFT IN THE AIR IS SERVED ALIKE (Center, then a hold at once):
+//         its tail runs out on its spring under the steps.
+//       - THE LEG AND THE SPRING END EACH IN ITS OWN TIME: the leg arrives
+//         at the pace and stops dead, landing its blend alone, and the
+//         flight flies on; the spring rests by its own test, and a leg
+//         still riding goes on under it; the flight lands when both have.
+//         THE RUN'S END TELLS NEITHER ANYTHING: a release inside the
+//         fly-in lets both run to their ends.
+//       - WHAT STILL RIDES ONE SHARE: a run's step that moves its camera
+//         with NO spring's flight in the air and found nothing — the edge
+//         follow, the reclamp, the held column from rest — rides the paced
+//         share as above (WHERE THE SHARE LIVES; A RUN'S STEP PACES ITS
+//         CAMERA), and later steps over that paced flight hand it on at the
+//         pace, as ever: no spring is in it.
+//       - "REMOVE ANIMATIONS": no spring runs, so the long way stands at
+//         once, a tap's own answer there, and the step's leg paces on under
+//         the camera standing.
+//       - EVERY LANDING OF A FLIGHT OR OF A BLEND LANDS THE LEG WITH IT, BY
+//         ITS OWNER: an act's entry seats the brain's landing, the legs'
+//         whole offset in it, and lands a blend on the leg with its leg
+//         (land_map_blend), the seat keeping both for the act's end; an act
+//         that left them untouched puts them back as they stood; A TAP FROM
+//         ANOTHER KEY THAT FLIES ITS CAMERA OR CHANGES THE MAP retargets
+//         the spring by a tap's rule, from the camera shown to its landing
+//         (fly_camera clears the leg: a tap, no step of the run); a play's
+//         start, a page and a switch of picture land the map and its leg
+//         by the blend's own comparator and landing; a contact stops the
+//         flight where it stands, the leg with it.
+//       - WHERE IT DOES NOT REACH, AND THE SHARE IS ONE AS ABOVE: a step
+//         that changes the zoom's level under a spring's flight (the
+//         reclamp of the whole-song zoom, where nothing stands off screen),
+//         and a step that moves its camera and changes no map over a tap's
+//         flight still carrying that tap's blend on its spring; neither can
+//         be built by plain use.
 //   * THE RUN'S END TELLS THE BLEND NOTHING (KeyRunEnd is the target
 //     render's alone, GuiInputHandler::on_ui_command): THE RIDE GOES ON TO
 //     THE STORE'S CENT AND STANDS THERE, as it does at a wall, and no spring

@@ -866,16 +866,65 @@ struct CameraAtShare {
     double level = 0.0;
     double start = 0.0;
 };
+
+// THE SPRING'S OWN LANDING AND THE LEGS' OFFSET (canvas_scroll.h's THE PACED
+// SHARE, THE LONG WAY IN; GuiCameraFlight's THE LEG): the landing the
+// spring's path runs to — `to`, less the frames a held key's run has added
+// to it since the spring started — and the part of those frames the camera
+// shown has been brought, at the leg's share while one rides and whole once
+// it has arrived. A flight with no leg (`legged` false: every tap's, every
+// paced one) answers `to` and nothing, and its path is the spring's alone.
+GuiCameraPose flight_spring_landing(const GuiCameraFlight& f) {
+    GuiCameraPose to = f.to;
+    if (f.legged) to.start -= f.carried;
+    return to;
+}
+double flight_leg_offset(const GuiCameraFlight& f, double carried_from,
+                         bool leg_live) {
+    const double carried = static_cast<double>(f.carried);
+    if (!f.legged) return 0.0;
+    if (!leg_live) return carried;
+    return carried_from + (carried - carried_from) * f.leg.value;
+}
+
+// A LEG THAT CARRIED THE BLEND LANDS WITH IT (GuiCameraFlight's THE LEG;
+// canvas_scroll.h's THE PACED SHARE, THE LONG WAY IN): the offset the run's
+// steps added to the flight's landing stands whole from here, as the map
+// does. The leg's carrier is left as it stands, for an act's put-back.
+// Nothing where no blend rides the leg. ITS CALLERS: the blend's one
+// landing (land_map_blend) and the flight's step, behind that landing.
+void land_flight_blend_leg(GuiCameraFlight& f) {
+    if (!f.blend_on_leg) return;
+    f.blend_on_leg = false;
+    f.leg_live     = false;
+    f.carried_from = static_cast<double>(f.carried);
+}
+
+// THE FLIGHT'S LEG PUT BY (GuiCameraFlight's THE LEG): with the flight's
+// every end, and at a start or a retarget on the spring (fly_camera), whose
+// path is the spring's alone again.
+void clear_flight_leg(GuiCameraFlight& f) {
+    f.legged       = false;
+    f.leg_live     = false;
+    f.blend_on_leg = false;
+    f.carried      = 0;
+    f.carried_from = 0.0;
+}
+
 CameraAtShare camera_at_share(const AppState& app, const GuiAudio& audio,
                               const GuiCameraFlight& f, double s) {
+    // THE SPRING'S PATH RUNS TO ITS OWN LANDING (flight_spring_landing: `to`
+    // itself where no leg stands), and the legs' offset is added to the
+    // start it gives, below.
+    const GuiCameraPose to = flight_spring_landing(f);
     const double start0 = static_cast<double>(f.from.start);
-    const double start1 = static_cast<double>(f.to.start);
+    const double start1 = static_cast<double>(to.start);
     CameraAtShare c;
     c.asked =
-        f.from.zoom_level + (f.to.zoom_level - f.from.zoom_level) * s;
+        f.from.zoom_level + (to.zoom_level - f.from.zoom_level) * s;
     c.level = clamp_zoom_level(app, audio, c.asked);
     const CameraFlightPivot v =
-        camera_flight_pivot(app, audio, f.from, f.from_level, f.to);
+        camera_flight_pivot(app, audio, f.from, f.from_level, to);
     if (!v.zooms) {
         c.start = start0 + (start1 - start0) * s;
     } else if (!v.held) {
@@ -885,6 +934,8 @@ CameraAtShare camera_at_share(const AppState& app, const GuiAudio& audio,
         const double q = camera_q_at(audio, c.level);
         c.start = start0 + v.p * (v.q0 - q) + v.rest * s;
     }
+    if (f.legged)
+        c.start += flight_leg_offset(f, f.carried_from, f.leg_live);
     return c;
 }
 
@@ -1006,6 +1057,14 @@ GuiRunLeg act_run_leg(AppState& app, double own_left,
                                   f.spring.velocity);
         if (clock.last_frame_ns == 0) clock = f.spring.clock();
     }
+    if (f.live && f.leg_live && f.leg.velocity > 0.0) {
+        // The leg on a spring's flight (GuiCameraFlight's THE LEG), where
+        // it carries the camera alone; one that carried a blend was landed
+        // with it at the entry, and the blend's seat, next, holds its ride.
+        left = std::max(left,
+                        std::max(0.0, 1.0 - f.leg.value) / f.leg.velocity);
+        if (clock.last_frame_ns == 0) clock = f.leg.clock();
+    }
     if (b.seated) {
         if (b.seated_paced) left = std::max(left, b.seated_left);
         if (clock.last_frame_ns == 0) clock = b.seated_clock;
@@ -1068,8 +1127,8 @@ void feed_flight_edge(GuiEdgeStretch& edge, bool& fed_by_zoom,
 // a retarget's path still stands past a limit, scales about the rows' middle.
 double flight_give_pivot(const AppState& app, const GuiAudio& audio,
                          const GuiCameraFlight& f, double w) {
-    const CameraFlightPivot v =
-        camera_flight_pivot(app, audio, f.from, f.from_level, f.to);
+    const CameraFlightPivot v = camera_flight_pivot(
+        app, audio, f.from, f.from_level, flight_spring_landing(f));
     if (!v.zooms) return w / 2.0;
     return v.p;
 }
@@ -1193,6 +1252,10 @@ GuiCameraAct GuiInputHandler::seat_camera_landing(bool owe) {
     a.displayed_area_w   = app.displayed_area_w;
     a.displayed_origin   = app.displayed_lattice_origin;
     a.flying             = f.live;
+    a.paced              = f.live && f.paced;
+    a.leg_live           = f.live && f.leg_live;
+    a.blend_on_leg       = f.live && f.blend_on_leg;
+    a.carried_from       = f.carried_from;
     if (f.live) {
         seat_camera_pose(app, f.to);
         app.displayed_area_w = 0;
@@ -1240,7 +1303,13 @@ GuiCameraAct GuiInputHandler::begin_camera_act() {
 // find its subject off screen (`run_paces`; canvas_scroll.h's A RUN'S STEP
 // PACES ITS CAMERA) —; a flight the act left unmoved GOES ON from
 // the camera shown; else the act's camera stands at once and a flight
-// standing has LANDED (the entry's seat). THE ACT'S FLAG MOTIONS RUN AS
+// standing has LANDED (the entry's seat). AND UNDER A HELD KEY'S RUN, THE
+// LONG WAY IN (canvas_scroll.h's THE PACED SHARE): a step that FOUND its
+// subject off screen starts a tap's flight on the spring, the blend's share
+// on the flight's leg where its map moves the picture; a step under a
+// spring's flight in the air re-bases that flight's landing at the pace and
+// never touches its spring (rebase_flight_leg), in the riding arm and in
+// the arm for a camera moved by its marks alike. THE ACT'S FLAG MOTIONS RUN AS
 // ASKED IN EVERY ARM (THE LADDER), a held Move riding the share of the
 // flight this act started or retargeted.
 void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
@@ -1283,7 +1352,14 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
         // the flight's spring, untouched, still holds its value, its pace
         // and its clock.
         b.paced           = b.seated_paced;
-        f.paced           = b.seated_paced;
+        // THE FLIGHT'S OWN BITS BACK AS THE ENTRY FOUND THEM
+        // (GuiCameraAct): whether its spring carries the paced share, and
+        // a leg on a spring's flight with the blend it carries — the leg's
+        // carrier, like the spring, was never touched.
+        f.paced           = a.paced;
+        f.leg_live        = a.leg_live;
+        f.blend_on_leg    = a.blend_on_leg;
+        f.carried_from    = a.carried_from;
         b.shown           = std::move(b.seated_painted);
         b.shown_hash      = warp_frame_map_hash(b.shown);
         b.seated          = false;
@@ -1316,14 +1392,37 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
     // blend its entry landed merely goes on, the camera this
     // act flies by its own two marks and a flight it left unmoved.
     const bool map_moves = st.changed || !b.carry.handed;
-    const bool rides =
+    const bool rides_blend =
         started && (map_moves ? moved || a.flying
                               : by_marks || (a.flying && !moved));
+    // THE LONG WAY IN (canvas_scroll.h's THE PACED SHARE, THE LONG WAY IN,
+    // the rule), where the act is a step of a held key's run whose own
+    // paced blend has just started:
+    //   * `long_way`: the step FOUND its subject off screen and paged it.
+    //     Its camera is a tap's flight on the spring, the blend's share in
+    //     the flight's leg (fly_camera's `leg_blend`) — or, with the
+    //     system's animations off, no flight at all: the camera stands at
+    //     once on its landing, a tap's answer there, and the blend paces on
+    //     alone under it (`rides` is then let go);
+    //   * `under_spring`: it found nothing, and a flight stands in the air
+    //     ON ITS SPRING (the entry's `paced` false), at the level the step
+    //     left: the landing is re-based at the pace and that spring is not
+    //     touched (rebase_flight_leg).
+    // Every other riding camera takes the one share, as written below.
+    const bool run_blend = step_paces && started && st.changed && b.paced;
+    const bool long_way  = run_blend && moved && f.found_write;
+    const bool under_spring =
+        run_blend && !long_way && a.flying && !a.paced &&
+        after.zoom_level == a.before.zoom_level;
+    const bool rides = rides_blend && !(long_way && !gui_animators_enabled());
     bool joined = false;
-    if (rides) {
+    if (rides && under_spring) {
+        rebase_flight_leg(a, after, act, /*with_blend=*/true);
+        joined = f.live;
+    } else if (rides) {
         if (a.flying) restore_displayed_mirror(app, a);
         fly_camera(a.shown, after, a.flying, /*with_blend=*/true,
-                   /*run_paces=*/false);
+                   /*run_paces=*/false, /*leg_blend=*/long_way);
         joined = f.live;
         if (joined) f.act = act;
     }
@@ -1389,8 +1488,20 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
         if (shown != a.shown) f.path = shown;
     }
     const bool rebased = shown != a.shown;
+    // THE LONG WAY IN, WHERE NO MAP MOVES THE PICTURE (the rule, as above):
+    // a run's step that found nothing and moves its camera by its marks
+    // UNDER A SPRING'S FLIGHT IN THE AIR re-bases that flight's landing at
+    // the pace and leaves its spring alone. (A step that FOUND its subject
+    // takes the arm below: a tap's flight, started from rest or retargeted
+    // as a tap retargets.)
+    if (run_paces && a.flying && !a.paced && can_fly && !rebased &&
+        after.zoom_level == a.before.zoom_level) {
+        rebase_flight_leg(a, after, act, /*with_blend=*/false);
+        return;
+    }
     if (by_marks && (can_fly || (same_picture && run_paces))) {
-        fly_camera(shown, after, a.flying, /*with_blend=*/false, run_paces);
+        fly_camera(shown, after, a.flying, /*with_blend=*/false, run_paces,
+                   /*leg_blend=*/false);
         // THE ACT'S FLAG MOTIONS RUN BESIDE ITS FLIGHT (THE LADDER), a held
         // Move on the flight's own share (its act the flight's).
         if (f.live) f.act = act;
@@ -1405,7 +1516,7 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
         // where it was painted (the flight is this act's from here,
         // step_flag_widths' one rule).
         fly_camera(shown, after, /*was_flying=*/true, /*with_blend=*/false,
-                   /*run_paces=*/false);
+                   /*run_paces=*/false, /*leg_blend=*/false);
         if (f.live) f.act = act;
         else        f.landing_unpainted = true;
         return;
@@ -1422,12 +1533,74 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
         f.live          = false;
         f.carries_blend = false;
         f.paced         = false;
+        clear_flight_leg(f);
         f.spring.land(1.0);
         let_go_flight_edges(app.canvas_scroll, /*finish=*/true);
         f.landing_unpainted = true;
         viewport.owe_camera_frame();
         if (playback.is_playing()) playback.resync_predictor();
     }
+}
+
+// THE LANDING RE-BASED AT THE PACE (canvas_scroll.h's THE PACED SHARE, THE
+// LONG WAY IN; GuiCameraFlight's THE LEG) — a step of a held key's run under
+// a flight that stands in the air on its spring. THE SPRING IS NOT TOUCHED:
+// its share, its velocity, its clock, its `from` and its own landing stand.
+// What the step added to the brain's landing (`after` against the landing
+// the entry seated, `to`; nothing where it moved no camera) goes into
+// `carried`, the offset shown at this instant becomes the leg's start
+// (`carried_from`: what the leg before had brought, read from the entry's
+// seat where a blend's landing lowered it), and THE LEG starts again at 0 on
+// THE STEP'S LEG — `with_blend`, the pace and the clock the blend's paced
+// start has just taken (start_map_blend; the blend's own spring is then put
+// by and the blend is this flight's, its share the leg's); with none, the
+// act's leg (act_run_leg, the one a flag's Move asked in this act took).
+// The camera shown goes back into the fields, a camera of the shown map's
+// domain where the blend rides. ITS TWO CALLERS, both end_camera_act: the
+// riding arm under a spring (`under_spring`) and the arm for a camera moved
+// by its marks where no map moves the picture.
+void GuiInputHandler::rebase_flight_leg(const GuiCameraAct& a,
+                                        const GuiCameraPose& after,
+                                        uint64_t act, bool with_blend) {
+    GuiCameraFlight& f = app.camera_flight;
+    GuiMapBlend&     b = app.map_blend;
+    const double shown_offset =
+        flight_leg_offset(f, a.carried_from, a.leg_live);
+    double         pace = 0.0;
+    GuiSpringClock clock{};
+    if (with_blend) {
+        pace  = b.spring.velocity;
+        clock = b.spring.clock();
+    } else {
+        const GuiRunLeg leg = act_run_leg(app, 0.0, GuiSpringClock{});
+        pace  = leg.time > 0.0 ? 1.0 / leg.time : 0.0;
+        clock = leg.clock;
+    }
+    f.carried_from = shown_offset;
+    f.carried     += after.start - f.to.start;
+    f.legged       = true;
+    f.to           = after;
+    f.leg.hand_over(1.0, 0.0, pace, 1.0, clock);
+    // (A leg with no pace has nowhere to ride: its offset stands whole at
+    // once. Unreachable past the callers' terms, a period known and a
+    // blend's paced start; a belt against a leg that never arrives.)
+    f.leg_live     = pace > 0.0;
+    if (!f.leg_live) f.carried_from = static_cast<double>(f.carried);
+    f.blend_on_leg = with_blend && f.leg_live;
+    f.paced        = false;
+    f.picture      = camera_picture(app, audio);
+    f.act          = act;
+    int64_t shown_total = 0;
+    if (with_blend) {
+        b.flown         = true;
+        b.spring.land(0.0);
+        f.carries_blend = true;
+        shown_total =
+            target_total_frames_for_map(audio.total_frames(), b.shown);
+    }
+    restore_displayed_mirror(app, a);
+    seat_camera_pose(app, a.shown, shown_total);
+    viewport.owe_camera_frame();
 }
 
 GuiCameraAct GuiInputHandler::land_camera_for_reading() {
@@ -1461,6 +1634,12 @@ void GuiInputHandler::restore_camera_after_reading(const GuiCameraAct& a) {
 // over at the pace of the act's leg on the leg's clock (act_run_leg) in
 // place of the camera's rate on the spring, and the flight is marked paced
 // (GuiCameraFlight::paced), as it is where it takes a paced blend's share.
+// `leg_blend`, with `with_blend` (end_camera_act's `long_way` alone): THE
+// LONG WAY IN'S START (canvas_scroll.h's THE PACED SHARE) — the flight
+// carries the blend as below (the shown song's walls, the blend marked
+// flown) BUT TAKES NOTHING OF IT INTO THIS SPRING: the camera's own at-rest
+// test and rate, from rest or a tap's retarget, and the blend's paced share
+// on the flight's leg (GuiCameraFlight's THE LEG).
 // `with_blend`: THE FLIGHT TAKES THE SHARE OF THE MAP'S BLEND the act's end
 // has just started (THE LADDER's THE CAMERA RIDES THE BLEND; end_camera_act
 // its one caller with it): the at-rest test over the sum of the two travels,
@@ -1475,7 +1654,7 @@ void GuiInputHandler::restore_camera_after_reading(const GuiCameraAct& a) {
 void GuiInputHandler::fly_camera(const GuiCameraPose& shown,
                                  const GuiCameraPose& landing,
                                  bool was_flying, bool with_blend,
-                                 bool run_paces) {
+                                 bool run_paces, bool leg_blend) {
     GuiCameraFlight& f = app.camera_flight;
     GuiMapBlend&     b = app.map_blend;
     end_canvas_fling(app.canvas_scroll, playback);
@@ -1489,7 +1668,7 @@ void GuiInputHandler::fly_camera(const GuiCameraPose& shown,
     // one level; nothing from rest or where either zooms.
     const double camera_rate =
         was_flying && one_level
-            ? (static_cast<double>(f.to.start) -
+            ? (static_cast<double>(flight_spring_landing(f).start) -
                static_cast<double>(f.from.start)) * f.spring.velocity
             : 0.0;
     // THE LEVEL `from` SHOWS (GuiCameraFlight::from_level): the camera
@@ -1503,6 +1682,7 @@ void GuiInputHandler::fly_camera(const GuiCameraPose& shown,
         f.live          = false;
         f.carries_blend = false;
         f.paced         = false;
+        clear_flight_leg(f);
         f.spring.land(1.0);
         let_go_flight_edges(app.canvas_scroll, /*finish=*/true);
         if (was_flying) {
@@ -1528,10 +1708,18 @@ void GuiInputHandler::fly_camera(const GuiCameraPose& shown,
     double change   = camera_change;
     double velocity = travel != 0.0 ? camera_rate / travel : 0.0;
     GuiSpringClock clock = was_flying ? f.spring.clock() : GuiSpringClock{};
+    // (A flight standing in the air by its leg alone, its spring at rest:
+    // the leg's clock is the moving picture's.)
+    if (was_flying && f.leg_live && clock.last_frame_ns == 0)
+        clock = f.leg.clock();
     // WHETHER THE SHARE IS PACED (GuiCameraFlight::paced): the blend's paced
     // share taken below, or a run's step's own leg where no blend is taken.
+    // THE LONG WAY IN (`leg_blend`; canvas_scroll.h's THE PACED SHARE) takes
+    // neither into this spring: the flight is a tap's, the camera's own
+    // at-rest test and rate, and the blend's paced share goes to the leg,
+    // below.
     bool paced = false;
-    if (with_blend) {
+    if (with_blend && !leg_blend) {
         const GuiMapBlend::Carry& c = b.carry;
         change = 0.25 / (0.25 / camera_change + b.travel_px);
         const double num =
@@ -1581,6 +1769,19 @@ void GuiInputHandler::fly_camera(const GuiCameraPose& shown,
     f.live          = true;
     f.carries_blend = with_blend;
     f.paced         = paced;
+    // THE PATH IS THE SPRING'S ALONE AGAIN: a leg a run's steps had put on
+    // the flight it replaces is put by (the retarget's `from` is the camera
+    // as that leg left it shown, and the landing the brain's whole one).
+    // THE LONG WAY'S START PUTS THE BLEND ON A LEG OF ITS OWN: the pace and
+    // the clock the blend's paced start took (read before that spring is
+    // put by, below), no frames carried yet.
+    clear_flight_leg(f);
+    if (with_blend && leg_blend) {
+        f.leg.hand_over(1.0, 0.0, b.spring.velocity, 1.0, b.spring.clock());
+        f.legged       = true;
+        f.leg_live     = true;
+        f.blend_on_leg = true;
+    }
     // THE FLIGHT TAKES THE BLEND'S SHARE: the blend's own spring is put by,
     // and the camera shown goes back into the fields as a camera of the
     // SHOWN map's domain (the map as painted at this instant), its total
@@ -1616,7 +1817,10 @@ void GuiInputHandler::place_camera_frame(double share) {
     // the edges' feed measure this frame against the song as shown.
     if (f.carries_blend) {
         GuiMapBlend& b = app.map_blend;
-        b.shown      = blend_warp_frame_maps(b.from, b.to, share);
+        // (The blend's share is the leg's where the flight stands on its
+        // spring under a held key's run: GuiCameraFlight's THE LEG.)
+        const double map_share = f.blend_on_leg ? f.leg.value : share;
+        b.shown      = blend_warp_frame_maps(b.from, b.to, map_share);
         b.shown_hash = warp_frame_map_hash(b.shown);
         seat_camera_pose(app, f.placed,
                          target_total_frames_for_map(audio.total_frames(),
@@ -1654,9 +1858,11 @@ void land_camera_flight_now(Viewport& viewport) {
     let_go_flight_edges(app.canvas_scroll, /*finish=*/true);
     seat_camera_pose(app, f.to);
     // THE BLEND IT CARRIED LANDS WITH IT, the live map painted from the
-    // landing on the one frame.
+    // landing on the one frame; a leg on its spring is put by with it (the
+    // landing seated above is the whole one, the legs' offset in it).
     if (f.carries_blend) land_map_blend(viewport);
     f.carries_blend = false;
+    clear_flight_leg(f);
     f.landing_unpainted = true;
     viewport.owe_camera_frame();
     if (viewport.playback.is_playing()) viewport.playback.resync_predictor();
@@ -1706,6 +1912,7 @@ bool GuiInputHandler::stop_camera_flight() {
     if (camera_flight_overtaken()) return true;
     f.live  = false;
     f.paced = false;
+    clear_flight_leg(f);
     f.spring.land(1.0);
     let_go_flight_edges(app.canvas_scroll, /*finish=*/false);
     // A CAMERA SHOWN IN THE SHOWN MAP'S DOMAIN BECOMES A CAMERA OF THE LIVE
@@ -1752,6 +1959,7 @@ bool GuiInputHandler::camera_flight_overtaken() {
     let_go_flight_edges(app.canvas_scroll, /*finish=*/false);
     if (f.carries_blend) land_map_blend(viewport);
     f.carries_blend = false;
+    clear_flight_leg(f);
     if (playback.is_playing()) playback.resync_predictor();
     return true;
 }
@@ -1778,7 +1986,10 @@ void GuiInputHandler::tick_camera_flight() {
 // run paces is stepped by that pace instead, canvas_scroll.h's THE PACED
 // SHARE, and lands at its arrival). A BLEND IT CARRIES is landed here first where
 // that blend's own comparator says its picture left, the flight then flying
-// on over the live map.
+// on over the live map. A LEG ON A SPRING'S FLIGHT (canvas_scroll.h's THE
+// PACED SHARE, THE LONG WAY IN) is stepped by its pace beside the spring,
+// each to its own end, and the flight lands when the spring rests and no
+// leg rides.
 void GuiInputHandler::step_camera_flight(int64_t frame_ns) {
     GuiCameraFlight& f = app.camera_flight;
     if (!f.live) return;
@@ -1788,10 +1999,16 @@ void GuiInputHandler::step_camera_flight(int64_t frame_ns) {
     // canvas_scroll.h's THE PACED SHARE.)
     if (app.loading || audio.total_frames() <= 0 ||
         canvas_scroll_veiled(app, audio, keyboard_modal_editor_active()) ||
-        (!gui_animators_enabled() && !f.paced)) {
+        (!gui_animators_enabled() && !f.paced && !f.leg_live)) {
         land_camera_flight_now(viewport);
         return;
     }
+    // (WHERE A LEG RIDES A SPRING'S FLIGHT and the system's animations go
+    // off, THE SPRING ALONE LANDS, at its end, and the leg, the hand's own
+    // motion, paces on to its arrival: THE PACED SHARE's "REMOVE
+    // ANIMATIONS".)
+    if (!gui_animators_enabled() && !f.paced && f.spring.running)
+        f.spring.land(1.0);
     // A BLEND IT CARRIES WHOSE PICTURE NO LONGER STANDS IS LANDED AHEAD OF
     // THIS FRAME'S PLACEMENT (the blend's own comparator,
     // map_blend_picture_left), and the flight flies on over the live map —
@@ -1804,6 +2021,7 @@ void GuiInputHandler::step_camera_flight(int64_t frame_ns) {
     if (f.carries_blend &&
         (!app.map_blend.live || map_blend_picture_left())) {
         land_map_blend(viewport);
+        land_flight_blend_leg(f);
         f.carries_blend = false;
         f.paced         = false;
         const GuiCameraPose shown = camera_pose(app);
@@ -1813,7 +2031,7 @@ void GuiInputHandler::step_camera_flight(int64_t frame_ns) {
             f.path = live;
             seat_camera_pose(app, f.to);
             fly_camera(live, f.to, /*was_flying=*/true, /*with_blend=*/false,
-                       /*run_paces=*/false);
+                       /*run_paces=*/false, /*leg_blend=*/false);
             f.act = 0;
             if (!f.live) {
                 f.landing_unpainted = true;
@@ -1834,12 +2052,31 @@ void GuiInputHandler::step_camera_flight(int64_t frame_ns) {
         place_camera_frame(f.spring.value);
         return;
     }
+    // THE LEG ON THE SPRING'S FLIGHT (canvas_scroll.h's THE PACED SHARE, THE
+    // LONG WAY IN; GuiCameraFlight's THE LEG), stepped by the run's pace
+    // ahead of the spring: AT ITS ARRIVAL IT STOPS DEAD — the offset it
+    // brought stands whole from here — and A BLEND ON IT LANDS ALONE, the
+    // live map painted; the flight flies on.
+    bool leg_stepped = false;
+    if (f.leg_live) {
+        leg_stepped = true;
+        if (step_paced_share(f.leg, camera_now_ns(frame_ns))) {
+            if (f.carries_blend && f.blend_on_leg) land_map_blend(viewport);
+            f.blend_on_leg = false;
+            f.leg_live     = false;
+            f.carried_from = static_cast<double>(f.carried);
+        }
+    }
     const GuiCanvasScheme& theme = canvas_scheme();
-    if (!f.spring.do_frame(camera_now_ns(frame_ns),
-                           GuiSpringParams{theme.default_spatial_damping,
-                                           theme.default_spatial_stiffness}))
-        return;
-    if (!f.spring.running) {
+    const bool stepped = f.spring.do_frame(
+        camera_now_ns(frame_ns),
+        GuiSpringParams{theme.default_spatial_damping,
+                        theme.default_spatial_stiffness});
+    if (!stepped && !leg_stepped) return;
+    // ITS REST: the spring's own, and no leg still riding (a leg under a
+    // spring at rest goes on at the pace to its arrival, the spring's share
+    // standing at 1).
+    if (!f.spring.running && !f.leg_live) {
         land_camera_flight_now(viewport);
         return;
     }
@@ -2218,6 +2455,8 @@ void land_map_blend(Viewport& viewport) {
         b.flown = false;
         app.camera_flight.carries_blend = false;
         app.camera_flight.paced         = false;
+        // A LEG THAT CARRIED IT LANDS WITH IT (land_flight_blend_leg).
+        land_flight_blend_leg(app.camera_flight);
         if (app.camera_domain_total != 0)
             seat_camera_pose(app, camera_pose(app));
     }
@@ -2301,7 +2540,11 @@ void GuiInputHandler::seat_map_blend() {
     b.seated_paced = b.live && b.paced;
     b.seated_left  = 0.0;
     if (!b.live) return;
-    const GuiSpring& share = b.flown ? app.camera_flight.spring : b.spring;
+    // (A blend on the leg of a spring's flight has its share in that leg:
+    // GuiCameraFlight's THE LEG.)
+    const GuiCameraFlight& fl = app.camera_flight;
+    const GuiSpring& share =
+        !b.flown ? b.spring : fl.blend_on_leg ? fl.leg : fl.spring;
     if (b.seated_paced && share.velocity > 0.0)
         b.seated_left = std::max(0.0, 1.0 - share.value) / share.velocity;
     b.seated_velocity = share.velocity;

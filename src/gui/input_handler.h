@@ -2341,11 +2341,19 @@ private:
     // BLEND). `run_paces`: with no blend taken, the act is a step of a held
     // key's run whose camera rides the run's pace in place of the spring
     // (canvas_scroll.h's A RUN'S STEP PACES ITS CAMERA; end_camera_act says
-    // when).
+    // when). `leg_blend`, with `with_blend`: THE LONG WAY IN's start
+    // (canvas_scroll.h's THE PACED SHARE) — the flight is a tap's, on the
+    // spring, and the blend's paced share rides the flight's leg.
+    // rebase_flight_leg: a later step of that run under a spring's flight,
+    // the landing re-based at the pace and the spring untouched (the same
+    // rule; its body says the rest).
     GuiCameraAct seat_camera_landing(bool owe);
     void         fly_camera(const GuiCameraPose& shown,
                             const GuiCameraPose& landing, bool was_flying,
-                            bool with_blend, bool run_paces);
+                            bool with_blend, bool run_paces, bool leg_blend);
+    void         rebase_flight_leg(const GuiCameraAct& a,
+                                   const GuiCameraPose& after, uint64_t act,
+                                   bool with_blend);
     void         place_camera_frame(double share);
     bool         stop_camera_flight();
     bool         camera_flight_overtaken();

@@ -128,7 +128,10 @@ struct GuiSpring {
     //     share and do_frame never steps it, the pace taking it to its
     //     landing (canvas_scroll.h's THE PACED SHARE; step_paced_share), and the
     //     flight that takes such a share, or whose camera a run's step paces
-    //     with no blend, carries its share the same way;
+    //     with no blend, carries its share the same way, as does THE LEG a
+    //     run's steps put on a flight that stands on its spring
+    //     (GuiCameraFlight::leg: a hand-over at each step, on the step's
+    //     leg, while that flight's own spring is not touched);
     //   * a flag's Move under a held key's run (FlagWidthMotions, render.h's
     //     A MOVE; ask_flag_moves, app_state.cpp): a hand-over on the step's
     //     leg, its velocity the pace, the spring carrying the shown place
