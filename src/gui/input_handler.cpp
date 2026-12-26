@@ -3355,9 +3355,11 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
     // frame's share, the
     // flight stepped ahead of this hook (main.cpp's pre-paint): one motion,
     // no second spring (a paced Move's own place stepped beside it on its
-    // leg, read only where its ride is cut short, below). A HELD MOVE OFF
-    // THE FLIGHT'S SHARE: a paced one by its own rule (A PACED MOVE OFF ITS
-    // FLIGHT'S SHARE, below); ONE RULE FOR EVERY OTHER, whether the flight
+    // leg, and `rode_spring` noting whether this frame's share was still a
+    // spring's, both read only where its ride is cut short, below). A HELD
+    // MOVE OFF THE FLIGHT'S SHARE: a paced one by its own rule (A PACED
+    // MOVE OFF ITS FLIGHT'S SHARE, below, which may hand it to the next);
+    // ONE RULE FOR EVERY OTHER, whether the flight
     // ended (its rest, a contact's catch, another act's retarget) or never
     // began (the camera did not move, or the landing was the camera shown,
     // or the flight standing is an earlier act's whose landing the hold
@@ -3381,6 +3383,7 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
         const GuiCameraPose land{mv.land_zoom, mv.land_start, mv.land_origin};
         if (f.live && f.act == mv.act && f.to == land) {
             mv.engaged = true;
+            mv.rode_spring = !f.paced && f.spring.running;
             if (mv.paced) (void)step_paced_place(mv.spring, now);
             const double x_to = displayed_x_at(
                 target, static_cast<double>(mv.land_start), q, mv.land_origin);
@@ -3395,17 +3398,31 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
             continue;
         }
         // A PACED MOVE OFF ITS FLIGHT'S SHARE (render.h's A MOVE, UNDER A
-        // HELD KEY'S RUN) takes no spring, and leaves its hold in one of
-        // two ways. ITS RIDE CUT SHORT — the camera standing is not the
-        // landing the hold seated and no live flight goes to it (a
-        // contact's catch, any other end of the flight short of it) —:
-        // the flag GOES ON FROM WHERE IT WAS PAINTED, its shown x's place
-        // on the camera as it stands now, AT THE RUN'S STRAIGHT PACE to its
-        // committed place over the time its leg had left (its paced
-        // place's, stepped on that leg whether a flight or the hold at a
-        // wall carried it), and stops dead; no time left, it lands. It is
-        // then a paced Move not held (the erase pass below), so a step
-        // that follows continues it (ask_flag_moves' `goes_on`). ITS
+        // HELD KEY'S RUN) leaves its hold in one of two ways. ITS RIDE CUT
+        // SHORT — the camera standing is not the landing the hold seated
+        // and no live flight goes to it (a contact's catch, any other end
+        // of the flight short of it) —: the flag GOES ON FROM WHERE IT WAS
+        // PAINTED, its shown x's place on the camera as it stands now, in
+        // one of two ways by what carried it last. THE RUN'S OWN PACED RIDE
+        // (a paced flight; a spring's flight whose spring had come to rest,
+        // its leg alone moving the camera; or no flight, its own leg at a
+        // wall): AT THE RUN'S STRAIGHT PACE to its committed place over the
+        // time its leg had left (its paced place's, stepped on the act's
+        // one leg, act_run_leg, whichever carried it), and stops dead; it
+        // is then a paced Move not held (the erase pass below), so a step
+        // that follows continues it (ask_flag_moves' `goes_on`). A SPRING'S
+        // FLIGHT STILL ON ITS SPRING (`rode_spring`: the flight a step's
+        // leg was re-based onto in the air, rebase_flight_leg — under the
+        // lit hold the car's undo or redo inside the run): the travel left
+        // is that spring's, which the leg's time says nothing about, so the
+        // record is paced no more and goes by THE ONE RULE FOR EVERY OTHER,
+        // below, on its own spring (the erase pass, `goes_on` and "Remove
+        // animations" then read it as the spring's Move it is; under
+        // "Remove animations" no flight's spring is left running here,
+        // step_camera_flight landing it ahead of this hook). So too a paced
+        // ride with no time left (a pace of nothing): its spring rests at
+        // once where the flag already stands at its place, and nothing
+        // lands it short of it. ITS
         // LANDING STANDING (the camera on it, or a flight going to it):
         // WHERE IT RODE ITS ACT'S FLIGHT, that flight arrived and it LANDS.
         // WHERE NO FLIGHT OF ITS ACT CARRIES IT — the step could not move
@@ -3419,19 +3436,14 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
         // jumps to its committed frame and never steps back; at its arrival
         // the camera stands on that landing and the record lands, the flag
         // where it was last laid.
-        if (mv.paced) {
-            if (q > 0.0 && camera_pose(app) != land &&
-                !(f.live && f.to == land)) {
+        if (mv.paced && q > 0.0 && camera_pose(app) != land &&
+            !(f.live && f.to == land)) {
+            const double v = mv.spring.velocity;
+            const double left =
+                v != 0.0 ? std::fabs(target - mv.spring.value) / std::fabs(v)
+                         : 0.0;
+            if (!mv.rode_spring && left > 0.0) {
                 mv.held = false;
-                const double v = mv.spring.velocity;
-                const double left =
-                    v != 0.0 ? std::fabs(target - mv.spring.value) /
-                                   std::fabs(v)
-                             : 0.0;
-                if (!(left > 0.0)) {
-                    mv.spring.land(target);
-                    continue;
-                }
                 const double from = displayed_frame_at_x(
                     mv.shown_x, static_cast<double>(app.viewport_start_sample),
                     q, app.viewport_lattice_origin);
@@ -3439,6 +3451,9 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
                                     quarter, mv.spring.clock());
                 continue;
             }
+            mv.paced = false;
+        }
+        if (mv.paced) {
             if (mv.engaged) {
                 mv.held = false;
                 mv.spring.land(target);

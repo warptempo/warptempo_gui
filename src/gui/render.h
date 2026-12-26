@@ -2265,9 +2265,13 @@ struct FlagCornerMorphs {
 //     paced record is held as any (below) and stands in its column on the
 //     flight's share, which the same step paces (canvas_scroll.h's A RUN'S
 //     STEP PACES ITS CAMERA), its own place stepped beside that share on
-//     the same leg. WHERE NO FLIGHT OF ITS ACT CARRIES IT — the step could
-//     not move the camera: the hold at a song's wall, at either end, the
-//     camera of an earlier step perhaps still in the air — IT STAYS HELD
+//     the same leg. UNDER A SPRING'S FLIGHT THE STEP RE-BASES IN THE AIR
+//     (rebase_flight_leg: under the lit hold, the car's undo or redo inside
+//     the run flew the camera on its spring) the share is that spring's,
+//     and only the step's added offset (the flight's leg) and the Move's
+//     own place run on the leg. WHERE NO FLIGHT OF ITS ACT CARRIES IT — the
+//     step could not move the camera: the hold at a song's wall, at either
+//     end, the camera of an earlier step perhaps still in the air — IT STAYS HELD
 //     ON THE SCREEN AND LEAVES ITS COLUMN FROM THE PLACE AS SHOWN: from
 //     the x its flag was painted at to the x its committed place paints at
 //     on the brain's landing, on its own leg's share (its spring's place
@@ -2282,13 +2286,27 @@ struct FlagCornerMorphs {
 //     standing is not that landing and no live flight goes to it: a
 //     contact's catch stopped the camera on the way, or any other end of
 //     the flight short of it —: THE FLAG GOES ON FROM WHERE IT WAS
-//     PAINTED, its shown x's place on the camera as it stands now, AT THE
-//     RUN'S STRAIGHT PACE to its committed place over the time its leg had
-//     left, and stops dead (no time left, it lands): nothing jumps and no
-//     frame steps back. It is then a paced Move not held, and a step that
-//     follows continues its leg (its time left and its clock), as it
-//     continues any paced Move's; a step that follows a held one starts
-//     its own leg from the held x.
+//     PAINTED, its shown x's place on the camera as it stands now, IN ONE
+//     OF TWO WAYS, BY WHAT CARRIED IT LAST. THE RUN'S OWN PACED RIDE — a
+//     paced flight, the ordinary step's; a spring's flight whose spring
+//     had come to rest, its leg alone moving the camera; or no flight of
+//     its act, its own leg at a wall —: AT THE RUN'S STRAIGHT PACE to its
+//     committed place over the time its leg had left, and stops dead. It
+//     is then a paced Move not held, and a step that follows continues its
+//     leg (its time left and its clock), as it continues any paced Move's.
+//     A SPRING'S FLIGHT STILL ON ITS SPRING (`rode_spring`, the last frame
+//     that engaged it; the flight a step re-based, above): the travel left
+//     is that spring's, which the leg's time says nothing about, so the
+//     record is PACED NO MORE and goes on as a Move no run paces does
+//     where its flight ends short (THE HOLD POSTURE's ONE RULE, below): on
+//     its own spring, the default spatial spring, to its committed place;
+//     the erase pass, ask_flag_moves' `goes_on` and "Remove animations"
+//     read it as the spring's Move it now is, and a step that follows goes
+//     on from its spring's place as from any. A paced ride with no time
+//     left (a pace of nothing) takes the same spring (resting at once
+//     where the flag already stands at its place) rather than landing.
+//     Either way nothing jumps, and the pace's way never steps back. A
+//     step that follows a held one starts its own leg from the held x.
 //     "REMOVE ANIMATIONS" neither refuses nor lands a paced Move
 //     (ask_flag_moves, step_flag_widths). WHAT LANDS IT AT ONCE is what
 //     lands any Move (below); AN ACT INSIDE THE RUN THAT IS NO STEP OF IT
@@ -2298,8 +2316,13 @@ struct FlagCornerMorphs {
 //     the pace as its velocity (ask_flag_moves' `goes_on`); from a held
 //     one, its spring from rest at that one's committed place, the x it
 //     was painted at serving as the anchor where the act's own hold seats
-//     the new record (THE COLUMN A HELD ACT HOLDS, below). An act that
-//     asks nothing on its frame leaves it riding to its place.
+//     the new record (THE COLUMN A HELD ACT HOLDS, below). That spring,
+//     and the restore's camera flying on one, stand with the system's
+//     animations on alone: under "Remove animations" the restore asks no
+//     Move (ask_flag_moves' first refusal), the paced one lands with its
+//     row (ask_flag_restore's land_flags_on) and its camera stands at once
+//     (no blend starts, map_blend_may_run, and no flight). An
+//     act that asks nothing on its frame leaves it riding to its place.
 //     THE HOLD POSTURE (NudgeCamera::HoldColumn): the camera's move is a
 //     key's camera move and FLIES (canvas_scroll.h's THE CAMERA IN FLIGHT;
 //     Viewport::hold_subject_column_after_nudge raises the animated mark for
@@ -2332,10 +2355,11 @@ struct FlagCornerMorphs {
 //     FROM WHERE IT WAS PAINTED on its own spring, from the place its shown
 //     x (its anchor's, where no flight frame moved it) stands on under the
 //     camera as it stands, so nothing jumps. A PACED MOVE leaves it by its
-//     own rule, no spring (A MOVE, UNDER A HELD KEY'S RUN, above: it lands
-//     where its landing stands, goes on at the pace where its ride was cut
-//     short, and stays held on its own leg where no flight of its act
-//     carries it). THE POSTURE DARK: the flag slides
+//     own rule (A MOVE, UNDER A HELD KEY'S RUN, above: it lands where its
+//     landing stands, goes on at the pace where its own paced ride was cut
+//     short, stays held on its own leg where no flight of its act carries
+//     it, and, where the ride cut short was a spring's flight still on its
+//     spring, is paced no more and takes this rule). THE POSTURE DARK: the flag slides
 //     on its own spring in the song's time, also where the same act's camera
 //     flies — the nudge's keep-visible edge-align that pages, the landing
 //     owner's Restore for a restore's group or its singleton with the hold
@@ -2534,7 +2558,9 @@ struct FlagWidthMotions {
     // held key's run paces it (A MOVE, UNDER A HELD KEY'S RUN): `spring`
     // then only carries the place, its velocity the pace in displayed
     // frames a second and its clock the last frame's, and no SpringForce
-    // steps it.
+    // steps it — lowered where a held one's ride is cut short on a spring's
+    // flight, or with no time left (`rode_spring`), the record a spring's
+    // Move from there.
     struct Move {
         CueKey    key{};
         GuiSpring spring;
@@ -2544,6 +2570,13 @@ struct FlagWidthMotions {
         // which a held paced Move that no flight carries rides in screen x
         // (A MOVE, UNDER A HELD KEY'S RUN).
         double    leg_from = 0.0;
+        // THE SHARE IT RODE WAS A SPRING'S: written on every frame a flight
+        // engages it (a flight not paced whose spring still ran: a step's
+        // leg re-based onto a spring's flight in the air), so at a cut it is
+        // the last ride's; lowered by the hold's seat (hold_flag_move). Read
+        // where a held paced Move's ride is cut short, the spring's travel
+        // then left being no leg's (A MOVE, UNDER A HELD KEY'S RUN).
+        bool      rode_spring = false;
         bool      line    = false;
         int64_t   cursor  = 0;
         bool      held    = false;

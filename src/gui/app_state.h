@@ -18236,6 +18236,7 @@ inline void hold_flag_move(AppState& app, const CueKey& key) {
     if (mv == nullptr) return;
     mv->held        = true;
     mv->engaged     = false;
+    mv->rode_spring = false;
     mv->land_zoom   = app.zoom_level;
     mv->land_start  = app.viewport_start_sample;
     mv->land_origin = app.viewport_lattice_origin;
