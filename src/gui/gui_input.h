@@ -189,9 +189,12 @@ constexpr HorizontalArrowStep horizontal_arrow_step(int direction,
 // every column and for the playhead alike:
 //   * FollowEdge — the posture dark: the camera holds while the subject is
 //     on screen, and a step that would carry it off the window scrolls the
-//     viewport so it stands at the edge column and walks there — the
+//     viewport so it stands at the edge column and walks there (a subject
+//     the step finds already off screen is brought 5 % of the window in
+//     from its edge first, architect 2026-12-25) — the
 //     movement owner's own keep-visible edge-align (Viewport::move_playhead_to
-//     / reseat_playhead_to), nothing called beyond it;
+//     / reseat_playhead_to; ONE METHOD OF PAGING, viewport.cpp), nothing
+//     called beyond it;
 //   * HoldColumn — the posture standing (an explicit centring armed it): the
 //     subject keeps the screen column it painted in before the step and the
 //     waveform slides under it (Viewport::hold_subject_column_after_nudge).

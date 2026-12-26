@@ -144,10 +144,12 @@ inline int64_t working_column_frames(int sample_rate, int display_width_px) {
 // THE EDGE MARGIN (architect 2026-09-22 — "leave it tunable"; 2026-11-21,
 // "it really should just be a 5% maximum on either side"): THE MOST EMPTY
 // SPACE A FRAMED SPAN SHOWS ON EITHER SIDE, this fraction of the visible
-// window: 5 %. A retune is this one number.
-// ITS READERS — the one inventory of the class, both through
-// edge_margined_window_frames below, in doubles against the painted span
-// (W·q):
+// window: 5 % — AND HOW FAR IN FROM AN EDGE A PAGED SUBJECT STANDS (architect
+// 2026-12-25, ONE METHOD OF PAGING, viewport.cpp: the framer's own margin on
+// a subject of one place). A retune is this one number.
+// ITS READERS — the one inventory of the class, in doubles against the
+// painted span (W·q). THROUGH edge_margined_window_frames below, the window a
+// span fills with its margins:
 //   * Viewport::land_subject — THE LANDING OWNER (the Tab walk in both
 //     audio views and the marker drop's landing, the undo/redo restore, the
 //     phase-reset pastes' landing): its fit test
@@ -159,12 +161,19 @@ inline int64_t working_column_frames(int sample_rate, int display_width_px) {
 //     framer fits the span's MARGINED WINDOW: at most this fraction OF THE
 //     WINDOW of empty space on either side, a walled side handing nothing
 //     to the other.
-// NOT READERS, by ruling: every landing that brings a subject on screen,
-// which centers it (architect 2026-12-08, the rule at Viewport::
-// land_subject); the nudge's held column under the hold posture
+// AND DIRECTLY, the start that stands a subject this fraction of the window
+// in from the edge it is past (edge_margined_viewport_start, viewport.cpp,
+// the placement's one body), for its two callers:
+//   * the movement owners' keep-visible (Viewport::reseat_playhead), where
+//     an act FOUND its subject off screen;
+//   * Viewport::land_subject's Restore, for a subject not wholly on screen
+//     that fits (its end past the edge).
+// NOT READERS, by ruling: the cameras that center (WHO CENTERS, the rule at
+// Viewport::land_subject: the walk's landing, the centering acts, playback's
+// cameras); the nudge's held column under the hold posture
 // (Viewport::hold_subject_column_after_nudge), which brings an offscreen
-// subject to the window's own edge column; and the movement owners'
-// keep-visible edge-align (Viewport::reseat_playhead_to), which scrolls the
+// subject to the window's own edge column; and the keep-visible's edge
+// follow, where an act CARRIED its subject past an edge, which scrolls the
 // minimum.
 constexpr double kViewportEdgeMarginFraction = 0.05;
 
@@ -3407,8 +3416,9 @@ inline constexpr int kAuditionSwitchGapMs = 650;
 //         own conditional stops because the S/T flip has already taken the stop
 //         body ahead of them and no other caller reaches them with an act
 //         standing (the reachability argument is written out at both sites).
-//     (4) THE MOVEMENT OWNERS (architect 2026-08-26) — six call sites,
+//     (4) THE MOVEMENT OWNERS (architect 2026-08-26) — seven call sites,
 //         each unconditional at its entry: Viewport::move_playhead_to, its
+//         placement twin place_playhead_to (a tap's placement), its
 //         drag-cadence twin drag_playhead_to, the marker drop's seat
 //         seat_playhead_on_drop and the skips' seat seat_playhead_on_skip,
 //         each its act with no keep-visible scroll (viewport.cpp), and the two land
@@ -3431,7 +3441,8 @@ inline constexpr int kAuditionSwitchGapMs = 650;
 //         needs both of those exemptions, its own two tab switches being
 //         restores and its own advance running strictly after them.
 //         THE PLACEMENT CLICK'S STOP (architect 2026-10-06,
-//         place_playhead_at_click_column) runs ahead of move_playhead_to, so
+//         place_playhead_at_click_column) runs ahead of its movement
+//         (Viewport::place_playhead_to), so
 //         the movement owner answers a click that lands during a REST and the
 //         stop body answers one that lands during a play.
 //         THE ACT'S OWN `c` PASSES THROUGH THIS OWNER whenever a marker is
@@ -3794,7 +3805,7 @@ struct AppState {
     //   * NOT SET by arrival at the centre by any other road (an arrow step,
     //     a click, an S/T flip — the 2026-09-24 reason above stands
     //     for every road but the tab switch), by THE UNDO / REDO RESTORE from a dark bit in any
-    //     arm (its singleton centring of an off-screen marker included: the
+    //     arm (its singleton's page of an off-screen marker included: the
     //     landing owner's LandingKind::Restore never arms), by the walk's
     //     no-move answer and its centering off the working zoom (architect
     //     2026-12-08), or by a launch's own camera. The undo / redo singleton's re-arm
@@ -3894,8 +3905,8 @@ struct AppState {
     //     is not a hold; land_and_frame_active_markers, input_handler.cpp —
     //     the pastes' one-member landing included, architect 2026-11-17),
     //     and by the playhead MOVEMENT OWNERS (inventory at
-    //     GuiAuditionSequence: Viewport::move_playhead_to and its drag and
-    //     drop entries, land_playhead_on_marker,
+    //     GuiAuditionSequence: Viewport::move_playhead_to and its
+    //     placement, drag and drop entries, land_playhead_on_marker,
     //     land_playhead_on_domain_frame, and seat_playhead_on_skip) —
     //     play-then-stop leaves the hold
     //     standing, a moved playhead does not. THE TWO LANDS CLEAR ONLY WHEN
@@ -12914,8 +12925,8 @@ bool hold_derived_on_arrival(const AppState& a, const GuiAudio& audio);
 // LANDING MAY READ THE ZOOM AT A DISCRETE ACT (architect 2026-09-23): a zoom
 // read at a keystroke does not pop, and his hand expected the walk to answer
 // the level he works at, so the landing owner's walk (Viewport::land_subject,
-// LandingKind::Walk) centres at the working zoom and pages an off-screen
-// landing in at every other zoom, finer or coarser. The nudge
+// LandingKind::Walk) centers at the working zoom and centers an off-screen
+// landing alone at every other zoom, finer or coarser. The nudge
 // reads no zoom (nudge_camera above).
 
 // THE SELECTION HAS BEEN SPENT (architect 2026-09-12, the lamps resolved by use

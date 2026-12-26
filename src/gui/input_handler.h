@@ -546,11 +546,15 @@ void frame_span_into_view(AppState& app, const GuiAudio& audio,
 // playhead landed on the set's earliest member (land_playhead_on_marker), and
 // the set's [earliest, latest] ACTIVE-DOMAIN extent, each member through the
 // land's own formula, brought on screen by the landing owner's Restore
-// (Viewport::land_subject: wholly on screen moves nothing, an off-screen range
-// that fits is centered at the current zoom), and, when the range plus the
+// (Viewport::land_subject: wholly on screen moves nothing, and a range not
+// wholly on screen that fits is paged at the current zoom, its end past an
+// edge brought 5 % of the window in from that edge — every restore one rule,
+// architect 2026-12-25, ONE METHOD OF PAGING, viewport.cpp), and, when the
+// range plus the
 // edge margin cannot fit, by the span framer's margin arm above, which only
 // ever zooms out. A one-member set is its marker's cursor, which always fits:
-// on screen nothing moves, off screen it is centered, the zoom untouched. An
+// on screen nothing moves, off screen it comes 5 % in from the edge it is
+// past, the zoom untouched. An
 // empty set does nothing at all. `indices` name rows of the ACTIVE column's
 // store (active_marker_count / active_marker_time_frame), so the caller has
 // settled the column first. ITS CALLERS: the restore's visual tail's
@@ -2154,7 +2158,7 @@ struct GuiInputHandler {
     // bar's drag's step, which runs it at every motion: the movement
     // then goes through the owner's drag entry (Viewport::drag_playhead_to
     // — the same movement, the playhead's own narrow damage); false, the
-    // click's move_playhead_to.
+    // click's placement entry (Viewport::place_playhead_to).
     void place_playhead_at_click_column(double click_rel_x, bool head_drag);
 
     // ARM THE NAVIGATION SURFACE'S PLAIN PRESS — the pending click (contract

@@ -681,8 +681,9 @@ private:
     // THE LAUNCH'S CAMERA TERM, THE CALLER'S WORD (architect 2026-09-18):
     //   * `CenterOffScreen` — if the launch position paints off screen, on
     //     either side, center the viewport on it before the scanner issues
-    //     forth (Viewport::center_off_screen_launch; architect 2026-12-08:
-    //     whatever the program brings on screen it centers). A launch position
+    //     forth (Viewport::center_off_screen_launch; architect 2026-12-08,
+    //     playback's cameras among WHO CENTERS, the rule at
+    //     Viewport::land_subject). A launch position
     //     is ordinarily on screen, so this is a no-op on the ordinary press;
     //     THE CENTERING ANSWERS EVERY CASE WHERE IT IS NOT, THREE: a cursor a
     //     pan has carried out of view (Space), a focused phase reset's launch

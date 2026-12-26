@@ -964,7 +964,8 @@ bool no_project_admits_chord(GuiKey key, GuiInputState mods) {
 // land's own act rather than every caller's. The act ends when the playhead's
 // position in the music changes — so the functions that change it are the
 // ones that end it: this one and Viewport::move_playhead_to with its act's
-// other entries (drag_playhead_to, and the drop's and the skips' seats,
+// other entries (place_playhead_to, drag_playhead_to, and the drop's and
+// the skips' seats,
 // seat_playhead_on_drop and seat_playhead_on_skip, which scroll nothing
 // either; the complete inventory at GuiAuditionSequence, app_state.h, and the
 // rule and its exemptions at Viewport::move_playhead_to's definition,
@@ -3903,7 +3904,8 @@ void GuiInputHandler::arm_placement_press(const GuiPointerPlace& at,
 // pan or a gutter click leaves the play running; architect 2026-10-06).
 //   LIVE arm: deselect-all, then the placement body — playhead to the column,
 //   the play stopped first (place_playhead_at_click_column).
-//   The placement writes through the movement owner move_playhead_to, which
+//   The placement writes through the movement owner's placement entry
+//   (Viewport::place_playhead_to, move_playhead_to's act), which
 //   ends an A/B audition (a placement moves the playhead's position in the
 //   music). A GUTTER column deselects and seats nothing.
 //   `h`-VIEW arm: the mode's land — clear the mode focus + selection (the
@@ -3967,7 +3969,7 @@ void GuiInputHandler::place_playhead_at_click_column(double click_rel_x,
     const std::optional<int64_t> landing =
         playhead_landing_at_click_x(app, audio, click_rel_x);
     if (!landing) return;
-    // Clamp the click place's frame into the live domain: move_playhead_to
+    // Clamp the click place's frame into the live domain: the movement owner
     // clamps internally, but the clamp here stays required because the
     // conversion reads ItemViewportBasis::spp, the PAINTED item epoch, which
     // can extend past the CURRENT live domain — a resize or a target-domain
@@ -3988,13 +3990,16 @@ void GuiInputHandler::place_playhead_at_click_column(double click_rel_x,
     // its stop is the trim write's own).
     playback_lifecycle.stop_playback_if_playing();
     // THE MOVEMENT OWNER, IN THE SHAPE THE ACT'S CADENCE ASKS (architect
-    // 2026-11-16, the beats): a click is discrete and takes move_playhead_to
-    // and its whole-area damage; THE BAR'S DRAG runs this act at
+    // 2026-11-16, the beats): a click is discrete and takes the owner's
+    // placement entry and its whole-area damage (Viewport::place_playhead_to:
+    // move_playhead_to's act, its landing a place the pen touched and so
+    // never paged as one found off screen); THE BAR'S
+    // DRAG runs this act at
     // every motion (`head_drag`; ScrollDragState::head_drag) and takes the
     // owner's drag entry — the same movement, the playhead's own narrow
     // damage where the camera stood (Viewport::drag_playhead_to).
     if (head_drag) viewport.drag_playhead_to(sample);
-    else           viewport.move_playhead_to(sample);
+    else           viewport.place_playhead_to(sample);
 }
 
 void GuiInputHandler::create_marker_at_empty_lane(double click_rel_x) {
@@ -4048,7 +4053,7 @@ void GuiInputHandler::create_marker_at_empty_lane(double click_rel_x) {
     // silent gates above, so the placement, the drop and its seat's camera
     // are the act's.
     const GuiCameraAct act = begin_camera_act();
-    viewport.move_playhead_to(*landing);
+    viewport.place_playhead_to(*landing);
     // Both columns drop in both audio views (the P column with the lead-in
     // in each, architect 2026-10-12; the warp column 2026-12-24), so the
     // column dispatch below asks no audio view.
@@ -4081,7 +4086,7 @@ void GuiInputHandler::create_marker_at_empty_lane(double click_rel_x) {
     // wrote no marker and moved no camera, so the act ends as nothing for
     // both — the placement above stands all the same: the playhead on the
     // frame this press named, which within the double tap's slop need not
-    // be the first tap's, and the hold out as move_playhead_to puts it at
+    // be the first tap's, and the hold out as the movement owner puts it at
     // every call. Nothing aims through the motion: this press arms nothing
     // after the create.
     end_camera_act(act);
@@ -5493,7 +5498,7 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         // `h` view's mode land with it — the pen's real place held between
         // the first and the last columns' left edges, so a pointer past
         // either end of the canvas holds the playhead at that end's column
-        // (the place the keep-visible edge-align rests a subject at,
+        // (the place the keep-visible edge-align rests a carried subject at,
         // Viewport's edge_aligned_viewport_start: no page under a held pen)
         // rather than meeting the act's gutter.
         // No second placement road: the play's stop, the deselect and the

@@ -245,7 +245,8 @@ struct PhaseResetPropagate {
     // state paste's flipped ones. A non-empty set is selected, the playhead
     // landed on its first (the earliest) and the set FRAMED as the group undo
     // / redo restore frames its markers — on screen nothing moves, off screen
-    // it is centered, too wide it is zoomed out to fit
+    // it is paged 5 % of the window in from its edge, too wide it is zoomed
+    // out to fit
     // (land_and_frame_active_markers, input_handler.h; architect 2026-11-17),
     // a one-member set included. An empty set (a run that paired
     // blocks and changed nothing) selects nothing and moves neither the

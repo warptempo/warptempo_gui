@@ -1093,10 +1093,12 @@ void PhaseResetPropagate::land_paste_in_phase_reset_view(
         // hands the lane a brand-new focus, so the always-visible cursor rests
         // on it where the timestamp readout says it is — and the set's
         // active-domain extent brought on screen by the landing owner's
-        // Restore: nothing moves when it is wholly on screen, it is centered
-        // when it fits, and the span framer zooms out only when it cannot. A
+        // Restore: nothing moves when it is wholly on screen, its end past
+        // an edge is brought 5 % of the window in from that edge when it
+        // fits (architect 2026-12-25, Viewport's ONE METHOD OF PAGING), and
+        // the span framer zooms out only when it cannot. A
         // one-member set is its reset's cursor: on screen nothing moves, off
-        // screen it is centered, the zoom untouched. AFTER the column switch
+        // screen it comes 5 % in, the zoom untouched. AFTER the column switch
         // (the indices are the P column's rows, read through the active
         // column's selector pair) and the selection; BEFORE the tail's
         // invalidates and the kick, which stays last. Playback stands stopped

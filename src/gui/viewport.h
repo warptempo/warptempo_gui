@@ -25,8 +25,13 @@ class GuiPlayback;
 //     paired marches do not come
 //     here: each of their steps centres through bare `c`'s own act, 2026-09-26);
 //   * `Restore` — the undo / redo restore, a Load in Place's landing
-//     among it (Undo::restore_visual_tail): nothing wholly on screen, and an
-//     off-screen subject that fits centred at every zoom.
+//     among it (Undo::restore_visual_tail), singleton or group, and the
+//     phase-reset pastes' landing by the group's body
+//     (land_and_frame_active_markers): nothing wholly on screen, and a
+//     subject not wholly on screen that fits brought 5 % of the window in
+//     from the edge it is past, at every zoom — of a range, the end past the
+//     edge (architect 2026-12-25, ONE METHOD OF PAGING, viewport.cpp: every
+//     restore one rule, the edits' own page; the walk alone centers).
 // The full answers, the hold rule and the ruled-out cameras are at the
 // definition (viewport.cpp). No `Gui` prefix: a small policy enum like its
 // neighbours.
@@ -444,6 +449,15 @@ struct Viewport {
     // (GuiInputHandler::place_playhead_at_click_column); the contract is at
     // the definition (viewport.cpp).
     void drag_playhead_to(int64_t new_sample);
+    // THE MOVEMENT OWNER'S ACT FOR A PLACE THE PEN TOUCHED (derived from
+    // ONE METHOD OF PAGING, architect 2026-12-25): move_playhead_to's act
+    // whole, its landing never "found off screen" — a tap in the window's last half
+    // column is brought into the last column, wherever the playhead stood
+    // before it. TWO CALLERS, the taps' placements
+    // (GuiInputHandler::place_playhead_at_click_column and
+    // create_marker_at_empty_lane); the contract is at the definition
+    // (viewport.cpp).
+    void place_playhead_to(int64_t new_sample);
     // A marker drop's seat of the playhead: move_playhead_to's act with no
     // keep-visible scroll (architect 2026-12-08), then the landing owner's
     // walk over the seated playhead (the drop lands as Tab does, architect
@@ -476,11 +490,18 @@ struct Viewport {
     // as written, and, where that moved the cursor, the hold posture put
     // out. Its callers and the reason are at the definition (viewport.cpp).
     void reseat_playhead_on_written_focus(int64_t image);
-    // The reseat's one body for its two entries (reseat_playhead_to and
-    // drag_playhead_to): `own_columns` chooses the no-scroll branch's
-    // damage, the whole waveform area or the playhead's own columns on the
-    // plate basis (the definition, viewport.cpp). Not an entry of its own.
-    void reseat_playhead(int64_t new_sample, bool own_columns);
+    // The reseat's one body for its three entries (reseat_playhead_to,
+    // place_playhead_to and drag_playhead_to): `own_columns` chooses the
+    // no-scroll branch's damage, the whole waveform area or the playhead's
+    // own columns on the plate basis; `placed` says the landing is a place
+    // the pen touched, which the keep-visible never reads as found off
+    // screen (the definition, viewport.cpp). Not an entry of its own.
+    // THE OWNER OF THE KEEP-VISIBLE'S PAGE AND ITS TEST (architect
+    // 2026-12-25, ONE METHOD OF PAGING, viewport.cpp): a cursor left off
+    // screen is followed in the edge column where the act carried it there,
+    // and brought 5 % of the window in from its edge where the act found it
+    // off screen.
+    void reseat_playhead(int64_t new_sample, bool own_columns, bool placed);
     // THE TRANSLATION — the reseat's cursor write with NO keep-visible scroll
     // either (architect 2026-09-22): the cursor follows its own musical
     // instant into a rebuilt domain and the camera stays where it stands,
@@ -600,13 +621,15 @@ struct Viewport {
     // the subject is CENTRED, on screen or not; at every other zoom, finer or
     // coarser, an on-screen subject moves nothing and an off-screen one is
     // CENTERED (architect 2026-12-08). RESTORE: a subject WHOLLY ON SCREEN moves
-    // nothing at every zoom; an off-screen one that fits is CENTRED on its
-    // midpoint at every zoom; a range that CANNOT FIT (its margined window,
+    // nothing at every zoom; one not wholly on screen that fits is PAGED 5 %
+    // IN, its end past an edge brought the edge margin in from that edge, at
+    // every zoom (architect 2026-12-25, ONE METHOD OF PAGING); a range that
+    // CANNOT FIT (its margined window,
     // edge_margined_window_frames in app_state.h, wider than the live painted
     // window) returns FALSE having written nothing. The
     // WALK AT THE WORKING ZOOM ARMS THE HOLD POSTURE, so the hold stands only
     // at the working zoom (architect 2026-09-28; its centering off it arms
-    // nothing, 2026-12-08); a restore's centring never arms
+    // nothing, 2026-12-08); a restore's page never arms
     // it (architect 2026-09-24), and a singleton restore reaches it with the
     // hold dark, across a tab or audio-view switch, or landing on another
     // marker than the one the playhead stood on (under a hold in the view it
