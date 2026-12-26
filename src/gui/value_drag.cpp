@@ -33,6 +33,16 @@ int64_t phase_bound_now(const GuiPhaseResetMarker& m, MarkerCell cell) {
                                      : m.iter_start_hops.value_or(0);
 }
 
+// THE VALUE DRAG'S ONE ROUNDING (architect 2026-12-25: one count for every
+// arm of the value drag; the rule at ValueDragOps::apply_motion): the whole
+// number NEAREST a real one, A TIE GOING TO THE LOWER — the floor, and one
+// more only where the fraction is over a half. The tempo arm rounds the
+// hand's real cents by it, the bound arms the hand's real steps.
+int64_t nearest_whole_tie_low(double x) {
+    const double x_floor = std::floor(x);
+    return static_cast<int64_t>(x_floor) + ((x - x_floor) <= 0.5 ? 0 : 1);
+}
+
 }  // namespace
 
 bool ValueDragOps::begin(int marker, MarkerCell cell, double origin_y) {
@@ -158,7 +168,8 @@ void ValueDragOps::apply_tempo_motion(double steps) {
     const double asked = static_cast<double>(st.start_value) + steps;
     // THE WRITE'S TRIGGER IS THE HAND'S OWN NEAREST CENT, UNCLAMPED: the
     // whole cent nearest the asked value, a tie going to the lower (the
-    // tempo drag's rule), written when IT changes and handed to the write
+    // tempo drag's rule and the bound arms' count, nearest_whole_tie_low),
+    // written when IT changes and handed to the write
     // as its target. THE WRITE'S OWNER WALLS IT, in silence
     // (warp_tempo_drag_write, through warp_tempo_step_move: the bracket,
     // and a deviation chain's last term), so THE WALLS ARE SPELLED TWICE
@@ -175,10 +186,7 @@ void ValueDragOps::apply_tempo_motion(double steps) {
     // A HAND THAT GOES OUT PAST A WALL AND COMES BACK LANDS WHERE IT
     // STARTED: the target is absolute, and the wall held the store while
     // the hand was beyond it.
-    const double  asked_floor = std::floor(asked);
-    const int64_t hand_cents =
-        static_cast<int64_t>(asked_floor) +
-        ((asked - asked_floor) <= 0.5 ? 0 : 1);
+    const int64_t hand_cents = nearest_whole_tie_low(asked);
     // THE PICTURE'S VALUE IS THE ASKED ONE HELD TO THE STEP'S WALLS (past a
     // wall it is the wall's cent while the hand goes on), with THE TWO
     // NEIGHBORING CENTS AROUND IT and THE NEAREST OF THEM, the same tie:
@@ -311,32 +319,28 @@ void ValueDragOps::apply_motion(double mouse_y) {
     // 2026-11-15, the no-grid arc): the pointer's real y against the
     // origin's.
     const double travel = app.value_drag.origin_y - mouse_y;
-    // THE COUNT HAS TWO RULES, ONE AN ARM, AND THE ASYMMETRY IS DELIBERATE
-    // (architect 2026-12-25).
-    // THE TEMPO ARM, IN BOTH AUDIO VIEWS, TAKES THE NEAREST CENT: the
-    // hand's travel is a real number of cents, the store holds the nearest
-    // whole one (written when the nearest changes, so the label ticks at
-    // the half step: the first cent down at half a step from the crossing,
-    // the first up just past it, the tie going to the lower), and in target
-    // view the picture stands at the real value
-    // between two cents — "value drag should stretch the waveform
-    // continuously and then round at the end". The hand's travel writes
-    // the same cent whichever view shows it.
-    // THE TWO BOUND ARMS TRUNCATE TOWARD ZERO, as they always have: the
-    // count is SYMMETRIC about the origin — the first step up and the first
-    // step down are both a full per_step away — so a hand wobbling inside
-    // the dead band around the crossing writes nothing in either direction
-    // (flooring instead would make the downward half fire a step just below
-    // the origin). WHY THEY KEEP IT: a bound has no picture to stand
-    // between two values, so nothing of it is continuous and nothing is
-    // rounded at an end; the tempo arm's picture is, and its store takes
-    // the cent the picture stands nearest.
+    // ONE COUNT FOR THE WHOLE GESTURE, EVERY ARM ALIKE (architect
+    // 2026-12-25: one count for every arm of the value drag): the hand's
+    // travel is a real number of steps, and the store holds the whole step
+    // NEAREST it, a tie going to the lower (nearest_whole_tie_low, the one
+    // statement of the rounding), written when the nearest changes. So the
+    // value ticks at the half step: the first step down at half a step
+    // below the crossing, the first up just past half a step above it. THE
+    // DEAD BAND is half a step either side of the crossing, the tie going
+    // to the lower; a hand wobbling inside it writes nothing. The tempo
+    // arm's cents, a warp bound's cents and a phase reset bound's hops all
+    // count so, in both audio views, so the hand's travel writes the same
+    // value whichever view shows it.
+    // WHAT DIFFERS BETWEEN THE ARMS IS THE PICTURE ALONE: the tempo arm's
+    // picture in target view stands at the real value between two cents —
+    // "value drag should stretch the waveform continuously and then round
+    // at the end" — while a bound has no picture to stand between two
+    // values, so a bound shows whole steps.
     if (app.value_drag.cell == MarkerCell::Payload) {
         apply_tempo_motion(travel / per_step);
         return;
     }
-    const int64_t steps =
-        static_cast<int64_t>(std::trunc(travel / per_step));
+    const int64_t steps = nearest_whole_tie_low(travel / per_step);
     if (steps == app.value_drag.last_steps) return;
     app.value_drag.last_steps = steps;
     // THE TARGET IS ABSOLUTE AGAINST THE ORIGIN, never an accumulation of

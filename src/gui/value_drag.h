@@ -89,13 +89,16 @@ struct GuiTargetRender;
 // domain whole (the iteration lock's own rule), so a bound drag is a session
 // act from end to end.
 //
-// THE COUNT IS READ OFF THE HAND'S VERTICAL TRAVEL ALONE, AND IT HAS TWO
-// RULES (architect 2026-12-25; stated at ValueDragOps::apply_motion, the
-// asymmetry recorded there): THE TEMPO ARM, in both audio views, takes the
-// cent NEAREST the hand's real travel, a tie to the lower, so the store's
-// number is the same whichever view shows the drag; THE TWO BOUND ARMS take
-// the whole steps the hand has passed, truncated toward zero. A bound has no
-// picture to stand between two values; the tempo arm's picture does.
+// THE COUNT IS READ OFF THE HAND'S VERTICAL TRAVEL ALONE, AND IT IS ONE
+// COUNT FOR THE WHOLE GESTURE (architect 2026-12-25: one count for every arm
+// of the value drag; stated at ValueDragOps::apply_motion): every arm, the
+// tempo's and the two bounds', in both columns and both audio views, takes
+// the step NEAREST the hand's real travel, a tie to the lower, so every
+// value drag's first step comes half a step from the crossing and the
+// store's number is the same whichever view shows the drag. The arms differ
+// in the picture alone: the tempo arm's in target view stands at the real
+// value between two cents; a bound has no picture to stand between two
+// values, so it shows whole steps.
 //
 // THE TEMPO ARM IN TARGET VIEW — THE PICTURE IS CONTINUOUS UNDER THE PEN
 // (architect 2026-12-25: "There's one remaining asymmetry, which is that

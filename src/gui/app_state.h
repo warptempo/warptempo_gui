@@ -519,10 +519,10 @@ struct DragState {
 // posture's whole contract lives)
 // a plain flag press-and-drag steps a value VERTICALLY — one step per
 // value_drag_px_per_step() device px of travel, UP = INCREASE, measured from
-// the y where the drag gate was crossed (2026-09-29), the tempo's the cent
-// NEAREST the hand's real travel and a bound's the whole steps it has
-// passed (the two counts and why they differ at
-// ValueDragOps::apply_motion, value_drag.cpp) — and THE HORIZONTAL
+// the y where the drag gate was crossed (2026-09-29), every cell's the step
+// NEAREST the hand's real travel, a tie to the lower (the one count,
+// architect 2026-12-25, at ValueDragOps::apply_motion, value_drag.cpp) —
+// and THE HORIZONTAL
 // MARKER DRAG IS OFF ON EVERY FLAG (the
 // architect: "we never allow multi-axis dragging; flags move up and down or
 // not at all"). What it steps is the cell the press landed on, through the
@@ -575,11 +575,11 @@ struct ValueDragState {
     MarkerCell cell    = MarkerCell::Payload;
     // Window px: THE TRAVEL IS MEASURED FROM HERE, and here is the y of the
     // motion event that crossed the drag gate, not the press's (architect
-    // 2026-09-29) — the gate's own travel buys no step, so A BOUND'S first
-    // step lands one full value_drag_px_per_step() past the crossing, and
-    // THE TEMPO'S first cent half a step past it, the nearest cent's
-    // (upward just over the half, the tie going to the lower cent; the two
-    // counts at ValueDragOps::apply_motion).
+    // 2026-09-29) — the gate's own travel buys no step, so EVERY ARM'S
+    // first step, a bound's and the tempo's alike, lands half a
+    // value_drag_px_per_step() past the crossing, the nearest step's
+    // (upward just over the half, the tie going to the lower step; the one
+    // count at ValueDragOps::apply_motion).
     // THE POINTER'S REAL y (architect 2026-11-15, the no-grid arc): the
     // travel is real, so a step is crossed where the pen crosses it.
     double     origin_y = 0.0;
@@ -599,9 +599,10 @@ struct ValueDragState {
     // (a bound is one integer and carries no scale).
     std::optional<double> start_scale;
     // The step count the last applied motion landed on, THE BOUND ARMS' (the
-    // count that truncates, value_drag.cpp). The motion arm returns
-    // early when the count has not moved, so a hand wandering inside one step's
-    // value_drag_px_per_step() writes nothing and damages nothing.
+    // nearest step, a tie to the lower, ValueDragOps::apply_motion). The
+    // motion arm returns early when the count has not moved, so a hand
+    // wandering while its nearest step stands writes nothing and damages
+    // nothing.
     int64_t    last_steps  = 0;
     // THE TEMPO ARM'S CENT, IN BOTH AUDIO VIEWS (architect 2026-12-25; the
     // count's rule at ValueDragOps::apply_motion): THE HAND'S OWN NEAREST
@@ -2707,9 +2708,9 @@ inline int drag_moved_threshold_px() {
 // slop and 8 of step on this tablet, the two in proportion on any other.
 // It does not shape the first step: the travel is counted from the CROSSING
 // of the drag gate (2026-09-29, ValueDragState::origin_y), so the gate's own
-// travel buys nothing: a bound's first step always lands one full step past
-// it, and the tempo's first cent half a step past it, its count taking the
-// nearest cent (ValueDragOps::apply_motion, the two counts). ASKED ONLY BY A
+// travel buys nothing: every arm's first step, a bound's and the tempo's
+// alike, lands half a step past it, the count taking the nearest step
+// (ValueDragOps::apply_motion, the one count). ASKED ONLY BY A
 // VALUE DRAG, which no press can begin before the start
 // has the platform's numbers (announce_platform_gestures, the start's
 // tripwire, refuses a start without them).

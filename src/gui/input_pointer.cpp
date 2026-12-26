@@ -5647,10 +5647,10 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         if (value_drag_posture(app)) {
             // THE TRAVEL COUNTS FROM THE CROSSING, NOT THE PRESS (architect
             // 2026-09-29): the origin handed to begin is THIS EVENT'S y, so
-            // the drag gate's own travel is not spent on steps: a bound's
-            // first step lands one full value_drag_px_per_step() past the
-            // crossing, the tempo's first cent half a step past it (the
-            // nearest cent, ValueDragOps::apply_motion). The begin is still
+            // the drag gate's own travel is not spent on steps: every arm's
+            // first step lands half a value_drag_px_per_step() past the
+            // crossing (the nearest step, ValueDragOps::apply_motion's one
+            // count). The begin is still
             // followed by this event's own apply, the marker drag's
             // fall-through said as a call, and that apply has zero travel
             // and writes nothing: it is kept so the one motion body owns
