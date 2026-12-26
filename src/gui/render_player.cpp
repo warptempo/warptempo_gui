@@ -1136,9 +1136,10 @@ void GuiRenderPlayer::resume() {
     if (rp.item.empty() || rp.frames <= 0) return;
     if (rp.transport == Transport::Live) return;
     if (rp.frames < 2) return;
-    // RESUME: from the resume point. THE PLAY KEY AT THE END TAKES THE
-    // NATURAL END'S ANSWER (architect 2026-10-26, "next track if there is
-    // one, otherwise play from the start"; the player always loops, architect
+    // RESUME: from the resume point (the transport arm of the Play act,
+    // where play_button_act finds no other row highlighted). THE PLAY KEY AT
+    // THE END TAKES THE NATURAL END'S ANSWER (architect 2026-10-26, "next
+    // track if there is one, otherwise play from the start"; the player always loops, architect
     // 2026-12-26: "if I play through a whole playlist and repeat isn't on,
     // the last song just plays again when I hit play. It should be the first
     // song"): a point in the item's last frame or at its end (a paused seek
@@ -1148,8 +1149,12 @@ void GuiRenderPlayer::resume() {
     // into the first (whose refused decode has raised its own card and is the
     // press's answer: a rare non-silent fault, no recovery). The from-0 arm
     // below also answers the step's wall, which refuses only a state with no
-    // folder to walk (render_player_next_track_actionable). A press always
-    // sounds; the automatic rewind is what the 2026-10-26 ruling refused.
+    // folder to walk (render_player_next_track_actionable). With the lamp dark a
+    // press tries the next wav once: a refusal at that rest raises its card
+    // and leaves it, so a second press with the lamp still dark tries it once more and a second
+    // refusal is one more card and silence; the lamp is read afresh at the
+    // press, so lit it plays this item from its start instead. The automatic
+    // rewind is what the 2026-10-26 ruling refused.
     // THE RULE IS THE KEY'S ALONE: the scrub's drop resumes through
     // resume_at, which never runs it.
     int64_t from = rp.resume_frame;
@@ -1450,7 +1455,7 @@ void GuiRenderPlayer::on_natural_end() {
     // binds one, its file refusing to decode, the transport stays PAUSED AT
     // THE ITEM'S END — the time label reading its length, the knob at the
     // right, the scrub live, the Play button reading PLAY, whose press at
-    // that rest is resume()'s end rule.
+    // that rest, with no other row highlighted, is resume()'s end rule.
     playback_lifecycle.stop_playback_if_playing();
     // REPEAT ONE LIT (architect 2026-08-28): the lamp replays THIS
     // item from its start through the
@@ -1485,7 +1490,10 @@ void GuiRenderPlayer::on_natural_end() {
     // on a card and the item unchanged (or the step's wall refused a state
     // with no folder to walk). The transport rests PAUSED at the item's end
     // and nothing walks on past the refused file: one step, one verdict. The
-    // next Play there is resume()'s end rule, which tries that same step.
+    // next Play there is resume()'s end rule: with the lamp still dark it
+    // tries that same step once more (a second refusal is one more card and
+    // silence); the lamp is read afresh at the press, so lit it plays the
+    // bound item from its start instead.
     //
     // The player has stopped and the head unit is looking at a session that
     // says so.

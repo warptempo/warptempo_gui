@@ -184,9 +184,12 @@
 // that will not decode leaves the transport PAUSED with the item resting AT
 // ITS END — the time label at its length, the knob at the right — and the
 // step is tried once, never walking on past the refused file. A paused seek
-// to the end is the other road to that rest. THE PLAY KEY THERE takes the
-// lamp's answer (resume()'s end rule): lit this item from its start, dark the
-// folder's next wav. A scrub dropped at the end of a live
+// to the end is the other road to that rest. THE PLAY KEY THERE, where the
+// Play act finds no other row highlighted (the highlight rule above, at
+// play_button_act: a highlighted other wav plays and a highlighted folder
+// opens, ahead of the transport), takes the lamp's answer (resume()'s end
+// rule): lit this item from its start, dark the folder's next wav. A scrub
+// dropped at the end of a live
 // item reaches the natural end too (the drop resumes at its place through
 // the live seek's clamp, never the PLAY key's end rule — resume_at, the
 // Scrub command's door, GuiInputHandler::on_ui_command). The car's Play at
@@ -675,8 +678,9 @@ struct GuiRenderPlayer {
     //   its last frame and plays out at once, THE NATURAL END answering
     //   (Repeat One's replay, else the folder's next wav, the last on into
     //   the first; the rest at the item's end only where that play refuses
-    //   to decode); a PAUSED one rests at the item's end, where Play is
-    //   resume()'s end rule. A silent no-op where the form would not move the
+    //   to decode); a PAUSED one rests at the item's end, where Play, with no
+    //   other row highlighted (play_button_act), is resume()'s end rule. A
+    //   silent no-op where the form would not move the
     //   position (render_player_skip_actionable, app_state.h, which the keys'
     //   faces read for both forms).
     void skip(bool forward, bool long_form);

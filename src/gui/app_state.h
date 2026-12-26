@@ -8181,9 +8181,11 @@ struct AppState {
     //              and no device-config key. THE OPEN IS ITS ONE RESET: the
     //              lamp forgets at the close and survives everything in
     //              between, the Up act's unload included — going up a folder
-    //              is not an open. THE PLAY KEY AT AN ITEM'S END takes the
-    //              same answer, lit this item from its start, dark the
-    //              folder's next wav (GuiRenderPlayer::resume's end rule);
+    //              is not an open. THE PLAY KEY AT AN ITEM'S END, where the
+    //              Play act finds no other row highlighted
+    //              (GuiRenderPlayer::play_button_act), takes the same answer,
+    //              lit this item from its start, dark the folder's next wav
+    //              (GuiRenderPlayer::resume's end rule);
     //   `pending_load` the entry the standing LOAD_IN_PLACE_CONFIRM prompt
     //              asks about; consumed by its Load, dropped by its Cancel. It
     //              is one of that prompt's TWO subjects — the `h` view's is
@@ -9578,9 +9580,10 @@ inline std::optional<int64_t> render_player_seek_landing(const AppState& a,
 // skips' faces pass). nullopt where the seek refuses or the rate
 // is none. THE EDGE IS THE SEEK'S CLAMP: within the item's first 3 s Skip
 // Back lands on its first frame; within its last 3 s a resting Skip Forward
-// lands on its end (Play there resume()'s end rule: with Repeat One lit
-// this item from its start, dark the folder's next wav, its last running on
-// into its first) and a LIVE one
+// lands on its end (Play there, with no other row highlighted
+// (GuiRenderPlayer::play_button_act), resume()'s end rule: with Repeat One
+// lit this item from its start, dark the folder's next wav, its last running
+// on into its first) and a LIVE one
 // one short of the last frame, the item playing out at once and the natural
 // end answering.
 inline std::optional<int64_t> render_player_skip_landing(
