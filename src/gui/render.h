@@ -2237,6 +2237,40 @@ struct FlagCornerMorphs {
 //     judged at rest. THE PLAYHEAD ALONE NEVER SLIDES (THE PLAYHEAD IS
 //     THE SLIDER'S HANDLE, above): a playhead standing elsewhere, and a
 //     cursor any other act moves, is at once.
+//     UNDER A HELD KEY'S RUN A MOVE IS PACED, NO SPRING (architect
+//     2026-12-25, of the held nudge's stop: "The dead stop seems the more
+//     natural one. I don't think a spring at release would make sense. So
+//     if a spring on release is used in source view ... then it should be
+//     removed."; canvas_scroll.h's THE PACED SHARE is the pace's one
+//     statement — the period, the leg and its clock, the run's end, "Remove
+//     animations" — and this paragraph says only what is the flag's). WHERE
+//     THE ACT THAT ASKS A MOVE IS A STEP OF A HELD KEY'S RUN
+//     (act_is_paced_run_step, canvas_scroll.h: the position nudge of source
+//     view and of the phase-reset column, held), the record is PACED
+//     (`paced`): its spring only carries the shown place, from where the
+//     flag stands shown — a Move in the air on that marker goes on from its
+//     place, as above — to its committed place on the step's leg
+//     (act_run_leg, the same leg the step's camera takes), its velocity the
+//     pace; each frame moves it by that pace, held at the committed place,
+//     and it lands there (GuiInputHandler::step_flag_widths,
+//     step_paced_place). So under a run the flag goes from place to place
+//     at one speed and stops dead on its last, the run's end telling it
+//     nothing; a spring retargeted at every step, the form it replaces,
+//     chased each new place and settled after the last. A SINGLE TAP SLIDES
+//     ON THE SPRING, as above. IN THE HOLD POSTURE the paced record is held
+//     as any (below) and stands in its column on the flight's share, which
+//     the same step paces (canvas_scroll.h's A RUN'S STEP PACES ITS
+//     CAMERA); where it leaves that share it LANDS, at its committed place,
+//     the leg's own end or the ride cut short, and no spring takes it (one
+//     no flight ever carried, the camera standing at a song's wall, rides
+//     its own paced leg instead).
+//     "REMOVE ANIMATIONS" neither refuses nor lands a paced Move
+//     (ask_flag_moves, step_flag_widths). WHAT LANDS IT AT ONCE is what
+//     lands any Move (below); AN ACT INSIDE THE RUN THAT IS NO STEP OF IT
+//     AND MOVES THE SAME MARKER (a tap of the other arrow, an undo from the
+//     car) carries it on as it carries any, on the spring from where it
+//     stands with the pace as its velocity, and an act that asks nothing on
+//     its frame leaves it riding to its place.
 //     THE HOLD POSTURE (NudgeCamera::HoldColumn): the camera's move is a
 //     key's camera move and FLIES (canvas_scroll.h's THE CAMERA IN FLIGHT;
 //     Viewport::hold_subject_column_after_nudge raises the animated mark for
@@ -2277,7 +2311,8 @@ struct FlagCornerMorphs {
 //     CAMERA, below).
 //     WHAT LANDS A MOVE AT ONCE (the flag at its committed place on the next
 //     pass): under the hand (a marker drag carrying it, a value drag or a
-//     tempo drag standing: paint_cues), "Remove animations", a page over the lanes or no
+//     tempo drag standing: paint_cues), "Remove animations" (a spring's
+//     Move; a paced one runs under it), a page over the lanes or no
 //     audio, a switch of tab, column or audio view, the history view and its
 //     edges, a load, Load in Place, the lane's seat (land_all's roads), an
 //     act's drop, delete, undo or redo on its frame (land_flags_on) — A
@@ -2462,10 +2497,15 @@ struct FlagWidthMotions {
     // `land_origin`), `engaged` once a frame has found it, the shown place
     // then `shown_x` (device px from the waveform's first column), on the
     // flight's share from `x_from`, the x the flag was painted at; `painted`
-    // and `painted_x`, the x the last pass laid the flag at.
+    // and `painted_x`, the x the last pass laid the flag at; `paced` where a
+    // held key's run paces it (A MOVE, UNDER A HELD KEY'S RUN): `spring`
+    // then only carries the place, its velocity the pace in displayed
+    // frames a second and its clock the last frame's, and no SpringForce
+    // steps it.
     struct Move {
         CueKey    key{};
         GuiSpring spring;
+        bool      paced   = false;
         bool      line    = false;
         int64_t   cursor  = 0;
         bool      held    = false;

@@ -149,8 +149,9 @@ final class UiKeys {
      *   more every {@link ViewConfiguration#getKeyRepeatDelay()} ms, THE
      *   SYSTEM'S KEY-REPEAT RATE (50 ms unless the system's setting says
      *   otherwise), read when the run starts. THE CANVAS PACES ITS PICTURE BY
-     *   THAT SAME CALL: under a run of steps that re-warp the picture it
-     *   moves one step's travel a period, and its period is this number as
+     *   THAT SAME CALL: under a run it moves what a step moves (the
+     *   re-warped picture, the camera, a nudged flag) one step's travel a
+     *   period, and its period is this number as
      *   the activity sent it once at the start (MainActivity's
      *   nativeViewConfiguration; src/gui/platform_gestures.h's
      *   key_repeat_delay_ms; src/gui/canvas_scroll.h's THE PACED SHARE). Each

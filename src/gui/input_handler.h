@@ -1311,9 +1311,10 @@ struct GuiInputHandler {
     //     says whether it started, and if not whether nothing travels or a
     //     term refused (GuiMapBlendStart, canvas_scroll.h).
     //     `act_changed_map`, the act's end's own derivation
-    //     (settle_map_blend), decides with the act's run bit whether the
+    //     (settle_map_blend), decides with the act's run bit (`run_step`,
+    //     GuiCameraFlight::run_step as the act's end read it) whether the
     //     start is PACED (the rule's THE PACED SHARE); the tempo drag's
-    //     lift, no act, passes false;
+    //     lift, no act, passes false for both;
     //   * tick_map_blend — the tick's, ahead of its early returns: while a
     //     blend on ITS OWN SPRING lives the damage that invites the next
     //     frame (a blend held by the pen asks none: its motions owe their
@@ -1324,11 +1325,12 @@ struct GuiInputHandler {
     //     share the flight sets is stepped in the flight's step; a paced
     //     share is stepped by its pace, in either.
     void seat_map_blend();
-    GuiMapSettle settle_map_blend(const GuiCameraAct& a, uint64_t act);
+    GuiMapSettle settle_map_blend(const GuiCameraAct& a, uint64_t act,
+                                  bool run_step);
     bool map_blend_stands_over(const GuiCameraAct& a) const;
     bool map_blend_may_run(bool paced = false) const;
     bool map_blend_picture_left() const;
-    GuiMapBlendStart start_map_blend(bool act_changed_map);
+    GuiMapBlendStart start_map_blend(bool act_changed_map, bool run_step);
     void tick_map_blend();
     void step_map_blend(int64_t frame_ns);
     // THE VALUE DRAG'S LIFT (on_button_release's and the lost button's arms;
@@ -1835,7 +1837,10 @@ struct GuiInputHandler {
     //     else every running record is stepped on the theme's fast spatial
     //     spring, an exit landing at 0 at its first crossing of it (no
     //     bounce), and a Move on the default spatial spring or on its hold
-    //     posture's flight's share (render.h's A MOVE).
+    //     posture's flight's share (render.h's A MOVE). A MOVE A HELD KEY'S
+    //     RUN PACES is stepped by its pace and lands at its arrival, and the
+    //     system's animations going off does not land it (render.h's A MOVE,
+    //     UNDER A HELD KEY'S RUN).
     //   settle_flag_widths — the settle's (settle_face_fades): an enter or a
     //     resize goes once its spring rests and its flag is painted whole,
     //     or where no laid-out flag holds its key; an exit once it rests at 0
@@ -2333,11 +2338,14 @@ private:
     // free function, land_camera_flight_now, for the seats outside this
     // class). `with_blend`: the flight takes the share of the map's blend
     // the act's end has just started (canvas_scroll.h's THE CAMERA RIDES THE
-    // BLEND).
+    // BLEND). `run_paces`: with no blend taken, the act is a step of a held
+    // key's run whose camera rides the run's pace in place of the spring
+    // (canvas_scroll.h's A RUN'S STEP PACES ITS CAMERA; end_camera_act says
+    // when).
     GuiCameraAct seat_camera_landing(bool owe);
     void         fly_camera(const GuiCameraPose& shown,
                             const GuiCameraPose& landing, bool was_flying,
-                            bool with_blend);
+                            bool with_blend, bool run_paces);
     void         place_camera_frame(double share);
     bool         stop_camera_flight();
     bool         camera_flight_overtaken();

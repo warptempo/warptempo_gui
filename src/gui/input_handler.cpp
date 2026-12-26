@@ -3300,10 +3300,21 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
         m.phase_generation = phase_gen;
     }
     if (m.rest() && m.asked.empty()) return;
-    if (!gui_animators_enabled() ||
-        canvas_scroll_veiled(app, audio, keyboard_modal_editor_active())) {
+    if (canvas_scroll_veiled(app, audio, keyboard_modal_editor_active())) {
         m.land_all();
         return;
+    }
+    // THE SYSTEM'S ANIMATIONS GOING OFF IS A SPRING'S TERM: every record
+    // lands BUT A MOVE A HELD KEY'S RUN PACES, the hand's own motion, which
+    // rides on to its place (render.h's A MOVE, UNDER A HELD KEY'S RUN;
+    // canvas_scroll.h's THE PACED SHARE).
+    if (!gui_animators_enabled()) {
+        std::vector<FlagWidthMotions::Move> paced;
+        for (const FlagWidthMotions::Move& mv : m.moves)
+            if (mv.paced) paced.push_back(mv);
+        m.land_all();
+        m.moves = std::move(paced);
+        if (m.moves.empty()) return;
     }
     // THE `h` VIEW MOVES THE LANE ALONE (render.h's THE COLUMN'S SWITCH;
     // architect 2026-12-04): each flag's own record lands, the lane's motion
@@ -3380,6 +3391,16 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
             continue;
         }
         mv.held = false;
+        // A PACED MOVE THAT LEAVES ITS FLIGHT'S SHARE (render.h's A MOVE,
+        // UNDER A HELD KEY'S RUN) takes no spring: where it rode the share
+        // it LANDS — its flight arrived, the leg's own end, or something
+        // cut the hand's ride short —, and where no flight of its act ever
+        // carried it (the camera did not move: the hold at a song's wall)
+        // it rides its own leg, the paced place its ask left in its spring.
+        if (mv.paced) {
+            if (mv.engaged) mv.spring.land(target);
+            continue;
+        }
         if (!(q > 0.0) || !(quarter > 0.0)) continue;
         const double from = displayed_frame_at_x(
             mv.shown_x, static_cast<double>(app.viewport_start_sample), q,
@@ -3390,6 +3411,8 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
     std::erase_if(m.moves, [&](FlagWidthMotions::Move& mv) {
         if (mv.held) return false;
         if (!(quarter > 0.0)) return true;
+        // THE RUN'S PACE IN PLACE OF THE SPRING, landed at its arrival.
+        if (mv.paced) return step_paced_place(mv.spring, now);
         mv.spring.set_min_visible_change(quarter);
         mv.spring.do_frame(now, spatial);
         return !mv.spring.running;

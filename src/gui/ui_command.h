@@ -53,9 +53,9 @@ struct GuiUiCommand {
         // run's first step, the one its long click sends at once, included;
         // UiKeys.Repeat), neither for a plain click. THE RUN BIT IS READ BY
         // THE DOOR ALONE, ahead of the tap's judgment: it tells the target
-        // render the run stands and marks the act a run's step for the map's
-        // blend (GuiMapBlend::run_step); the tap itself is judged and run as
-        // any.
+        // render the run stands and marks the act a run's step for the
+        // canvas's paced motions (GuiCameraFlight::run_step); the tap itself
+        // is judged and run as any.
         KeyTap = 0,
         // A QUESTION'S ANSWER. `session` the question's, `a` the answer's
         // key (the MODAL section's per-answer `key`).

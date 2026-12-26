@@ -349,12 +349,16 @@ int64_t position_nudge_landing(const AppState& app, const GuiAudio& audio,
 //     2026-09-24, strictly as painted), clamped to the waveform's edge columns
 //     (the rule at its definition, viewport.cpp), A CAMERA MOVE THAT FLIES
 //     (architect 2026-12-04: the picture scrolls under the marker on the
-//     flight's share; canvas_scroll.h's THE CAMERA IN FLIGHT). Every press
+//     flight's share; canvas_scroll.h's THE CAMERA IN FLIGHT), and under a
+//     held key's run at the run's pace, no spring (architect 2026-12-25,
+//     the same rule's A RUN'S STEP PACES ITS CAMERA). Every press
 //     that reaches this tail moved its
 //     marker — the twins return on the post-clamp identity no-op first — so a
 //     walled press moves no camera.
 // (f') THE FLAG SLIDES (render.h's FlagWidthMotions, A MOVE; architect
-//     2026-12-04): the Move asked once, here, after the write, the land and
+//     2026-12-04; under a held key's run at the run's pace and to a dead
+//     stop, the same rule's UNDER A HELD KEY'S RUN, architect 2026-12-25):
+//     the Move asked once, here, after the write, the land and
 //     the camera and ahead of the flag cache's rebuild, which lays the flag
 //     at its first shown place; the store, the cursor and every decision are
 //     the committed frame's at once. WHERE THE POSTURE IS DARK AND (e)'s

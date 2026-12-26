@@ -131,11 +131,12 @@ struct GuiTargetRender {
     //     KeyRunEnd (ui_command.h); the door (GuiInputHandler::on_ui_command)
     //     calls key_run_stands() on each step's arrival, before the tap is
     //     judged, and key_run_ended() at the end. One pointer, one run: a bit,
-    //     no per-key bookkeeping. EACH STEP'S RUN BIT ALSO TELLS THE MAP'S
-    //     BLEND at that door (architect 2026-12-25), which keeps its own
-    //     bit: a step that re-warps the picture in target view moves it at
-    //     the run's own pace in place of a tap's spring (canvas_scroll.h's
-    //     THE PACED SHARE, the rule; GuiMapBlend::run_step). The run's end
+    //     no per-key bookkeeping. EACH STEP'S RUN BIT ALSO TELLS THE CANVAS
+    //     at that door (architect 2026-12-25), which keeps its own bit: what
+    //     a step moves there — the re-warped picture in target view, the
+    //     camera, a nudged flag — goes at the run's own pace in place of a
+    //     tap's spring (canvas_scroll.h's THE PACED SHARE, the rule;
+    //     GuiCameraFlight::run_step). The run's end
     //     is this unit's alone, and the picture's ride and the preview's
     //     wait read neither's state.
     //   * THE END: the bit falls, then maybe_dispatch_pending — the worker

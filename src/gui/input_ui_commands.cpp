@@ -23,9 +23,11 @@
 // its two edges here, each step's run bit and the run's end (KeyRunEnd, no
 // session either, which acts on no surface): the preview's dispatch waits
 // for the release (GuiTargetRender's THE HELD KEY'S RUN). EACH STEP'S RUN
-// BIT, and it alone, also tells the map's blend, whose share a run's step
-// paces in place of the spring (canvas_scroll.h's THE PACED SHARE); the
-// run's end tells the blend nothing.
+// BIT, and it alone, also marks its act a run's step
+// (GuiCameraFlight::run_step), which paces what the step moves on the
+// canvas in place of a spring: the map's blend's share, the camera, a
+// flag's Move (canvas_scroll.h's THE PACED SHARE); the run's end tells
+// them nothing.
 
 #include "input_handler.h"
 
@@ -64,15 +66,16 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
     // the run stands ON ARRIVAL, before the tap is judged and whether or not
     // the door then admits it: the bit says what the chrome is doing, not
     // what the tap did (GuiTargetRender's THE HELD KEY'S RUN). AND IT MARKS
-    // THIS ACT A RUN'S STEP FOR THE MAP'S BLEND (GuiMapBlend::run_step,
-    // lowered at the act's entry, which main.cpp's hook ran ahead of this
-    // door, and read at its end: canvas_scroll.h's THE PACED SHARE), on
-    // arrival too: a step that changes no map paces nothing. The step is
-    // then judged as any tap is; a tap without the bit raises neither.
+    // THIS ACT A RUN'S STEP (GuiCameraFlight::run_step, lowered at the
+    // act's entry, which main.cpp's hook ran ahead of this door, and read
+    // by the act's paced motions and at its end: canvas_scroll.h's THE
+    // PACED SHARE), on arrival too: a step that moves nothing paces
+    // nothing. The step is then judged as any tap is; a tap without the
+    // bit raises neither.
     case Kind::KeyTap:
         if ((cmd.flags & GuiUiCommand::kRun) != 0) {
             target_render.key_run_stands();
-            app.map_blend.run_step = true;
+            app.camera_flight.run_step = true;
         }
         ui_key_tap(static_cast<int>(cmd.a),
                    (cmd.flags & GuiUiCommand::kHeld) != 0,
@@ -82,9 +85,10 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
     // THE END OF A HELD KEY'S RUN: the target render is told, and nothing
     // else — no key is judged, nothing is tapped, and it reaches here with
     // no camera act around it, being no act (main.cpp's hook;
-    // GuiTargetRender's THE HELD KEY'S RUN). THE MAP'S BLEND IS NOT TOLD: a
-    // paced ride goes on to the store's cent and stands there
-    // (canvas_scroll.h's THE PACED SHARE, THE RUN'S END). One pointer, one
+    // GuiTargetRender's THE HELD KEY'S RUN). THE CANVAS IS NOT TOLD: a
+    // paced ride — the map's share, the camera's, a flag's Move — goes on
+    // to its landing and stands there (canvas_scroll.h's THE PACED SHARE,
+    // THE RUN'S END). One pointer, one
     // run: `a` names the key and is not read.
     case Kind::KeyRunEnd:
         target_render.key_run_ended();

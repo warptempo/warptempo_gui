@@ -2638,9 +2638,11 @@ inline int64_t long_press_timeout_ms() {
 // delay, ViewConfiguration.getKeyRepeatDelay() (platform_gestures.h, which
 // says how it relates to the chrome's own reading of the same call,
 // UiKeys.Repeat). CARRIED, NOT RETUNED: no number of ours stands for it.
-// Its one reader is the start of the map's blend's paced share
-// (GuiInputHandler::start_map_blend; canvas_scroll.h's THE PACED SHARE),
-// the time one step of a run takes the picture.
+// ITS TWO READERS, both canvas_scroll.cpp (canvas_scroll.h's THE PACED
+// SHARE, the rule): the leg of a run's step (act_run_leg), the time one step
+// takes what it moves on the canvas — the re-warped picture, the camera, a
+// nudged flag —, and whether a step's motions are paced at all
+// (act_is_paced_run_step: a period never sent is no pace).
 inline double key_repeat_period_s() {
     return static_cast<double>(platform_gestures().key_repeat_delay_ms) /
            1000.0;
@@ -16805,10 +16807,10 @@ static_assert(redesign_button_shift_admits(RedesignButton::TransportSkipBack) &&
 // run; it carries the run bit, and the run's end is a command of its own
 // (KeyRunEnd, ui_command.h), which tell the target render a run stands: its
 // preview's render waits for the release (GuiTargetRender's THE HELD KEY'S
-// RUN, target_render.h); and each step's run bit, it alone, tells the map's
-// blend, whose share a step that re-warps the picture in target view paces
-// at the run's own period in place of the spring (canvas_scroll.h's THE
-// PACED SHARE). A run stops where the key greys (EVERY BUTTON IS
+// RUN, target_render.h); and each step's run bit, it alone, tells the
+// canvas, which moves what the step moves — the re-warped picture in target
+// view, the camera, a nudged flag — at the run's own period in place of a
+// spring (canvas_scroll.h's THE PACED SHARE). A run stops where the key greys (EVERY BUTTON IS
 // TRUTHFUL), the chrome ending it on a disabled key. Its steps arrive inside
 // the undo's tap window on a stock system, so a held run is one undo entry as
 // a burst of taps is (undo.h's head). A repeating key's hover name keeps its

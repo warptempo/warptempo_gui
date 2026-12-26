@@ -768,6 +768,58 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //     selection or a press (render.h's FlagCornerMorphs) run beside a flight
 //     as their own rule says.
 //
+// A RUN'S STEP PACES ITS CAMERA — NO SPRING IS STARTED AGAIN BY THE STEPS OF
+// A HELD KEY'S RUN, AND NONE SETTLES AT ITS RELEASE (architect 2026-12-25:
+// "The held left-right nudge doesn't feel like it's on a spring. It feels
+// like it stops dead when I release. And the drags have always felt like
+// stop dead. The dead stop seems the more natural one. I don't think a
+// spring at release would make sense. So if a spring on release is used in
+// source view ... then it should be removed."). THE PACE'S ONE STATEMENT IS
+// THE MAP'S BLEND's THE PACED SHARE, below — the period, the leg and its
+// clock, each frame, the run's end, "Remove animations" —; this paragraph
+// says only what is the camera's. WHERE AN ACT IS A STEP OF A HELD KEY'S RUN
+// (GuiCameraFlight::run_step) AND ITS CAMERA FLIES BY ITS MARKS OVER THE
+// SAME PICTURE (WHICH MOVES, above: no map of the act's moves the picture —
+// source view, and the phase-reset column's nudge and the playhead's own
+// step in either view), THE FLIGHT'S SHARE IS PACED (GuiCameraFlight::paced;
+// end_camera_act's `run_paces`, fly_camera): this spring only carries it,
+// from 0 at the camera shown to 1 at the landing on the step's leg
+// (act_run_leg), moved by the pace each frame and landed at its arrival
+// (step_camera_flight): a scroll at one speed that stops dead on its
+// landing. A spring retargeted at every step, the form it replaces, rippled
+// the picture's speed as the tempo step's did and settled after the last.
+// WHICH CAMERA MOVES THESE ARE: THE HELD COLUMN'S FLYING WRITE under the
+// hold posture (the marker nudge: its flag stands in its column on this
+// share, render.h's A MOVE, THE HOLD POSTURE, while the waveform scrolls
+// under it at the pace) and THE KEEP-VISIBLE'S EDGE FOLLOW (a nudged marker
+// or the stepped playhead carried past an edge: Viewport's ONE METHOD OF
+// PAGING, the carried placement). NOT PACED: a step that FOUND its subject
+// off screen (GuiCameraFlight::found_write: its page, 5 % in, is a tap's
+// flight on the spring); the playhead's held column, an at-once write
+// (WHICH MOVES); and a period never sent (act_is_paced_run_step). OVER A
+// SPRING'S FLIGHT IN THE AIR (a tap's tail the run begins inside, a found
+// step's page) A STEP THAT MOVES ITS CAMERA TAKES THAT FLIGHT'S REST WITH
+// ITS OWN TRAVEL IN ITS ONE PERIOD, on that flight's clock, as the paced
+// share takes a spring's blend in motion (THE PACED SHARE's THE START); one
+// that moves none leaves the spring flying. WHERE THE STEP'S MAP MOVES THE
+// PICTURE the camera
+// rides the blend's paced share as it did (THE LADDER's THE CAMERA RIDES THE
+// BLEND; THE PACED SHARE's WHERE THE SHARE LIVES), the bit raised there by
+// the same body. THE RULES OF A FLIGHT HOLD OF IT (4 and 5, below) BUT THE
+// SPRING'S OWN: it has no at-rest test and no overshoot, it is held at 1 and
+// lands there; "Remove animations" neither refuses nor lands it; THE RUN'S
+// END TELLS IT NOTHING, so it reaches its landing at the pace and stands, as
+// at a wall where the key greys and no step comes. AND WHAT ANOTHER ACT DOES
+// TO IT INSIDE THE RUN, as to the paced share: an act that moves no camera
+// (a lamp's key, a car's key that changes nothing here) leaves it riding to
+// its landing at its pace; A TAP FROM ANOTHER KEY THAT FLIES ITS CAMERA
+// retargets it on the spring, the pace carried as the camera's rate
+// (fly_camera: a tap, no step of the run); one whose camera stands at once
+// lands it first (the entry's seat); a switch of picture lands it; a contact
+// on the canvas stops it where it stands, as it stops any flight. A SINGLE
+// TAP PACES NOTHING: its KeyTap carries no run bit, and its flight is the
+// spring's.
+//
 // 1. THE LANDING IS THE ACT'S, AND THE BRAIN DECIDES ON IT. The act runs on
 // the live fields exactly as it always has — every writer, its clamp, its
 // lattice, the chokepoint's compare, the hold it arms — so the landing is
@@ -1054,6 +1106,17 @@ struct GuiCameraPicture {
     bool operator==(const GuiCameraPicture&) const = default;
 };
 
+// THE LEG OF A RUN'S STEP (THE MAP'S BLEND's THE PACED SHARE, THE START,
+// below: the rule): the time `time`, in seconds, in which what the step
+// moves goes from where it is shown to where the step put it, counted from
+// `clock` — the last painted frame's where a ride of the run was in the
+// air, the step's instant from rest. ONE AN ACT (GuiCameraFlight::run_leg,
+// act_run_leg below), so the step's map, its camera and its flag share it.
+struct GuiRunLeg {
+    double         time = 0.0;
+    GuiSpringClock clock{};
+};
+
 // THE FLIGHT (AppState::camera_flight), the loop thread's alone.
 struct GuiCameraFlight {
     bool          live = false;
@@ -1083,6 +1146,41 @@ struct GuiCameraFlight {
     // (the rule's WHICH MOVES); a writer outside an act raises them unread.
     bool          animated_write = false;
     bool          at_once_write  = false;
+    // THE ACT'S THIRD MARK: ITS KEEP-VISIBLE FOUND ITS SUBJECT OFF SCREEN
+    // (Viewport::reseat_playhead's found branch, ONE METHOD OF PAGING,
+    // viewport.cpp) and paged it 5 % in. Lowered with the two above, and by
+    // the held column's write, the last word over that page
+    // (Viewport::hold_subject_column_after_nudge); read at the act's end,
+    // where a run's step that found its subject does not pace its camera (A
+    // RUN'S STEP PACES ITS CAMERA, above: that page is a tap's flight).
+    bool          found_write    = false;
+    // THIS ACT IS A STEP OF A HELD KEY'S RUN (THE MAP'S BLEND's THE PACED
+    // SHARE, the rule): raised by the commands' door on a KeyTap that
+    // carries the run bit (GuiInputHandler::on_ui_command), lowered at
+    // every act's entry with the marks (begin_camera_act, which runs ahead
+    // of the door) and at its end (end_camera_act, which reads it once).
+    // ITS READERS, THE ONE ENUMERATION, each pacing what the step moves in
+    // place of a spring: the map's blend's start (start_map_blend, through
+    // settle_map_blend), the camera's flight where no map moves
+    // (end_camera_act, fly_camera) and a flag's Move
+    // (act_is_paced_run_step, read by ask_flag_moves, app_state.cpp).
+    bool          run_step = false;
+    // THE ACT'S LEG (GuiRunLeg, above; act_run_leg, below): seated by the
+    // act's first paced motion and read by the rest; `run_leg_set` lowered
+    // at every act's entry, so a leg is never read past its own act's end.
+    bool          run_leg_set = false;
+    GuiRunLeg     run_leg{};
+    // PACED BY A HELD KEY'S RUN (A RUN'S STEP PACES ITS CAMERA, above; THE
+    // PACED SHARE): this spring only CARRIES the share — its `velocity` the
+    // pace, share a second, its clock the last frame's — and
+    // step_camera_flight moves it by that pace in place of SpringForce,
+    // landing the flight at its arrival. Raised by fly_camera, where the
+    // flight takes a paced blend's share or a run's step paces its camera
+    // with no blend; put back with a flown paced blend an act left
+    // untouched (end_camera_act); lowered where the blend it carried lands
+    // (land_map_blend), by a retarget on the spring, and with the flight's
+    // every end.
+    bool          paced = false;
     // INSIDE AN ACT (begin_camera_act to end_camera_act): the landing is
     // seated, so an at-once writer's landing ahead (land_camera_flight_ahead)
     // has nothing to do.
@@ -1926,6 +2024,19 @@ void land_canvas_fade(Viewport& viewport);
 // SYSTEM'S, NO NUMBER OF OURS (key_repeat_period_s, app_state.h:
 // ViewConfiguration's key-repeat delay, the period the chrome posts the
 // steps at).
+//   AND EVERYTHING ELSE A RUN'S STEP MOVES ON THE CANVAS RIDES THE SAME
+// PACE, ON THE SAME LEG (architect 2026-12-25, of the run's stop: "The dead
+// stop seems the more natural one. I don't think a spring at release would
+// make sense. So if a spring on release is used in source view ... then it
+// should be removed."): THE CAMERA where the step moves it and no map moves
+// the picture (THE CAMERA IN FLIGHT's A RUN'S STEP PACES ITS CAMERA, above:
+// the held column's scroll, the edge follow) and A FLAG'S MOVE (render.h's
+// A MOVE, UNDER A HELD KEY'S RUN: the nudged marker's flag). THE PACE, THE
+// PERIOD, THE LEG AND ITS CLOCK, THE RUN'S END AND "REMOVE ANIMATIONS" ARE
+// STATED HERE, ONCE, FOR ALL THREE; those two paragraphs say only what is
+// the camera's and the flag's. Where the bullets below say "the share" and
+// "the store's cent", read for them the flight's share and its landing, the
+// Move's place and its committed place.
 //   * A STEP IS STILL AN ACT, AT ONCE: the store, the label, the cursor,
 //     the brain's camera and its landing stand on the live map from each
 //     step's instant, every decision as ever; no step is delayed and none
@@ -1933,8 +2044,10 @@ void land_canvas_fade(Viewport& viewport);
 //     changes: a straight pace in place of a spring started again at each
 //     step.
 //   * THE START (start_map_blend, at the step's act's end; the act's bit,
-//     GuiMapBlend::run_step, raised by the commands' door on the KeyTap's
-//     run bit): the share from 0 on the map as shown to 1 on the live map
+//     GuiCameraFlight::run_step, raised by the commands' door on the
+//     KeyTap's run bit; THE LEG, T and its clock, is the act's, one body
+//     for every motion of the step, act_run_leg): the share from 0 on the
+//     map as shown to 1 on the live map
 //     in the time T, at the pace 1 / T, ON A CLOCK: the seated one, the
 //     last painted frame's, so the leg's first frame steps from the map as
 //     shown; from rest, the step's instant. T IS ONE PERIOD AFTER THE
@@ -1968,7 +2081,8 @@ void land_canvas_fade(Viewport& viewport);
 //     OVER A SPRING'S BLEND IN MOTION (a glide the run begins inside; the
 //     car's Previous under a run, an undo's glide) THE STEP TAKES THAT
 //     GLIDE'S REST WITH ITS OWN CENT IN ITS ONE PERIOD.
-//   * EACH FRAME (step_map_blend; step_camera_flight where a camera rides)
+//   * EACH FRAME (step_map_blend; step_camera_flight where a camera rides;
+//     step_flag_widths for a Move's place, step_paced_place)
 //     moves the share by the pace times the frame time since its clock,
 //     HELD AT 1, NEVER PASSING THE STORE'S CENT, where it lands as any
 //     blend lands: a run whose next step has not come (the wall where the
@@ -1986,9 +2100,11 @@ void land_canvas_fade(Viewport& viewport);
 //     rides: the keep-visible edge-align of a re-land, the kick's reclamp
 //     of a shortened song, the held column), the flight taking the start's
 //     pace and clock in place of its least squares (fly_camera). A FAR MOVE
-//     OF THE CAMERA BY A RUN'S STEP — the playhead off screen when the hold
-//     begins, the first step's keep-visible bringing it in — therefore
-//     takes one period, where a tap flies it.
+//     OF THE CAMERA BY A RUN'S STEP WHOSE MAP MOVES THE PICTURE — the
+//     playhead off screen when the hold begins, the first step's
+//     keep-visible bringing it in — therefore takes one period, where a tap
+//     flies it (with no map moved, that step's page is a tap's flight: THE
+//     CAMERA IN FLIGHT's A RUN'S STEP PACES ITS CAMERA, NOT PACED).
 //   * THE RUN'S END TELLS THE BLEND NOTHING (KeyRunEnd is the target
 //     render's alone, GuiInputHandler::on_ui_command): THE RIDE GOES ON TO
 //     THE STORE'S CENT AND STANDS THERE, as it does at a wall, and no spring
@@ -2167,14 +2283,10 @@ struct GuiMapBlend {
     // (start_map_blend), put back with a flown blend an act left untouched
     // (end_camera_act), lowered by the one landing alone, its arrival on
     // the store's cent among that landing's callers (the run's end tells
-    // the blend nothing). Never with `held`.
+    // the blend nothing). Never with `held`. (WHETHER AN ACT IS A RUN'S
+    // STEP is the act's own bit, GuiCameraFlight::run_step, handed to the
+    // start by the act's end.)
     bool      paced = false;
-    // THIS ACT IS A STEP OF A HELD KEY'S RUN (the rule's THE PACED SHARE):
-    // raised by the commands' door on a KeyTap that carries the run bit
-    // (GuiInputHandler::on_ui_command), lowered at every act's entry
-    // (seat_map_blend) and at its end (settle_map_blend, the put-back), read
-    // by the start between them.
-    bool      run_step = false;
     // (NO FIELD SAYS AN ACT CHANGED THE MAP: the act's end derives it from
     // the map's word at its two ends, the rule's THE ACT THAT CHANGED THE
     // MAP, settle_map_blend.)
@@ -2251,6 +2363,41 @@ struct GuiMapBlend {
 // where the blend's picture stands, and the frame owed. Nothing where none
 // lives.
 void land_map_blend(Viewport& viewport);
+
+// WHETHER THIS ACT'S MOTIONS ARE PACED (the rule's THE PACED SHARE): the act
+// is a step of a held key's run (GuiCameraFlight::run_step) and the system's
+// key-repeat period is known (key_repeat_period_s, app_state.h; a period
+// never sent is no pace, and every motion is the spring's as at a tap). ITS
+// READERS: the camera's flight with no blend (end_camera_act) and a flag's
+// Move (ask_flag_moves, app_state.cpp). Defined in canvas_scroll.cpp.
+bool act_is_paced_run_step(const AppState& app);
+
+// THE ACT'S LEG, THE PERIOD ARITHMETIC'S ONE BODY (the rule's THE PACED
+// SHARE, THE START): T = ONE PERIOD AFTER THE LARGER OF TWO TIMES, both
+// counted from the leg's clock — the time the ride it continues still had,
+// and the time since that clock —, the clock the ride's own (the last
+// painted frame's) or, from rest, this instant's. THE RIDE IS WHICHEVER OF
+// THE RUN'S STANDS: the asker's own (`own_left` seconds, `own_clock`: a
+// flag's Move in the air), the flight's where its share is paced (read from
+// its spring, which an act's entry leaves untouched), and the blend the
+// act's entry landed (its seat). COMPUTED ONCE AN ACT, by its first asker,
+// and kept (GuiCameraFlight::run_leg) for the rest: a step's map, camera
+// and flag leave on one clock and arrive together. ITS CALLERS, THE ONE
+// ENUMERATION: the blend's paced start (start_map_blend), the flight a
+// run's step paces with no blend (fly_camera) and a Move's paced ask
+// (ask_flag_moves, app_state.cpp). Defined in canvas_scroll.cpp.
+GuiRunLeg act_run_leg(AppState& app, double own_left,
+                      const GuiSpringClock& own_clock);
+
+// ONE FRAME OF A PACED PLACE (the rule's THE PACED SHARE, EACH FRAME; render.h's
+// A MOVE, UNDER A HELD KEY'S RUN): `place`, a spring that only carries a
+// value, moved by its pace (its `velocity`, units a second) times the frame
+// time since its clock toward its final position, held there, the clock
+// moved to this frame; no SpringForce runs. Returns whether it ARRIVED. ITS
+// ONE CALLER: a paced Move's step (GuiInputHandler::step_flag_widths); the
+// shares' own stepper is step_paced_share (canvas_scroll.cpp). Defined in
+// canvas_scroll.cpp.
+bool step_paced_place(GuiSpring& place, int64_t now_ns);
 
 // THE MAP AS PAINTED KEPT IN THE ACT'S SEAT (the rule's A WALK KEEPS THE MAP
 // AS PAINTED AT ITS HEAD; architect 2026-12-25) — ITS ONE CALLER the head of

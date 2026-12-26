@@ -961,6 +961,71 @@ bool step_paced_share(GuiSpring& share, int64_t now_ns) {
     return !(share.value < 1.0);
 }
 
+} // namespace
+
+// ONE FRAME OF A PACED PLACE (the declaration, canvas_scroll.h):
+// step_paced_share's arithmetic for a value that runs either way to its
+// spring's final position — a flag's Move's place — held at that position,
+// never passing it. A pace of nothing has nowhere to go and has arrived.
+bool step_paced_place(GuiSpring& place, int64_t now_ns) {
+    const int64_t delta_ns = std::max<int64_t>(0, now_ns - place.last_frame_ns);
+    place.last_frame_ns = std::max(place.last_frame_ns, now_ns);
+    place.stepped       = true;
+    const double to = place.final_position;
+    const double at =
+        place.value + place.velocity * static_cast<double>(delta_ns) / 1e9;
+    if (place.velocity > 0.0)      place.value = std::min(to, at);
+    else if (place.velocity < 0.0) place.value = std::max(to, at);
+    else                           place.value = to;
+    return place.value == to;
+}
+
+// WHETHER THIS ACT'S MOTIONS ARE PACED, AND ITS LEG (the declarations,
+// canvas_scroll.h; the rule at THE PACED SHARE).
+bool act_is_paced_run_step(const AppState& app) {
+    return app.camera_flight.run_step && key_repeat_period_s() > 0.0;
+}
+
+GuiRunLeg act_run_leg(AppState& app, double own_left,
+                      const GuiSpringClock& own_clock) {
+    GuiCameraFlight& f = app.camera_flight;
+    if (f.run_leg_set) return f.run_leg;
+    const GuiMapBlend& b = app.map_blend;
+    // THE RIDE THE LEG CONTINUES: the asker's own, the flight's where its
+    // share is the run's (its spring stands untouched through an act's
+    // entry), and the blend the entry landed (its seat). The time left is
+    // the longest of them, and the clock the first that has one: rides of
+    // one run were stepped by the same frames, so they agree. A SPRING'S
+    // MOTION IN THE AIR (a blend's seat that was no ride, a flight on its
+    // spring) lends its clock and no time: the step takes its rest in the
+    // one period.
+    double left = std::max(0.0, own_left);
+    GuiSpringClock clock = own_clock;
+    if (f.live && f.paced && f.spring.velocity > 0.0) {
+        left = std::max(left, std::max(0.0, 1.0 - f.spring.value) /
+                                  f.spring.velocity);
+        if (clock.last_frame_ns == 0) clock = f.spring.clock();
+    }
+    if (b.seated) {
+        if (b.seated_paced) left = std::max(left, b.seated_left);
+        if (clock.last_frame_ns == 0) clock = b.seated_clock;
+    }
+    if (f.live && clock.last_frame_ns == 0) clock = f.spring.clock();
+    const int64_t now_ns = scroll_now_ns();
+    GuiRunLeg leg;
+    leg.clock = GuiSpringClock{
+        clock.last_frame_ns != 0 ? clock.last_frame_ns : now_ns, true};
+    leg.time = std::max(left, static_cast<double>(
+                                  now_ns - leg.clock.last_frame_ns) /
+                                  1e9) +
+               key_repeat_period_s();
+    f.run_leg     = leg;
+    f.run_leg_set = true;
+    return leg;
+}
+
+namespace {
+
 // ONE EDGE HELD TO THE FLIGHT'S EXCESS (the rule's 3): `excess_px` the
 // unclamped camera's distance past this edge's wall on this frame, in px of
 // the picture as painted, `by_zoom` whether a zoom limit gave it (the edge's
@@ -1141,6 +1206,13 @@ GuiCameraAct GuiInputHandler::begin_camera_act() {
     GuiCameraFlight& f = app.camera_flight;
     f.animated_write = false;
     f.at_once_write  = false;
+    f.found_write    = false;
+    // THE RUN'S BIT AND THE ACT'S LEG, lowered with the marks: the commands'
+    // door raises the bit after this entry where the act is a step of a
+    // held key's run (on_ui_command), and the act's first paced motion
+    // seats the leg (act_run_leg).
+    f.run_step       = false;
+    f.run_leg_set    = false;
     GuiCameraAct a = seat_camera_landing(/*owe=*/true);
     a.picture = camera_picture(app, audio);
     f.in_act  = true;
@@ -1163,7 +1235,10 @@ GuiCameraAct GuiInputHandler::begin_camera_act() {
 // (fly_camera); else THE CAMERA'S OWN RULE: it FLIES where an animated
 // writer moved it, no at-once one ran, the picture is the one it started on
 // (or one under whose new map nothing travels), no page stands over the
-// lanes and the system animates; a flight the act left unmoved GOES ON from
+// lanes and the system animates — AT THE RUN'S PACE, and whether or not the
+// system animates, where the act is a step of a held key's run that did not
+// find its subject off screen (`run_paces`; canvas_scroll.h's A RUN'S STEP
+// PACES ITS CAMERA) —; a flight the act left unmoved GOES ON from
 // the camera shown; else the act's camera stands at once and a flight
 // standing has LANDED (the entry's seat). THE ACT'S FLAG MOTIONS RUN AS
 // ASKED IN EVERY ARM (THE LADDER), a held Move riding the share of the
@@ -1172,6 +1247,12 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
     GuiCameraFlight& f = app.camera_flight;
     GuiMapBlend&     b = app.map_blend;
     f.in_act = false;
+    // THE RUN'S BIT, READ ONCE AND LOWERED (GuiCameraFlight::run_step): this
+    // end's every arm reads the copies — whether the act is a run's step,
+    // and whether such a step's motions are paced (the period known).
+    const bool run_step   = f.run_step;
+    const bool step_paces = act_is_paced_run_step(app);
+    f.run_step = false;
     const uint64_t act = app.flag_widths.act;
     app.flag_widths.act = 0;
     const GuiCameraPose after = camera_pose(app);
@@ -1202,13 +1283,13 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
         // the flight's spring, untouched, still holds its value, its pace
         // and its clock.
         b.paced           = b.seated_paced;
+        f.paced           = b.seated_paced;
         b.shown           = std::move(b.seated_painted);
         b.shown_hash      = warp_frame_map_hash(b.shown);
         b.seated          = false;
         b.seated_flown    = false;
         b.seated_paced    = false;
         b.seated_left     = 0.0;
-        b.run_step        = false;
         b.seated_velocity = 0.0;
         b.seated_clock    = GuiSpringClock{};
         b.seated_painted.clear();
@@ -1221,7 +1302,7 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
     // THE MAP'S BLEND AT THE ACT'S END (canvas_scroll.h's THE MAP'S BLEND,
     // WHERE IT STARTS), ahead of the camera's answer, which reads its
     // verdict.
-    const GuiMapSettle st = settle_map_blend(a, act);
+    const GuiMapSettle st = settle_map_blend(a, act, run_step);
     const bool started = st.start == GuiMapBlendStart::Started;
     const bool by_marks = moved && f.animated_write && !f.at_once_write;
     // THE CAMERA RIDES THE BLEND (THE LADDER): where the blend that started
@@ -1241,7 +1322,8 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
     bool joined = false;
     if (rides) {
         if (a.flying) restore_displayed_mirror(app, a);
-        fly_camera(a.shown, after, a.flying, /*with_blend=*/true);
+        fly_camera(a.shown, after, a.flying, /*with_blend=*/true,
+                   /*run_paces=*/false);
         joined = f.live;
         if (joined) f.act = act;
     }
@@ -1277,11 +1359,18 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
     // THE PICTURE IS THE SAME (canvas_scroll.h's WHICH MOVES): the one the
     // act began on, or one whose map the act wrote and NOTHING TRAVELS under
     // (the start's own answer: every instant stands where it was painted).
-    const bool can_fly =
+    const bool same_picture =
         (now == a.picture || st.start == GuiMapBlendStart::NothingTravels) &&
         !app.loading && audio.total_frames() > 0 &&
-        !canvas_scroll_veiled(app, audio, keyboard_modal_editor_active()) &&
-        gui_animators_enabled();
+        !canvas_scroll_veiled(app, audio, keyboard_modal_editor_active());
+    const bool can_fly = same_picture && gui_animators_enabled();
+    // A RUN'S STEP PACES ITS CAMERA (canvas_scroll.h's THE CAMERA IN FLIGHT,
+    // A RUN'S STEP PACES ITS CAMERA): the act is a step of a held key's run
+    // that flies by its marks, and it did not find its subject off screen
+    // (that page is a tap's flight). THE HAND'S OWN MOTION ANSWERS TO NO
+    // "Remove animations" (THE PACED SHARE): the paced flight starts, and
+    // one in the air goes on, with the system's animations off.
+    const bool run_paces = step_paces && by_marks && !f.found_write;
     // A FLIGHT WHOSE BLEND THE ENTRY LANDED AND NO ARM ABOVE TOOK UP AGAIN
     // FLIES ON OVER THE LIVE MAP, FROM A CAMERA OF THE LIVE SONG (THE
     // LADDER's THE CAMERA RIDES THE BLEND, WHAT ENDS IT; a play's start under
@@ -1300,8 +1389,8 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
         if (shown != a.shown) f.path = shown;
     }
     const bool rebased = shown != a.shown;
-    if (by_marks && can_fly) {
-        fly_camera(shown, after, a.flying, /*with_blend=*/false);
+    if (by_marks && (can_fly || (same_picture && run_paces))) {
+        fly_camera(shown, after, a.flying, /*with_blend=*/false, run_paces);
         // THE ACT'S FLAG MOTIONS RUN BESIDE ITS FLIGHT (THE LADDER), a held
         // Move on the flight's own share (its act the flight's).
         if (f.live) f.act = act;
@@ -1315,12 +1404,13 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
         // Move of the act that flew it leaves the share and goes on from
         // where it was painted (the flight is this act's from here,
         // step_flag_widths' one rule).
-        fly_camera(shown, after, /*was_flying=*/true, /*with_blend=*/false);
+        fly_camera(shown, after, /*was_flying=*/true, /*with_blend=*/false,
+                   /*run_paces=*/false);
         if (f.live) f.act = act;
         else        f.landing_unpainted = true;
         return;
     }
-    if (!moved && a.flying && can_fly) {
+    if (!moved && a.flying && (can_fly || (same_picture && f.paced))) {
         seat_camera_pose(app, a.shown);
         viewport.owe_camera_frame();
         return;
@@ -1331,6 +1421,7 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
         // finished, and the frame owes its picture.
         f.live          = false;
         f.carries_blend = false;
+        f.paced         = false;
         f.spring.land(1.0);
         let_go_flight_edges(app.canvas_scroll, /*finish=*/true);
         f.landing_unpainted = true;
@@ -1364,6 +1455,12 @@ void GuiInputHandler::restore_camera_after_reading(const GuiCameraAct& a) {
 // had; the camera written back is the one shown (`shown`, the clamped). A
 // landing nothing visible separates from where the flight starts stands at
 // once, an edge a flight fed finished with it.
+// `run_paces` (end_camera_act's alone, and never with `with_blend`): THE
+// ACT IS A STEP OF A HELD KEY'S RUN AND ITS CAMERA RIDES THE RUN'S PACE
+// (canvas_scroll.h's A RUN'S STEP PACES ITS CAMERA): the share is handed
+// over at the pace of the act's leg on the leg's clock (act_run_leg) in
+// place of the camera's rate on the spring, and the flight is marked paced
+// (GuiCameraFlight::paced), as it is where it takes a paced blend's share.
 // `with_blend`: THE FLIGHT TAKES THE SHARE OF THE MAP'S BLEND the act's end
 // has just started (THE LADDER's THE CAMERA RIDES THE BLEND; end_camera_act
 // its one caller with it): the at-rest test over the sum of the two travels,
@@ -1377,7 +1474,8 @@ void GuiInputHandler::restore_camera_after_reading(const GuiCameraAct& a) {
 // so the retarget starts from it and not from a path the live walls cut.
 void GuiInputHandler::fly_camera(const GuiCameraPose& shown,
                                  const GuiCameraPose& landing,
-                                 bool was_flying, bool with_blend) {
+                                 bool was_flying, bool with_blend,
+                                 bool run_paces) {
     GuiCameraFlight& f = app.camera_flight;
     GuiMapBlend&     b = app.map_blend;
     end_canvas_fling(app.canvas_scroll, playback);
@@ -1404,6 +1502,7 @@ void GuiInputHandler::fly_camera(const GuiCameraPose& shown,
     if (!(camera_change > 0.0)) {
         f.live          = false;
         f.carries_blend = false;
+        f.paced         = false;
         f.spring.land(1.0);
         let_go_flight_edges(app.canvas_scroll, /*finish=*/true);
         if (was_flying) {
@@ -1429,6 +1528,9 @@ void GuiInputHandler::fly_camera(const GuiCameraPose& shown,
     double change   = camera_change;
     double velocity = travel != 0.0 ? camera_rate / travel : 0.0;
     GuiSpringClock clock = was_flying ? f.spring.clock() : GuiSpringClock{};
+    // WHETHER THE SHARE IS PACED (GuiCameraFlight::paced): the blend's paced
+    // share taken below, or a run's step's own leg where no blend is taken.
+    bool paced = false;
     if (with_blend) {
         const GuiMapBlend::Carry& c = b.carry;
         change = 0.25 / (0.25 / camera_change + b.travel_px);
@@ -1449,6 +1551,21 @@ void GuiInputHandler::fly_camera(const GuiCameraPose& shown,
         if (b.paced) {
             velocity = b.spring.velocity;
             clock    = b.spring.clock();
+            paced    = true;
+        }
+    } else if (run_paces) {
+        // A RUN'S STEP PACES ITS CAMERA (canvas_scroll.h's THE CAMERA IN
+        // FLIGHT; end_camera_act says when): the share from 0 at `from` to
+        // 1 at the landing on THE ACT'S LEG (act_run_leg, read here while
+        // this spring still holds the ride it replaces: the time that ride
+        // had left and its clock), its pace 1 / T, in place of the camera's
+        // rate re-based on the spring. One leg for everything the step
+        // moves, so a flag's Move asked in the same act arrives with it.
+        const GuiRunLeg leg = act_run_leg(app, 0.0, GuiSpringClock{});
+        if (leg.time > 0.0) {
+            velocity = 1.0 / leg.time;
+            clock    = leg.clock;
+            paced    = true;
         }
     }
     f.from       = from;
@@ -1463,6 +1580,7 @@ void GuiInputHandler::fly_camera(const GuiCameraPose& shown,
     f.spring.hand_over(1.0, 0.0, velocity, change, clock);
     f.live          = true;
     f.carries_blend = with_blend;
+    f.paced         = paced;
     // THE FLIGHT TAKES THE BLEND'S SHARE: the blend's own spring is put by,
     // and the camera shown goes back into the fields as a camera of the
     // SHOWN map's domain (the map as painted at this instant), its total
@@ -1530,7 +1648,8 @@ void GuiInputHandler::place_camera_frame(double share) {
 void land_camera_flight_now(Viewport& viewport) {
     AppState&        app = viewport.app;
     GuiCameraFlight& f   = app.camera_flight;
-    f.live = false;
+    f.live  = false;
+    f.paced = false;
     f.spring.land(1.0);
     let_go_flight_edges(app.canvas_scroll, /*finish=*/true);
     seat_camera_pose(app, f.to);
@@ -1585,7 +1704,8 @@ bool GuiInputHandler::stop_camera_flight() {
     GuiCameraFlight& f = app.camera_flight;
     if (!f.live) return false;
     if (camera_flight_overtaken()) return true;
-    f.live = false;
+    f.live  = false;
+    f.paced = false;
     f.spring.land(1.0);
     let_go_flight_edges(app.canvas_scroll, /*finish=*/false);
     // A CAMERA SHOWN IN THE SHOWN MAP'S DOMAIN BECOMES A CAMERA OF THE LIVE
@@ -1626,7 +1746,8 @@ bool GuiInputHandler::camera_flight_overtaken() {
     if (camera_pose(app) == f.placed &&
         camera_picture(app, audio) == f.picture)
         return false;
-    f.live = false;
+    f.live  = false;
+    f.paced = false;
     f.spring.land(1.0);
     let_go_flight_edges(app.canvas_scroll, /*finish=*/false);
     if (f.carries_blend) land_map_blend(viewport);
@@ -1667,8 +1788,7 @@ void GuiInputHandler::step_camera_flight(int64_t frame_ns) {
     // canvas_scroll.h's THE PACED SHARE.)
     if (app.loading || audio.total_frames() <= 0 ||
         canvas_scroll_veiled(app, audio, keyboard_modal_editor_active()) ||
-        (!gui_animators_enabled() &&
-         !(f.carries_blend && app.map_blend.paced))) {
+        (!gui_animators_enabled() && !f.paced)) {
         land_camera_flight_now(viewport);
         return;
     }
@@ -1685,13 +1805,15 @@ void GuiInputHandler::step_camera_flight(int64_t frame_ns) {
         (!app.map_blend.live || map_blend_picture_left())) {
         land_map_blend(viewport);
         f.carries_blend = false;
+        f.paced         = false;
         const GuiCameraPose shown = camera_pose(app);
         seat_camera_pose(app, shown);
         const GuiCameraPose live = camera_in_live_domain(app, audio, shown);
         if (live != shown) {
             f.path = live;
             seat_camera_pose(app, f.to);
-            fly_camera(live, f.to, /*was_flying=*/true, /*with_blend=*/false);
+            fly_camera(live, f.to, /*was_flying=*/true, /*with_blend=*/false,
+                       /*run_paces=*/false);
             f.act = 0;
             if (!f.live) {
                 f.landing_unpainted = true;
@@ -1699,10 +1821,12 @@ void GuiInputHandler::step_camera_flight(int64_t frame_ns) {
             }
         }
     }
-    // A PACED SHARE (canvas_scroll.h's THE PACED SHARE): the run's even
-    // pace steps the share this spring carries, no SpringForce; at its
-    // arrival both land, as at a rest.
-    if (f.carries_blend && app.map_blend.paced) {
+    // A PACED SHARE (canvas_scroll.h's THE PACED SHARE; GuiCameraFlight::
+    // paced: a paced blend's share it carries, or its own where a run's
+    // step paces its camera with no blend): the run's even pace steps the
+    // share this spring carries, no SpringForce; at its arrival the flight
+    // lands, a blend it carries with it, as at a rest.
+    if (f.paced) {
         if (step_paced_share(f.spring, camera_now_ns(frame_ns))) {
             land_camera_flight_now(viewport);
             return;
@@ -2093,6 +2217,7 @@ void land_map_blend(Viewport& viewport) {
     if (b.flown) {
         b.flown = false;
         app.camera_flight.carries_blend = false;
+        app.camera_flight.paced         = false;
         if (app.camera_domain_total != 0)
             seat_camera_pose(app, camera_pose(app));
     }
@@ -2170,12 +2295,11 @@ void GuiInputHandler::seat_map_blend() {
     b.seated_painted.clear();
     // THE PACED SHARE'S SEAT (canvas_scroll.h's THE PACED SHARE): whether
     // the blend landed here was a run's ride, and the time that ride still
-    // had at its clock (what is left of the share over its pace). AND THE
-    // ACT'S OWN BIT IS LOWERED: the door raises it after this entry where
-    // the act is a step of a held key's run (on_ui_command).
+    // had at its clock (what is left of the share over its pace). (The
+    // act's own bit, whether it is a step of a held key's run, is the
+    // flight's mark, lowered with the marks: begin_camera_act.)
     b.seated_paced = b.live && b.paced;
     b.seated_left  = 0.0;
-    b.run_step     = false;
     if (!b.live) return;
     const GuiSpring& share = b.flown ? app.camera_flight.spring : b.spring;
     if (b.seated_paced && share.velocity > 0.0)
@@ -2219,18 +2343,17 @@ void keep_act_painted_map(AppState& app) {
 // place, the plate's); where nothing travels they stand, their two maps
 // placing alike. The seat is spent either way.
 GuiMapSettle GuiInputHandler::settle_map_blend(const GuiCameraAct& a,
-                                               uint64_t act) {
+                                               uint64_t act, bool run_step) {
     GuiMapBlend& b = app.map_blend;
     const GuiCameraPicture now = camera_picture(app, audio);
     GuiMapSettle st;
     st.changed = now.map_hash != a.picture.map_hash;
     st.stood   = map_blend_stands_over(a);
-    if (st.stood) st.start = start_map_blend(st.changed);
+    if (st.stood) st.start = start_map_blend(st.changed, run_step);
     b.seated          = false;
     b.seated_flown    = false;
     b.seated_paced    = false;
     b.seated_left     = 0.0;
-    b.run_step        = false;
     b.seated_velocity = 0.0;
     b.seated_clock    = GuiSpringClock{};
     b.seated_painted.clear();
@@ -2264,15 +2387,18 @@ bool GuiInputHandler::map_blend_stands_over(const GuiCameraAct& a) const {
 // term fails, NOTHING TRAVELS where every term holds and the two maps place
 // every instant alike. `act_changed_map` is the act's end's derivation
 // (settle_map_blend; false from the tempo drag's lift, which is no act):
-// with the act's run bit it says whether the start is PACED (the rule's THE
-// PACED SHARE), and it is read for nothing else.
-GuiMapBlendStart GuiInputHandler::start_map_blend(bool act_changed_map) {
+// with the act's run bit (`run_step`: GuiCameraFlight::run_step as the
+// act's end read it, false from that lift) it says whether the start is
+// PACED (the rule's THE PACED SHARE), and neither is read for anything
+// else.
+GuiMapBlendStart GuiInputHandler::start_map_blend(bool act_changed_map,
+                                                  bool run_step) {
     GuiMapBlend& b = app.map_blend;
     // WHETHER THIS START IS PACED (canvas_scroll.h's THE PACED SHARE, the
     // rule): the act is a step of a held key's run and changed the map, or
     // it changed no map over a ride its entry landed, which goes on as it
     // was. Every other start is the spring's, as written below.
-    const bool pace = (b.run_step && act_changed_map) ||
+    const bool pace = (run_step && act_changed_map) ||
                       (b.seated_paced && !act_changed_map);
     if (!map_blend_may_run(pace)) return GuiMapBlendStart::Refused;
     const std::vector<WarpFrameMapSegment>& painted =
@@ -2351,21 +2477,21 @@ GuiMapBlendStart GuiInputHandler::start_map_blend(bool act_changed_map) {
     // never sent) is no pace: the spring's start below.
     double paced_time = 0.0;
     GuiSpringClock paced_clock{};
-    if (pace) {
+    if (pace && run_step && act_changed_map) {
+        // THE ACT'S LEG (act_run_leg, the arithmetic's one body): the ride
+        // it continues is the seat's, read there.
+        const GuiRunLeg leg = act_run_leg(app, 0.0, GuiSpringClock{});
+        paced_time  = leg.time;
+        paced_clock = leg.clock;
+    } else if (pace) {
+        // A RIDE THAT GOES ON, in the time it had, on the seat's clock.
         const int64_t now_ns = scroll_now_ns();
         paced_clock = GuiSpringClock{
             b.seated && b.seated_clock.last_frame_ns != 0
                 ? b.seated_clock.last_frame_ns
                 : now_ns,
             true};
-        const double left = b.seated_paced ? b.seated_left : 0.0;
-        paced_time =
-            b.run_step && act_changed_map
-                ? std::max(left, static_cast<double>(
-                                     now_ns - paced_clock.last_frame_ns) /
-                                     1e9) +
-                      key_repeat_period_s()
-                : left;
+        paced_time = b.seated_paced ? b.seated_left : 0.0;
     }
     // A START OVER A BLEND THE ACT'S ENTRY LANDED IS A HAND-OVER
     // (GuiSpring::hand_over): the picture was moving, so the seated clock is
@@ -2431,7 +2557,7 @@ void GuiInputHandler::lift_tempo_drag() {
     tempo_drag.commit();
     GuiMapBlend& b = app.map_blend;
     if (!let_go_of_map_hold(b)) return;
-    if (start_map_blend(/*act_changed_map=*/false) !=
+    if (start_map_blend(/*act_changed_map=*/false, /*run_step=*/false) !=
         GuiMapBlendStart::Started)
         paint_live_map_at_once(viewport, b);
 }

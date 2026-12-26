@@ -40,8 +40,9 @@
 //     undo's tap-coalesce window (long_press_timeout_ms, app_state.h;
 //     tap_coalesce_ms, undo.h);
 //   * key_repeat_delay_ms — ViewConfiguration.getKeyRepeatDelay(): the
-//     period of a held key's run, the pace at which the picture rides from
-//     cent to cent under a run of tempo steps in target view (architect
+//     period of a held key's run, the pace at which what a step moves on
+//     the canvas rides under a run — the picture from cent to cent under
+//     tempo steps in target view, the camera, a nudged flag (architect
 //     2026-12-25; key_repeat_period_s, app_state.h; canvas_scroll.h's THE
 //     PACED SHARE). THE CHROME READS THE SAME CALL AT EACH RUN'S START
 //     (UiKeys.Repeat's `delay`, the period its steps are posted at), and

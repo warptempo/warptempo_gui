@@ -226,7 +226,12 @@ TrimScrimColumns trim_scrim_columns(const AppState& app,
 void ask_flag_moves(AppState& app, std::vector<FlagMoveRow> rows,
                     const FlagMoveBasis& basis,
                     const std::vector<FlagWidthMotions::Move>& running) {
-    if (!gui_animators_enabled() || !(basis.change > 0.0)) return;
+    // UNDER A HELD KEY'S RUN THE MOVE IS PACED (render.h's A MOVE, UNDER A
+    // HELD KEY'S RUN; canvas_scroll.h's THE PACED SHARE): asked also with
+    // the system's animations off, the hand's own motion being none of
+    // them.
+    const bool paces = act_is_paced_run_step(app);
+    if ((!gui_animators_enabled() && !paces) || !(basis.change > 0.0)) return;
     FlagWidthMotions& m = app.flag_widths;
     std::stable_sort(rows.begin(), rows.end(),
                      [](const FlagMoveRow& a, const FlagMoveRow& b) {
@@ -255,8 +260,31 @@ void ask_flag_moves(AppState& app, std::vector<FlagMoveRow> rows,
         FlagWidthMotions::Move mv;
         mv.key = r.to;
         mv.act = m.act;
-        if (goes_on) mv.spring = was->spring;
-        mv.spring.animate_to(to, from, basis.change);
+        if (paces) {
+            // THE STEP'S LEG (act_run_leg): the ride it continues is the
+            // Move already in the air on this marker — what a paced one had
+            // left, its clock —, and the pace the travel from the place as
+            // shown over the leg's time. The spring only carries the place
+            // (step_paced_place steps it); no SpringForce runs.
+            double         left = 0.0;
+            GuiSpringClock clock{};
+            if (goes_on) {
+                clock = was->spring.clock();
+                if (was->paced && was->spring.velocity != 0.0)
+                    left = std::fabs(was->spring.final_position -
+                                     was->spring.value) /
+                           std::fabs(was->spring.velocity);
+            }
+            const GuiRunLeg leg = act_run_leg(app, left, clock);
+            mv.paced = leg.time > 0.0;
+            if (mv.paced)
+                mv.spring.hand_over(to, from, (to - from) / leg.time,
+                                    basis.change, leg.clock);
+        }
+        if (!mv.paced) {
+            if (goes_on) mv.spring = was->spring;
+            mv.spring.animate_to(to, from, basis.change);
+        }
         mv.anchored = was != nullptr && was->painted;
         mv.x_from = mv.anchored
                         ? was->painted_x

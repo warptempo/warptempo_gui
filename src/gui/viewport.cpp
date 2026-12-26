@@ -809,6 +809,10 @@ void Viewport::reseat_playhead(int64_t new_sample, bool own_columns,
                                                    past_right);
         lattice = ViewportLattice::Exact;
         app.camera_flight.animated_write = true;  // THE CAMERA IN FLIGHT's mark
+        // AND ITS THIRD, where the act found its subject off screen
+        // (GuiCameraFlight::found_write: under a held key's run that page
+        // is a tap's flight, never the run's pace).
+        if (!carried) app.camera_flight.found_write = true;
     }
     // THE KEEP-VISIBLE EDGE-ALIGN SUSPENDS NO FOLLOW (architect 2026-09-23):
     // a camera move onto the playhead is a move onto follow's own subject,
@@ -1558,6 +1562,10 @@ void Viewport::hold_subject_column_after_nudge(double prior_x, bool flies) {
         app.camera_flight.animated_write = true;  // THE CAMERA IN FLIGHT's mark
     else
         app.camera_flight.at_once_write = true;   // THE CAMERA IN FLIGHT's mark
+    // THE HELD COLUMN IS THE LAST WORD over a page the keep-visible made
+    // ahead of it: no subject was found off screen for this camera
+    // (GuiCameraFlight::found_write).
+    app.camera_flight.found_write = false;
     clamp_viewport_start(app, audio, ViewportLattice::Exact);
     if (app.viewport_start_sample != old_vp ||
         app.viewport_lattice_origin != old_origin)

@@ -127,7 +127,14 @@ struct GuiSpring {
     //     clock, its velocity the run's pace: the spring then CARRIES the
     //     share and do_frame never steps it, the pace taking it to its
     //     landing (canvas_scroll.h's THE PACED SHARE; step_paced_share), and the
-    //     flight that takes such a share carries it the same way;
+    //     flight that takes such a share, or whose camera a run's step paces
+    //     with no blend, carries its share the same way;
+    //   * a flag's Move under a held key's run (FlagWidthMotions, render.h's
+    //     A MOVE; ask_flag_moves, app_state.cpp): a hand-over on the step's
+    //     leg, its velocity the pace, the spring carrying the shown place
+    //     (step_paced_place); and a Move asked fresh over a moving picture
+    //     (GuiInputHandler::end_camera_act), a hand-over on the share's
+    //     clock;
     //   * the slide (GuiCanvasSlide, canvas_scroll.h): a new slide is fresh;
     //     ITS TURN is a hand-over, running the share back from where it
     //     stands with its velocity negated;
