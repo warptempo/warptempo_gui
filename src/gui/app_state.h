@@ -8110,10 +8110,11 @@ struct AppState {
     //              reader keeps an arm for one. The invariant is by
     //              construction; nothing asserts it. LIVE — sounding;
     //              PAUSED — an item the transport
-    //              parked, AT WHATEVER FRAME, the natural end's rest AT THE
-    //              ITEM'S END included (architect 2026-10-26 ~23:55: it
-    //              continues if there is a next track and stops dead where
-    //              it is otherwise). PAUSED AT FRAME ZERO IS PAUSED, NOT IDLE,
+    //              parked, AT WHATEVER FRAME, the rest AT THE ITEM'S END
+    //              included (a paused seek to the end, or a natural end
+    //              whose next play refused to decode: the player otherwise
+    //              always loops, architect 2026-12-26,
+    //              GuiRenderPlayer::on_natural_end). PAUSED AT FRAME ZERO IS PAUSED, NOT IDLE,
     //              and that is why this is a field rather than a reading of
     //              `resume_frame`: the tick's no-device arm parks a wav that
     //              never sounded a frame, and the next Play must resume THAT
@@ -8161,13 +8162,18 @@ struct AppState {
     //              invariant at `transport`): the SCRUB section's `live` bit
     //              is false then and a Begin is refused at the door
     //              (player_scrub_takes_press);
-    //   `repeat_one` ONE OF NOTHING LOOPS' TWO SANCTIONED EXCEPTIONS (architect
-    //              2026-08-28; the other is the car's loop of the trim
-    //              on the project transport, 2026-09-17): a two-state toggle — off, or repeat the
-    //              ONE item — with no repeat-all ("the user can just press
-    //              play once the playlist finishes... repeat one is much more
-    //              useful"). While it stands, the natural end replays the item
-    //              from its start instead of advancing. SESSION-ONLY AND LIT
+    //   `repeat_one` WHICH LOOP THE PLAYER RUNS — THE PLAYER ALWAYS LOOPS,
+    //              one of NOTHING LOOPS' two sanctioned exceptions (the
+    //              other the car's loop of the trim on the project
+    //              transport, 2026-09-17): a two-state toggle (architect
+    //              2026-08-28). LIT, THE ONE ITEM: the natural end replays it
+    //              from its start instead of advancing. DARK, THE ITEM'S
+    //              FOLDER: the natural end plays the folder's next wav, its
+    //              last running on into its first (architect 2026-12-26:
+    //              "On the player, everything's an infinite loop"; "if
+    //              repeat 1 is not lit, it implies repeat all"), so a
+    //              finished folder never rests on its last file and a folder
+    //              of one wav replays it either way. SESSION-ONLY AND LIT
     //              BY DEFAULT: TRUE at every open() (architect 2026-09-11 —
     //              the default is repeat the one item, and the button keeps
     //              its name and its glyph rather than inverting into a "play
@@ -8175,11 +8181,9 @@ struct AppState {
     //              and no device-config key. THE OPEN IS ITS ONE RESET: the
     //              lamp forgets at the close and survives everything in
     //              between, the Up act's unload included — going up a folder
-    //              is not an open. WITH IT DARK, A NATURAL END AT THE
-    //              FOLDER'S LAST WAV IS THE ORDINARY PAUSED REST at that
-    //              item's end, no restart at the folder's first (architect
-    //              2026-08-31, "we simplify — play on last file means play
-    //              last file");
+    //              is not an open. THE PLAY KEY AT AN ITEM'S END takes the
+    //              same answer, lit this item from its start, dark the
+    //              folder's next wav (GuiRenderPlayer::resume's end rule);
     //   `pending_load` the entry the standing LOAD_IN_PLACE_CONFIRM prompt
     //              asks about; consumed by its Load, dropped by its Cancel. It
     //              is one of that prompt's TWO subjects — the `h` view's is
@@ -9514,9 +9518,12 @@ bool render_player_delete_all_actionable(const AppState& a);
 bool render_player_share_actionable(const AppState& a);
 
 // WOULD THE NEXT TRACK PLAY — the folder's forward step's wall (2026-09-04),
-// its own leading refusals in its own order: an item must be bound, and it
-// must not be the last wav of the folder it was played from. Nothing loops,
-// so the folder's end is a wall and not a wrap. TWO READERS: the step itself
+// its own leading refusals in its own order: an item must be bound, and its
+// index must name a wav of the folder it was played from. THE FOLDER LOOPS
+// (architect 2026-12-26: "On the player, everything's an infinite loop"),
+// so the last wav's next is the first and the folder's end is no wall; what
+// it refuses is no item, an index outside the listing and an empty listing.
+// TWO READERS: the step itself
 // (GuiRenderPlayer::advance_to_next_in_item_folder, whose silent return this
 // IS, shared by resume()'s end rule and the natural end's auto-advance) and
 // resume()'s end rule ahead of that step. No key presses it: the tablet's
@@ -9571,8 +9578,9 @@ inline std::optional<int64_t> render_player_seek_landing(const AppState& a,
 // skips' faces pass). nullopt where the seek refuses or the rate
 // is none. THE EDGE IS THE SEEK'S CLAMP: within the item's first 3 s Skip
 // Back lands on its first frame; within its last 3 s a resting Skip Forward
-// lands on its end (the natural end's rest, Play there resume()'s end rule:
-// the next wav of the folder, else this item from its start) and a LIVE one
+// lands on its end (Play there resume()'s end rule: with Repeat One lit
+// this item from its start, dark the folder's next wav, its last running on
+// into its first) and a LIVE one
 // one short of the last frame, the item playing out at once and the natural
 // end answering.
 inline std::optional<int64_t> render_player_skip_landing(

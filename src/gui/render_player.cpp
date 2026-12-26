@@ -722,15 +722,18 @@ PlayerPlayFace render_player_play_face(const AppState& a) {
 }
 
 // THE NEXT TRACK'S WALL (the contract at the declaration, app_state.h): an
-// item must be bound, and it must not be the last of its folder — nothing
-// loops, so the folder's end is where the step stops. The terms are the
-// step's own leading refusals in its own order (item_index is written with
-// the item in play_wav and cleared with it in unload_item).
+// item must be bound, and its index must name a wav of the folder it was
+// played from. THE FOLDER LOOPS (architect 2026-12-26), so the last wav's
+// next is the first and no place in a folder is a wall: what is left to
+// refuse is no item, an index outside the listing, and an empty listing
+// (which no index names). The terms are the step's own leading refusals in
+// its own order (item_index is written with the item in play_wav and
+// cleared with it in unload_item).
 bool render_player_next_track_actionable(const AppState& a) {
     const AppState::RenderPlayer& rp = a.render_player;
     if (rp.item.empty() || rp.frames <= 0) return false;
     const int n = static_cast<int>(rp.item_folder.size());
-    return rp.item_index >= 0 && rp.item_index + 1 < n;
+    return rp.item_index >= 0 && rp.item_index < n;
 }
 
 // THE FOOT ROW'S ENABLED BIT — the contract, the per-act arms' rationale
@@ -1133,18 +1136,22 @@ void GuiRenderPlayer::resume() {
     if (rp.item.empty() || rp.frames <= 0) return;
     if (rp.transport == Transport::Live) return;
     if (rp.frames < 2) return;
-    // RESUME: from the resume point. THE PLAY KEY AT THE END (architect
-    // 2026-10-26, "next track if there is one, otherwise play from the
-    // start"): a point in the item's last frame or at its end (the natural
-    // end's rest, a paused seek to the end) CONTINUES where there is
-    // something to continue to — with the REPEAT ONE lamp lit this item from
-    // its start (the lamp's own answer at the end), else the next wav of the
-    // item's folder through the shared forward step (whose refused decode
-    // has raised its own card and is the press's answer: a rare non-silent
-    // fault, no recovery) — and otherwise plays this item from its start in
-    // the same press. A press always sounds; the automatic rewind is what
-    // the ruling refused. THE RULE IS THE KEY'S ALONE: the scrub's drop
-    // resumes through resume_at, which never runs it.
+    // RESUME: from the resume point. THE PLAY KEY AT THE END TAKES THE
+    // NATURAL END'S ANSWER (architect 2026-10-26, "next track if there is
+    // one, otherwise play from the start"; the player always loops, architect
+    // 2026-12-26: "if I play through a whole playlist and repeat isn't on,
+    // the last song just plays again when I hit play. It should be the first
+    // song"): a point in the item's last frame or at its end (a paused seek
+    // to the end, the rest a refused step left) plays, with the REPEAT ONE
+    // lamp lit, this item from its start, and with it dark the next wav of
+    // the item's folder through the shared forward step, the last running on
+    // into the first (whose refused decode has raised its own card and is the
+    // press's answer: a rare non-silent fault, no recovery). The from-0 arm
+    // below also answers the step's wall, which refuses only a state with no
+    // folder to walk (render_player_next_track_actionable). A press always
+    // sounds; the automatic rewind is what the 2026-10-26 ruling refused.
+    // THE RULE IS THE KEY'S ALONE: the scrub's drop resumes through
+    // resume_at, which never runs it.
     int64_t from = rp.resume_frame;
     if (from >= rp.frames - 1) {
         if (!rp.repeat_one && render_player_next_track_actionable(app)) {
@@ -1165,7 +1172,7 @@ void GuiRenderPlayer::resume_at(int64_t frame) {
     // LIVE SEEK's end rule and never the PLAY key's): the item stays the one
     // grabbed, and a target in its last frame or at its end stops one short
     // of the last frame as seek_to's live arm does, so the natural end takes
-    // over at once — the next track or the rest dead at the end, the one
+    // over at once — Repeat One's replay or the folder's next wav, the one
     // rule's answer (on_natural_end).
     play_live_from(std::clamp<int64_t>(frame, 0, rp.frames - 2));
 }
@@ -1403,19 +1410,22 @@ void GuiRenderPlayer::car_seek(bool forward) {
 // THE FOLDER'S FORWARD STEP, ONE BODY FOR ITS TWO CALLERS (2026-09-04):
 // the natural end's auto-advance and resume() — THE PLAY KEY AT THE END, its
 // end rule continuing to the next wav (architect 2026-10-26). Never across
-// folders and never a wrap — the wall is the step's own owner
+// folders, and THE FOLDER LOOPS (architect 2026-12-26, "On the player,
+// everything's an infinite loop"): after the last wav the first, so a folder
+// of one wav steps onto that wav again. The wall is the step's own owner
 // (render_player_next_track_actionable), which resume()'s end rule asks
-// ahead of the step, so the two callers ask one question. Returns whether the
-// next wav was bound — play_wav's verdict, true also where the device refused
-// the launch and the new item rests PAUSED at its start under that card
-// (rest_if_launch_refused); a refused decode has raised its own card and left
-// the item where it was, which is what lets the natural end's Repeat One arm
-// and its rest read this as "nothing happened".
+// ahead of the step, so the two callers ask one question. ONE STEP, ONE
+// VERDICT: the step tries the one next wav and never walks on past it.
+// Returns whether the next wav was bound — play_wav's verdict, true also
+// where the device refused the launch and the new item rests PAUSED at its
+// start under that card (rest_if_launch_refused); a refused decode has
+// raised its own card and left the item where it was, which is what lets
+// the natural end's rest read this as "nothing happened".
 bool GuiRenderPlayer::advance_to_next_in_item_folder() {
     if (!render_player_next_track_actionable(app)) return false;
     const AppState::RenderPlayer& rp = app.render_player;
     const std::vector<Row> folder = rp.item_folder;
-    const int i = rp.item_index + 1;
+    const int i = (rp.item_index + 1) % static_cast<int>(folder.size());
     return play_wav(folder[static_cast<size_t>(i)].path, folder, i,
                     /*tapped=*/false);
 }
@@ -1431,21 +1441,19 @@ void GuiRenderPlayer::on_natural_end() {
     // bit is already down (the audio thread's terminal exchange lowered it)
     // but stop() is the quiescence proof the
     // next rebind requires, and the body's player fork takes the transport
-    // down behind it to PAUSED — the tick's own natural-end shape. AT THE END
-    // IT CONTINUES IF THERE IS A NEXT TRACK AND STOPS DEAD WHERE IT IS
-    // OTHERWISE (architect 2026-10-26, "advance to the next one if
-    // possible"; the score viewer's one rule): the two arms below play again
-    // and take LIVE with them — or, the device refusing that launch, rest the
-    // item they bound PAUSED AT ITS START under the card
-    // (rest_if_launch_refused) — and where neither binds one the transport
-    // stays PAUSED AT THE ITEM'S END — the time label reading its length,
-    // the knob at the right, the scrub live, the Play button reading PLAY, whose press
-    // at that rest is resume()'s end rule.
+    // down behind it to PAUSED — the tick's own natural-end shape. THE
+    // PLAYER HAS NO END OF ITS OWN (architect 2026-12-26: "On the player,
+    // everything's an infinite loop"; "if repeat 1 is not lit, it implies
+    // repeat all"): the two arms below play again and take LIVE with them —
+    // or, the device refusing that launch, rest the item they bound PAUSED AT
+    // ITS START under the card (rest_if_launch_refused) — and where neither
+    // binds one, its file refusing to decode, the transport stays PAUSED AT
+    // THE ITEM'S END — the time label reading its length, the knob at the
+    // right, the scrub live, the Play button reading PLAY, whose press at
+    // that rest is resume()'s end rule.
     playback_lifecycle.stop_playback_if_playing();
-    // REPEAT ONE, ONE OF NOTHING LOOPS' TWO SANCTIONED EXCEPTIONS (architect
-    // 2026-08-28; the other is the car's loop of the trim on the project
-    // transport, 2026-09-17, which reaches no player audio): the lamp
-    // replays THIS item from its start through the
+    // REPEAT ONE LIT (architect 2026-08-28): the lamp replays THIS
+    // item from its start through the
     // player's own play road — the same road a user's Play takes, so the item
     // stays the transport's, the head unit is published at the edge as any
     // play publishes, and there is no second launch here. It outranks the
@@ -1468,21 +1476,18 @@ void GuiRenderPlayer::on_natural_end() {
                        /*tapped=*/false);
         return;
     }
-    // AUTO-ADVANCE WITHIN THE ITEM'S FOLDER ONLY (2026-08-28), never across
-    // folders and never a wrap: the next wav of the list the item was played
-    // from, or the rest at the item's end. THE WALK IS ONE BODY
-    // (2026-09-04), shared with resume()'s end rule, so the two cannot walk
-    // different folders.
+    // THE LAMP DARK, THE FOLDER LOOPS (architect 2026-12-26): the next wav of
+    // the list the item was played from (2026-08-28, never across folders),
+    // after its last wav its first. THE WALK IS ONE BODY (2026-09-04), shared
+    // with resume()'s end rule, so the two cannot walk different folders.
     if (advance_to_next_in_item_folder()) return;
-    // THE FOLDER IS AT ITS END (or the next wav refused to decode, its own
-    // words on a card and the item unchanged) and the transport STOPS DEAD:
-    // PAUSED at the item's end, so the next Play replays THIS item from its
-    // start (resume()'s end rule, the folder's end having nothing next).
-    // NOTHING DISTINGUISHES THIS REST from any other rest at an item's end
-    // (architect 2026-08-31: "we simplify — play on last file means play
-    // last file"): the next Play never starts the folder's first file.
+    // THE STEP BOUND NOTHING: the next wav refused to decode, its own words
+    // on a card and the item unchanged (or the step's wall refused a state
+    // with no folder to walk). The transport rests PAUSED at the item's end
+    // and nothing walks on past the refused file: one step, one verdict. The
+    // next Play there is resume()'s end rule, which tries that same step.
     //
-    // The player has finished and the head unit is looking at a session that
+    // The player has stopped and the head unit is looking at a session that
     // says so.
 }
 

@@ -168,7 +168,8 @@
 // it); any value >= 0 is the DOMAIN frame the render body wraps to when the
 // read position reaches the window's end (play_loop below: the car's loop of
 // the trim, architect 2026-09-17 — NOTHING LOOPS' second sanctioned exception
-// beside the render player's Repeat One). The engine keeps it in the command
+// beside the render player's own loop, which replays and advances through
+// fresh launches and never sets this word). The engine keeps it in the command
 // packet's third word (playback_common.h).
 constexpr int64_t kPlaybackNoLoop = -1;
 
@@ -269,7 +270,7 @@ public:
 
     // THE LOOPING LAUNCH (architect 2026-09-17, the car's play of the trim
     // with the render player closed — NOTHING LOOPS' second sanctioned
-    // exception, beside the render player's Repeat One): plays [start_sample,
+    // exception, beside the render player's own loop): plays [start_sample,
     // end_sample) and then WRAPS TO `loop_begin` FOREVER, until stop() or a
     // newer publish supersedes it. Every clause of play()'s contract holds —
     // the same packet, the same generation, the same supersession — with one

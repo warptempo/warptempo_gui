@@ -27,9 +27,8 @@
 // the invariant at AppState::RenderPlayer::transport), rests with the time label
 // at zero and the slider at its left end — so the row is the answer and a
 // sentence would only repeat it. THE REFUSAL ITSELF STANDS: a seek with no
-// item refuses (the dead slider). THE ITEM FOLDER'S END, on the same
-// reasoning: NOTHING LOOPS, so an end is an end, and the item resting at its
-// end on the listing's last line answers it at a glance.
+// item refuses (the dead slider). THE ITEM FOLDER HAS NO END to refuse at:
+// the player always loops (architect 2026-12-26; the rule below).
 // Every refusal with a single site keeps its literal where it fires, and
 // the DECODE's own sentences — which report a fact no surface shows — take
 // GuiRenderPlayer::status.
@@ -121,7 +120,7 @@
 // glyph on its row, and THE AUTO-ADVANCE AND resume()'S END RULE (the PLAY
 // key at the item's end) walk ITS
 // FOLDER'S wav list as it was listed when the item was played — never another
-// folder and never a wrap — less any render the player's own Delete has
+// folder, its last wav running on into its first — less any render the player's own Delete has
 // removed since (delete_render strikes it, so nothing walks into a file that
 // is gone). Every listing is built when its folder is entered or a delete
 // changes it, and never kept fresh otherwise.
@@ -150,42 +149,48 @@
 // and not a remembered place. ENTERING a folder names nothing to seat on and
 // stays memory-less either way (the arms are at rebuild_rows).
 //
-// NOTHING LOOPS, WITH TWO SANCTIONED EXCEPTIONS — this one, REPEAT ONE
-// (architect 2026-08-28), and the car's loop of the trim on the PROJECT
-// transport with this player closed (GuiCarTransport, architect 2026-09-17,
-// which reaches no player audio): the player's lamp is a two-state toggle, off or repeat
-// the ONE item ("the user can just press play once the playlist finishes...
-// repeat one is much more useful", which is why there is no repeat-all), and
-// while it stands THE NATURAL END REPLAYS THE ITEM FROM ITS START through the
-// player's own play road instead of advancing — AND IT OUTRANKS THE ADVANCE
-// WHETHER THE REPLAY SOUNDS OR REFUSES: a replay that cannot decode (the file
-// deleted or republished in another shape while it played) leaves its own
-// words on a notification card and the transport resting on that item at its
-// start, never the folder's next wav. It is the
-// whole of the player's exception: nothing else in the product plays anything
-// twice by itself but the car's loop, and the state is session-only (LIT at
+// THE PLAYER ALWAYS LOOPS — ONE OF NOTHING LOOPS' TWO SANCTIONED EXCEPTIONS,
+// the other the car's loop of the trim on the PROJECT transport with this
+// player closed (GuiCarTransport, architect 2026-09-17, which reaches no
+// player audio). THE PLAYER HAS NO END OF ITS OWN (architect 2026-12-26: "On
+// the player, everything's an infinite loop"; "if repeat 1 is not lit, it
+// implies repeat all"), and its REPEAT ONE lamp (architect 2026-08-28), a
+// two-state toggle, says which loop:
+//   LIT, THE ONE ITEM: THE NATURAL END REPLAYS THE ITEM FROM ITS START
+//     through the player's own play road instead of advancing — AND IT
+//     OUTRANKS THE ADVANCE WHETHER THE REPLAY SOUNDS OR REFUSES: a replay
+//     that cannot decode (the file deleted or republished in another shape
+//     while it played) leaves its own words on a notification card and the
+//     transport resting on that item at its end, never the folder's next wav.
+//   DARK, THE ITEM'S FOLDER: THE NATURAL END PLAYS THE FOLDER'S NEXT WAV FROM
+//     ITS START, the last running on into the first, so a folder of one wav
+//     replays it, lit or dark ("What I definitely want to avoid is that ...
+//     if I play through a whole playlist and repeat isn't on, the last song
+//     just plays again when I hit play. It should be the first song").
+// The state is session-only (LIT at
 // every open, architect 2026-09-11 — his default is repeat the one item,
 // the button's name and glyph kept rather than inverting the lamp into a
 // "play through" — and
 // serialized nowhere; the open is its one reset, so it forgets at the close
-// and survives everything in between). THE LAMP GOVERNS THE NATURAL END
-// ALONE: the tablet's next track is a tap on the list (architect
+// and survives everything in between). THE LAMP GOVERNS WHAT FOLLOWS AN
+// ITEM'S END ALONE, the natural end and the Play key there: the tablet's next
+// track is a tap on the list (architect
 // 2026-12-05), which plays the file tapped under a lit lamp exactly as under
 // a dark one.
 //
-// AT THE END IT CONTINUES IF THERE IS A NEXT TRACK AND STOPS DEAD WHERE IT IS
-// OTHERWISE (architect 2026-10-26, "advance to the next one if
-// possible"; the score viewer's one rule): AT THE FOLDER'S LAST WAV, with the
-// lamp off, the transport stops PAUSED with the item resting AT ITS END — the
-// time label at its length, the knob at the right — AND THAT IS ALL IT MEANS: the
-// next Play replays that last file from its start (architect 2026-08-31: "we
-// simplify — play on last file means play last file"; resume()'s end rule,
-// which continues to the next wav where one exists, a paused seek to the end
-// being the other road to that rest). A scrub dropped at the end of a live
+// AT AN ITEM'S END (architect 2026-10-26, "advance to the next one if
+// possible", with the loop above always something to advance to) THE
+// TRANSPORT RESTS ONLY WHERE THE NEXT PLAY REFUSES: a next wav or a replay
+// that will not decode leaves the transport PAUSED with the item resting AT
+// ITS END — the time label at its length, the knob at the right — and the
+// step is tried once, never walking on past the refused file. A paused seek
+// to the end is the other road to that rest. THE PLAY KEY THERE takes the
+// lamp's answer (resume()'s end rule): lit this item from its start, dark the
+// folder's next wav. A scrub dropped at the end of a live
 // item reaches the natural end too (the drop resumes at its place through
 // the live seek's clamp, never the PLAY key's end rule — resume_at, the
-// Scrub command's door, GuiInputHandler::on_ui_command). The car's Play at that rest
-// replays the last track, which is also the row the band is resting on.
+// Scrub command's door, GuiInputHandler::on_ui_command). The car's Play at
+// that rest is the Play key's (car_toggle).
 //
 // THE ITEM IS A WAV PLAYED AS IT IS, AT ITS OWN RATE: decoded through the
 // in-tree WAV reader (wav_read_full, audio_io — called, never changed) after
@@ -557,10 +562,11 @@ struct GuiRenderPlayer {
     //   cursor at 0 answers PAUSED here and resumes its own item), IDLE no
     //   item bound (the invariant at the field):
     //     LIVE    -> pause it.
-    //     PAUSED  -> resume it — at the item's end (the natural end's rest)
-    //                the next wav of its folder where one exists, this item
-    //                from its start otherwise or under a lit REPEAT ONE
-    //                (resume()'s end rule, architect 2026-10-26).
+    //     PAUSED  -> resume it — at the item's end this item from its
+    //                start under a lit REPEAT ONE, the next wav of its
+    //                folder under a dark one, the last on into the first
+    //                (resume()'s end rule, architect 2026-10-26 and
+    //                2026-12-26).
     //     IDLE    -> nothing.
     //
     // THE THREE ROW ARMS RUN open_row, the row tap's own body, so the acts
@@ -608,9 +614,10 @@ struct GuiRenderPlayer {
     // engine's position — and resume() — any rest plays from the resume
     // point, and A POINT IN THE ITEM'S LAST FRAME OR AT ITS END (THE PLAY KEY
     // AT THE END, architect 2026-10-26: "next track if there is one,
-    // otherwise play from the start") continues to the folder's next wav
-    // where one exists with the REPEAT ONE lamp dark, and replays this item
-    // from its start otherwise — THAT END RULE IS THE PLAY KEY'S ALONE. The
+    // otherwise play from the start"; the player always loops, architect
+    // 2026-12-26) continues to the folder's next wav, the last on into the
+    // first, with the REPEAT ONE lamp dark, and replays this item from its
+    // start with it lit — THAT END RULE IS THE PLAY KEY'S ALONE. The
     // scrub (THE SOUND PAUSES WHILE THE SCRUB IS HELD, the Scrub command's
     // door, GuiInputHandler::on_ui_command) pauses a live item at its Begin
     // through pause() and plays it on at its End through resume_at(frame): the item the Begin
@@ -632,7 +639,9 @@ struct GuiRenderPlayer {
     // REPEAT ONE (architect 2026-08-28) — one of the row's two lamps (the
     // Archive lamp the other, toggle_archive), flipped by
     // its button: while it stands the natural end replays the
-    // item from its start instead of advancing. Session-only state
+    // item from its start instead of advancing; dark, the natural end plays
+    // the folder's next wav, the last on into the first (THE PLAYER ALWAYS
+    // LOOPS, architect 2026-12-26, the head of this file). Session-only state
     // (AppState::RenderPlayer::repeat_one, LIT at every open,
     // 2026-09-11), and this is its ONE writer past that reset; the OVERLAY
     // section carries the lamp, and it touches no transport.
@@ -664,8 +673,9 @@ struct GuiRenderPlayer {
     //   keys are grey. Back within the item's first 3 s lands on its first
     //   frame. Forward within its last 3 s: a LIVE item lands one short of
     //   its last frame and plays out at once, THE NATURAL END answering
-    //   (Repeat One's replay, else the folder's next wav, else the rest at
-    //   the item's end); a PAUSED one rests at the item's end, where Play is
+    //   (Repeat One's replay, else the folder's next wav, the last on into
+    //   the first; the rest at the item's end only where that play refuses
+    //   to decode); a PAUSED one rests at the item's end, where Play is
     //   resume()'s end rule. A silent no-op where the form would not move the
     //   position (render_player_skip_actionable, app_state.h, which the keys'
     //   faces read for both forms).
@@ -724,17 +734,18 @@ struct GuiRenderPlayer {
     //   kCarSeekSeconds it lands on the item's start; forward inside its last
     //   kCarSeekSeconds a live item lands on its last frames (seek_to's live
     //   clamp), so it plays out at once and THE NATURAL END answers — Repeat One's replay
-    //   of this item, else the next wav of its folder, else the rest paused at
-    //   the item's end — the same answer the item reaching its end by itself
-    //   gives, never a wrap of the folder. A paused item's resume point moves;
+    //   of this item, else the next wav of its folder, the last on into the
+    //   first (the rest paused at the item's end only where that play refuses
+    //   to decode) — the same answer the item reaching its end by itself
+    //   gives. A paused item's resume point moves;
     //   an idle player has no item and the seek is seek_to's silence. The
     //   architect confirmed this 2026-12-26 as the rule of both car roads, the
     //   main page's loop landing on its begin the same way
     //   (GuiPlaybackLifecycle::seek_live_session_by): "Whether you're playing
     //   a playlist and it goes to the next song, or it's looping and goes back
     //   to itself, either way it should always start at the beginning of the
-    //   song. Or, I guess in the case of a playlist with no repeats, it should
-    //   just end playback."
+    //   song." The player has no playlist without a repeat (architect
+    //   2026-12-26, later: "On the player, everything's an infinite loop").
     //
     // THE ASYMMETRY IS DELIBERATE — only the car's PREVIOUS ever leaves a
     // folder, and only at rest: the listener always knows which file is a
@@ -929,7 +940,7 @@ struct GuiRenderPlayer {
     // — the two writers of the LIVE state; THE STOP BODY'S PLAYER FORK
     // (GuiPlaybackLifecycle::stop_playback_if_playing, through its
     // back-pointer) — the one place every player stop passes, which
-    // covers the pause, the natural end's last-wav rest, the dead
+    // covers the pause, the natural end's stop, the dead
     // device, the rebind ahead of the next item and the Up act's own stop;
     // THE BAND'S SIX WRITERS — move_highlight, set_highlight, rebuild_rows,
     // the car's step (car_step_to) and the two render deletes' seat of none
@@ -1039,8 +1050,10 @@ private:
     // THE FOLDER'S FORWARD STEP, one body for its two callers (2026-09-04):
     // the natural end's auto-advance below and resume()'s end rule (the PLAY
     // key at the end). The next wav of the item's folder as listed, played from its
-    // start; never across folders and never a wrap, the wall being
-    // render_player_next_track_actionable. Returns whether it bound the next
+    // start; never across folders, and after the last wav the first (THE
+    // PLAYER ALWAYS LOOPS, architect 2026-12-26), the wall being
+    // render_player_next_track_actionable. One step, one verdict: it tries
+    // that one wav and walks no further. Returns whether it bound the next
     // wav (play_wav's answer) — a refused decode has raised its own card and
     // left the item untouched.
     bool advance_to_next_in_item_folder();
@@ -1055,11 +1068,11 @@ private:
     // definition, architect 2026-11-26).
     bool rest_if_launch_refused(int64_t from);
     // The natural end: the fence through the one stop body, then — with the
-    // REPEAT ONE lamp lit — the item again from its start (the sanctioned
-    // exception at the head of this file), else the shared forward step
-    // above, else THE REST AT THE ITEM'S END, PAUSED (architect 2026-10-26:
-    // it continues if there is a next track and stops dead where it
-    // is otherwise; the folder's end is no state of its own, 2026-08-31).
+    // REPEAT ONE lamp lit — the item again from its start, else the shared
+    // forward step above, the folder's last wav on into its first (THE
+    // PLAYER ALWAYS LOOPS, architect 2026-12-26, the head of this file); THE
+    // REST AT THE ITEM'S END, PAUSED, only where that play refused to
+    // decode.
     // THE LAMP'S ARM IS TERMINAL: it returns on a REFUSED replay too, so a
     // lit lamp never falls through to the advance.
     // A NATURAL

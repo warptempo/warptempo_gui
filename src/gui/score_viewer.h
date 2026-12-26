@@ -109,9 +109,9 @@
 // range's end) ONCE and stops — no loop, no auto-advance, no car hook
 // (car_transport.h stays the trim's). AT THE END IT CONTINUES IF THERE IS A
 // NEXT TRACK AND STOPS DEAD WHERE IT IS OTHERWISE (architect 2026-10-26,
-// the render player's one rule; "if I'm working at the end of the
+// "if I'm working at the end of the
 // song, I don't want it to go back to the beginning every time it hits the
-// end"): the soundtrack is one track, so THE NATURAL END RESTS AT THE RANGE'S
+// end"; the render player, which always loops, always has a next): the soundtrack is one track, so THE NATURAL END RESTS AT THE RANGE'S
 // END, PAUSED there so the scrub stays live — the last page shown, the time
 // label at the range's length, the knob at the right — and the PLAY key pressed
 // at that rest plays from the range's start (a press always sounds; the
@@ -336,7 +336,7 @@ inline int64_t score_viewer_position(const AppState& a,
 // its PlayerPlayFace): PAUSE while LIVE, PLAY otherwise — at rest anywhere,
 // the press playing on from the cursor, and from the range's start at its
 // end, never a no-op there (architect 2026-10-26: play / pause only, "keep it
-// simple"; the end, the render player's one rule).
+// simple"; the end, THE TRANSPORT's rule at the head).
 inline PlayerPlayFace score_viewer_play_face(const AppState& a) {
     return a.score_viewer.transport == AppState::ScoreViewer::Transport::Live
                ? PlayerPlayFace::Pause

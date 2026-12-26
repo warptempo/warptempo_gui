@@ -579,8 +579,9 @@ struct GuiPlaybackLifecycle {
     // `start + span` clamped to the active view's own end (the song's in
     // source view, the bound preview buffer's in target) rather than that end
     // itself. NOTHING LOOPS — the rule has exactly TWO sanctioned
-    // exceptions, the render player's REPEAT ONE lamp (2026-08-28,
-    // render_player.h, which reaches no project audio) and the CAR'S LOOP OF
+    // exceptions, the render player, which always loops (its item under the
+    // REPEAT ONE lamp, its folder with the lamp dark; 2026-08-28 and
+    // 2026-12-26, render_player.h, which reaches no project audio) and the CAR'S LOOP OF
     // THE TRIM (2026-09-17, car_toggle_playback above, which reaches this
     // project's audio through a launch of its own) — and NEITHER IS THIS
     // BODY'S: this is a discrete play to ITS end, the

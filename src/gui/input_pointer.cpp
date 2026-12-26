@@ -1372,7 +1372,7 @@ void GuiInputHandler::settle_selection_on_playhead() {
 // click never merely stops. Each launch re-captures its end_sample there — so
 // a scrub after a mid-session trim edit auditions the NEW window instead of
 // riding a stale capture — and plays ONCE to that end; no GUI launch loops
-// (the two sanctioned exceptions are the render player's Repeat One and the
+// (the two sanctioned exceptions are the render player's own loop and the
 // car's loop of the trim, neither a road from here).
 // WHAT THE STOP ENDS, stated here because the click always goes on to
 // launch:
