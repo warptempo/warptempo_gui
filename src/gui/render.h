@@ -2247,40 +2247,59 @@ struct FlagCornerMorphs {
 //     THE ACT THAT ASKS A MOVE IS A STEP OF A HELD KEY'S RUN
 //     (act_is_paced_run_step, canvas_scroll.h: the position nudge of source
 //     view and of the phase-reset column, held), the record is PACED
-//     (`paced`): its spring only carries the shown place, from where the
-//     flag stands shown — a Move in the air on that marker goes on from its
-//     place, as above — to its committed place on the step's leg
-//     (act_run_leg, the same leg the step's camera takes), its velocity the
-//     pace; each frame moves it by that pace, held at the committed place,
-//     and it lands there (GuiInputHandler::step_flag_widths,
-//     step_paced_place). So under a run the flag goes from place to place
-//     at one speed and stops dead on its last, the run's end telling it
-//     nothing; a spring retargeted at every step, the form it replaces,
-//     chased each new place and settled after the last. A SINGLE TAP SLIDES
-//     ON THE SPRING, as above. IN THE HOLD POSTURE the paced record is held
-//     as any (below) and stands in its column on the flight's share, which
-//     the same step paces (canvas_scroll.h's A RUN'S STEP PACES ITS
-//     CAMERA); where it leaves that share it LANDS, at its committed place,
-//     the leg's own end or the ride cut short, and no spring takes it.
-//     WHERE NO FLIGHT OF ITS ACT CARRIES IT — the step could not move the
-//     camera: the hold at a song's wall, at either end, the camera of an
-//     earlier step perhaps still in the air — IT STAYS HELD ON THE SCREEN
-//     AND LEAVES ITS COLUMN FROM THE PLACE AS SHOWN: from the x its flag
-//     was painted at to the x its committed place paints at on the brain's
-//     landing, on its own leg's share (`leg_from`, its spring's place read
-//     as a share of its travel; GuiInputHandler::step_flag_widths). Its x
-//     is that share's alone whatever camera still moves under it, so it
-//     never jumps to its committed frame and never steps back, and it
-//     lands as its leg arrives, the camera by then on that landing. A step
-//     that follows it there continues its leg (its time left and its
-//     clock), as it continues any paced Move's.
+//     (`paced`): its spring only carries a place in the displayed domain,
+//     to its committed place on the step's leg (act_run_leg, the same leg
+//     the step's camera takes), its velocity the pace; each frame moves it
+//     by that pace, held at the committed place, and it lands there
+//     (GuiInputHandler::step_flag_widths, step_paced_place). NOT HELD, that
+//     place is the place shown, from where the flag stands shown: a Move in
+//     the air on that marker and not held goes on from its place, as
+//     above. HELD (THE HOLD POSTURE, below), the place shown is the held
+//     x's, and the spring's place is read only as the leg's progress: from
+//     the predecessor's committed place where one was held (`leg_from`),
+//     its share of the leg and its time left. So under a run the flag goes
+//     from place to place at one speed and stops dead on its last, the
+//     run's end telling it nothing; a spring retargeted at every step, the
+//     form it replaces, chased each new place and settled after the last.
+//     A SINGLE TAP SLIDES ON THE SPRING, as above. IN THE HOLD POSTURE the
+//     paced record is held as any (below) and stands in its column on the
+//     flight's share, which the same step paces (canvas_scroll.h's A RUN'S
+//     STEP PACES ITS CAMERA), its own place stepped beside that share on
+//     the same leg. WHERE NO FLIGHT OF ITS ACT CARRIES IT — the step could
+//     not move the camera: the hold at a song's wall, at either end, the
+//     camera of an earlier step perhaps still in the air — IT STAYS HELD
+//     ON THE SCREEN AND LEAVES ITS COLUMN FROM THE PLACE AS SHOWN: from
+//     the x its flag was painted at to the x its committed place paints at
+//     on the brain's landing, on its own leg's share (its spring's place
+//     read as a share of its travel from `leg_from`). Its x is that
+//     share's alone whatever camera still moves under it, so it never
+//     jumps to its committed frame and never steps back. IT LEAVES ITS
+//     HOLD IN ONE OF TWO WAYS (GuiInputHandler::step_flag_widths, A PACED
+//     MOVE OFF ITS FLIGHT'S SHARE). ITS LANDING STANDS — the flight it
+//     rode arrived, or, where none of its act carried it, its own leg
+//     arrived with the camera on that landing —: it lands at its committed
+//     place, where its flag was last laid. ITS RIDE CUT SHORT — the camera
+//     standing is not that landing and no live flight goes to it: a
+//     contact's catch stopped the camera on the way, or any other end of
+//     the flight short of it —: THE FLAG GOES ON FROM WHERE IT WAS
+//     PAINTED, its shown x's place on the camera as it stands now, AT THE
+//     RUN'S STRAIGHT PACE to its committed place over the time its leg had
+//     left, and stops dead (no time left, it lands): nothing jumps and no
+//     frame steps back. It is then a paced Move not held, and a step that
+//     follows continues its leg (its time left and its clock), as it
+//     continues any paced Move's; a step that follows a held one starts
+//     its own leg from the held x.
 //     "REMOVE ANIMATIONS" neither refuses nor lands a paced Move
 //     (ask_flag_moves, step_flag_widths). WHAT LANDS IT AT ONCE is what
 //     lands any Move (below); AN ACT INSIDE THE RUN THAT IS NO STEP OF IT
-//     AND MOVES THE SAME MARKER (a tap of the other arrow, an undo from the
-//     car) carries it on as it carries any, on the spring from where it
-//     stands with the pace as its velocity, and an act that asks nothing on
-//     its frame leaves it riding to its place.
+//     AND MOVES THE SAME MARKER (an undo from the car; a tap of the other
+//     arrow would take a second pointer) carries it on as it carries any:
+//     from a predecessor not held, on the spring from where it stands with
+//     the pace as its velocity (ask_flag_moves' `goes_on`); from a held
+//     one, its spring from rest at that one's committed place, the x it
+//     was painted at serving as the anchor where the act's own hold seats
+//     the new record (THE COLUMN A HELD ACT HOLDS, below). An act that
+//     asks nothing on its frame leaves it riding to its place.
 //     THE HOLD POSTURE (NudgeCamera::HoldColumn): the camera's move is a
 //     key's camera move and FLIES (canvas_scroll.h's THE CAMERA IN FLIGHT;
 //     Viewport::hold_subject_column_after_nudge raises the animated mark for
@@ -2304,15 +2323,19 @@ struct FlagCornerMorphs {
 //     other flag scroll, ONE MOTION, NO SECOND SPRING (the flight itself);
 //     where the hold's column
 //     was clamped to an edge column the flag travels the clamp's distance on
-//     the same share. ONE RULE WHERE IT LEAVES THE FLIGHT'S SHARE, whether
-//     the flight ends (its rest, a contact's catch, a retarget by another
-//     act) or never began (the camera did not move — the hold at a song's
-//     wall, or a hold that meets the landing an earlier act's flight still
-//     holds, that flight then not this act's — or the landing was the camera
-//     shown): THE FLAG GOES ON FROM
-//     WHERE IT WAS PAINTED on its own spring, from the place its shown x (its
-//     anchor's, where no flight frame moved it) stands on under the camera
-//     as it stands, so nothing jumps. THE POSTURE DARK: the flag slides
+//     the same share. WHERE A MOVE NO HELD KEY'S RUN PACES LEAVES THE
+//     FLIGHT'S SHARE, ONE RULE, whether the flight ends (its rest, a
+//     contact's catch, a retarget by another act) or never began (the
+//     camera did not move — the hold at a song's wall, or a hold that meets
+//     the landing an earlier act's flight still holds, that flight then not
+//     this act's — or the landing was the camera shown): THE FLAG GOES ON
+//     FROM WHERE IT WAS PAINTED on its own spring, from the place its shown
+//     x (its anchor's, where no flight frame moved it) stands on under the
+//     camera as it stands, so nothing jumps. A PACED MOVE leaves it by its
+//     own rule, no spring (A MOVE, UNDER A HELD KEY'S RUN, above: it lands
+//     where its landing stands, goes on at the pace where its ride was cut
+//     short, and stays held on its own leg where no flight of its act
+//     carries it). THE POSTURE DARK: the flag slides
 //     on its own spring in the song's time, also where the same act's camera
 //     flies — the nudge's keep-visible edge-align that pages, the landing
 //     owner's Restore for a restore's group or its singleton with the hold

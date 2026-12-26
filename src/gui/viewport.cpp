@@ -557,14 +557,24 @@ namespace {
 //     a flag whose label is wider than the margin is still cut.
 //   * THE SONG'S WALLS WIN, as for the framer: a subject nearer a wall than
 //     the margin shows what exists on that side (clamp_viewport_start). AND
-//     AT THE RIGHT WALL THE PAGE CAN FALL SHORT OF "ON SCREEN": a subject in
-//     the song's last half column paints at the grid point w at every start
-//     the wall allows (the cameras' test calls it off screen,
-//     displayed_frame_on_screen, while the painter still shows the part of
-//     its line inside the columns), so the page settles on the wall, the
-//     start compares unchanged, and the next act finds that subject off
-//     screen again and settles there again. The rule promises the margin
-//     where the song has it, and the wall elsewhere.
+//     AT THE RIGHT WALL THE PAGE CAN FALL SHORT OF "ON SCREEN" (THE ONE
+//     STATEMENT; the right wall's other mentions in this file point here):
+//     at the maximum start (max_viewport_start_grid_at_level, main.cpp: the
+//     window's right edge, x = w, less than one column past the song's
+//     end) a subject that paints in THE WINDOW'S LAST HALF COLUMN AT THE
+//     MAXIMUM START, x in [w − ½, w), rounds to the grid point w, and at a
+//     start one column farther left to w + 1: at every start the wall
+//     allows it rounds to w or past it, so the cameras' test calls it off
+//     screen (displayed_frame_on_screen) while the painter still shows the
+//     part of its line inside the columns. The song has frames there only
+//     where its end falls in that half column: with a step of 100 frames, a
+//     last frame at x = w − 0.81 at the wall is on screen, in column w − 1;
+//     one at x = w − 0.21 tests as w there, and as w + 1 one column farther
+//     left. A whole-song view parked at 0 has the same last half column.
+//     There the page settles on the wall, the start compares unchanged, and
+//     the next act finds that subject off screen again and settles there
+//     again. The rule promises the margin where the song has it, and the
+//     wall elsewhere.
 // THE HOLD POSTURE'S HELD COLUMN IS NO PART OF IT
 // (hold_subject_column_after_nudge writes its start after the keep-visible
 // and from the place painted before it).
@@ -604,9 +614,11 @@ int64_t edge_margined_viewport_start(int64_t subject, double q, int w,
 // placement: a mark is the boundary at its column's left edge, so at the left
 // its line stands half inside the strip and at the right whole. Unclamped:
 // clamp_viewport_start owns the song's two ends, and at the right wall the
-// wall wins — a frame in the song's last half-column paints at grid point w
-// at every viewport there (the off-edge rule, source_frame_off_right_edge),
-// so the edge-align settles on the wall. ITS ONE CALLER: the keep-visible's
+// wall wins — a frame in the window's last half column at the maximum start
+// rounds to grid point w or past it at every viewport the wall allows (ONE
+// METHOD OF PAGING's AT THE RIGHT WALL, above; the off-edge rule,
+// source_frame_off_right_edge), so the edge-align settles on the wall. ITS
+// ONE CALLER: the keep-visible's
 // carried branch (reseat_playhead).
 int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
                                     bool past_right) {
@@ -738,18 +750,27 @@ void Viewport::reseat_playhead_on_written_focus(int64_t image) {
 // architect 2026-12-25), FOUND AGAINST CARRIED: where the new cursor paints
 // off screen on the camera standing, WHERE THE SUBJECT STOOD BEFORE THE ACT.
 // INSIDE AN ACT (GuiCameraFlight::in_act: the chrome's commands, the car's
-// and the close's, and the pen's two ends that are acts — every one of the
-// nine reseats, the arrow's playhead step and the position nudge's follow)
+// and the close's, and the pen's two ends that are acts, the value drag's
+// lift and the double tap's drop — every one of the nine reseats, the
+// arrow's playhead step and the position nudge's follow; the double tap's
+// placement too, which is `placed` and never asks)
 // that is THE CURSOR AND THE CAMERA THE ACT'S ENTRY KEPT
 // (GuiCameraFlight::entry_cursor, entry: the brain's camera, a flight's
 // landing where one stood, at its own painted step), whatever the act's own
 // writes have since made of the fields — the kick ahead of a re-land
 // reclamps both into a song the edit shortened, and read after it a focus
 // that stood off screen could test on screen and be followed at the edge.
-// OUTSIDE ANY ACT (a marker drag's commit, at the pointer's release; the
-// taps' placements and the bar's drag, which are `placed` and never ask)
-// it is the cursor before this body's write on the camera this body finds:
-// nothing has written either since the picture was decided on. THE CURSOR
+// OUTSIDE ANY ACT (a marker drag's commit, at the pointer's release or at
+// the motion that finds the button up; a tap's placement and the bar's
+// drag, which are `placed` and never ask) it is the cursor before this
+// body's write on the camera this body finds: nothing has written either
+// since the picture was decided on. THE TWO DRAG COMMITS THAT RESEAT (a
+// marker drag's, through move_playhead_to; the value drag's, through its
+// tempo arm's tail) ALSO RUN ON A FORCE-END (finalize_active_drags), each
+// on the side its caller stands: inside the close's act, outside any act
+// from a resize, the history view's asynchronous close and a file drop's
+// take; either way the drag's tow has already brought the subject along,
+// so it is read as the side it runs on says. THE CURSOR
 // BEFORE IS THE SUBJECT'S PLACE BEFORE IN EVERY ROUTE BUT THE PEN'S
 // PLACEMENTS, EACH BY ITS OWN REASON, THE ONE ENUMERATION:
 //   * THE ARROW'S PLAYHEAD STEP (move_playhead_to): the subject is the
@@ -1640,10 +1661,11 @@ void Viewport::hold_subject_column_after_nudge(double prior_x, bool flies) {
 // warp_frame_map_view.h): the camera counts the half-column before the right
 // edge, where the position's column would round to grid point w, as off
 // screen, whatever sliver of the line the painter shows there (it paints the
-// part of the 4 U stroke inside the area, waveform_line_span). AT THE RIGHT WALL the centering settles: in the song's
-// last half-column the position paints at w at every viewport the clamp
-// allows, the write clamps back onto the wall, the start compares unchanged
-// and nothing repaints.
+// part of the 4 U stroke inside the area, waveform_line_span). AT THE RIGHT
+// WALL the centering settles: a position in the window's last half column
+// at the maximum start rounds to w or past it at every viewport the clamp
+// allows (ONE METHOD OF PAGING's AT THE RIGHT WALL, above), the write clamps
+// back onto the wall, the start compares unchanged and nothing repaints.
 //
 // THE CENTERING IS THE PLAY'S OWN CAMERA MOVE AND SUSPENDS NOTHING (architect
 // 2026-09-23): its write passes the chokepoint, which puts out the hold and
@@ -1849,8 +1871,9 @@ void Viewport::follow_scanner() {
 //     accepted range, placed as below and rested by the walls, shows on
 //     each side at least the margin that side can show (the edge margin of
 //     the live window, or all there is to the wall — where the wall is the
-//     song's end, that may be nothing, and an end in the song's last half
-//     column then paints at the grid point w: AT THE RIGHT WALL, below).
+//     song's end, that may be nothing, and an end in the window's last half
+//     column at the maximum start then rounds to the grid point w or past
+//     it: AT THE RIGHT WALL, below).
 //     RETURNS FALSE HAVING
 //     WRITTEN NOTHING: the zoom-out fit is the caller's, the span framer's
 //     margin arm, which centers the span it fits;
@@ -1915,17 +1938,15 @@ void Viewport::follow_scanner() {
 // Exact, architect 2026-11-15, the no-grid arc: the walk's centered frame
 // stands at the window's exact middle and the restore's paged end 5 % of
 // the window in, each to the start's whole frame); the changed path
-// takes the discrete move's tail. AT THE RIGHT WALL a subject that paints at
-// grid point w there (one in the strip's last half-column at the wall,
-// max_viewport_start_grid's head) paints at w or past it at every viewport
-// the clamp allows, each lying at or left of the wall, so it never counts as
-// on screen; its landing clamps onto the wall, and once the camera rests
-// there the start compares unchanged and nothing repaints. SO NEITHER
-// ANSWER PROMISES THAT ITS SUBJECT THEN TESTS ON SCREEN: a walked or
-// restored marker in that half column (one authored at a finer zoom, the
-// song's last frames) stays off screen to this test after its landing, its
-// line's left part painted at the edge, and a whole-song view parked at 0
-// has the same last half column.
+// takes the discrete move's tail. AT THE RIGHT WALL (ONE METHOD OF PAGING's
+// AT THE RIGHT WALL, above, the one statement) a subject in the window's
+// last half column at the maximum start never counts as on screen at any
+// viewport the clamp allows; its landing clamps onto the wall, and once the
+// camera rests there the start compares unchanged and nothing repaints. SO
+// NEITHER ANSWER PROMISES THAT ITS SUBJECT THEN TESTS ON SCREEN: a walked or
+// restored marker there (one authored at a finer zoom, the song's last
+// frames) stays off screen to this test after its landing, its line's left
+// part painted at the edge.
 //
 // RULED OUT, never to be re-proposed (architect 2026-09-24):
 //   * FOR THE WALK, ANY CAMERA BUT ITS CENTERING — least movement (it

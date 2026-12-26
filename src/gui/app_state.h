@@ -18226,8 +18226,9 @@ inline void release_flag_moves_line(AppState& app) {
 // brain's camera inside an act) —, its shown x on the flight's share from
 // the x it was painted at. Where the act flies nothing of its own (its hold
 // met a landing an earlier act's flight already holds), the flight standing
-// is not this Move's and the flag goes on from where it was painted on its
-// own spring (GuiInputHandler::step_flag_widths). Its two callers, after
+// is not this Move's and the flag goes on from where it was painted, on its
+// own spring or, paced, held on its own leg (render.h's A MOVE, UNDER A
+// HELD KEY'S RUN; GuiInputHandler::step_flag_widths). Its two callers, after
 // their held column's flying write: the nudge's tail and the restore's
 // singleton arm under the hold.
 inline void hold_flag_move(AppState& app, const CueKey& key) {

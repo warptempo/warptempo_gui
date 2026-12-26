@@ -3354,13 +3354,16 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
     // at to the x its committed place paints at on the landing — this
     // frame's share, the
     // flight stepped ahead of this hook (main.cpp's pre-paint): one motion,
-    // no second spring. ONE RULE WHERE IT LEAVES THE FLIGHT'S SHARE, whether
-    // the flight ended (its rest, a contact's catch, another act's retarget)
-    // or never began (the camera did not move, or the landing was the
-    // camera shown, or the flight standing is an earlier act's whose landing
-    // the hold met): THE FLAG GOES ON FROM WHERE IT WAS PAINTED, on its own
-    // spring from the displayed place its shown x (its anchor's, where no
-    // flight frame moved it) stands on under the camera as it stands now, so
+    // no second spring (a paced Move's own place stepped beside it on its
+    // leg, read only where its ride is cut short, below). A HELD MOVE OFF
+    // THE FLIGHT'S SHARE: a paced one by its own rule (A PACED MOVE OFF ITS
+    // FLIGHT'S SHARE, below); ONE RULE FOR EVERY OTHER, whether the flight
+    // ended (its rest, a contact's catch, another act's retarget) or never
+    // began (the camera did not move, or the landing was the camera shown,
+    // or the flight standing is an earlier act's whose landing the hold
+    // met): THE FLAG GOES ON FROM WHERE IT WAS PAINTED, on its own spring
+    // from the displayed place its shown x (its anchor's, where no flight
+    // frame moved it) stands on under the camera as it stands now, so
     // nothing jumps. ELSE ITS OWN SPRING, ON THE TRIM'S PAIR
     // (the theme's default spatial spring, AppState::TrimScrimMotion's), its
     // at-rest test a quarter of a device px in displayed frames at the zoom
@@ -3375,9 +3378,10 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
                                                 : mv.spring.final_position;
         const double q =
             painter_samples_per_pixel(app, audio, waveform_area(app));
-        if (f.live && f.act == mv.act && f.to.zoom_level == mv.land_zoom &&
-            f.to.start == mv.land_start && f.to.origin == mv.land_origin) {
+        const GuiCameraPose land{mv.land_zoom, mv.land_start, mv.land_origin};
+        if (f.live && f.act == mv.act && f.to == land) {
             mv.engaged = true;
+            if (mv.paced) (void)step_paced_place(mv.spring, now);
             const double x_to = displayed_x_at(
                 target, static_cast<double>(mv.land_start), q, mv.land_origin);
             mv.shown_x = mv.x_from + f.spring.value * (x_to - mv.x_from);
@@ -3391,20 +3395,50 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
             continue;
         }
         // A PACED MOVE OFF ITS FLIGHT'S SHARE (render.h's A MOVE, UNDER A
-        // HELD KEY'S RUN) takes no spring. WHERE IT RODE THE SHARE IT LANDS:
-        // its flight arrived, the leg's own end, or something cut the
-        // hand's ride short. WHERE NO FLIGHT OF ITS ACT CARRIES IT — the
-        // step could not move the camera, the hold at a song's wall, an
-        // earlier step's flight perhaps still in the air — IT STAYS HELD ON
-        // THE SCREEN AND LEAVES ITS COLUMN FROM THE PLACE AS SHOWN: from
-        // the x its flag was painted at (`x_from`) to the x its committed
-        // place paints at on the brain's landing, on ITS OWN LEG'S SHARE,
-        // the paced place its ask left in its spring read as a share of
-        // its travel. Its x is then that share's alone, whatever camera
-        // still moves under it, so it never jumps to its committed frame
-        // and never steps back; at its arrival the camera stands on that
-        // landing and the record lands, the flag where it was last laid.
+        // HELD KEY'S RUN) takes no spring, and leaves its hold in one of
+        // two ways. ITS RIDE CUT SHORT — the camera standing is not the
+        // landing the hold seated and no live flight goes to it (a
+        // contact's catch, any other end of the flight short of it) —:
+        // the flag GOES ON FROM WHERE IT WAS PAINTED, its shown x's place
+        // on the camera as it stands now, AT THE RUN'S STRAIGHT PACE to its
+        // committed place over the time its leg had left (its paced
+        // place's, stepped on that leg whether a flight or the hold at a
+        // wall carried it), and stops dead; no time left, it lands. It is
+        // then a paced Move not held (the erase pass below), so a step
+        // that follows continues it (ask_flag_moves' `goes_on`). ITS
+        // LANDING STANDING (the camera on it, or a flight going to it):
+        // WHERE IT RODE ITS ACT'S FLIGHT, that flight arrived and it LANDS.
+        // WHERE NO FLIGHT OF ITS ACT CARRIES IT — the step could not move
+        // the camera, the hold at a song's wall, an earlier step's flight
+        // perhaps still in the air — IT STAYS HELD ON THE SCREEN AND
+        // LEAVES ITS COLUMN FROM THE PLACE AS SHOWN: from the x its flag
+        // was painted at (`x_from`) to the x its committed place paints at
+        // on the brain's landing, on ITS OWN LEG'S SHARE, its paced place
+        // read as a share of its travel from `leg_from`. Its x is then that
+        // share's alone, whatever camera still moves under it, so it never
+        // jumps to its committed frame and never steps back; at its arrival
+        // the camera stands on that landing and the record lands, the flag
+        // where it was last laid.
         if (mv.paced) {
+            if (q > 0.0 && camera_pose(app) != land &&
+                !(f.live && f.to == land)) {
+                mv.held = false;
+                const double v = mv.spring.velocity;
+                const double left =
+                    v != 0.0 ? std::fabs(target - mv.spring.value) /
+                                   std::fabs(v)
+                             : 0.0;
+                if (!(left > 0.0)) {
+                    mv.spring.land(target);
+                    continue;
+                }
+                const double from = displayed_frame_at_x(
+                    mv.shown_x, static_cast<double>(app.viewport_start_sample),
+                    q, app.viewport_lattice_origin);
+                mv.spring.hand_over(target, from, (target - from) / left,
+                                    quarter, mv.spring.clock());
+                continue;
+            }
             if (mv.engaged) {
                 mv.held = false;
                 mv.spring.land(target);
