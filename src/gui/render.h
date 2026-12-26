@@ -2570,12 +2570,15 @@ struct FlagWidthMotions {
         // which a held paced Move that no flight carries rides in screen x
         // (A MOVE, UNDER A HELD KEY'S RUN).
         double    leg_from = 0.0;
-        // THE SHARE IT RODE WAS A SPRING'S: written on every frame a flight
-        // engages it (a flight not paced whose spring still ran: a step's
-        // leg re-based onto a spring's flight in the air), so at a cut it is
-        // the last ride's; lowered by the hold's seat (hold_flag_move). Read
-        // where a held paced Move's ride is cut short, the spring's travel
-        // then left being no leg's (A MOVE, UNDER A HELD KEY'S RUN).
+        // THE SHARE IT RODE WAS A SPRING'S: the share the flight gave on the
+        // last frame that engaged it was a spring's still running (a flight
+        // not paced whose spring still ran), written for every Move a flight
+        // of its act engages, a tap's among them, so at a cut it is the last
+        // ride's; lowered by the hold's seat (hold_flag_move). Read for a
+        // paced Move alone, where its ride is cut short, and there it is a
+        // step's leg re-based onto a spring's flight in the air, the travel
+        // left being that spring's and no leg's (A MOVE, UNDER A HELD KEY'S
+        // RUN).
         bool      rode_spring = false;
         bool      line    = false;
         int64_t   cursor  = 0;
