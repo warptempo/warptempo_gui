@@ -505,11 +505,15 @@ struct GuiPlaybackLifecycle {
     // the stream keeps running, no stop and no fence, and the next callback
     // seats the new start (the definition owns the splice's argument).
     // THE WALLS (his words above):
-    //   * A LOOP (the car's): FORWARD PAST THE WINDOW'S END WRAPS as the loop
-    //     does, the overshoot carried past the loop target (a step of S from
-    //     1 s before the end lands S − 1 s after the begin, on a lap longer
-    //     than that); BACK STOPS AT THE LOOP TARGET, the trim's begin (no
-    //     backward wrap).
+    //   * A LOOP (the car's): FORWARD TO OR PAST THE WINDOW'S END LANDS ON THE
+    //     LOOP TARGET, the lap's start (the trim's begin), as the loop's own
+    //     wrap does, THE OVERSHOOT DROPPED: a step from 5 s before the end
+    //     lands on the begin, never 5 s after it (architect 2026-12-26: "if
+    //     you're 5 seconds from the end of the song and it has a 10-second
+    //     jump, you'd never expect to start at the 5 seconds at the beginning
+    //     of the song ... it should always start at the beginning of the
+    //     song"). BACK STOPS AT THE SAME PLACE, the loop target (no backward
+    //     wrap), so the two buttons are symmetric at the lap's two ends.
     //   * ONCE THROUGH (Space's play, the scrub's): BACK STOPS AT THE
     //     SESSION'S LOWER WALL — the trim's begin when the session started
     //     inside the trim, else the session's own start (a source-view play

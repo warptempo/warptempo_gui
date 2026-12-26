@@ -594,18 +594,17 @@ bool GuiPlaybackLifecycle::seek_live_session_by(int64_t delta_frames) {
     const int64_t cur = playback.cursor();
     int64_t target = 0;
     if (w.loop_begin != kPlaybackNoLoop) {
-        // THE LOOP. Forward past the end wraps by the loop's own arithmetic,
-        // the overshoot carried past the target (the render body subtracts
-        // the window's length until the read lies inside it — the remainder
-        // here, so a window shorter than the step wraps as often as the
-        // loop would); back stops at the target. The window holds at least
-        // two frames (the publish's belt refused any shorter loop).
+        // THE LOOP. Forward to or past the end lands ON THE TARGET, the
+        // lap's start, as the loop's own wrap does, and the overshoot is
+        // dropped (architect 2026-12-26: "either way it should always start
+        // at the beginning of the song"); back stops at the same target.
+        // The window holds at least two frames (the publish's belt refused
+        // any shorter loop), so the target is a start play_loop accepts.
         const int64_t span = w.end - w.loop_begin;
         if (span < 2) return false;
         if (delta_frames > 0) {
             target = cur + delta_frames;
-            if (target >= w.end)
-                target = w.loop_begin + (target - w.loop_begin) % span;
+            if (target >= w.end) target = w.loop_begin;
         } else {
             target = std::max(cur + delta_frames, w.loop_begin);
         }

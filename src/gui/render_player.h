@@ -727,7 +727,14 @@ struct GuiRenderPlayer {
     //   of this item, else the next wav of its folder, else the rest paused at
     //   the item's end — the same answer the item reaching its end by itself
     //   gives, never a wrap of the folder. A paused item's resume point moves;
-    //   an idle player has no item and the seek is seek_to's silence.
+    //   an idle player has no item and the seek is seek_to's silence. The
+    //   architect confirmed this 2026-12-26 as the rule of both car roads, the
+    //   main page's loop landing on its begin the same way
+    //   (GuiPlaybackLifecycle::seek_live_session_by): "Whether you're playing
+    //   a playlist and it goes to the next song, or it's looping and goes back
+    //   to itself, either way it should always start at the beginning of the
+    //   song. Or, I guess in the case of a playlist with no repeats, it should
+    //   just end playback."
     //
     // THE ASYMMETRY IS DELIBERATE — only the car's PREVIOUS ever leaves a
     // folder, and only at rest: the listener always knows which file is a

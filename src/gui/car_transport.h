@@ -178,8 +178,10 @@ struct GuiInputHandler;
 // there (nothing left to seek) — never an undo.
 //   LIVE: A SEEK of kCarSeekSeconds of the bound buffer as it sounds,
 //     back (Previous) or forward (Next) — GuiPlaybackLifecycle::
-//     seek_live_session_by, whose declaration owns the walls: a car loop
-//     wraps forward past the trim's end and stops back at its begin; a
+//     seek_live_session_by, whose declaration owns the walls: a car loop's
+//     forward step to or past the trim's end lands on the trim's begin, the
+//     overshoot dropped (architect 2026-12-26), and its back step stops at
+//     that begin; a
 //     once-through play stops back at its lower wall and runs on to its own
 //     end where a forward step would pass it. NEVER AN UNDO OR A REDO,
 //     whatever the seek's own outcome: a refused or clamped seek steps no
