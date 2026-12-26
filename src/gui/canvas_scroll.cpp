@@ -1279,6 +1279,11 @@ GuiCameraAct GuiInputHandler::begin_camera_act() {
     GuiCameraAct a = seat_camera_landing(/*owe=*/true);
     a.picture = camera_picture(app, audio);
     f.in_act  = true;
+    // THE ENTRY THE KEEP-VISIBLE'S TEST READS (GuiCameraFlight::entry): the
+    // brain's camera, seated above, and the cursor, before any write of the
+    // act.
+    f.entry        = a.before;
+    f.entry_cursor = app.playhead_cursor_sample;
     // THE MAP'S BLEND SEATED FOR THE ACT (canvas_scroll.h's THE MAP'S BLEND,
     // WHAT LANDS IT AT ONCE): landed, so the act decides on the live map,
     // the map as shown and its velocity kept for the act's end.

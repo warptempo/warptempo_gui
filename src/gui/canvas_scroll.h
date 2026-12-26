@@ -1185,6 +1185,16 @@ struct GuiCameraFlight {
     // seated, so an at-once writer's landing ahead (land_camera_flight_ahead)
     // has nothing to do.
     bool          in_act = false;
+    // THE ACT'S ENTRY, FOR THE KEEP-VISIBLE'S TEST (Viewport's ONE METHOD OF
+    // PAGING, viewport.cpp: "before the act" is the brain's camera and the
+    // cursor at the act's entry): the camera the entry seated (the landing
+    // where a flight stood) and the cursor as it stood there, written by
+    // begin_camera_act and meaningful while `in_act`. ITS ONE READER:
+    // Viewport::reseat_playhead, which a write of the act itself may reach
+    // only after the camera and the cursor have already moved (the kick's
+    // reclamp of a song the edit shortened, ahead of the re-land).
+    GuiCameraPose entry{};
+    int64_t       entry_cursor = 0;
     // IT CARRIES THE MAP'S BLEND (THE LADDER's THE CAMERA RIDES THE BLEND):
     // this spring is the share of both, each frame setting the blend's shown
     // map and the shown domain's total ahead of its own placement
@@ -2043,7 +2053,10 @@ void land_canvas_fade(Viewport& viewport);
 // the flight's seated landing, and the act's end puts both back as they
 // stood, retargets both, or leaves it landed, by THE CAMERA RIDES THE BLEND.
 // (Where a held key's run paces the share, the flight's spring only carries
-// it: THE PACED SHARE, next.)
+// it, OR THE FLIGHT'S LEG DOES where that flight stands on its spring: THE
+// PACED SHARE, next, WHERE THE SHARE LIVES and THE LONG WAY IN. The flight
+// then sets the blend's share from the leg, and its own spring is the
+// camera's alone.)
 //   THE PACED SHARE — UNDER A HELD KEY'S RUN THE PICTURE RIDES FROM CENT TO
 // CENT AT A STRAIGHT PACE, NO SPRING (architect 2026-12-25, of the held
 // tempo step: "it
@@ -2129,10 +2142,14 @@ void land_canvas_fade(Viewport& viewport);
 //     the store's cent, and the next step starts from rest. THE TICK
 //     INVITES ITS FRAMES as a moving blend's (tick_map_blend, or the
 //     flight's): no timer of ours.
-//   * WHERE THE SHARE LIVES: in the spring that carries it, the blend's own
-//     or the flight's (THE FLOWN SHARE, above: a paced share may be flown),
-//     its velocity the pace and its clock the last frame's; the bit says
-//     who steps it. So the seat's velocity and clock, a retarget's rate, a
+//   * WHERE THE SHARE LIVES: in the spring that carries it, its velocity
+//     the pace and its clock the last frame's; the bit says who steps it.
+//     THREE CARRIERS, by what flies beside it: the blend's own spring where
+//     no camera rides it; the flight's spring where a paced flight carries
+//     it (THE FLOWN SHARE, above: a paced share may be flown;
+//     GuiCameraFlight::paced); and THE FLIGHT'S LEG where the flight stands
+//     on its spring (THE LONG WAY IN, below; GuiCameraFlight::leg,
+//     blend_on_leg), that spring then no carrier of the share at all. So the seat's velocity and clock, a retarget's rate, a
 //     held Move's place and the camera's placement read it with no term of
 //     their own, and A CAMERA A STEP MOVED RIDES THE SAME SHARE, ONE MOTION
 //     (THE LADDER's THE CAMERA RIDES THE BLEND, unchanged in which camera
@@ -2203,12 +2220,23 @@ void land_canvas_fade(Viewport& viewport);
 //         start, a page and a switch of picture land the map and its leg
 //         by the blend's own comparator and landing; a contact stops the
 //         flight where it stands, the leg with it.
-//       - WHERE IT DOES NOT REACH, AND THE SHARE IS ONE AS ABOVE: a step
-//         that changes the zoom's level under a spring's flight (the
-//         reclamp of the whole-song zoom, where nothing stands off screen),
-//         and a step that moves its camera and changes no map over a tap's
-//         flight still carrying that tap's blend on its spring; neither can
-//         be built by plain use.
+//       - WHERE IT DOES NOT REACH, AND THE SHARE IS ONE AS ABOVE, TWO
+//         CASES. A STEP THAT CHANGES THE ZOOM'S LEVEL UNDER A SPRING'S
+//         FLIGHT: the leg carries frames at one level, so there the step
+//         takes the flight (fly_camera with the blend's paced share: the
+//         spring is replaced, the leg put by) and the rest of the page and
+//         the zoom run together in that step's one period. PLAIN USE BUILDS
+//         IT ONE WAY: a run begun zoomed in so far that the song is a
+//         little longer than the window, whose first step pages (the
+//         subject past the edge) and whose next shortens the song until it
+//         fits, the kick's reclamp lowering the level to the whole song —
+//         a held Up on a selection that re-times the whole piece, about a
+//         hundredth of it a step. The page it cuts short is no longer than
+//         the song stood out past the window when the run began. AND A
+//         STEP THAT MOVES ITS CAMERA AND CHANGES NO MAP
+//         OVER A TAP'S FLIGHT STILL CARRYING THAT TAP'S BLEND ON ITS
+//         SPRING, which is retargeted with that blend as a tap retargets
+//         it; no press of plain use was found for it.
 //   * THE RUN'S END TELLS THE BLEND NOTHING (KeyRunEnd is the target
 //     render's alone, GuiInputHandler::on_ui_command): THE RIDE GOES ON TO
 //     THE STORE'S CENT AND STANDS THERE, as it does at a wall, and no spring
@@ -2278,7 +2306,10 @@ void land_canvas_fade(Viewport& viewport);
 //     the trim's framing), the map as shown (the blend's own shown map,
 //     GuiMapBlend::shown, the picture on the glass whether or not a frame
 //     has painted since the last act: seat_map_blend) and the share's
-//     velocity and clock (its own spring's, or its flight's where flown)
+//     velocity and clock (read from the carrier it lives in, THE PACED
+//     SHARE's WHERE THE SHARE LIVES: its own spring's; where flown, its
+//     flight's spring's, or the flight's leg's where the blend rides the
+//     leg)
 //     kept for the
 //     act's end to start again from, or to put back (above). THE MAP AS
 //     SHOWN IS ONE MAP
@@ -2301,8 +2332,11 @@ void land_canvas_fade(Viewport& viewport);
 //     arrival at its cent;
 //   * THE FLIGHT THAT CARRIES IT, at its rest and at each of its own
 //     landings at once (land_camera_flight_now), where a writer outside
-//     an act overtakes it (camera_flight_overtaken), and in its step where
-//     the blend's comparator says its picture left (step_camera_flight);
+//     an act overtakes it (camera_flight_overtaken), and in its step
+//     (step_camera_flight) where the blend's comparator says its picture
+//     left, and where THE LEG IT RIDES ARRIVES: the leg's own end lands the
+//     blend alone, the live map painted, and the flight flies on on its
+//     spring (THE PACED SHARE's THE LONG WAY IN);
 //   * THE HAND'S HOLD WITH NO MIX TO HOLD (hold_map_blend's own landing: a
 //     share of 1, an empty candidate map, a live map that did not build,
 //     another audio view), THE TEMPO DRAG'S MOTION OVER A PAIR OF ONE
@@ -2381,9 +2415,11 @@ struct GuiMapBlend {
     // 2026-12-25): the share advances at a straight pace of frame time, set
     // at each leg's start, and no
     // SpringForce runs. It says WHO STEPS the share, not where it lives: the
-    // share stays in the spring that carries it — `spring` below, or the
-    // flight's where `flown` — its `velocity` the pace (share a second) and
-    // its clock the last frame's (step_paced_share). Raised by the start
+    // share stays in the carrier it rides — `spring` below; where `flown`,
+    // the flight's spring (GuiCameraFlight::paced) or the flight's leg
+    // (GuiCameraFlight::blend_on_leg: a flight on its spring under the
+    // run) — its `velocity` the pace (share a second) and its clock the
+    // last frame's (step_paced_share). Raised by the start
     // (start_map_blend), put back with a flown blend an act left untouched
     // (end_camera_act), lowered by the one landing alone, its arrival on
     // the store's cent among that landing's callers (the run's end tells
@@ -2437,10 +2473,11 @@ struct GuiMapBlend {
     // inside the act and cleared by the act's end): whether the entry landed
     // a running blend and whether a flight carried it (`seated_flown`, the
     // put-back's term, end_camera_act), the map as shown then (`shown`, the
-    // blend's own), the share's velocity it had and its spring's clock
+    // blend's own), the share's velocity it had and its carrier's clock
     // (GuiSpring::clock, read before
-    // the landing cleared it; the flight's spring's where flown), handed to
-    // the start at the act's end. THE MAP HAS TWO
+    // the landing cleared it: its own spring's; where flown, the flight's
+    // spring's, or the flight's leg's where the blend rode the leg),
+    // handed to the start at the act's end. THE MAP HAS TWO
     // WRITERS AND CARRIES ITS OWN PICTURE (`seated_tab`, `seated_history`,
     // in target view): the entry, for a running blend (that blend's picture),
     // and a walk's head, where none ran (keep_act_painted_map, the displayed

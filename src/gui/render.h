@@ -2261,9 +2261,19 @@ struct FlagCornerMorphs {
 //     as any (below) and stands in its column on the flight's share, which
 //     the same step paces (canvas_scroll.h's A RUN'S STEP PACES ITS
 //     CAMERA); where it leaves that share it LANDS, at its committed place,
-//     the leg's own end or the ride cut short, and no spring takes it (one
-//     no flight ever carried, the camera standing at a song's wall, rides
-//     its own paced leg instead).
+//     the leg's own end or the ride cut short, and no spring takes it.
+//     WHERE NO FLIGHT OF ITS ACT CARRIES IT — the step could not move the
+//     camera: the hold at a song's wall, at either end, the camera of an
+//     earlier step perhaps still in the air — IT STAYS HELD ON THE SCREEN
+//     AND LEAVES ITS COLUMN FROM THE PLACE AS SHOWN: from the x its flag
+//     was painted at to the x its committed place paints at on the brain's
+//     landing, on its own leg's share (`leg_from`, its spring's place read
+//     as a share of its travel; GuiInputHandler::step_flag_widths). Its x
+//     is that share's alone whatever camera still moves under it, so it
+//     never jumps to its committed frame and never steps back, and it
+//     lands as its leg arrives, the camera by then on that landing. A step
+//     that follows it there continues its leg (its time left and its
+//     clock), as it continues any paced Move's.
 //     "REMOVE ANIMATIONS" neither refuses nor lands a paced Move
 //     (ask_flag_moves, step_flag_widths). WHAT LANDS IT AT ONCE is what
 //     lands any Move (below); AN ACT INSIDE THE RUN THAT IS NO STEP OF IT
@@ -2506,6 +2516,11 @@ struct FlagWidthMotions {
         CueKey    key{};
         GuiSpring spring;
         bool      paced   = false;
+        // A PACED MOVE'S PLACE AT ITS LEG'S START (the `from` its ask handed
+        // its spring): with the spring's value and its end, the leg's share,
+        // which a held paced Move that no flight carries rides in screen x
+        // (A MOVE, UNDER A HELD KEY'S RUN).
+        double    leg_from = 0.0;
         bool      line    = false;
         int64_t   cursor  = 0;
         bool      held    = false;

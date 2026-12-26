@@ -266,9 +266,15 @@ void ask_flag_moves(AppState& app, std::vector<FlagMoveRow> rows,
             // left, its clock —, and the pace the travel from the place as
             // shown over the leg's time. The spring only carries the place
             // (step_paced_place steps it); no SpringForce runs.
+            // THE RIDE IS THE PREDECESSOR'S OWN SPRING'S only where that
+            // spring is what moves it: a Move not held, or a held paced one
+            // no flight has engaged (the hold at a song's wall, stepped on
+            // its own leg, GuiInputHandler::step_flag_widths). One a flight
+            // carries has its ride in that flight, which the leg reads.
             double         left = 0.0;
             GuiSpringClock clock{};
-            if (goes_on) {
+            if (was != nullptr &&
+                (goes_on || (was->paced && !was->engaged))) {
                 clock = was->spring.clock();
                 if (was->paced && was->spring.velocity != 0.0)
                     left = std::fabs(was->spring.final_position -
@@ -277,9 +283,11 @@ void ask_flag_moves(AppState& app, std::vector<FlagMoveRow> rows,
             }
             const GuiRunLeg leg = act_run_leg(app, left, clock);
             mv.paced = leg.time > 0.0;
-            if (mv.paced)
+            if (mv.paced) {
                 mv.spring.hand_over(to, from, (to - from) / leg.time,
                                     basis.change, leg.clock);
+                mv.leg_from = from;
+            }
         }
         if (!mv.paced) {
             if (goes_on) mv.spring = was->spring;

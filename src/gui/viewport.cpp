@@ -545,13 +545,26 @@ namespace {
 //     reads those — the subject's place then, on the camera the act began
 //     on. So a step that follows a page-in still in flight finds its subject
 //     where the page-in landed it, on screen, and what it then takes past an
-//     edge is carried.
+//     edge is carried. AND NEVER THE FIELDS AS THE ACT'S OWN WRITES LEFT
+//     THEM: an edit that shortens the target reclamps the camera and the
+//     cursor into the shorter song ahead of its re-land (the tails' kick,
+//     Viewport::kick_waveform_sync), so the keep-visible reads the entry's
+//     pair as the entry kept it (GuiCameraFlight::entry, entry_cursor;
+//     reseat_playhead says who reads which).
 //   * THE 5 % IS THE FRAMER'S OWN MARGIN, kViewportEdgeMarginFraction
 //     (app_state.h, the number's one owner), on a subject of one place; it
 //     is measured to the subject's PLACE, its frame, so past the right edge
 //     a flag whose label is wider than the margin is still cut.
 //   * THE SONG'S WALLS WIN, as for the framer: a subject nearer a wall than
-//     the margin shows what exists on that side (clamp_viewport_start).
+//     the margin shows what exists on that side (clamp_viewport_start). AND
+//     AT THE RIGHT WALL THE PAGE CAN FALL SHORT OF "ON SCREEN": a subject in
+//     the song's last half column paints at the grid point w at every start
+//     the wall allows (the cameras' test calls it off screen,
+//     displayed_frame_on_screen, while the painter still shows the part of
+//     its line inside the columns), so the page settles on the wall, the
+//     start compares unchanged, and the next act finds that subject off
+//     screen again and settles there again. The rule promises the margin
+//     where the song has it, and the wall elsewhere.
 // THE HOLD POSTURE'S HELD COLUMN IS NO PART OF IT
 // (hold_subject_column_after_nudge writes its start after the keep-visible
 // and from the place painted before it).
@@ -723,12 +736,22 @@ void Viewport::reseat_playhead_on_written_focus(int64_t image) {
 //
 // AND IT IS THE OWNER OF THE PAGING'S TEST (ONE METHOD OF PAGING, above;
 // architect 2026-12-25), FOUND AGAINST CARRIED: where the new cursor paints
-// off screen, WHERE THE SUBJECT STOOD BEFORE THE ACT, read as THE CURSOR
-// BEFORE THIS BODY'S WRITE on the camera this body finds — the brain's
-// camera at the act's entry (a flight's landing, seated there) but for a
-// kick's reclamp of a shortened song. THE CURSOR BEFORE IS THE SUBJECT'S
-// PLACE BEFORE IN EVERY ROUTE BUT THE PEN'S PLACEMENTS, EACH BY ITS OWN
-// REASON, THE ONE ENUMERATION:
+// off screen on the camera standing, WHERE THE SUBJECT STOOD BEFORE THE ACT.
+// INSIDE AN ACT (GuiCameraFlight::in_act: the chrome's commands, the car's
+// and the close's, and the pen's two ends that are acts — every one of the
+// nine reseats, the arrow's playhead step and the position nudge's follow)
+// that is THE CURSOR AND THE CAMERA THE ACT'S ENTRY KEPT
+// (GuiCameraFlight::entry_cursor, entry: the brain's camera, a flight's
+// landing where one stood, at its own painted step), whatever the act's own
+// writes have since made of the fields — the kick ahead of a re-land
+// reclamps both into a song the edit shortened, and read after it a focus
+// that stood off screen could test on screen and be followed at the edge.
+// OUTSIDE ANY ACT (a marker drag's commit, at the pointer's release; the
+// taps' placements and the bar's drag, which are `placed` and never ask)
+// it is the cursor before this body's write on the camera this body finds:
+// nothing has written either since the picture was decided on. THE CURSOR
+// BEFORE IS THE SUBJECT'S PLACE BEFORE IN EVERY ROUTE BUT THE PEN'S
+// PLACEMENTS, EACH BY ITS OWN REASON, THE ONE ENUMERATION:
 //   * THE ARROW'S PLAYHEAD STEP (move_playhead_to): the subject is the
 //     cursor;
 //   * A PLACE THE PEN TOUCHED (`placed`: place_playhead_to, a tap's
@@ -797,11 +820,32 @@ void Viewport::reseat_playhead(int64_t new_sample, bool own_columns,
         // follows it; off screen then, the act FOUND it there and it comes
         // 5 % of the window in from the edge it is past. A place the pen
         // touched (`placed`) was on the glass and is never found.
+        // "BEFORE" IS THE ACT'S ENTRY (this body's head): inside an act,
+        // the cursor and the camera its entry kept
+        // (GuiCameraFlight::entry), at that camera's own painted step —
+        // never the fields as this body finds them, which a kick ahead of
+        // the re-land may already have reclamped into a song the edit
+        // shortened; outside any act, the cursor before this write on the
+        // camera standing.
+        const GuiCameraFlight& fl = app.camera_flight;
+        int64_t before_cursor = cursor_before;
+        double  before_vp     = static_cast<double>(old_vp);
+        int64_t before_origin = old_origin;
+        double  before_q      = q;
+        if (fl.in_act) {
+            before_cursor = fl.entry_cursor;
+            before_vp     = static_cast<double>(fl.entry.start);
+            before_origin = fl.entry.origin;
+            if (fl.entry.zoom_level != app.zoom_level)
+                before_q = painter_samples_per_pixel_at_level(
+                    app, audio, area, fl.entry.zoom_level);
+        }
         const bool carried =
             placed ||
-            displayed_frame_on_screen(static_cast<double>(cursor_before),
-                                      static_cast<double>(old_vp), q,
-                                      old_origin, area.w);
+            (before_q > 0.0 &&
+             displayed_frame_on_screen(static_cast<double>(before_cursor),
+                                       before_vp, before_q, before_origin,
+                                       area.w));
         app.viewport_start_sample =
             carried ? edge_aligned_viewport_start(new_sample, q, area.w,
                                                   past_right)
@@ -1804,7 +1848,10 @@ void Viewport::follow_scanner() {
 //     within that half frame), never under the live level's q; and an
 //     accepted range, placed as below and rested by the walls, shows on
 //     each side at least the margin that side can show (the edge margin of
-//     the live window, or all there is to the wall). RETURNS FALSE HAVING
+//     the live window, or all there is to the wall — where the wall is the
+//     song's end, that may be nothing, and an end in the song's last half
+//     column then paints at the grid point w: AT THE RIGHT WALL, below).
+//     RETURNS FALSE HAVING
 //     WRITTEN NOTHING: the zoom-out fit is the caller's, the span framer's
 //     margin arm, which centers the span it fits;
 //   * NOT WHOLLY ON SCREEN AND FITS: THE END PAST AN EDGE IS BROUGHT 5 % OF
@@ -1873,7 +1920,12 @@ void Viewport::follow_scanner() {
 // max_viewport_start_grid's head) paints at w or past it at every viewport
 // the clamp allows, each lying at or left of the wall, so it never counts as
 // on screen; its landing clamps onto the wall, and once the camera rests
-// there the start compares unchanged and nothing repaints.
+// there the start compares unchanged and nothing repaints. SO NEITHER
+// ANSWER PROMISES THAT ITS SUBJECT THEN TESTS ON SCREEN: a walked or
+// restored marker in that half column (one authored at a finer zoom, the
+// song's last frames) stays off screen to this test after its landing, its
+// line's left part painted at the edge, and a whole-song view parked at 0
+// has the same last half column.
 //
 // RULED OUT, never to be re-proposed (architect 2026-09-24):
 //   * FOR THE WALK, ANY CAMERA BUT ITS CENTERING — least movement (it

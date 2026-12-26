@@ -3390,17 +3390,43 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
                     q, app.viewport_lattice_origin);
             continue;
         }
-        mv.held = false;
-        // A PACED MOVE THAT LEAVES ITS FLIGHT'S SHARE (render.h's A MOVE,
-        // UNDER A HELD KEY'S RUN) takes no spring: where it rode the share
-        // it LANDS — its flight arrived, the leg's own end, or something
-        // cut the hand's ride short —, and where no flight of its act ever
-        // carried it (the camera did not move: the hold at a song's wall)
-        // it rides its own leg, the paced place its ask left in its spring.
+        // A PACED MOVE OFF ITS FLIGHT'S SHARE (render.h's A MOVE, UNDER A
+        // HELD KEY'S RUN) takes no spring. WHERE IT RODE THE SHARE IT LANDS:
+        // its flight arrived, the leg's own end, or something cut the
+        // hand's ride short. WHERE NO FLIGHT OF ITS ACT CARRIES IT — the
+        // step could not move the camera, the hold at a song's wall, an
+        // earlier step's flight perhaps still in the air — IT STAYS HELD ON
+        // THE SCREEN AND LEAVES ITS COLUMN FROM THE PLACE AS SHOWN: from
+        // the x its flag was painted at (`x_from`) to the x its committed
+        // place paints at on the brain's landing, on ITS OWN LEG'S SHARE,
+        // the paced place its ask left in its spring read as a share of
+        // its travel. Its x is then that share's alone, whatever camera
+        // still moves under it, so it never jumps to its committed frame
+        // and never steps back; at its arrival the camera stands on that
+        // landing and the record lands, the flag where it was last laid.
         if (mv.paced) {
-            if (mv.engaged) mv.spring.land(target);
+            if (mv.engaged) {
+                mv.held = false;
+                mv.spring.land(target);
+                continue;
+            }
+            const bool arrived = step_paced_place(mv.spring, now);
+            const double span = target - mv.leg_from;
+            const double share =
+                span != 0.0 ? (mv.spring.value - mv.leg_from) / span : 1.0;
+            if (q > 0.0) {
+                const double x_to = displayed_x_at(
+                    target, static_cast<double>(mv.land_start), q,
+                    mv.land_origin);
+                mv.shown_x = mv.x_from + share * (x_to - mv.x_from);
+                mv.shown_place = displayed_frame_at_x(
+                    mv.shown_x, static_cast<double>(app.viewport_start_sample),
+                    q, app.viewport_lattice_origin);
+            }
+            if (arrived) mv.held = false;
             continue;
         }
+        mv.held = false;
         if (!(q > 0.0) || !(quarter > 0.0)) continue;
         const double from = displayed_frame_at_x(
             mv.shown_x, static_cast<double>(app.viewport_start_sample), q,

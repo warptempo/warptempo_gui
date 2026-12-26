@@ -3636,8 +3636,10 @@ private:
     // the same count its rewritten or moved rows, a shrunk one nothing);
     // the playhead landed on their focus; the camera the landing owner's
     // Restore over them — nothing moving where they are on screen, a
-    // singleton off screen centered, a group's range centered where it fits
-    // and the span framer zooming out where it cannot
+    // singleton off screen brought 5 % of the window in from the edge it is
+    // past, a group's range that fits brought in the same way by its end
+    // past the edge (architect 2026-12-25, Viewport's ONE METHOD OF PAGING)
+    // and the span framer zooming out where it cannot fit
     // (land_and_frame_active_markers), a singleton under the hold that is
     // the marker the playhead stood on holding the playhead's column
     // (Undo::restored_focus_stood, asked as a redo of the load's entry; a
