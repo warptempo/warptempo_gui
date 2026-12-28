@@ -1466,16 +1466,12 @@ void Undo::apply_post_restore_selection(
 // THE RESTORED MARKERS, THROUGH THE LANDING OWNER'S RESTORE
 // (Viewport::land_subject, LandingKind::Restore, whose answers and ruled-out
 // cameras are at its definition), EXCEPT THAT A SINGLETON UNDER THE HOLD
-// POSTURE HOLDS THE PLAYHEAD'S COLUMN (below). EVERY RESTORE PAGES BY ONE
-// RULE (architect 2026-12-25, ONE METHOD OF PAGING, viewport.cpp: "the undo,
-// redo, go to the 5% framing"):
+// POSTURE HOLDS THE PLAYHEAD'S COLUMN (below):
 //   * ONE MARKER lands the cursor the land just seated (lo == hi):
-//     wholly on screen nothing moves; off screen it is brought 5 % of the
-//     window in from the edge it is past, at every
+//     wholly on screen nothing moves; off screen it is centered, at every
 //     zoom, the zoom untouched — while the hold is dark;
 //   * SEVERAL MARKERS land their range the same way — nothing when it is
-//     already wholly on screen, its end past an edge brought 5 % in from
-//     that edge when it fits — and
+//     already wholly on screen, its midpoint centered when it fits — and
 //     when the range plus its edge margins (at most the margin a side, a
 //     side on the song's wall showing what exists there,
 //     edge_margined_window_frames, app_state.h) cannot fit the window at
@@ -1536,8 +1532,7 @@ void Undo::apply_post_restore_selection(
 //   * A SINGLETON RESTORE THAT LANDS ON ANOTHER MARKER THAN THE ONE THE
 //     PLAYHEAD STOOD ON HOLDS NO COLUMN AND RE-ARMS NOTHING, ITS CAMERA THE
 //     DARK HOLD'S: the landing owner's Restore answers — nothing where the
-//     restored marker is on screen, a flight that pages it 5 % in where it
-//     is not —
+//     restored marker is on screen, a flight to center it where it is not —
 //     and THE BIT STANDS OR FALLS WITH THE LAND AND THAT CAMERA, as with the
 //     hold dark. WHERE THE LAND MOVES THE CURSOR, a movement, the bit is
 //     out: the held column was that other marker's. WHERE IT MOVES NO
@@ -1599,12 +1594,12 @@ void Undo::apply_post_restore_selection(
 //     picture before the governor, BUT FOR A REFERENCE TO A LABEL THE
 //     GOVERNOR DEFINES (or a pass that inherits it defines) standing
 //     earlier, which re-times with the step and glides too, forward and on
-//     the undo. WHERE THE RESTORED PLACE IS OFF SCREEN the Restore pages
-//     it 5 % in, AND THAT CAMERA RIDES THE MAP'S BLEND (architect 2026-12-25;
+//     the undo. WHERE THE RESTORED PLACE IS OFF SCREEN the Restore centers
+//     it, AND THAT CAMERA RIDES THE MAP'S BLEND (architect 2026-12-25;
 //     canvas_scroll.h's THE LADDER, THE CAMERA RIDES THE BLEND): the first
 //     frame shows the picture as painted from the camera it was painted
 //     from, and flag, line and picture travel together to the restored
-//     place, 5 % in from that edge. The bit
+//     place at the center. The bit
 //     is re-armed either way, as the nudge's dispatch keeps it. Every other
 //     singleton entry pins the column as above: its focus is a row the
 //     step moved or rewrote.
@@ -1618,11 +1613,11 @@ void Undo::apply_post_restore_selection(
 //     working zoom exactly on its playhead's unclamped centring), an S/T
 //     switch it ran put the bit out and derived nothing, and the bit then
 //     stands or falls as that answer and the land leave it — the land
-//     puts it out if it moves the cursor, an off-screen subject's page at
-//     the chokepoint, and an on-screen no-move keeps it, the arrival's own
+//     puts it out if it moves the cursor, an off-screen subject's centering
+//     at the chokepoint, and an on-screen no-move keeps it, the arrival's own
 //     answer.
 //   * A SINGLETON RESTORE WITH THE HOLD DARK takes the landing owner's
-//     Restore (above), whose page of an off-screen marker cannot arm it.
+//     Restore (above), whose centering of an off-screen marker cannot arm it.
 //   * A GROUP RESTORE DROPS THE HOLD, explicitly in its arm's body
 //     (land_and_frame_active_markers): a group framing is not a hold, and
 //     a group already wholly on screen moves nothing at the landing owner,
@@ -1701,9 +1696,9 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
                 // IT WAS (a target-view nudge's or a tempo drag's entry;
                 // the rule above): no column is pinned. The camera is the
                 // dark hold's, the landing owner's Restore: nothing while
-                // the marker is on screen, paged 5 % in where it is not;
+                // the marker is on screen, centered where it is not;
                 // either way the act's end starts the map's blend, a
-                // camera the page moved riding it, and the flag glides
+                // camera the centering moved riding it, and the flag glides
                 // to its restored place. The bit, which the land put out
                 // where it moved the cursor, is re-armed.
                 (void)viewport.land_subject(app.playhead_cursor_sample,
@@ -1787,7 +1782,7 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
                 // head's (`from.cursor`, under the head's camera the same
                 // painted column) and falls where it is not, whatever this
                 // step's own land compared. The Restore then puts the bit
-                // out where it pages, as ever.
+                // out where it centers, as ever.
                 if (walk_judges)
                     app.camera_hold = hold_seated &&
                                       app.playhead_cursor_sample == from.cursor;
@@ -1984,7 +1979,7 @@ void Undo::do_redo() {
 //     THE WALK — the camera, the zoom, the hold bit, the cursor's painted
 //     column and the tab and audio view of the walk's head (WalkRecord). A
 //     step before the last lands the playhead on its focus and moves no
-//     camera of its own: no page, no held column, no framing or
+//     camera of its own: no centering, no held column, no framing or
 //     zoom-out of a group, no explicit drop of the hold; what it leaves is
 //     no term of the decision. So, where the walk ends in the tab and the
 //     audio view it began in, the last step seats back the head's camera
@@ -1992,8 +1987,8 @@ void Undo::do_redo() {
 //     (a tab or audio view left and re-entered) and the kicks' clamps of a
 //     target domain an earlier step's map changed made of it — and decides
 //     as the single press from the head's picture would: the final marker
-//     wholly on screen there moves nothing, off screen it is paged 5 % in
-//     (the landing owner's Restore), a group framed by the group's body, and
+//     wholly on screen there moves nothing, off screen it is centered (the
+//     landing owner's Restore), a group framed by the group's body, and
 //     under the hold the column held is the cursor's as painted before the
 //     walk — HELD ONLY WHERE THE WALK ENDS ON THE MARKER THE PLAYHEAD STOOD
 //     ON BEFORE IT (architect 2026-12-25, AppState::camera_hold;

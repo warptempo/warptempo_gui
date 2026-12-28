@@ -28,10 +28,8 @@ class GuiPlayback;
 //     among it (Undo::restore_visual_tail), singleton or group, and the
 //     phase-reset pastes' landing by the group's body
 //     (land_and_frame_active_markers): nothing wholly on screen, and a
-//     subject not wholly on screen that fits brought 5 % of the window in
-//     from the edge it is past, at every zoom — of a range, the end past the
-//     edge (architect 2026-12-25, ONE METHOD OF PAGING, viewport.cpp: every
-//     restore one rule, the edits' own page; the walk alone centers).
+//     subject not wholly on screen that fits centered on its midpoint, at
+//     every zoom (architect 2026-12-28).
 // The full answers, the hold rule and the ruled-out cameras are at the
 // definition (viewport.cpp). No `Gui` prefix: a small policy enum like its
 // neighbours.
@@ -621,15 +619,14 @@ struct Viewport {
     // the subject is CENTRED, on screen or not; at every other zoom, finer or
     // coarser, an on-screen subject moves nothing and an off-screen one is
     // CENTERED (architect 2026-12-08). RESTORE: a subject WHOLLY ON SCREEN moves
-    // nothing at every zoom; one not wholly on screen that fits is PAGED 5 %
-    // IN, its end past an edge brought the edge margin in from that edge, at
-    // every zoom (architect 2026-12-25, ONE METHOD OF PAGING); a range that
+    // nothing at every zoom; one not wholly on screen that fits is CENTERED
+    // on its midpoint, at every zoom (architect 2026-12-28); a range that
     // CANNOT FIT (its margined window,
     // edge_margined_window_frames in app_state.h, wider than the live painted
     // window) returns FALSE having written nothing. The
     // WALK AT THE WORKING ZOOM ARMS THE HOLD POSTURE, so the hold stands only
     // at the working zoom (architect 2026-09-28; its centering off it arms
-    // nothing, 2026-12-08); a restore's page never arms
+    // nothing, 2026-12-08); a restore's centering never arms
     // it (architect 2026-09-24), and a singleton restore reaches it with the
     // hold dark, across a tab or audio-view switch, or landing on another
     // marker than the one the playhead stood on (under a hold in the view it

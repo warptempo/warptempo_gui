@@ -547,14 +547,11 @@ void frame_span_into_view(AppState& app, const GuiAudio& audio,
 // the set's [earliest, latest] ACTIVE-DOMAIN extent, each member through the
 // land's own formula, brought on screen by the landing owner's Restore
 // (Viewport::land_subject: wholly on screen moves nothing, and a range not
-// wholly on screen that fits is paged at the current zoom, its end past an
-// edge brought 5 % of the window in from that edge — every restore one rule,
-// architect 2026-12-25, ONE METHOD OF PAGING, viewport.cpp), and, when the
+// wholly on screen that fits is centered at the current zoom), and, when the
 // range plus the
 // edge margin cannot fit, by the span framer's margin arm above, which only
 // ever zooms out. A one-member set is its marker's cursor, which always fits:
-// on screen nothing moves, off screen it comes 5 % in from the edge it is
-// past, the zoom untouched. An
+// on screen nothing moves, off screen it is centered, the zoom untouched. An
 // empty set does nothing at all. `indices` name rows of the ACTIVE column's
 // store (active_marker_count / active_marker_time_frame), so the caller has
 // settled the column first. ITS CALLERS: the restore's visual tail's
@@ -3636,9 +3633,7 @@ private:
     // the same count its rewritten or moved rows, a shrunk one nothing);
     // the playhead landed on their focus; the camera the landing owner's
     // Restore over them — nothing moving where they are on screen, a
-    // singleton off screen brought 5 % of the window in from the edge it is
-    // past, a group's range that fits brought in the same way by its end
-    // past the edge (architect 2026-12-25, Viewport's ONE METHOD OF PAGING)
+    // singleton off screen centered, a group's range centered where it fits
     // and the span framer zooming out where it cannot fit
     // (land_and_frame_active_markers), a singleton under the hold that is
     // the marker the playhead stood on holding the playhead's column

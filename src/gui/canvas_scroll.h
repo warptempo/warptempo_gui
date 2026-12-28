@@ -624,8 +624,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // blend seated at its entry: the value drag's lift, THE MAP'S BLEND, AT THE
 // VALUE DRAG'S LIFT), a
 // camera the act moved BY ANY WRITER, the two marks unread — an animated
-// one (a restore's page of a marker off screen, 5 % in from its edge, its
-// framing of a group and the zoom-out among it, the drop's centering at the
+// one (a restore's centering of a marker off screen, its framing of a group
+// and the zoom-out among it, the drop's centering at the
 // working zoom, the keep-visible page of a delete's or a tempo step's
 // re-land: Viewport's ONE METHOD OF PAGING, viewport.cpp), THE HELD
 // COLUMN'S AT-ONCE WRITE (the drop's seat and a singleton restore under the
@@ -1908,7 +1908,7 @@ void land_canvas_fade(Viewport& viewport);
 // landing on the one share where it moved one (the drop's centering at the
 // working zoom, its held column under the hold posture, the keep-visible
 // page of a delete's or a tempo step's re-land, the kick's reclamp of a
-// shortened song, a restore's page of a marker off screen, its framing
+// shortened song, a restore's centering of a marker off screen, its framing
 // of a group, the zoom-out among it, its singleton's held column, a flight
 // standing at the act's entry). So the first frame shows the picture as it
 // was painted, from the camera it was painted from. EACH SOURCE INSTANT GOES

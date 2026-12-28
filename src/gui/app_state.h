@@ -163,14 +163,13 @@ inline int64_t working_column_frames(int sample_rate, int display_width_px) {
 //     to the other.
 // AND DIRECTLY, the start that stands a subject this fraction of the window
 // in from the edge it is past (edge_margined_viewport_start, viewport.cpp,
-// the placement's one body), for its two callers:
+// the placement's one body), for its one caller:
 //   * the movement owners' keep-visible (Viewport::reseat_playhead), where
-//     an act FOUND its subject off screen;
-//   * Viewport::land_subject's Restore, for a subject not wholly on screen
-//     that fits (its end past the edge).
-// NOT READERS, by ruling: the cameras that center (WHO CENTERS, the rule at
-// Viewport::land_subject: the walk's landing, the centering acts, playback's
-// cameras); the nudge's held column under the hold posture
+//     an act FOUND its subject off screen.
+// NOT READERS, by ruling: the cameras that center, in their placement (WHO
+// CENTERS, the rule at Viewport::land_subject: the walk's landing, the
+// restore, the centering acts, playback's cameras); the nudge's held column
+// under the hold posture
 // (Viewport::hold_subject_column_after_nudge), which brings an offscreen
 // subject to the window's own edge column; and the keep-visible's edge
 // follow, where an act CARRIED its subject past an edge, which scrolls the
@@ -3807,7 +3806,7 @@ struct AppState {
     //   * NOT SET by arrival at the centre by any other road (an arrow step,
     //     a click, an S/T flip — the 2026-09-24 reason above stands
     //     for every road but the tab switch), by THE UNDO / REDO RESTORE from a dark bit in any
-    //     arm (its singleton's page of an off-screen marker included: the
+    //     arm (its singleton's centering of an off-screen marker included: the
     //     landing owner's LandingKind::Restore never arms), by the walk's
     //     no-move answer and its centering off the working zoom (architect
     //     2026-12-08), or by a launch's own camera. The undo / redo singleton's re-arm

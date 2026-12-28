@@ -503,13 +503,14 @@ void Viewport::seat_playhead_unscrolled(int64_t new_sample) {
 }
 
 namespace {
-// ONE METHOD OF PAGING — WHAT AN ACT FINDS OFF SCREEN COMES 5 % OF THE WINDOW
-// IN FROM THE NEAREST EDGE; WHAT IT CARRIES PAST AN EDGE IS FOLLOWED AT THAT
-// EDGE (architect 2026-12-25, on his glass: "if I select the marker, pan so
+// ONE METHOD OF PAGING — WHAT AN EDIT OR THE PLAYHEAD'S OWN MOVE FINDS OFF
+// SCREEN COMES 5 % OF THE WINDOW IN FROM THE NEAREST EDGE; WHAT IT CARRIES
+// PAST AN EDGE IS FOLLOWED AT THAT EDGE (architect 2026-12-25, on his glass: "if I select the marker, pan so
 // that the marker's off screen, and then I tempo step, the marker pages in at
-// just the edge of the screen ... Whereas I think with undo, maybe it comes
-// 5% in. So that seems like a difference in the paging. We should have a
-// uniform method of paging."; and, turning down a centering of everything an
+// just the edge of the screen ... We should have a uniform method of
+// paging."; kept for the edits 2026-12-28, when the restore went back to
+// centering: "That's the 5% instead of the edge column. I think 5% is
+// better."; and, turning down a centering of everything an
 // act finds off screen: "I think maybe we should instead make edge align a
 // 5% spacing, and then the only time the camera should chase with it off
 // screen is the nudge that's going to get carried past the edge. I mean, a
@@ -517,27 +518,23 @@ namespace {
 // along ... Centering for every one of those other actions feels a little
 // drastic. Bringing it to the 5% of the nearest edge feels more correct. And
 // I suppose that would apply even at working zoom, correct?"). THE RULE'S ONE
-// STATEMENT, for the two cameras that bring a subject on screen without
+// STATEMENT, for the one camera that brings a subject on screen without
 // centering it: the movement owners' keep-visible (reseat_playhead, below:
 // THE KEEP-VISIBLE EDGE-ALIGN wherever the source names it, the name for its
-// two placements together) and the landing owner's Restore (land_subject,
-// below).
+// two placements together), the edits' and the playhead's own moves'.
 //   * FOUND OFF SCREEN: a subject that stood off screen before the act is
 //     placed 5 % of the window in from the edge it is past
 //     (edge_margined_viewport_start, below), AT EVERY ZOOM, the working zoom
-//     too: no arm of this rule reads the zoom. (Of a restore's range, the
-//     end that is past the edge: land_subject's RESTORE.)
+//     too: no arm of this rule reads the zoom.
 //   * CARRIED PAST AN EDGE: a subject that stood on screen before the act
 //     and that the act's own write takes off it is followed at that edge, in
 //     the edge column (edge_aligned_viewport_start, below): a nudge, a held
-//     run that pushes its marker out, a playhead step past the edge. The
-//     restore has no such case: its landing is a jump, and what it lands off
-//     screen it found there. A PLACE THE PEN TOUCHED IS FOLLOWED LIKEWISE,
-//     never found: a tap's placement in the window's last half column
-//     (place_playhead_to, above).
+//     run that pushes its marker out, a playhead step past the edge. A PLACE
+//     THE PEN TOUCHED IS FOLLOWED LIKEWISE, never found: a tap's placement
+//     in the window's last half column (place_playhead_to, above).
 //   * WHO CENTERS INSTEAD is stated once at land_subject, below (WHO
-//     CENTERS: the walk's landing, the centering acts and playback's
-//     cameras); none of them is part of this rule.
+//     CENTERS: the walk's landing, the restore, the centering acts and
+//     playback's cameras); none of them is part of this rule.
 //   * "BEFORE THE ACT" IS THE BRAIN'S CAMERA AND THE LIVE MAP AT THE ACT'S
 //     ENTRY, never the glass mid-motion: an act's entry lands the map's blend
 //     and seats a flight's landing in the fields (canvas_scroll.h's THE
@@ -588,8 +585,8 @@ namespace {
 // start alone to the whole frame, no px rounding (f·w need not be a whole
 // px: a place, not an authored length); the chokepoint rests it as asked
 // (ViewportLattice::Exact). Unclamped: clamp_viewport_start owns the song's
-// two ends. ITS TWO CALLERS: the keep-visible's found branch
-// (reseat_playhead) and the landing owner's Restore (land_subject).
+// two ends. ITS ONE CALLER: the keep-visible's found branch
+// (reseat_playhead).
 int64_t edge_margined_viewport_start(int64_t subject, double q, int w,
                                      bool past_right) {
     const double window = static_cast<double>(w) * q;
@@ -1359,8 +1356,8 @@ void Viewport::apply_zoom_to_start(double new_zoom_level, int64_t new_start) {
 
 // THE CENTERED PLACEMENT, `target` at the window's center, spelled once for
 // the cameras that share it (WHO CENTERS, the rule at land_subject): the
-// centering body (center_viewport_on_playhead), the landing owner's walk
-// (land_subject, LandingKind::Walk), the launch's centering
+// centering body (center_viewport_on_playhead), the landing owner, walk and
+// restore alike (land_subject), the launch's centering
 // (center_off_screen_launch) and the arrival derivation's rest
 // (hold_derived_on_arrival). The start it returns is unclamped: the
 // caller writes it and passes clamp_viewport_start under
@@ -1828,29 +1825,36 @@ void Viewport::follow_scanner() {
 //     landing leaves the next markers in the right half until one is off
 //     screen. A finer zoom is reached only by accident; `c` is the repair
 //     (the working zoom, centred).
-// WHO CENTERS, THE ONE STATEMENT (architect 2026-12-25, with ONE METHOD OF
-// PAGING, at edge_margined_viewport_start above: "The point of centering is
-// to indicate working zoom level ... next, previous, the skips, and drop are
-// all ways of traveling to a marker and singling it out in working view,
-// working zoom ... I think only the actions that specifically currently
-// center a marker, even if it's already on screen at working zoom level,
-// should be given the center if a marker is off screen ... that means the
-// undo, redo, go to the 5% framing, and next, previous, skips, and drop.
-// Keep centering."): THE WALK'S LANDING — Next and Previous Marker, the
-// skips, the drop — centered at the working zoom on screen or not, and
-// centered off screen at every other zoom, as above; THE CENTERING ACTS
-// (bare `c` and the acts that run it, this owner's NOT READERS below); and
-// PLAYBACK'S CAMERAS (architect 2026-12-08: "the follow cases are rare -
-// they should just use center i think"; center_off_screen_launch,
-// follow_scanner). EVERY OTHER CAMERA THAT BRINGS A SUBJECT ON SCREEN PAGES
-// IT 5 % IN (ONE METHOD OF PAGING): the edits' keep-visible and the restore,
-// next.
+// WHO CENTERS, THE ONE STATEMENT (architect 2026-12-25 and 2026-12-28). The
+// rule's reading: AN ACT WHERE THE PROGRAM CHOOSES THE SUBJECT (the walk, the
+// skips, the drop, a restore) CENTERS WHAT IT BRINGS ON SCREEN; AN EDIT OF
+// HIS OWN SELECTION, FOUND OFF SCREEN, COMES 5 % IN. The cameras that center:
+// THE WALK'S LANDING — Next and Previous Marker, the skips, the drop —
+// centered at the working zoom on screen or not, and centered off screen at
+// every other zoom, as above (architect 2026-12-25: "next, previous, the
+// skips, and drop are all ways of traveling to a marker and singling it out
+// in working view, working zoom ... Keep centering."); THE RESTORE, next,
+// centered where it is not wholly on screen (architect 2026-12-28); THE
+// CENTERING ACTS (bare `c` and the acts that run it, this owner's NOT READERS
+// below); and PLAYBACK'S CAMERAS (architect 2026-12-08: "the follow cases are
+// rare - they should just use center i think"; center_off_screen_launch,
+// follow_scanner). THE EDITS' KEEP-VISIBLE, the playhead's own moves with it,
+// is the one camera that pages (ONE METHOD OF PAGING, at
+// edge_margined_viewport_start above).
 // RESTORE — undo / redo, a singleton (lo == hi) or a group's [earliest,
 // latest], a Load in Place's landing among them, and the phase-reset pastes'
 // changed set (architect 2026-11-17); EVERY RESTORE ONE RULE (architect
-// 2026-12-25, ONE METHOD OF PAGING: "the undo, redo, go to the 5% framing";
-// a restore leaves a subject on screen where it stands, so by his test it
-// is no centering act and its camera is the edits'):
+// 2026-12-28, on his glass: "paging in just 5% from the edge on an undo is
+// not convenient because I end up having to drag the marker to the center of
+// the page to look at it anyways ... undo redo is often a way to bring
+// something into the page that's from off screen. If it's currently on the
+// page, I guess we should still not move the viewport ... the framing rule
+// should stay with the 5% edge if a zoom out is needed."; and of the
+// singleton, the group and the landings that share this body: "a return to
+// the way things were, right? If so, agree. I think that was better."). ITS
+// PLACEMENT IS THE WALK'S; it differs from the walk in two things: it moves
+// nothing that stands on screen at the working zoom, and it never arms the
+// hold (below):
 //   * WHOLLY ON SCREEN (lo and hi each painted in the columns [0, w) of
 //     the live viewport, displayed_frame_on_screen — the walk's on-screen
 //     test is the same one): NOTHING MOVES, at every zoom;
@@ -1859,7 +1863,7 @@ void Viewport::follow_scanner() {
 //     side, a side on the song's wall showing what exists there; architect
 //     2026-11-21) exceeds the PAINTED window at the live zoom
 //     (samples_visible, W·q on the sixteenth-frame grid to the nearest
-//     frame — the span the placements below place the subject in and the
+//     frame — the span the centering below places the subject in and the
 //     geometry fit_zoom_level solves in) — the very window the span
 //     framer's margin arm (frame_span_into_view, input_handler.cpp) fits,
 //     over the same live domain (live_total_frames, both sides). One
@@ -1868,7 +1872,7 @@ void Viewport::follow_scanner() {
 //     most half a frame, so 16·V / W exceeds n − 8 / W and the framer's fit
 //     ceil(16·V / W) takes at least n sixteenths (n + 1 but where V lies
 //     within that half frame), never under the live level's q; and an
-//     accepted range, placed as below and rested by the walls, shows on
+//     accepted range, centered and rested by the walls, shows on
 //     each side at least the margin that side can show (the edge margin of
 //     the live window, or all there is to the wall — where the wall is the
 //     song's end, that may be nothing, and an end in the window's last half
@@ -1877,23 +1881,15 @@ void Viewport::follow_scanner() {
 //     RETURNS FALSE HAVING
 //     WRITTEN NOTHING: the zoom-out fit is the caller's, the span framer's
 //     margin arm, which centers the span it fits;
-//   * NOT WHOLLY ON SCREEN AND FITS: THE END PAST AN EDGE IS BROUGHT 5 % OF
-//     THE WINDOW IN FROM THAT EDGE, AT EVERY ZOOM, coarse included
-//     (edge_margined_viewport_start, the keep-visible's own found
-//     placement) — a single marker, 5 % in from the edge it is past; a
-//     range that runs off one edge, its end out there; a range wholly off
-//     one side, its far end, the one farther from the window — so the
-//     travel is the least that shows the range whole with its margin, and
-//     its other end stands at least the margin inside by the fit test (S at
-//     most (1 − 2f) of the window off the walls; against a wall, what
-//     exists there). Both ends off opposite edges cannot fit. NO CARRIED
-//     CASE: a restore's landing is a jump.
+//   * NOT WHOLLY ON SCREEN AND FITS: CENTERED ON ITS MIDPOINT, AT EVERY
+//     ZOOM, coarse included (centred_viewport_start, the walk's own
+//     placement).
 // THE HOLD POSTURE (AppState::camera_hold) IS ARMED, OF THIS OWNER'S ANSWERS,
 // BY THE WALK AT THE WORKING ZOOM ALONE (architect 2026-09-24; 2026-12-08),
 // after the chokepoint — a walked marker centred at the working zoom is
 // expected to hold its column, and it arms even where a wall keeps it off
 // the centre. THE WALK'S CENTERING OFF THE WORKING ZOOM ARMS NOTHING, as the
-// restore's page never does (architect 2026-12-08). Since the walk arms only at
+// restore's never does (architect 2026-12-08). Since the walk arms only at
 // the working zoom, every other act that arms (the explicit centring acts, the
 // SET list at AppState::camera_hold) writes that zoom, and
 // the tab switch's arrival derivation (hold_derived_on_arrival above,
@@ -1902,8 +1898,8 @@ void Viewport::follow_scanner() {
 // the bit out, THE HOLD STANDS ONLY AT THE WORKING ZOOM (architect
 // 2026-09-28; the one exception, a target-view map edit under a short file's
 // level, is stated at AppState::camera_hold). THE RESTORE NEVER ARMS (its
-// singleton's page included) and never clears on its own: its page of an
-// off-screen subject clears the bit at the chokepoint like any camera move,
+// singleton's centering included) and never clears on its own: its centering
+// of an off-screen subject clears the bit at the chokepoint like any camera move,
 // and its no-move answer leaves it as it stands. (The singleton restore reaches this
 // owner with the hold dark, or having crossed the tab or the audio view —
 // the tab switch having derived the bit on arrival, the S/T switch having put
@@ -1935,9 +1931,8 @@ void Viewport::follow_scanner() {
 // no-move answer leaves the posture as it stands. Degenerate geometry (no
 // strip width, no sample rate, nothing visible) writes nothing and answers true. clamp_viewport_start
 // owns the song's two ends and RESTS THE START AS ASKED (ViewportLattice::
-// Exact, architect 2026-11-15, the no-grid arc: the walk's centered frame
-// stands at the window's exact middle and the restore's paged end 5 % of
-// the window in, each to the start's whole frame); the changed path
+// Exact, architect 2026-11-15, the no-grid arc: the centered midpoint stands
+// at the window's exact middle, to the start's whole frame); the changed path
 // takes the discrete move's tail. AT THE RIGHT WALL (ONE METHOD OF PAGING's
 // AT THE RIGHT WALL, above, the one statement) a subject in the window's
 // last half column at the maximum start never counts as on screen at any
@@ -1953,7 +1948,9 @@ void Viewport::follow_scanner() {
 //     "sounds good but it actually doesn't feel good in practice"), or a
 //     page-in that lands its subject the edge margin in from an edge
 //     (architect 2026-12-25: "next, previous, skips, and drop. Keep
-//     centering."). The restore's page-in is the rule, above;
+//     centering.");
+//   * A PAGE-IN FOR A RESTORE, of a singleton or of a range (architect
+//     2026-12-28, tried on his glass: his finding at RESTORE, above);
 //   * CENTERING WHATEVER AN EDIT FINDS OFF SCREEN (architect 2026-12-25, to
 //     that reading of the one method: "Actually, no ... Centering for every
 //     one of those other actions feels a little drastic");
@@ -2036,27 +2033,8 @@ bool Viewport::land_subject(int64_t lo, int64_t hi, LandingKind kind) {
         return false;
     const int64_t old_vp = app.viewport_start_sample;
     const int64_t old_origin = app.viewport_lattice_origin;
-    switch (kind) {
-        case LandingKind::Walk:
-            app.viewport_start_sample =
-                centred_viewport_start(lo + (hi - lo) / 2, visible);
-            break;
-        case LandingKind::Restore: {
-            // THE END PAST AN EDGE, 5 % IN FROM THAT EDGE (ONE METHOD OF
-            // PAGING; the rule's RESTORE paragraph above): `hi` where it
-            // paints off screen at or right of the start — the range runs
-            // off the right edge, or stands wholly past it —, else `lo`,
-            // off the left. The other end then stands inside by the fit
-            // test above.
-            const bool past_right =
-                hi >= old_vp &&
-                !displayed_frame_on_screen(static_cast<double>(hi), vp, q,
-                                           old_origin, W);
-            app.viewport_start_sample = edge_margined_viewport_start(
-                past_right ? hi : lo, q, W, past_right);
-            break;
-        }
-    }
+    app.viewport_start_sample =
+        centred_viewport_start(lo + (hi - lo) / 2, visible);
     app.camera_flight.animated_write = true;  // THE CAMERA IN FLIGHT's mark
     clamp_viewport_start(app, audio, ViewportLattice::Exact);
     if (kind == LandingKind::Walk && at_working) app.camera_hold = true;
