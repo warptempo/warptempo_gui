@@ -1873,11 +1873,16 @@ void Viewport::follow_scanner() {
 //     ceil(16·V / W) takes at least n sixteenths (n + 1 but where V lies
 //     within that half frame), never under the live level's q; and an
 //     accepted range, centered and rested by the walls, shows on
-//     each side at least the margin that side can show (the edge margin of
+//     each side the margin that side can show (the edge margin of
 //     the live window, or all there is to the wall — where the wall is the
 //     song's end, that may be nothing, and an end in the window's last half
 //     column at the maximum start then rounds to the grid point w or past
-//     it: AT THE RIGHT WALL, below).
+//     it: AT THE RIGHT WALL, below), short by one painted column at most, to
+//     the frame: the centering halves in whole frames (a fraction of a frame
+//     off one side), and the right wall's maximum start is rounded up to a
+//     column (max_viewport_start_grid_at_level), so a centering at that wall
+//     can rest that far right of where the fit test's continuous window puts
+//     it, the left side showing that much less.
 //     RETURNS FALSE HAVING
 //     WRITTEN NOTHING: the zoom-out fit is the caller's, the span framer's
 //     margin arm, which centers the span it fits;

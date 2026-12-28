@@ -2115,11 +2115,12 @@ struct FlagCornerMorphs {
 //     it is asked, "Remove animations", a slide in flight (the picture is in
 //     motion) and a switch with no flag to move on either side. A SWITCH
 //     WHOSE ACT'S CAMERA FLIES — an undo or a redo into the other column, a
-//     paste or Drop's hold whose landing pages — MOVES ALL THE SAME, the
-//     lane's motion beside the flight (BESIDE THE CAMERA, below); THE SLIDE'S
-//     RULE IS THE SAME SHAPE (canvas_scroll.h's THE SLIDE: the act's one
-//     road, the motion asked after it by the roads that move). ONE MOTION
-//     FOR THE WHOLE LANE (`lane`): one spring, its share s from 0 to 1 on
+//     paste or Drop's hold whose landing moves the camera — MOVES ALL THE
+//     SAME, the lane's motion beside the flight (BESIDE THE CAMERA, below);
+//     THE SLIDE'S RULE IS THE SAME SHAPE (canvas_scroll.h's THE SLIDE:
+//     the act's one road, the motion asked after it by the roads that
+//     move). ONE MOTION FOR THE WHOLE LANE (`lane`): one spring, its
+//     share s from 0 to 1 on
 //     the fast spatial pair (its first frame records the time and moves
 //     nothing); EVERY INCOMING FLAG painted from its left edge to s times
 //     its laid width, never past its room, its label clipped by the box as

@@ -16,7 +16,7 @@ THIS FILE IS AN INDEX, KEPT UNDER 40,000 CHARACTERS (`wc -c`): a rule is its NAM
 
 `docs/INSTALL.md` is the runbook, `docs/HELP.md` the user's concepts, the keys' hover names the interface's own words.
 
-KEEPING THIS FILE: a rule changes at its owner's comment first, then in `design_as_it_stands.md`, then here only where its name or clause changed. Quotes, dates, measured numbers, histories and round reports never come here.
+KEEPING THIS FILE: a rule changes at its owner's comment first, then in `design_as_it_stands.md`, then here only where its name or clause changed. Quotes, dates, measured numbers and histories never come here.
 
 ## Build Commands, Running
 
@@ -37,7 +37,7 @@ The APK's native half: every library static from the gitignored `deps/prebuilt/`
 There is NO automated test suite: a constraint. Do not propose automated tests, regression harnesses or commercial-tool comparisons (the engine is frozen).
 THERE IS NO LAPTOP EYEBALL ROAD: every GUI check is adb on the tablet — `input tap` + `screencap` (two builds through the same states, byte for byte, the status row excepted, prove a change left the picture alone); `adb logcat -s warptempo:I` when the screen dozes (a dozing tablet caps black); `dumpsys SurfaceFlinger --timestats` is the cadence proof (`android_notes.md` §18). A reboot kills wireless adb: re-arm over USB with `adb tcpip 5555`. The tablet's config: `adb shell run-as com.warptempo.gui`.
 
-THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.py`): THE iCCP TAG SAYS WHAT THE BYTES ARE (tagged: Display-P3 coordinates; untagged: sRGB). A TABLET SCREENCAP IS sRGB BYTES UNDER AN sRGB TAG SINCE ONE UI 9: `road.py check` says which, `road.py srgb` gives the authored hex.
+THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.py`): THE iCCP TAG SAYS WHAT THE BYTES ARE (tagged: Display-P3 coordinates; untagged: sRGB). A TABLET SCREENCAP IS sRGB BYTES UNDER AN sRGB TAG: `road.py check` says which, `road.py srgb` gives the authored hex.
 
 ## Roles and Process
 
@@ -133,7 +133,7 @@ THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.
 - THE SCRIM'S EDGES RIDE THE THEME'S DEFAULT SPATIAL SPRING, FLAG, STEM AND EDGE ONE THING (`AppState::TrimScrimMotion`; `step_trim_scrim`, `trim_flag_places`).
 - NO SNAP TO THE SONG'S END (`trim_bound_frame_at_x`).
 - THE TRIM ARM LAMP: lit, the next waveform drag is the sweep, in target view; THE SWEEP HIGHLIGHT is the pressed state layer (`AppState::trim_armed`, `touch_sweep_armed`, `paint_sweep_highlight`).
-- THE FRAMER SHOWS AT MOST 5 % OF THE WINDOW EMPTY ON A SIDE (`edge_margined_window_frames`; `run_span_framing_command`). ONE METHOD OF PAGING: found off screen comes that 5 % in, carried past an edge is followed, the walk centers (`reseat_playhead`).
+- THE FRAMER SHOWS AT MOST 5 % OF THE WINDOW EMPTY ON A SIDE (`edge_margined_window_frames`; `run_span_framing_command`). ONE METHOD OF PAGING: an edit's find off screen comes that 5 % in, carried past an edge is followed, walk and restore center (`reseat_playhead`, `land_subject`).
 
 ### Markers, the playhead, the scanner
 
