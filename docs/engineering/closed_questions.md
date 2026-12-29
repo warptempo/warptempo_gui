@@ -209,6 +209,7 @@ Closed 2026-12-25 with Session 278 (the section "Session 278" below):
 Closed 2026-12-29 with Session 286 (the section "Session 286" below):
 
 - A pop-up for a setting's slider: a setting with a slider is a permanent row of the Settings page.
+- The car console acting under the Settings page: its buttons stay dropped there, as under every page.
 
 Closed 2026-12-28 with Session 284 (the section "Session 284" below):
 
@@ -2312,3 +2313,4 @@ A discussion, no build: his finding on the restore's paging, the planner's five 
 ## Session 286 (2026-12-29)
 
 - **A pop-up for a slider (the playback trim's row opening a dialog holding the slider, as the page's other rows open one)** — not taken, architect 2026-12-29, "Agree." to the planner's proposal of a permanent row, his own lean before it: "if I press on the other settings keys, I get a pop-up. A pop-up slider seems a little odd. Maybe it should just be a permanent part of the settings page." A setting with a slider is a permanent row of the Settings page. Built as Trim 01, `d7b9f2ed`. Owner: settings_editor.h's THE SLIDER KEYS.
+- **The car console's Pause (or Play) acting under the Settings page, the one page a play goes on under** — not taken, architect 2026-12-29, of the planner's question whether the car's Pause should act there: "this is a set it and forget it thing. I want to set it once and leave it. So the issue of number 1 is not a problem. I think consistency is better, so I agree with number 1." The console's buttons stay dropped under the Settings page as under every page; a play found there goes on until he leaves the page, and a loss of audio focus still stops it. Owner: car_transport.h's `admits()` paragraph.
