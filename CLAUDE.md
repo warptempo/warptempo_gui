@@ -1,6 +1,6 @@
 # Warptempo GUI
 
-Custom C++23 in-process PGHI phase-vocoder GUI, an Android APK for one tablet (Galaxy Tab S10 FE), for time-warping audio toward historically-informed tempos. The laptop only cross-builds the APK and holds no project. One developer and user (the architect). NEAR FEATURE COMPLETE: what remains is small fixes, layout refinement and `docs/engineering/ruled_not_built.md`. THE CHROME IS REAL MATERIAL 3 (the port, for good): everything that is not the canvas is Android's own Material components (Views, Java), in THE TABLET'S OWN PALETTE, the system's face and Material Symbols, all stock. C++ keeps the engine, the deciding (state, predicates, acts) and THE CANVAS; A CONTRACT of published byte sections and typed commands joins the two halves.
+Custom C++23 in-process PGHI phase-vocoder GUI, an Android APK for one tablet (Galaxy Tab S10 FE), for time-warping audio toward historically-informed tempos. The laptop only cross-builds the APK and holds no project. One developer and user (the architect). NEAR FEATURE COMPLETE: what remains is small fixes and `ruled_not_built.md`. THE CHROME IS REAL MATERIAL 3 (the port, for good): everything that is not the canvas is Android's own Material components (Views, Java), in THE TABLET'S OWN PALETTE, the system's face and Material Symbols, all stock. C++ keeps the engine, the deciding (state, predicates, acts) and THE CANVAS; A CONTRACT of published byte sections and typed commands joins the two halves.
 
 THE CODE IS THE AUTHORITY. Every rule and its reason lives in a comment at the symbol that owns it; when this file, a doc or a memory disagrees with the code, the code wins — read it before asserting anything. FOR THE CHROME THE AUTHORITY IS STOCK MATERIAL 3 / ANDROID AS GOOGLE WRITES IT (Doctrine): a question stock answers is not put to him.
 
@@ -8,8 +8,8 @@ THIS FILE IS AN INDEX, KEPT UNDER 40,000 CHARACTERS (`wc -c`): a rule is its NAM
 
 - `design_as_it_stands.md` — EVERY RULE BELOW IN FULL, same sections, same names: his words, the dates, the numbers, the edge cases. Grep a rule's name there and read its paragraph before briefing, changing or arguing it; a citation of "CLAUDE.md, <section>, <RULE>" is found there.
 - `ruled_not_built.md` — ruled and not built, owed, open with him, deferred. THE NEXT BRIEF IS WRITTEN FROM IT; nothing in it is a go.
-- `rounds_log.md` — what each round built, measured and heard on his glass; a record.
-- `closed_questions.md` — every question he has closed: NEVER RE-PROPOSE ONE (its head section: the lines a planner is most tempted by; its last section binds nothing).
+- `rounds_log.md` — what each round built, measured and heard on his glass.
+- `closed_questions.md` — every question he has closed: NEVER RE-PROPOSE ONE (its last section binds nothing).
 - `stock_deviations.md` — every knowing departure from stock Material / Android and every borrowing of the canvas, with its owner: standing choices, open to his word; a new one gets its line there.
 - `tablet_palette.md` — the tablet's color roles as read on it: look a role up there before picking or mocking it.
 - `android_notes.md` (§18: the frame's road, every measurement), `spec_as_read/` (Material's spec per surface).
@@ -30,7 +30,7 @@ ONE PRODUCT, THE TABLET'S LIBRARY: CMake has NO OPTIONS, a non-Android configura
 
 ## Dependencies
 
-The APK's native half: every library static from the gitignored `deps/prebuilt/`, cross-built by `deps/*.sh`, the NDK / build-tools / JDK fetched by `deps/toolchain/`; the platform's own libraries are the nine of `apk/build_apk.sh`'s DT_NEEDED check. The Java half: Material Components 1.14.0 over AppCompat, 54 files pinned by sha256 (`deps/toolchain/material_closure.txt`). THE BUILD RENDERS NOTHING AND BUNDLES NO FACE AND NO DRAWING OF ITS OWN: one asset (`assets/device_config_defaults`), an XML launcher icon, Material Symbols as vector drawables. Audio I/O is in-tree and WAV-only. `-Wall -Wextra`. Nothing asks fontconfig. targetSdk 34 (`deps/toolchain/00_env.sh`). Licences and ported code: `THIRD_PARTY.md`.
+The APK's native half: every library static from the gitignored `deps/prebuilt/`, cross-built by `deps/*.sh`, the NDK / build-tools / JDK fetched by `deps/toolchain/`; the platform's own libraries are the nine of `apk/build_apk.sh`'s DT_NEEDED check. The Java half: Material Components 1.14.0 over AppCompat, 54 files pinned by sha256 (`deps/toolchain/material_closure.txt`). THE BUILD RENDERS NOTHING AND BUNDLES NO FACE AND NO DRAWING OF ITS OWN: one asset (`assets/device_config_defaults`), an XML launcher icon, Material Symbols as vector drawables. Audio I/O is in-tree and WAV-only. `-Wall -Wextra`. targetSdk 34 (`deps/toolchain/00_env.sh`). Licences and ported code: `THIRD_PARTY.md`.
 
 ## Testing / Verification
 
@@ -68,7 +68,7 @@ THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.
 - TWO HALVES, ONE CONTRACT: C++ PUBLISHES SECTIONS, Java SENDS COMMANDS; nothing else crosses but the canvas's input and the platform's errands (`ui_snapshot.h`'s head, `ui_command.h`'s head; `UiHub`, `UiModels`, `UiCommands`; `android_bridge_glue.cpp`'s head).
 - THE SECTIONS: ROSTER, KEYS, BAR, OVERLAY, MODAL, EDITOR, NOTICES, SCRUB, TIMESTAMP, SCORE PAGE (`kUiSection*` = `UiModels.SECTION_*`); each LAYOUT STATED ONCE, AT ITS WRITER (`write_roster` ... `write_score_page`); A SECTION CROSSES ONLY WHEN ITS BYTES CHANGE, a tick's changes in one burst (`ui_snapshot_publish`).
 - THE MODEL IS THE WHOLE TRUTH OF ITS SECTION: a surface shows the newest model, decides nothing and never closes a page by itself (`UiHub`'s class comment).
-- THE COMMANDS: KeyTap, Answer, OverlayAct, RowTap, CardDismiss, ProgressCancel, EditorCommit, EditorCancel, Scrub, KeyRunEnd (`GuiUiCommand` = `UiCommands.KIND_*`); THE DOORS ARE ONE SWITCH (`GuiInputHandler::on_ui_command`).
+- THE COMMANDS: KeyTap, Answer, OverlayAct, RowTap, CardDismiss, ProgressCancel, EditorCommit, EditorCancel, Scrub, KeyRunEnd, RowSlide (`GuiUiCommand` = `UiCommands.KIND_*`); THE DOORS ARE ONE SWITCH (`GuiInputHandler::on_ui_command`).
 - EVERY COMMAND OF A PAGE CARRIES THE SESSION OF ITS MODEL, AND A STALE COMMAND MEETS SILENCE (`ui_command.h`'s head); no surface writes a stale-tap guard.
 - THE KEYS ARE ON SCREEN AS PUBLISHED: a tap is admitted on the bits last published, never on the live predicates (`ui_snapshot_key_published_live`).
 - THE ORDERED QUEUE: every motion event, key, command and fling offer in one queue, in arrival order (the JNI contract).
@@ -107,10 +107,10 @@ THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.
 - ONE PAGE SHELL FOR EVERY FULL-SCREEN PAGE: back arrow, title, content, a 64 dp foot row where it has keys; each ENTERS FORWARD AND LEAVES BACKWARD, the main page with it; the arrow and Back run its leave, the model closes it (`PageShell`).
 - THE PAGES' TOP BARS AND ROWS ARE THE SPEC'S: the small app bar's figure, `AppBarLayout` at its defaults (`PageBarLift`), the Expressive list item, 8 dp at its sides.
 - NOTHING MOVES FOR THE KEYBOARD: every page's window is `adjustNothing`; an editor's dialog alone seats itself above it (`values/page_shell.xml`'s head).
-- THE PROJECT PICKER IS THE PROJECTS PAGE, the player's folder rows, the open one lit, ITS FOOT THE PRESETS': RENAME and DELETE act on the lit row, the open project's between two sessions, GITHUB NOT TOLD (input_handler.h's THE PICKER); A VALUE LIST IS A STOCK SINGLE-CHOICE DIALOG over THE SETTINGS PAGE (`PickerSettingsSurface`; settings_editor.h).
+- THE PROJECT PICKER IS THE PROJECTS PAGE, the player's folder rows, the open one lit, ITS FOOT THE PRESETS': RENAME and DELETE act on the lit row, the open project's between two sessions, GITHUB NOT TOLD (input_handler.h's THE PICKER); A VALUE LIST IS A STOCK SINGLE-CHOICE DIALOG over THE SETTINGS PAGE, WHOSE OPEN ALONE STOPS NO PLAY, A SLIDER'S KEY ITS ROW, written at the lift (`PickerSettingsSurface`; settings_editor.h).
 - THE DROPS: A WAV OR A SCORE'S ZIP OPENED WITH, OR SENT TO, THE APP: the WAV asks its name in the one-field dialog, EMPTY, a taken name replacing after a question, PLACED BETWEEN TWO SESSIONS UNDER ITS OWN FILE NAME, the one road for audio and scores; the zip (ours, strict) asks its project in a value list (`file_drop.h`'s head; `place_dropped_source`; `score_zip.h`).
 - THE RENDER PLAYER (`PlayerSurface`; render_player.h): two lists, this project's batch folders and THE ARCHIVE (one flat folder, nothing prunes it) behind the Archive lamp, where Share and Delete act (`renders_dir.h`'s head); a complete batch ends in it. RENDER'S TAP the cell, ITS HOLD THE ARCHIVE'S (`handle_render_dispatch_keys`). Its skips the score's. ONE ITEM IS ALL: a hold that acts on every row stands wherever it would act at all (`RenderPlayerHintState::delete_shift_differs`).
-- THE SCRUB IS MATERIAL'S SLIDER, the seek made at the drop, in the 64 dp foot row, one owner (the Scrub door; `write_scrub`; `ScrubFoot`).
+- THE SCRUB IS MATERIAL'S SLIDER, the seek made at the drop, in the foot row, one owner (the Scrub door; `write_scrub`; `ScrubFoot`).
 - THE TRIM PRESETS AND THE BPM FORM ARE PAGES (`PresetsBpmSurface`; trim_presets_file.h; `trim_presets_render`, `open_bpm_form`, `kBpmFieldNames`).
 - THE EDITORS ARE ONE SHAPE, THE ONE-FIELD DIALOG UNDER THE SYSTEM'S KEYBOARD: one labeled stock field, Cancel and OK, NOTHING COMPLETES, the text selected whole at the open, a refused commit on the field's own error line (`EditorSurface`'s class comment; `write_editor`, `editor_label`).
 - AN ERASED BOUND COMMITS ZERO ON ITS OWN BOUND ALONE (`iter_bound_partner_refusal`).
@@ -199,8 +199,8 @@ THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.
 
 ### The device config
 
-- FIVE REQUIRED KEYS, no optional one: `projects_repo`, `projects_path`, `last_project`, `frame_beat`, `lit_lamps`; a missing or unknown key or a word outside a key's grammar refuses the start (`kDeviceConfigKeys`, `load_device_config`). THE MAIN-PAGE RULE: a key edited on the main page gets no Settings row; A SETTING THAT EXISTS HAS ITS ROW, never hidden to spare a field (`kSettingsEditorKeys`). THE SCALE AND THE GROW ARE NO KEYS; `frame_beat` is the one key under tuning.
-- THE WINDOW IS AN ORDINARY sRGB LAYER AND NOTHING CONVERTS (`platform_android.cpp`'s head). NO BACKGROUND SOUND: THE KEEP-ALIVE IS THE STREAM ITSELF (playback_aaudio.cpp's head).
+- SIX REQUIRED KEYS, no optional one: `projects_repo`, `projects_path`, `last_project`, `frame_beat`, `playback_trim`, `lit_lamps`; a missing or unknown key or a word outside a key's grammar refuses the start (`kDeviceConfigKeys`, `load_device_config`). THE MAIN-PAGE RULE: a key edited on the main page gets no Settings row; A SETTING THAT EXISTS HAS ITS ROW, never hidden to spare a field (`kSettingsEditorKeys`). `frame_beat` is the one key under tuning.
+- THE WINDOW IS AN ORDINARY sRGB LAYER AND NOTHING CONVERTS (`platform_android.cpp`'s head). NO BACKGROUND SOUND: THE KEEP-ALIVE IS THE STREAM ITSELF (playback_aaudio.cpp's head). THE VOICE IS 0 dB PLUS THE PLAYBACK TRIM (playback_common.h's head).
 
 ### Doctrine
 
