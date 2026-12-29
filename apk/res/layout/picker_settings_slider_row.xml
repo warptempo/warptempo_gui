@@ -21,21 +21,44 @@
      mtrl_slider_tick_min_spacing, 8 dp, of track).
 
      THE TRACK'S TWO ENDS STAND ON THE ROW'S TEXT COLUMN, left and right
-     alike, so THE VIEW OVERHANGS THE COLUMN BY 14 dp AT EACH SIDE, the
-     negative margin: the library draws the track inside its view from
-     trackSidePadding - getTrackCornerSize() to the same from the far edge
-     (BaseSlider.drawInactiveTracks and drawActiveTracks; Material
-     Components 1.14.0, read), where trackSidePadding is
-     mtrl_slider_track_side_padding, 16 dp, plus half of what the track's
-     height adds to the library's legacy 4 dp (maybeIncreaseTrackSidePadding:
-     (16 - 4) / 2 = 6 dp under the theme's Xsmall slider,
-     m3_comp_slider_xsmall_active_track_height 16 dp), 22 dp, and the
-     corner is that style's trackCornerSize, 8 dp
-     (m3_comp_slider_xsmall_active_track_shape_leading): 22 - 8 = 14 dp. The
-     slider paints nothing in the 14 dp it overhangs (its handle at the
-     first stop stands 22 dp in from the view's edge, 8 dp inside the
-     column), so the card's clip of its content cuts nothing, and every
-     touch on the track lies inside the column. -->
+     alike, so THE VIEW OVERHANGS THE COLUMN BY 14 dp AT EACH SIDE, a
+     negative margin at its start and at its end: the library draws the
+     track inside its view from trackSidePadding - getTrackCornerSize() to
+     the same from the far edge (BaseSlider.drawInactiveTracks and
+     drawActiveTracks; Material Components 1.14.0, read), where
+     trackSidePadding is mtrl_slider_track_side_padding, 16 dp, plus half of
+     what the track's height adds to the library's legacy 4 dp
+     (maybeIncreaseTrackSidePadding: (16 - 4) / 2 = 6 dp under the theme's
+     Xsmall slider, m3_comp_slider_xsmall_active_track_height 16 dp), 22 dp,
+     and the corner is that style's trackCornerSize, 8 dp
+     (m3_comp_slider_xsmall_active_track_shape_leading): 22 - 8 = 14 dp.
+     THE TWO MARGINS ARE WRITTEN APART, layout_marginStart and
+     layout_marginEnd, BECAUSE THE PLATFORM DROPS A NEGATIVE
+     layout_marginHorizontal: ViewGroup.MarginLayoutParams reads it with a
+     default of -1 and takes it only where it is >= 0, falling through to
+     the left, right, start and end margins otherwise, which it takes at
+     any value (the platform's ViewGroup.java, its attribute constructor,
+     read; the one horizontal attribute left the view on the column and the
+     track 14 dp short of it at each side).
+
+     NOTHING IS CLIPPED, AND NO CLIP FLAG IS SET on the card, the row or the
+     list (each keeps the platform's and the library's defaults, the card's
+     clip to its rounded outline among them,
+     MaterialCardView.setShapeAppearanceModel, read): the slider paints
+     nothing in the 14 dp it overhangs, so no clip can cut it. The track
+     ends on the column's edge; the handle at the first and at the last
+     stop stands 22 dp in from the view's edge, 8 dp inside the column,
+     4 dp wide and 44 dp tall in the view's 48; the stop indicators lie
+     inside the track;
+     the halo is the theme's transparent one (Widget.Material3.Slider's
+     haloColor). THE FLOATING VALUE LABEL IS NOT THE ROW'S TO CLIP: the
+     library draws it in the overlay of the window's content view
+     (BaseSlider.setValueForLabel, ViewUtils.getContentView: the root's
+     android.R.id.content), above every row, and the label keeps itself
+     inside the window's frame at either end
+     (TooltipDrawable.calculatePointerOffset; all three read). A touch in
+     the overhang, which lies in the card's own padding, does not reach the
+     slider; every touch on the painted track lies inside the column. -->
 <com.google.android.material.listitem.ListItemLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -76,7 +99,8 @@
                 android:id="@+id/picker_settings_slider_row_slider"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="-14dp"
+                android:layout_marginStart="-14dp"
+                android:layout_marginEnd="-14dp"
                 android:stepSize="1"
                 android:valueFrom="0"
                 android:valueTo="1"
