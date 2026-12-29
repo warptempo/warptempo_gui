@@ -106,7 +106,9 @@ struct GuiInputHandler;
 // derive()): a handful of short strings compared per tick, and a binder call
 // only on change.
 //
-// WHERE THE CAR ACTS AND WHERE IT IS DROPPED — admits(), one predicate: a
+// WHERE THE CAR ACTS AND WHERE IT IS DROPPED — admits(), one predicate, asked
+// by every command that acts but Play (its silent reopen is answered ahead of it
+// whatever stands on the screen, the table at on_media_command): a
 // command is DROPPED under a prompt (a question on screen is answered there,
 // the player's own rule), under THE PROGRESS PAGE (2026-10-14: a commanded
 // render's modal, a single one's or a batch's since 2026-12-08, stopped
@@ -125,7 +127,10 @@ struct GuiInputHandler;
 // or seek of the car's reaches that play, which ends at its window's end
 // (the car's own loop has none), at a modal's open or on the main page;
 // A FOCUS LOSS, Android's imposed interrupt and no button, STOPS IT THERE,
-// the one arm that passes the gate under the page, on_media_command),
+// the one arm that passes the gate under the page, on_media_command; and the
+// car's Play, ahead of the gate, STILL BRINGS A DEAD STREAM BACK, SILENT, so
+// a car that connects under the open page turns the slider row live for its
+// own output, GuiInputHandler::follow_trim_output),
 // while THE SCORE VIEWER
 // stands (2026-10-26: its open
 // stopped playback and nothing plays under it), under ANY EDITOR

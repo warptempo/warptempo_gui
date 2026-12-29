@@ -7824,7 +7824,8 @@ struct AppState {
     // VALUE LIST, one listed key's values (architect 2026-10-25: "maybe a
     // drop down would make it quicker, because I don't like having to type
     // it in every time" — "brief it as a scrolling list", "Yes"):
-    // the grow's nine quarters — the page's row for that key's content; THE
+    // the beat's words, `frame_beat` the one listed key
+    // (kSettingsValueListKeys) — the page's row for that key's content; THE
     // TRIM PRESETS LIST (2026-10-28), the piece's named
     // trim windows (`trim/presets.txt`, trim_presets_file.h), the PRESETS
     // key's; THE BPM FORM (2026-10-29), the sweep's three values as
@@ -8022,9 +8023,11 @@ struct AppState {
         // place of the config's (write_overlay) and the device sounds it
         // (sounding_playback_trim_tenths, settings_editor.h); THE CONFIG
         // KEEPS ITS OWN VALUE UNTIL THE LIFT. IT CANNOT OUTLIVE ITS DRAG:
-        // the surface sends one End for every touch that took the handle,
-        // at its lift or its cancel, whatever the slider's library calls
-        // (PickerSettingsSurface's SliderHolder), and that command ends the
+        // the surface ends every touch that took the handle once, at its
+        // lift or its cancel, whatever the slider's library calls, and sends
+        // that End from a holder bound to its row (PickerSettingsSurface's
+        // SliderHolder; one bound to none, its view gone with its listing or
+        // its page, sends nothing), and that command ends the
         // hold wherever its listing still
         // stands (over a question too, where it commits nothing), and it is
         // a field of the listing's own overlay, so a drag whose lift finds

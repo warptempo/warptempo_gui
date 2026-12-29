@@ -179,7 +179,8 @@ import java.util.function.Consumer;
  * unchanged stop, BaseSlider.snapThumbToValue, read); a change with no
  * touch (the accessibility node's step) is an End alone. EVERY TOUCH THAT
  * TOOK THE HANDLE SENDS ITS ONE END, at its lift or its cancel, whatever
- * the library calls (SliderHolder's touch listener says how and why).
+ * the library calls (SliderHolder's touch listener says how and why), A
+ * CANCELLED TOUCH'S ON THE STOP THE HANDLE WAS TAKEN AT (endDrag).
  * Material's Sliders guidelines (read): "Changes made with sliders must
  * take effect immediately, so people can understand the effects of their
  * selection as they're moving the slider". THE HANDLE FOLLOWS THE MODEL
@@ -676,11 +677,15 @@ final class PickerSettingsSurface implements UiSurface {
         private long listing;
 
         // A DRAG: from the handle's taking to the end of its touch (endDrag),
-        // under the listing of its taking, and whether it sent a Move;
-        // `lifted` from a lift that followed a Move until the model says the
-        // handle is let go (show).
+        // under the listing of its taking, the stop the handle stood on
+        // there, and whether it sent a Move; `cancelled` while the touch
+        // event the slider is handling is its cancel; `lifted` from a lift
+        // that followed a Move until the model says the handle is let go
+        // (show).
         private boolean dragging;
         private long dragListing;
+        private int dragTakenStop;
+        private boolean cancelled;
         private boolean dragMoved;
         private boolean lifted;
 
@@ -695,14 +700,16 @@ final class PickerSettingsSurface implements UiSurface {
             slider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
                 // ONE TAKING A TOUCH (ScrubFoot's listener says why the
                 // library calls this twice): the drag acts under the
-                // listing the row shows at its taking. The taking sends
-                // nothing.
+                // listing the row shows at its taking, and the handle still
+                // stands where it is taken (the library calls this ahead of
+                // its first snap). The taking sends nothing.
                 @Override
                 public void onStartTrackingTouch(@NonNull Slider s) {
                     if (dragging) return;
                     dragging = true;
                     dragMoved = false;
                     dragListing = listing;
+                    dragTakenStop = Math.round(s.getValue());
                 }
 
                 // THE LIBRARY'S OWN WORD FOR THE LIFT: the drag's end
@@ -713,11 +720,14 @@ final class PickerSettingsSurface implements UiSurface {
                 }
             });
             // THE DRAG ENDS AT EVERY LIFT AND CANCEL OF THE SLIDER'S TOUCH,
-            // WHATEVER THE LIBRARY CALLS OR SKIPS: the listener hands each
-            // event to the slider itself, answers as the slider answered,
-            // and after an UP or a CANCEL ends the drag (endDrag, which the
-            // library's own stop, called inside that handling, has already
-            // run on the ordinary lift: one End a touch, never two). THE
+            // WHATEVER THE LIBRARY CALLS OR SKIPS: the listener marks
+            // whether the event is a CANCEL, hands it to the slider itself,
+            // answers as the slider answered, and after an UP or a CANCEL
+            // ends the drag (endDrag, which the library's own stop, called
+            // inside that handling, has already run on the ordinary lift
+            // and at a cancel: one End a touch, never two; the mark, set
+            // ahead of both, is what tells a cancel to whichever comes
+            // first). THE
             // LIBRARY CAN SKIP ITS STOP AT AN UP: it calls it only while
             // its active thumb stands (BaseSlider.onTouchEvent's ACTION_UP),
             // and two things take the active thumb down under a touch, the
@@ -726,7 +736,10 @@ final class PickerSettingsSurface implements UiSurface {
             // resetActiveThumbIndex), and the slider's loss of focus
             // (onFocusChanged; Material Components 1.14.0, all read). The
             // native hold would then stand past the lift with nothing
-            // written, so the end is taken here, off the touch itself. (A
+            // written, so the end is taken here, off the touch itself. (At
+            // a CANCEL the library always calls its stop, and what the same
+            // two things make it skip is putting the handle back: endDrag's
+            // to do. A
             // pen that moves again after that reset meets the library's
             // own fault, an index of -1 in its snap; that is the library's
             // and nothing here answers it.) THE ONE EVENT THE SLIDER
@@ -736,8 +749,9 @@ final class PickerSettingsSurface implements UiSurface {
             // either (View.dispatchTouchEvent offers the view's own
             // onTouchEvent whatever a listener declines; read).
             slider.setOnTouchListener((v, e) -> {
-                final boolean taken = v.onTouchEvent(e);
                 final int action = e.getActionMasked();
+                cancelled = action == MotionEvent.ACTION_CANCEL;
+                final boolean taken = v.onTouchEvent(e);
                 if (action == MotionEvent.ACTION_UP
                         || action == MotionEvent.ACTION_CANCEL) {
                     endDrag();
@@ -759,8 +773,13 @@ final class PickerSettingsSurface implements UiSurface {
 
         // THE DRAG'S END, ONCE A TOUCH (its two callers: the library's stop
         // and the touch listener's UP and CANCEL): THE LIFT COMMITS, on the
-        // stop the handle stands on (a cancelled touch is lifted where it
-        // was taken: the library puts the handle back first). After a Move
+        // stop the handle stands on. A CANCELLED TOUCH IS LIFTED WHERE IT
+        // WAS TAKEN: the handle is put back on the taking's stop here and
+        // the End names that stop, so nothing the touch only previewed is
+        // written. It is this holder's own doing because the library's is
+        // not sure: its rollback does nothing once its active thumb is down
+        // (BaseSlider.snapThumbToPreviousDownTouchEventValue; the touch
+        // listener says what takes it down). After a Move
         // the handle waits there for the lift's own model (show); a lift
         // under another listing than the drag's is sent to no page, so the
         // handle goes back on the model at once. Nothing where no drag
@@ -768,6 +787,7 @@ final class PickerSettingsSurface implements UiSurface {
         private void endDrag() {
             if (!dragging) return;
             dragging = false;
+            if (cancelled) slider.setValue(dragTakenStop);
             send(true, Math.round(slider.getValue()), dragListing);
             lifted = dragMoved && dragListing == listing;
             dragMoved = false;

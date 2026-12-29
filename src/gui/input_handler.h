@@ -3110,8 +3110,12 @@ private:
     //       that stands (or greyed) and THE LISTING IS MINTED ANEW, so what a
     //       pen still down sends of the old output's handle meets silence.
     //       Returns whether it moved. IT REOPENS NOTHING: a stream that dies
-    //       under the page greys the row until something reopens it, the
-    //       page's next open among them — the disconnect's rule, no road
+    //       under the page greys the row until something reopens it: THE
+    //       CAR'S PLAY, whose silent reopen is answered ahead of the
+    //       overlay's gate (GuiCarTransport::on_media_command), so a car
+    //       that connects under the open page turns the row live for its own
+    //       output where the page stands, or, the page left, the next launch
+    //       press or the page's next open — the disconnect's rule, no road
     //       reopening a drop without a press (playback.h's
     //       ensure_device_available_for_play), and the ticks' own reads
     //       after it, which must find the drop to tell it from a play's end

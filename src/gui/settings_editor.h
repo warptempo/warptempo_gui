@@ -235,8 +235,8 @@ static_assert(settings_page_piece_keys_disabled());
 // architect 2026-10-28). Every other editable page row opens the line
 // editor, a slider's excepted, which opens nothing (kSettingsSliderKeys
 // below); a disabled piece row takes no tap (kSettingsPagePieceKeys). Each
-// is a device key with a short domain the list can show whole: the beat's 3
-// words. A LIST IS FLAT, its rows the values alone, no title row
+// is a device key with a short domain the list can show whole: the beat's
+// four words. A LIST IS FLAT, its rows the values alone, no title row
 // (architect 2026-11-22: "the user is expected to have expert
 // knowledge"). THE LIST IS THE KEY'S ONE DOOR: its
 // row never opens the line editor (settings_page_commit), so its value

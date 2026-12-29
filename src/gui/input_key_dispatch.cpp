@@ -394,11 +394,11 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
     // falls through to this list).
     const bool is_phase_reset_copy = is_phase_reset_copy_key(key, mods);
     // BARE `;`, THE SETTINGS PAGE (2026-10-28; the header's ruling): the page
-    // authors
-    // nothing, its rows open the settings editor, whose keys — the device
-    // keys and the score's folder — are none the lock protects, and its
-    // value lists write a device key, never the
-    // piece. Bare-exact, the dispatch arm's own
+    // authors nothing of the piece. Its rows open the settings editor or a
+    // value list, or carry a slider the page itself commits at the lift
+    // (settings_page_slide, architect 2026-12-29), and every key the three
+    // write is the device's, which no lock protects. Bare-exact, the
+    // dispatch arm's own
     // spelling. THE ITERATION LOCK INHERITS THE ADMISSION
     // (iteration_lock_key_blocked falls through to this list).
     const bool is_settings_page =
@@ -6417,8 +6417,8 @@ void GuiInputHandler::cancel_reopen_close() {
 // below.
 
 // THE OPENER — bare `;`, and the Settings key's tap, which
-// dispatches that chord, both with no seat key (the page's FIRST
-// KEY ROW); and THE LINE EDITOR'S RETURN, seated on the key the editor was
+// dispatches that chord, both with no seat key (no row lit, the listing at
+// its top); and THE LINE EDITOR'S RETURN, seated on the key the editor was
 // opened from (handle_settings_editor_key, architect 2026-10-28). The
 // project picker's own guards, for its reasons: a prompt veils everything, a
 // standing picker is what is already on screen (its router answers `;` with

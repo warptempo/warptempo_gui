@@ -379,12 +379,20 @@ public:
     // started. EVERY OTHER OUTPUT — the tablet's speaker, a wired one, a
     // Bluetooth one whose address gives no key — SOUNDS AT 0.0 dB.
     // THE GAIN IS RIGHT FROM THE FIRST BLOCK OF THE FIRST PLAY ON A NEW
-    // OUTPUT, BY CONSTRUCTION: a change of output finishes the stream (the
-    // disconnect rule, playback_aaudio.cpp's error callback), so a new
-    // output is always a new stream, and there is ONE OPEN — init's, the
+    // OUTPUT, on two legs. THIS CODE'S: there is ONE OPEN — init's, the
     // dead-stream reopen's at a press, RELEASE's three ends', all the same
-    // open_stream — which seats the gain with no callback alive to have
-    // rendered under the old one. The two asks are seated once, by gui_main
+    // open_stream — and it seats the key and the gain between the open and
+    // the start, with no callback alive to have rendered under the old ones.
+    // THE PLATFORM'S CONTRACT: a new output is a new stream. AAudio
+    // disconnects a stream whose device is no longer the one it was opened
+    // onto, and the error callback's latch (playback_aaudio.cpp) is how this
+    // code learns it; nothing here asks a running stream where it stands. On
+    // this tablet the car's connect was recorded as that disconnect
+    // (car_transport.h, the table's Play arm). WHERE THE CONTRACT WOULD NOT
+    // HOLD, a stream carried to another output with no error, the key and
+    // the gain stay the opened output's until the next open; every open's
+    // log line says which output that is (seat_output). The two asks are
+    // seated once, by gui_main
     // before any engine exists (the platform's errand and the live device
     // config), and are the process's, as the gain is; unseated, no output is
     // known and nothing is trimmed.
@@ -397,7 +405,11 @@ public:
     // THE KEY OF THE TRIMMED OUTPUT THE STREAM STANDS ON (the rule above),
     // four hex digits, or EMPTY where there is none: no stream standing, a
     // dead one (the latch, a drop's and RELEASE's alike), an output that is
-    // no Bluetooth one, or one whose address gives no key. Main thread only;
+    // no Bluetooth one, or one whose address gives no key. IT IS THE KEY
+    // READ AT THE OPEN: between a route change and the error callback's
+    // latch it still answers the old output's, so a slider lifted in that
+    // interval writes the entry of the output whose handle was dragged,
+    // which is the right entry. Main thread only;
     // a pure read. Its readers: the sounding trim
     // (sounding_playback_trim_tenths, settings_editor.h) and the settings
     // page's slider row, at its build and as it follows the output
@@ -406,11 +418,15 @@ public:
 
     // A DROPPED STREAM BROUGHT BACK FOR THE SETTINGS PAGE'S OPEN (architect
     // 2026-12-29: the page's slider row is the connected output's, so a
-    // route changed since the last play is met at the page's open): where the
-    // stream is dead or absent it is reopened and started by the launch
+    // route changed since the last play is met at the page's open): where a
+    // stream was opened once and is now dead, or absent after a refused
+    // reopen, it is reopened and started by the launch
     // press's own body, nothing published, silence running; a stream that
     // stands is left alone, AND A RELEASED ONE STAYS CLOSED (the page's open
-    // is none of the release's three ends). THE PAGE'S OPEN IS A PRESS,
+    // is none of the release's three ends). WHERE THE DEVICE NEVER CAME UP
+    // (init's own open refused) IT REOPENS NOTHING, as no press does (the
+    // never-came-up half of device_unavailable below), and the row stays
+    // greyed. THE PAGE'S OPEN IS A PRESS,
     // which is what lets it reopen a drop at all (ensure_device_available_
     // for_play's rule); its one caller, GuiInputHandler::open_settings_page,
     // and no tick. A refused reopen leaves the ordinary dead state, said by
@@ -465,17 +481,22 @@ public:
     // ensure_device_available_for_play below (or the render player's own play
     // road reaches play(), which reopens at its head, or the settings page's
     // open does, reopen_dropped_stream): a dead stream waits for
-    // a press. THREE TICK READERS: the
+    // a press, the car's Play among them. THREE TICK READERS: the
     // render player's (a
     // dead stream mid-play must PAUSE, not advance), the A/B audition's,
     // GuiAbAudition::fire_if_due, which ends the whole act
     // through the one stop body and cards
     // kPlaybackDeviceUnavailableCard, and the score viewer's
     // (GuiScoreViewer::tick, Live transport), which pauses the held cursor
-    // and cards the same sentence for a dropped soundtrack. Plus the
-    // reopen's own post-reopen read
-    // inside ensure_device_available_for_play. A launch press does not read
-    // it: a launch press reopens.
+    // and cards the same sentence for a dropped soundtrack. THE OTHERS: the
+    // two players' read of their own launch's refusal right after play()
+    // (GuiRenderPlayer::rest_if_launch_refused,
+    // GuiScoreViewer::play_live_from), output_key and reopen_dropped_stream
+    // above, and the Play key's log line (n2_play_key_dispatch,
+    // input_pointer.cpp). A launch press does not read
+    // it: a launch press reopens, and its answer after the reopen tests the
+    // latch and the stream directly (ensure_device_started,
+    // playback_aaudio.cpp).
     // The launch FACES do not read it — they read device_absent below, the
     // never-came-up half alone, because the press reopens what this latches.
     bool    device_unavailable() const;

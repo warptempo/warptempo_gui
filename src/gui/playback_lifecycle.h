@@ -429,7 +429,10 @@ struct GuiPlaybackLifecycle {
     //     page's opener (overlay_admits_button), the picker's router
     //     consumes every chord but that opener's, and the car's console is
     //     dropped under the page as under every overlay
-    //     (GuiCarTransport::admits), so the sound ends at its window's end
+    //     (GuiCarTransport::admits) but for its Play, which is answered
+    //     ahead of that gate, reopens a dead stream SILENT and starts and
+    //     stops nothing (GuiCarTransport::on_media_command), so the sound
+    //     ends at its window's end
     //     (the car's loop of the trim has none), at a typed row's dialog or
     //     another modal's open, AT A LOSS OF THE AUDIO FOCUS (Android's
     //     imposed interrupt, no key: the one arm of the console's that

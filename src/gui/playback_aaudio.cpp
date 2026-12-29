@@ -33,11 +33,14 @@
 // THE OUTPUT (architect 2026-12-29; the rule is playback.h's THE OUTPUT AND
 // ITS TRIM): every open asks the platform what output the granted stream
 // stands on, seats that output's trim before the stream is started, and says
-// all of it in one log line (seat_output). A stream stands on ONE output for
-// its whole life: a route change is the disconnect, and what follows is a
-// new open. So the key read at the open (Impl::output_key) is right for as
-// long as the stream is; the dead-stream reopen and a RELEASE's end run the
-// same open and ask anew.
+// all of it in one log line (seat_output); the dead-stream reopen and a
+// RELEASE's end run the same open and ask anew. The key read at the open
+// (Impl::output_key) is kept for the stream's life, and THAT A STREAM STANDS
+// ON ONE OUTPUT FOR ITS WHOLE LIFE IS THE PLATFORM'S CONTRACT, not this
+// file's doing: AAudio disconnects a stream whose device is no longer the one
+// it was opened onto, the error callback's latch is how this file learns it,
+// and what follows is a new open. Nothing here asks a running stream where it
+// stands; what holds without that contract is said at the rule.
 //
 // THE STREAM'S LIFECYCLE: STARTED AT EVERY SUCCESSFUL OPEN, NEVER STOPPED
 // BETWEEN PLAYS (architect 2026-11-26: "the car has a stutter ... when connecting to
@@ -140,8 +143,9 @@
 //     AAudio stream function, which is Google's own rule and the reason the
 //     spike used a detached thread to do its closing; this backend needs no
 //     detached thread because it does not close there at all — the next
-//     launch press (ensure_device_available_for_play) or play() closes the
-//     dead stream on the main thread and reopens.
+//     launch press (ensure_device_available_for_play), play() or the
+//     settings page's open (reopen_dropped_stream), whichever comes first,
+//     closes the dead stream on the main thread and reopens.
 //   * THE RELEASE (release_device) is MAIN's alone too: it closes the stream
 //     through close_stream after stop()'s fence, and writes the latch and
 //     `suppressed` only once AAudioStream_close has joined the callback
@@ -354,8 +358,9 @@ void playback_error_callback(AAudioStream* /*stream*/, void* user,
     // fill in flight that reaches its natural end after this finds the word
     // changed under its gate's value and abandons its terminal (the word's
     // comment, playback_common.h), so the lowering this arm performs is the
-    // one that stands; and the next reopen (the launch press's, or play()'s
-    // own head) closes this stream, and play() publishes a fresh generation,
+    // one that stands; and the next reopen (the launch press's, play()'s
+    // own head or the settings page's open) closes this stream, and play()
+    // publishes a fresh generation,
     // so no session is left stranded behind the lowered flag.
     //
     // THE LATCH IS PUBLISHED BEFORE THE BIT IS LOWERED, WITH A seq_cst FENCE
@@ -387,7 +392,7 @@ void playback_error_callback(AAudioStream* /*stream*/, void* user,
 
     std::fprintf(stderr,
         "warptempo_gui: AAudio stream error %d (%s); stream is dead, playback "
-        "stopped. The next play press reopens the device.\n",
+        "stopped. Play or Settings reopens the device.\n",
         static_cast<int>(error), AAudio_convertResultToText(error));
 }
 
@@ -453,6 +458,9 @@ GuiPlayback::OutputAsks g_output_asks;
 // TRIM), at every open, between the open and the start: no callback of this
 // stream has run and the last one's thread is joined, so the applied gain is
 // leveled with the one seated and the stream's first block is flat at it.
+// AN ID THE PLATFORM DOES NOT LIST AT THE OPEN IS AN UNTRIMMED STREAM FOR ITS
+// LIFE: the ask is the open's alone, so an output listed later is met at the
+// next open.
 //
 // THE ONE LINE IT SAYS IS THE OPEN'S PERMANENT DIAGNOSTIC (architect
 // 2026-12-29): what the platform handed the app of this output — its type by
@@ -981,8 +989,9 @@ bool GuiPlayback::is_playing() const {
 //    a running stream (a headphone pulled, a Bluetooth route dropped), or the
 //    latch RELEASE raises over the stream it closed (release_device);
 //  - no stream standing with `device_ready` still true — what a REFUSED REOPEN
-//    leaves behind: the reopen (reopen_stream_if_dead, at a launch press or
-//    at play()'s head) closes a dead stream (clearing the latch) and returns
+//    leaves behind: the reopen (reopen_stream_if_dead, at a launch press,
+//    at play()'s head or at the settings page's open) closes a dead stream
+//    (clearing the latch) and returns
 //    when nothing can be opened. That is the same lost device one step later.
 // Answering false on any of them would let the render player's tick read the
 // silence as a natural end and walk the folder with nothing to play it on.
@@ -1016,7 +1025,8 @@ bool GuiPlayback::device_unavailable() const {
 // happens at the launch press, microseconds ahead of play()'s; a render
 // player's Play, which has no gate, reaches the same reopen and start in
 // play() itself.
-// The answer is device_unavailable's own reading taken AFTER the reopen — the
+// The answer is device_unavailable's terms tested AFTER the reopen, directly
+// (ensure_device_started) — the
 // latch cleared by close_stream, the stream standing or not — so the gates
 // card exactly when nothing can be opened. A device that never came up
 // (`device_ready` false) is not opened by a press: init's failure logged its
