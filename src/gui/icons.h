@@ -21,7 +21,7 @@ namespace icons {
     X(DocumentOpen) X(DocumentSave) X(VcsPull)                           \
     X(NetworkConnect) X(VcsCommit) X(EditUndo) X(EditRedo)               \
     X(MediaRecord) X(EditCopy) X(EditPaste)                              \
-    X(ZoomInY) X(GoJump)                                                 \
+    X(ZoomInY)                                                           \
     X(TimelineUseZoneOn) X(EditCut) X(Bookmarks) X(MusicNote16th)       \
     X(Mathmode)                                                          \
     X(Merge) X(AudioHeadphones) X(Lock) X(SettingsConfigure)             \

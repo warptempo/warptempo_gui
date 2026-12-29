@@ -162,14 +162,17 @@ import java.nio.charset.StandardCharsets;
  *   window. NOR CAN A PAGE'S WINDOW: PageShell lays it the full width but
  *   a set height, the screen's less the status row's, at the screen's
  *   bottom (PageShell's THE WINDOW; architect 2026-12-09), so its layout is
- *   not MATCH_PARENT both ways at 0, 0. So over the main page, under a page
+ *   not MATCH_PARENT both ways at 0, 0. NOR CAN A MENU'S (MainPageSurface's
+ *   THE TWO MENUS): a popup's window is a panel over this one, no
+ *   application window (by the same reading; not yet seen on the tablet). So
+ *   over the main page, under a page, a menu
  *   and under a dialog over a page alike, THIS window, the one top
  *   full-screen app window, keeps the status bar's control and its hidden
  *   status bar, and the transient swipe-in is its behavior (THE SWIPE-IN).
  *   THE NAVIGATION BAR, which this window does not hide, fails the same
  *   rule's condition (topAppHidesSystemBar), so its control is the focused
  *   window's own, a page's or a dialog's, whose request is the default,
- *   shown: no page or dialog calls an insets controller; seen on the tablet
+ *   shown: no page, dialog or menu calls an insets controller; seen on the tablet
  *   2026-12-10 (under Settings, under Projects and the render player, under
  *   the value list over Settings, under an editor over the main page with
  *   the system's keyboard up, the status bar hidden and the system's
@@ -203,9 +206,10 @@ import java.nio.charset.StandardCharsets;
  * IT, owns the lay). WITH THE TWO HEIGHTS THE SYSTEM'S OWN, THE TASKBAR
  * STANDS EXACTLY IN THE BLANK BAND AND A SWIPED-IN STATUS BAR EXACTLY OVER
  * OUR STATUS ROW, "without laying anything over our app" (architect
- * 2026-12-08). A change of either height (another navigation mode, another
- * density) is the next launch's, as the density's is: nothing here reads
- * them again, and the canvas is never relaid after its first layout. THE
+ * 2026-12-08). A change of the navigation mode is the next launch's: nothing
+ * here reads the heights again, and the canvas is never relaid after its
+ * first layout; a change of the Screen zoom IS a launch (onCreate's note at
+ * nativeDisplayDensity). THE
  * SAME READ SEATS EVERY PAGE (architect 2026-12-09; seatPage): its window
  * below the status row, its blank band the navigation bar's height, so a
  * page's rows stand where the system would lay them, the bottom bar in its
@@ -618,9 +622,15 @@ public class MainActivity extends AppCompatActivity {
         // loop's thread, created below, reads them.
         CanvasScheme.send(this);
         // THE GUI'S SCALE CROSSES THE SAME WAY (the contract's
-        // nativeDisplayDensity): the density as the resources state it now;
-        // a later change is the next launch's (`density` is in the
-        // manifest's configChanges, so nothing recreates this activity).
+        // nativeDisplayDensity): the density as the resources state it now.
+        // A CHANGE OF THE SCREEN ZOOM RESTARTS THE APP, AND UNSAVED WORK IS
+        // LOST, with no ask, LEFT AS IT IS (architect 2026-12-29: "The zoom
+        // restart, leave it as is. I won't be changing it."): the change
+        // carries CONFIG_SMALLEST_SCREEN_SIZE beside the density, which the
+        // manifest's configChanges does not name, so the system relaunches
+        // this activity, onDestroy ends the process, and the next launch is
+        // cold and reads the new density here (seen on the tablet's log,
+        // 2026-12-29).
         nativeDisplayDensity(getResources().getDisplayMetrics().density);
         // THE PANEL'S TOP RATE CROSSES THE SAME WAY (the contract's
         // nativePanelTopRate; architect 2026-12-10, the vote takes the
@@ -1066,7 +1076,7 @@ public class MainActivity extends AppCompatActivity {
     // BACK ON THE BARE MAIN PAGE IS THE PLATFORM'S (architect 2026-11-30:
     // "stock back"). A Back that no window in front takes (a dialog, a
     // page, the score viewer's among them, each PageShell's window taking
-    // its own; the keyboard) and no callback takes (MainPageSurface's,
+    // its own; a menu; the keyboard) and no callback takes (MainPageSurface's,
     // enabled only while the history view stands) reaches
     // androidx.activity's ComponentActivity.onBackPressed,
     // whose OnBackPressedDispatcher.onBackPressed, finding no enabled

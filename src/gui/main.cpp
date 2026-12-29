@@ -846,11 +846,11 @@ void settle_camera(AppState& a, const ViewportRest& rest) {
     // THE CAMERA CHOKEPOINT'S COMPARE (architect 2026-09-23): every viewport
     // write passes this function before anything reads the camera, so a
     // camera it settles somewhere other than where it settled last puts out
-    // the hold posture and suspends follow for the play in flight here, once
-    // for every writer (the follow lamp itself is never written here). The
+    // the hold posture here, once
+    // for every writer. The
     // rule, the writer inventory this claim rests on and the exempt writers
-    // (which keep or re-arm their bit after this call) are at
-    // AppState::camera_hold and AppState::follow_suspended. ONE COMPARE FOR
+    // (which keep or re-arm the bit after this call) are at
+    // AppState::camera_hold. ONE COMPARE FOR
     // BOTH LATTICE RULES (Keep, Exact) AND THE PARKED RESTORE. THE CAMERA IS
     // FIVE FIELDS
     // (AppState::camera_posture_identity): the tab and the audio view ride
@@ -869,8 +869,7 @@ void settle_camera(AppState& a, const ViewportRest& rest) {
         a.active_tab_view, a.active_audio_view,
         a.viewport_lattice_origin};
     if (settled != a.camera_posture_identity) {
-        a.camera_hold      = false;
-        a.follow_suspended = true;
+        a.camera_hold             = false;
         a.camera_posture_identity = settled;
     }
 }
@@ -1063,7 +1062,7 @@ GuiRect playhead_invalidate_rect(const GuiRect& area,
 // zoom anchor's stem, the sweep highlight) blend over whatever stands under
 // them pixel by pixel and are damaged by their own producers; every road
 // that moves the scanner's place by moving the VIEWPORT (a pan, a zoom,
-// FOLLOW's scroll, a plate's publication) damages the waveform area whole.
+// a key's camera, a plate's publication) damages the waveform area whole.
 GuiRect scanner_invalidate_rect(const GuiRect& area, double x) {
     const WaveformLineSpan span = waveform_line_span(area.x, area.w, x);
     if (span.empty()) return GuiRect{area.x, area.y, 0, 0};
@@ -1107,7 +1106,7 @@ struct GuiProjectOutcome {
 // THE STICKY LAMPS' ONE WRITER (architect 2026-11-24: the sticky lamps are
 // stored as they stand): ON EVERY TICK, ahead of the tick's early returns,
 // so every mode reaches it (the `h` view's MAGNIFY), the
-// live bits — AppState::show_waveform_magnification, ::follow and
+// live bits — AppState::show_waveform_magnification and
 // ::restrict, and RELEASE's, the device's own fact
 // (GuiPlayback::device_released, architect 2026-11-26) — are held against
 // the struct's
@@ -1116,21 +1115,20 @@ struct GuiProjectOutcome {
 // (GuiSettingsEditor::persist_device_config: a failure prints and cards,
 // the struct keeping the live set, so a failed write is not retried every
 // tick). WHY HERE, ONE SITE: it reads the bits, not the acts, so EVERY
-// WRITER OF A LAMP, PRESENT AND FUTURE, IS CAUGHT — the user's press, the
-// FOLLOW / RESTRICT radio's lit edge and RELEASE's ends (the program's
+// WRITER OF A LAMP, PRESENT AND FUTURE, IS CAUGHT — the user's press,
+// RELEASE's ends (the program's
 // darkenings of a sticky lamp — the return and a play's reopen put RELEASE
-// out, architect 2026-11-26; a zoom and the `h` view's entry put none of
-// the four out, architect 2026-11-25) and the open's own seat (which leaves
-// no difference: it seats all four, MAGNIFY's included, before the loop's
+// out, architect 2026-11-26; a zoom and the `h` view's entry put no
+// sticky lamp out, architect 2026-11-25) and the open's own seat (which leaves
+// no difference: it seats them all, MAGNIFY's included, before the loop's
 // first tick, GuiInputHandler::seat_lit_lamps) — with no config write
 // threaded through any of them. A tick with no difference costs the
-// struct's four compares.
+// struct's compares.
 void refresh_lit_lamps(AppState& app, GuiSettingsEditor& settings_editor,
                        const GuiPlayback& playback) {
     DeviceConfig& cfg = *app.device_config;
     const DeviceLitLamps live{
         .magnify  = app.show_waveform_magnification,
-        .follow   = app.follow,
         .restrict = app.restrict,
         .release  = playback.device_released()};
     if (live == cfg.lit_lamps) return;
@@ -1441,7 +1439,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // THE STICKY LAMPS, SEATED FROM THE DEVICE CONFIG (architect 2026-11-24;
     // MAGNIFY's seat 2026-12-07; the rule at GuiInputHandler::seat_lit_lamps):
     // here, with their owners built and before the loop's first tick, whose
-    // comparator (refresh_lit_lamps) then finds no difference — all four
+    // comparator (refresh_lit_lamps) then finds no difference — every one
     // before the load, which none of them waits for.
     input_handler.seat_lit_lamps(device_config.lit_lamps);
 
@@ -1605,7 +1603,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     });
 
     auto invalidate_scanner_line     = [&](double a, double b) { viewport.invalidate_scanner_line(a, b); };
-    auto follow_scanner              = [&]() { viewport.follow_scanner(); };
 
     bool initial_load_done = false;
     // THE LOAD HAS RETURNED, SUCCEEDED (its one writer, the startup tick's
@@ -2599,7 +2596,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // line with no part inside the waveform area and
             // invalidate_scanner_line emits no damage for one, so a
             // scanner that has left the viewport (a launch inside a trim
-            // window the user then panned away from, follow not scrolling)
+            // window the user then panned away from)
             // leaves this tick producing NO damage at all — and with the
             // pre-paint hook the sole advancer of the scanner position
             // while playing, no damage means no paint means the position
@@ -2610,10 +2607,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // (Viewport::invalidate_keep_alive_cell): a cell of the waveform
             // area, on the surface, so a paint is produced and the pre-paint
             // hook advances the scanner (and, each tick, the timestamp the
-            // chrome shows, ui_snapshot.cpp's TIMESTAMP section). Follow is
-            // untouched: no viewport work is added here, and a following
-            // viewport keeps the line onscreen so the fallback simply never
-            // fires.
+            // chrome shows, ui_snapshot.cpp's TIMESTAMP section). No viewport
+            // work is added here.
             if (scanner_invalidate_rect(waveform_area(app), x).w <= 0)
                 viewport.invalidate_keep_alive_cell();
             return;
@@ -2641,8 +2636,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // flip, a scrub, a trim write — takes the same stop body at once.
         // A NATURAL END IS EXACTLY A SPACE STOP (architect 2026-07-29, "the
         // simplest symmetry"): ONE CALL, stop_playback_if_playing, the
-        // product's one stop body. No follow-scroll page runs at the natural
-        // end, as none runs at a Space stop (which never scrolls the viewport
+        // product's one stop body. No camera moves at the natural
+        // end, as none does at a Space stop (which never scrolls the viewport
         // back to the restored playhead).
         //
         // THE FENCE-BEFORE-FLAG-CLEAR ORDERING is the
@@ -2723,27 +2718,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         input_handler.settle_selection_on_playhead();
     });
 
-    // THE FOLLOWING PLAY (2026-11-15): the state in which the
-    // advance's follow scroll below runs (Viewport::follow_scanner, the
-    // rule's one owner) — a PROJECT play with the scanner active (no load in
-    // flight, audio present, neither the render player nor the score viewer
-    // standing: their plays are their items' and return ahead of the scroll)
-    // with FOLLOW lit and not suspended for this play, and no A/B audition
-    // standing (its plays are framed by their own `c`). ONE PREDICATE, read
-    // by the scroll's condition, where every term ahead of FOLLOW's already
-    // holds (the advance's returns; a playing engine is a raised scanner
-    // bit, the launch raising it and every stop lowering it with the
-    // engine). The scroll's four PAUSE terms — a pointer gesture, a touch
-    // contact, the waveform's fling, a key's camera in flight — are its own
-    // and no part of this.
-    const auto following_play = [&]() {
-        return !app.loading && audio.total_frames() > 0 &&
-               !app.render_player.active && !score_viewer_stands(app) &&
-               app.playhead_scanner_active &&
-               app.follow && !app.follow_suspended &&
-               !audition_sequence_standing(app);
-    };
-
     // THE PRE-PAINT HOOK'S ADVANCE — everything the hook writes before a frame
     // paints; the hook below runs it, then the owed check.
     const auto pre_paint_advance = [&]() {
@@ -2772,8 +2746,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // 2026-12-03; GuiInputHandler::step_camera_flight, canvas_scroll.h's
         // THE CAMERA IN FLIGHT): the share stepped to the vsync's time of the
         // frame this hook precedes and the camera placed, ahead of every
-        // return below and of the scanner's advance and the follow scroll,
-        // which read the camera it leaves — AND AHEAD OF THE FLING'S STEP, so
+        // return below and of the scanner's advance,
+        // which reads the camera it leaves — AND AHEAD OF THE FLING'S STEP, so
         // that step's edge check finishes, on this very frame, an edge whose
         // wall this frame's camera has left (canvas_scroll.h's THE WALLS),
         // and the stretch it writes for the frame carries the edges this
@@ -2793,8 +2767,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // same vsync's time (the scanner's rule, below), and the frame's
         // stretch for the GL canvas — ahead of every return below (a fling
         // runs with or without a play, and a still canvas still owes the
-        // frame a stretch of 0) and ahead of the scanner's advance and the
-        // follow scroll, which read the camera it leaves.
+        // frame a stretch of 0) and ahead of the scanner's advance, which
+        // reads the camera it leaves.
         input_handler.step_canvas_scroll(gui.painting_vsync_frame_ns());
         // THE SLIDE AT THIS FRAME'S OWN TIME (architect 2026-12-03;
         // GuiInputHandler::step_canvas_slide, canvas_scroll.h's THE SLIDE):
@@ -2818,7 +2792,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // the plate's rebuild owed where its gain word moved — ahead of every
         // return below (the spring runs with or without a play) and of the
         // owed rebuild's flush in the hook below, which pays it together
-        // with whatever camera the fling, the scanner and FOLLOW leave.
+        // with whatever camera the flight and the fling leave.
         input_handler.step_magnify_spring(gui.painting_vsync_frame_ns());
         // THE MAP'S BLEND AT THIS FRAME'S OWN TIME (architect 2026-12-07;
         // GuiInputHandler::step_map_blend, canvas_scroll.h's THE MAP'S
@@ -2890,7 +2864,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // — the cursor stays where the user left it. THE TICK'S HEARTBEAT
         // READS NO PREDICTOR (it re-declares the place this hook last
         // wrote), and every reader after this hook in the frame — RESTRICT's
-        // stop and FOLLOW's scroll below, the painter —
+        // stop below, the painter —
         // reads the two scanner fields as this hook leaves them.
         //
         // The position's cursor reports the bound buffer's own domain: the
@@ -2914,8 +2888,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // FRAME (`seek_frame` above): the seek seeded the scanner at its
         // landing and the publish floors the predictor there, so a frame whose
         // vsync precedes the publish answers the seed itself — and that frame
-        // still owes RESTRICT's test and FOLLOW's step below, or it would
-        // paint the old camera under the new clock. The advance's writes are
+        // still owes RESTRICT's test below. The advance's writes are
         // then the seed again and its damage the seed's own cells.
         if (cur == app.playhead_scanner_sample && !seek_frame) return;
 
@@ -2941,7 +2914,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // names exactly the place the last paint put the line at, and the
         // rect is the painted line's own cells. ON A FRAME WHOSE CAMERA
         // MOVES — a key's camera in flight or a fling placed in the steps
-        // above, FOLLOW's scroll below, an act's write — the mover has
+        // above, an act's write — the mover has
         // written the live camera and OWED the rebuild that this hook's flush
         // pays after the advance: the basis here is then the plate the frame
         // replaces, this narrow pair a place on it, and the mover's own full
@@ -2996,9 +2969,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // playback_lifecycle.cpp), so the playhead rests where it stood before
         // the play, every stop edge's rule — after a Space play the point the
         // start gate admitted on the window, so the next Space plays the same
-        // stretch again unless the camera has moved. The return skips the
-        // follow scroll below, which the radio has put out anyway (follow
-        // dark while RESTRICT is lit).
+        // stretch again unless the camera has moved.
         // THE EDGE IS THE BRAIN'S CAMERA (canvas_scroll.h's THE CAMERA IN
         // FLIGHT, 1 (c)): while a key's camera flies, and on the frames after
         // its landing until this hook's flush publishes the landing's plate,
@@ -3021,69 +2992,18 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
                 !displayed_frame_on_screen(scan, edge.vp_start, edge.spp,
                                            edge.lattice_origin, w) &&
                 displayed_column_at(scan, edge.vp_start, edge.spp,
-                                    edge.lattice_origin) >= w) {
+                                    edge.lattice_origin) >= w)
                 playback_lifecycle.stop_playback_if_playing();
-                return;
-            }
         }
-        // FOLLOW NEVER SCROLLS UNDER A LIVE AIM (the first two refusal terms
-        // below). The follow scroll (Viewport::follow_scanner, the rule's one
-        // owner) is an AUTONOMOUS viewport mover — it fires
-        // from the clock rather than from an event; the waveform's fling is
-        // the other, and it needs no pause, because every contact's down ends
-        // it (canvas_scroll.h's WHAT ENDS A FLING) — and every aiming gesture
-        // converts a WINDOW COLUMN through the CURRENT viewport at some later
-        // moment than the press the user aimed with —
-        //   * the pending nav-surface click (ScrollDragState) converts its
-        //     remembered press_x at the RELEASE, so a scroll in between would
-        //     place the playhead on whatever frame had slid under that column;
-        //   * a live marker / region / strip drag converts each motion's
-        //     window x the same way, so a scroll mid-drag would teleport the
-        //     dragged subject under a motionless pointer;
-        //   * on glass the conversion is deferred by design — a tap delivers its
-        //     whole burst at the LIFT with the DOWN point's coordinates.
-        // PAUSING THE MOVER is the whole answer: with the scroll held, the
-        // press-time viewport stays valid by construction and every
-        // conversion is correct — nothing captures frames at the press
-        // and nothing about the click act or the fold moves. This is a PAUSE,
-        // not an end: it writes nothing, so the lamp (AppState::follow) and
-        // the play's suspension are unchanged; the picture stands still while
-        // the line runs on, and the first frame after the gesture ends places
-        // the line at the center in one move — including after a lost button
-        // or a force-end that ran no act at all. A long motionless HOLD
-        // therefore visibly freezes the picture for as long as it is held,
-        // which is the intended reading: the user is aiming.
-        // The touch term is the platform's (touch_contact_active — any finger
-        // down), because nothing GUI-side is armed during the waveform's
-        // touch window; the contract is at
-        // the touch state block, input_core.h.
-        // THE LAMP IS READ LIVE (architect 2026-09-23, AppState::follow): lit
-        // and not suspended for this play by a camera change
-        // (AppState::follow_suspended), the play scrolls, on every frame.
-        // THE A/B AUDITION IS NOT FOLLOWED: its bounded plays are each framed
-        // by their own `c`, so the act's phase standing turns the scroll off
-        // (the render player never reaches here, its return above). Those
-        // terms are THE FOLLOWING PLAY's (following_play above, the one
-        // predicate); the pause terms beside it are this scroll's own.
-        // AND A LIVE FLING IS THE PAN, OR THE BARREL'S ZOOM, CONTINUED
-        // (architect 2026-11-29 / 2026-12-01; canvas_scroll.h): the third
-        // pause term, so the scroll never fights the fling's own placement;
-        // the fling's camera changes have suspended this play's follow as a
-        // pan's or a zoom's do. AND A KEY'S CAMERA IN FLIGHT the fourth, the
-        // same way (canvas_scroll.h's THE CAMERA IN FLIGHT): the scroll waits
-        // for the landing, and a follow the act's camera left standing goes on
-        // from there.
-        if (following_play() &&
-            !any_pointer_gesture_active(app) && !gui.touch_contact_active() &&
-            !app.canvas_scroll.fling.live && !app.camera_flight.live)
-            follow_scanner();
+        // A PLAY MOVES NO CAMERA ONCE IT IS LAUNCHED (architect 2026-12-29):
+        // the line runs over the standing picture and out of it.
     };
     gui.set_on_pre_paint([&]() {
         pre_paint_advance();
         // THE OWED PLATE REBUILD, ONCE PER FRAME (architect 2026-10-13; the
         // rule at Viewport::kick_waveform_sync): every kick since the last
         // frame owed it, and it runs here from the latest state — AFTER the
-        // advance, whose scanner sampling and Follow scroll may kick, and
+        // advance, whose camera steps may kick, and
         // OUTSIDE the advance, whose early returns (loading, the render
         // player, a stopped play) must not skip a debt an event left; and
         // BEFORE the owed check below, because the rebuild declares the
@@ -3110,7 +3030,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // (GuiPaintHandler::sync_lane_hovers; the tick only compares and
         // damages; architect 2026-11-21) — AFTER THE OWED REBUILD,
         // so the repaint lands in the cache this frame shows: a rebuild just
-        // run (a FOLLOW scroll's, any kick's) painted every cue at these
+        // run (a fling's, any kick's) painted every cue at these
         // same weights (cue_hover_of) and the sync finds nothing to repaint,
         // where before it the repaint would go into a surface the rebuild
         // then replaced. Nothing between the settle above and here reads a

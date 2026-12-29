@@ -70,11 +70,12 @@ import java.util.List;
  * PageShell.tapOpener owns it and its reason). A ROSTER KEY is bound by UiKeys.bind(hub, button, "Save", icons),
  * which owns its whole behavior (the face, the tap, the hold, the
  * tooltip and the accessibility label); a surface that shows roster keys calls it once a key and writes
- * no listener of its own on that button.
+ * no listener of its own on that button; A MENU'S ROW is a roster key's tap
+ * sent by keyTap (MainPageSurface's THE TWO MENUS).
  *
  * <p>WHERE A SURFACE PUTS ITS VIEWS:
  * <ul>
- * <li>hub.activity(): the activity, for a dialog or a page
+ * <li>hub.activity(): the activity, for a dialog, a page or a menu
  *   (each a window of its own: it takes the activity window's focus, which
  *   the native side does not read; the app's activation is the activity's
  *   pause and resume).

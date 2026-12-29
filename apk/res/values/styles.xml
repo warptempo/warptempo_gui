@@ -367,9 +367,14 @@
     <!-- THE TAB PAIR'S LETTER MEMBER, A and B (architect 2026-11-29: "A AND B
          ARE LETTERS"): the stock tonal button with its letter as the label
          (Widget.Material3Expressive.Button.TonalButton, its small size: the
-         label in the small button's label face between 16 dp of padding, 10 dp
+         label in the small button's label face, 10 dp
          above and below, so 40 dp tall with the insets at 0), the touch
-         minimums removed as on the key. ITS GREYED CONTAINER IS THE SPEC'S,
+         minimums removed as on the key. ITS CELL IS 40 dp WIDE, THE OTHER
+         TWO PAIRS' MEMBERS' (architect 2026-12-29: "Yes, let's hard code A
+         and B sides."; layout/main.xml): one letter stands centered in it by
+         the button's own gravity, the size overlay's 16 dp of padding at each
+         side (containerPaddingStart / End) set to 0, since 40 dp less the two
+         would leave the letter 8 dp, under its width. ITS GREYED CONTAINER IS THE SPEC'S,
          as the glyph member's (Widget.Warptempo.Pair says how and why; the
          tonal button's tokens, Buttons, Specs, tokens, read: "Button tonal
          disabled container color" #1D1B20, "Button tonal disabled
@@ -379,6 +384,8 @@
     <style name="Widget.Warptempo.Pair.Letter" parent="Widget.Material3Expressive.Button.TonalButton">
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">0dp</item>
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingEnd">0dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="backgroundTint">@color/button_container_color_selector</item>

@@ -122,7 +122,8 @@ final class UiKeys {
      * and Stop, Save's faces) changes its label with its hover name; a
      * history view's stand-in is a key of its own, named by its own words. Every key of the chrome that wears no visible
      * word is named here: a roster key (Binding below; the tab pair's two
-     * letters among them, their label the act's name and not the letter) and
+     * letters among them, their label the act's name and not the letter), a
+     * menu's key (MainPageSurface's THE TWO MENUS, its words the menu's) and
      * a page's foot key (ScrubFoot, PresetsBpmSurface). A key that wears its
      * word has that word as its label already (PresetsBpmSurface's face).
      * View.setContentDescription returns at once for words it already holds

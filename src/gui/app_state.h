@@ -1052,7 +1052,7 @@ struct RegionDragState {
     // (architect 2026-11-15, the no-grid arc): the
     // swept span's fixed end (the selection sweep reads the picture by
     // PLACE, the frame as painted — no camera moves during the gesture: the
-    // Region phase ignores a second finger and the gesture pauses follow).
+    // Region phase ignores a second finger, and a play moves no camera).
     double        anchor_x     = 0.0;
     // THE PEN'S REAL PLACE at the last motion past the gate, offset like
     // anchor_x and held in [0, w] by the motion path; negative before the
@@ -1221,20 +1221,21 @@ struct PendingMarkerPress {
 //     CLICK ACT at the press's place, forked on the pressed half
 //     (run_nav_click_act, input_pointer.cpp). UPPER half — the placement:
 //     deselect-all (the mode-focus clear in the `h`
-//     view), the play's stop (architect 2026-10-06), playhead to the column,
-//     follow override. LOWER half — ONE AUDITION SCRUB ACT at the column (stop
+//     view), the play's stop (architect 2026-10-06), playhead to the
+//     column. LOWER half — ONE AUDITION SCRUB ACT at the column (stop
 //     a live session, then launch — the scrub always plays, 2026-09-21),
-//     which touches no selection, no
-//     cursor and no follow state: that pair of omissions is the halves' one
+//     which touches no selection and no
+//     cursor: that pair of omissions is the halves' one
 //     difference, read honestly as two.
 //     Playback state is read AT the
 //     release — the press touched nothing, so the readings agree, and a
 //     session that ended naturally under the hold is answered honestly.
-//     THE PRESS COLUMN STAYS THE COLUMN THE USER AIMED AT because the FOLLOW
-//     CHASE IS PAUSED for the press's whole life — the pre-paint gate refuses
-//     under any live pointer gesture (this pending included) and under any
-//     touch contact, so no follow scroll can slide the song beneath a held
-//     column between the press and the release that converts it (main.cpp);
+//     THE PRESS COLUMN STAYS THE COLUMN THE USER AIMED AT because NO CAMERA
+//     MOVES UNDER A CONTACT but by its own gesture (input_core.h's touch
+//     state block): a play moves none once it is launched, and the fling and
+//     a key's camera in flight end at the contact's down, so nothing slides
+//     the song beneath a held
+//     column between the press and the release that converts it;
 //   * CROSSING the threshold ends the click and BEGINS NOTHING (architect
 //     2026-10-30: on glass the pan is the touch layer's, before this road):
 //     `moved` marks that the release runs no act, and the held button
@@ -1296,7 +1297,7 @@ struct ScrollDragState {
     // jitter, the pending's own rule), EVERY MOTION EVENT runs THE PLACEMENT
     // ACT at the pointer's place — the motionless click's own act,
     // run_nav_click_act's placement arm (the play's stop, the deselect or the
-    // `h` view's mode land, the playhead to the column, the follow override),
+    // `h` view's mode land, the playhead to the column),
     // its movement through the owner's drag entry (Viewport::drag_playhead_to:
     // the same act, the playhead's own narrow damage, 2026-11-16),
     // the column clamped onto the waveform's — so the playhead rides the
@@ -1387,7 +1388,7 @@ struct ScrollDragState {
 //     `retained` set, the stem still painted at the anchor's live column; the
 //     next button-held landing's zoom frames find it seated and of their own
 //     kind, so they continue about the SAME anchor_sample and anchor_col (no
-//     seat; a camera a following play scrolled meanwhile is re-seat (B) below,
+//     seat; a camera a key's act moved meanwhile is re-seat (B) below,
 //     the column re-read from the live view), and the first such frame drops
 //     `retained` — the seat is a live gesture's again. WHERE THAT LIFT FLINGS
 //     THE ZOOM (architect 2026-12-01; canvas_scroll.h) the fling turns about
@@ -1431,9 +1432,8 @@ struct ScrollDragState {
 // the content and the held column follows it, which is the reversibility
 // paragraph above; and (B) A CAMERA ANOTHER WRITER MOVED under the gesture
 // (before the placement; `zoom_vp` / `zoom_level`, the camera the last zoom
-// frame settled, no longer stand) — a following play scrolling the view under
-// the pen's retained anchor, or between the seat and the first applied
-// frame. At either re-seat a column pushed outside the waveform CLAMPS to the
+// frame settled, no longer stand) — a key's act moving the view under
+// the pen's retained anchor. At either re-seat a column pushed outside the waveform CLAMPS to the
 // edge pixel and REBINDS the held frame to that pixel's content — the edge
 // trick, its one job. (The pan's seat needs no edge trick: it is placed at
 // the finger's own column, and a placement the walls refuse re-seats it
@@ -1498,7 +1498,7 @@ struct TouchNavZoomState {
 // click pays AT MOST one stop-quiescence fence (a stopped session's launch
 // pays none). The
 // gesture drives the SCANNER only, never
-// the cursor: selection, trim, cursor, follow, and double-click seeding are
+// the cursor: selection, trim, cursor, lamps, and double-click seeding are
 // all untouched, the pure audition gesture.)
 
 // THE DOUBLE TAP'S SURFACES (architect 2026-11-21: the ruling, the
@@ -1627,9 +1627,14 @@ struct DoubleClickCandidate {
 };
 
 // THE ROSTER OF KEYS — the single enumeration of every key the Material
-// chrome's two rows carry (architect 2026-11-29, the port to real Material
-// 3 components; every key a key of a row, no drop-down, architect
-// 2026-12-05): the top row's block first — OPEN
+// chrome carries (architect 2026-11-29, the port to real Material 3
+// components), each a key of one of its two rows but THE FIVE THAT ARE ROWS
+// OF A MENU (architect 2026-12-29): BPM Iterations, Grid Iterations and
+// Flatten behind the top row's Iterations key, Copy and Paste Phase Resets
+// behind the bottom row's clipboard key. NOTHING NATIVE KNOWS A MENU: a
+// menu's row is its roster key's tap, or its hold, and the two keys that
+// open the menus are the chrome's own, in no roster (MainPageSurface.java's
+// THE TWO MENUS). The top row's block first — OPEN
 // PROJECT leading it (2026-10-07), the HISTORY OPENER, ITS WALK LAMP and
 // ITS FOUR COMPANIONS with LOAD IN PLACE at their tail (the walk lamp,
 // Cumulative, Revert Selection and Load in Place standing only in the `h`
@@ -1639,10 +1644,10 @@ struct DoubleClickCandidate {
 // row's TWENTY: the transport's one, the two skips, the eight marker verbs,
 // the COPY / PASTE duo (Copy Phase Resets and Paste Phase Resets), the
 // marker-walk three (Previous Marker, Next Marker and Center) and the four
-// cardinal arrows (31 + 20 = 51 = kRedesignButtonCount, the count's own
-// statement below). WHERE EACH KEY STANDS IS THE CHROME'S: the rows' order
+// cardinal arrows (kRedesignButtonCount, below, states the count).
+// WHERE EACH KEY STANDS IS THE CHROME'S: the rows' order
 // and the history view's seats are laid by apk/res/layout/main.xml and
-// MainPageSurface.java (its KEY_VIEWS and KEY_NAMES), which
+// MainPageSurface.java (its KEY_VIEWS and KEY_NAMES, and its menus), which
 // binds every key BY NAME off the ROSTER section (ui_snapshot.cpp's
 // write_roster), so nothing reads this enum's order as a place. It exists
 // ONCE, here, because every domain keys off it and attaches its own
@@ -1650,12 +1655,12 @@ struct DoubleClickCandidate {
 // (write_keys: the predicates below, the drawing, the glyph, the hold, the
 // hover name's words, the dot, the seat) and the chord table
 // (kToolbarChords, input_pointer.cpp). Adding a key is one row here, one
-// row in the chord table and its name in the chrome's layout.
+// row in the chord table and its name in the chrome (MainPageSurface.java).
 //
 // WHICH FACES EACH KEY TAKES is stated at each face's site rather than
 // modelled here (the disabled verdict's one owner is redesign_button_enabled
-// below). EVERY ROSTER KEY CARRIES A CHORD (51 chord rows = 51 =
-// kRedesignButtonCount, the chord table's own static_assert).
+// below). EVERY ROSTER KEY CARRIES A CHORD (one chord row a key, the chord
+// table's own static_assert).
 //
 // redesign_button_index depends on the values staying
 // 0..kRedesignButtonCount-1 contiguous (the ROSTER and KEYS sections walk
@@ -1674,7 +1679,8 @@ enum class RedesignButton {
     // its WALK LAMP, its four companions and the LOAD IN PLACE, the six
     // behind the opener standing only in the `h` view
     // (kIconRowHistoryStandIns, kTransportHistoryStandIns). Where each
-    // stands on its row is the chrome's (MainPageSurface.java).
+    // stands, on its row or in the Iterations key's menu, is the chrome's
+    // (MainPageSurface.java).
     //
     // OUTSIDE THE `h` VIEW NOTHING IN THIS ROW IS HIDDEN (architect
     // 2026-08-14: "no more hiding/showing icons in top icon row"): what a
@@ -1699,8 +1705,8 @@ enum class RedesignButton {
     // ROAD. Its face is the plain act's (redesign_button_enabled's
     // arm). No lamp: an act, not a mode.
     //
-    // SAVE, UNDO, REDO AND RENDER STAND BEHIND IT, past the piece's name
-    // (the top row's title, architect 2026-12-08), the top row's plain keys
+    // SAVE, UNDO, REDO AND RENDER STAND BEHIND IT, past the row's spare
+    // room (architect 2026-12-29), the top row's plain keys
     // one run with no space between them, Render running straight into
     // Magnify (architect 2026-12-05, the rows; MainPageSurface's class
     // comment owns the seats). NO KEY STEPS THE ZOOM (architect 2026-12-08):
@@ -1723,7 +1729,7 @@ enum class RedesignButton {
     // from the source (GuiAudio::gain_curve, gated by waveform_magnified) in
     // BOTH audio views; dark (the default), it is the raw picture. The
     // render, undo and every sidecar are untouched. The bit is
-    // AppState::show_waveform_magnification, A STICKY LAMP like Follow, the
+    // AppState::show_waveform_magnification, A STICKY LAMP like Restrict, the
     // group's other: stored in the device key `lit_lamps` at every edge and
     // seated from it at every open (architect 2026-11-24;
     // GuiInputHandler::seat_lit_lamps). LIVE in both audio views, on a locked
@@ -1731,34 +1737,20 @@ enum class RedesignButton {
     // 2026-10-12: he wants to magnify while walking history), whose
     // allowlist admits the backtick (history_mode_key_blocked), so the derived
     // partition leaves the button live there, in its own seat after
-    // Render; Follow stays refused, its seat Cumulative's in the view.
+    // Render.
     IconWaveformMagnification,
-    // FOLLOW (bare `f`) — a VIEWPORT-CLASS act like everything else in this
-    // group: the lamp that keeps the playing scanner in view is about where
-    // the camera is. A plain lamp and A STICKY ONE, the device's
-    // (AppState::follow; architect 2026-09-23; sticky 2026-11-24: seated
+    // RESTRICT (bare `r`, architect 2026-10-29), the top row's lamp after
+    // Magnify — a VIEWPORT-CLASS act like it, the window being what the play
+    // is held to: a
+    // plain lamp and A STICKY ONE, the device's (AppState::restrict; seated
     // from the device key `lit_lamps` at every open and stored at every
-    // edge, GuiInputHandler::seat_lit_lamps and main.cpp's refresh_lit_lamps): lit, every project play
-    // is followed by the follow scroll (Viewport::follow_scanner); it stays lit across plays and
-    // stops until `f` or RESTR's lit edge puts it out (AppState::follow;
-    // no zoom and no `h` view's entry, architect 2026-11-25). It wears a lamp, reading the live bit its
-    // own chord flips; on the chrome it is a lamp of the top row, Restrict,
-    // its radio partner, beside it (MainPageSurface.java). It is
-    // DEAD IN THE `h` VIEW, whose allowlist does not name `f`, ITS SEAT
-    // CUMULATIVE'S there (kIconRowHistoryStandIns, architect 2026-12-07:
-    // "Follow is like cumulative, it's compounding"); it does NOT grey on a locked tab or
-    // under the grid-iterations lock, bare `f` being navigation.
-    IconFollow,
-    // RESTRICT (bare `r`, architect 2026-10-29), Follow's partner, the top
-    // row's lamp after it — the same VIEWPORT CLASS, Follow's other
-    // half: a
-    // plain lamp, sticky as Follow is (AppState::restrict; the device key
-    // `lit_lamps`, 2026-11-24) under which the
+    // edge, architect 2026-11-24, GuiInputHandler::seat_lit_lamps and
+    // main.cpp's refresh_lit_lamps) under which the
     // user's own play stays inside the window — it stops when the scanner
     // reaches the window's right edge and does not start from a playhead off
-    // the window. A RADIO WITH FOLLOW: lighting either puts the other out.
+    // the window. A LONE LAMP, in no radio (architect 2026-12-29).
     // It wears a lamp, reading the live bit its own chord flips; it is
-    // DEAD IN THE `h` VIEW with Follow, whose allowlist names neither, ITS
+    // DEAD IN THE `h` VIEW, whose allowlist does not name `r`, ITS
     // SEAT SESSION HISTORY'S there (kIconRowHistoryStandIns, architect
     // 2026-12-07: "restrict is like session, it's restricting
     // connectivity"), and stays live on a locked tab and under the
@@ -1778,9 +1770,10 @@ enum class RedesignButton {
     // TRIM IS BAND (input_trim.cpp's head), so it stays LIVE on a locked tab
     // and under the grid-iterations lock (bare `w` on the read-only
     // allowlist, which the iteration gate inherits), greying with no piece
-    // on the roster's head term; it greys in its seat in the `h` view
+    // on the roster's head term; it is DEAD IN THE `h` VIEW
     // (the derived partition), bare `w` being on no allowlist of that mode
-    // ("history cannot edit trim"). Its hover name is "Toggle Trim Sweep", the
+    // ("history cannot edit trim"), ITS SEAT CUMULATIVE'S there
+    // (kIconRowHistoryStandIns). Its hover name is "Toggle Trim Sweep", the
     // lamp rule's name. No modifier, no repeat, no long-press act.
     IconTrimArm,
     // THE PRESETS KEY (architect 2026-10-28; PRESETS, 2026-11-07; the
@@ -1795,7 +1788,7 @@ enum class RedesignButton {
     // and under the grid-iterations lock — bare `t` on the read-only
     // allowlist, which the iteration gate inherits (iteration_lock_key_blocked
     // falls through to it, as it does for Shift+T, the reset below) — and it
-    // greys in its seat in the `h` view with Trim, bare `t` being on no
+    // greys in its seat in the `h` view, bare `t` being on no
     // allowlist of that mode (the derived partition). No repeat.
     // ITS HOLD IS RESET TRIM (architect 2026-11-08): SHIFT+T, the
     // key's own letter under the hold's shift (the grammar — a modified press
@@ -1811,8 +1804,9 @@ enum class RedesignButton {
     // page, redesign_button_hold_published): the list's page covers the key.
     IconTrimPresets,
     // THE ITERATION KEYS (architect 2026-09-04) — the BPM opener and the
-    // Grid Iterations lamp, two keys of the top row with Flatten after them
-    // (MainPageSurface.java): the two
+    // Grid Iterations lamp, the first two rows of the top row's Iterations
+    // menu with Flatten after them (architect 2026-12-29;
+    // MainPageSurface.java's THE TWO MENUS): the two
     // commands have exactly ONE pointer home, these keys, and each key
     // is its chord through the ordinary table — Ctrl+B for the BPM opener
     // (architect 2026-09-15: a Ctrl chord guards against a stray bare press,
@@ -1822,7 +1816,9 @@ enum class RedesignButton {
     // Iterations, the noun shared and the qualifier saying which axis is
     // swept — BPM values, or the Cartesian GRID of the markers' inline
     // brackets. The words live on the two HOVER NAMES, the
-    // vocabulary's one owner (redesign_button_tooltip below); the
+    // vocabulary's one owner (redesign_button_tooltip below), and the menu's
+    // two rows say them in the chrome's own strings
+    // (apk/res/values/main_page_strings.xml); the
     // render key's iteration hint, the two batches' counted nouns and every
     // card that names a mode read the same words, and the marker's own payload
     // keeps its own ("iteration bracket", "iteration ranges").
@@ -1870,7 +1866,7 @@ enum class RedesignButton {
     // hand-named.
     IconBpm, IconIter,
     // THE FLATTEN KEY (architect 2026-09-19), the iteration keys' THIRD
-    // member, the top row's key after the Grid Iterations lamp:
+    // member, their menu's row after the Grid Iterations lamp's:
     // the mode and the act that undoes what the mode writes stand adjacent.
     //
     // ITS SEAT IS A CLASSIFICATION BY SUBJECT, NOT AN EXCEPTION (architect
@@ -2042,7 +2038,7 @@ enum class RedesignButton {
     // sitting right next to the Bluetooth icon, the release"): the six
     // behind it stand only in the view, each in a seat of a key the view
     // stands down — Revert Selection in Undo's and Load in Place in Redo's,
-    // Cumulative in Follow's and the walk lamp in Restrict's
+    // the walk lamp in Restrict's and Cumulative in Trim's
     // (kIconRowHistoryStandIns), Older and Newer in the bottom row's Left /
     // Right seats (kTransportHistoryStandIns), each table its swap's one
     // owner. This enum keeps the keys' order; where they stand is the
@@ -2151,13 +2147,14 @@ enum class RedesignButton {
     ViewTabA, ViewTabB,
     // THE BOTTOM ROW'S KEYS (architect 2026-08-11, the touch arc's first
     // surface), the chrome's row directly under the canvas: permanent — no
-    // touch mode, no flag, no detection. TWENTY keys, laid by the chrome
+    // touch mode, no flag, no detection. Its keys are laid by the chrome
     // (MainPageSurface.java; architect 2026-11-08: "least used left, most
     // used right"; the timestamp at the row's left, architect 2026-11-24,
     // the update's indicator beside it, architect 2026-12-05; the
     // right-handed tablet's layout, flush right, architect 2026-09-29 and
     // 2026-12-05) and nothing reads this block's order as a place: the
-    // COPY / PASTE duo, two keys, at the run's left; the skips START | END; the eight verbs (Drop,
+    // COPY / PASTE duo, the rows of the clipboard key's menu, that key at the
+    // run's left (architect 2026-12-29); the skips START | END; the eight verbs (Drop,
     // Delete, Disable, Inherit, Jump, Edit, Add Sel, Drag); then Down, Up,
     // Previous Marker, Next Marker; then Center, Left, Right, Play — THE ONE
     // PLAY/STOP KEY (bare Space) LAST, at the far right (architect
@@ -2232,7 +2229,7 @@ enum class RedesignButton {
     TransportPlayStop,
     // GO TO START / GO TO END (architect 2026-10-24): bare Home / End, the
     // trim bounds' jump
-    // (run_playhead_end_jump), THEIR OWN GROUP behind the COPY / PASTE duo,
+    // (run_playhead_end_jump), THEIR OWN GROUP behind the clipboard key,
     // ahead of the marker verbs, START and END. THEIR MODIFIER IS SHIFT:
     // Shift+Home /
     // Shift+End are the WHOLE PIECE's 0 and EOF (Ctrl+Home / Ctrl+End
@@ -2443,14 +2440,16 @@ enum class RedesignButton {
     // COPY PHASE RESETS (architect 2026-10-24) — the phase-reset propagate's
     // copy, COPY, bare P: the phase resets of the selected run of warp
     // markers into the session clipboard. IT IS THE COPY / PASTE DUO'S FIRST
-    // KEY (architect 2026-11-08), PASTE behind it, the duo the first two
-    // keys of the bottom row's run (MainPageSurface.java), and IT
+    // KEY (architect 2026-11-08), PASTE behind it, the duo the rows of the
+    // menu the bottom row's clipboard key opens, Copy, Paste and Paste State
+    // (architect 2026-12-29: "Those are rare actions that don't need speed.";
+    // MainPageSurface.java's THE TWO MENUS), and IT
     // ADMITS NOTHING: Ctrl+P and Ctrl+Shift+P, the two pastes, are PASTE's
     // own base chord and hold. THE FACE IS THE COPY'S
     // (phase_reset_copy_refusal through phase_reset_copy_actionable), a
     // struck warp row in the copy's range among its rungs (architect
     // 2026-11-17: "phase rest copy and apste shoudl fails and card saying
-    // something like 'range contains struck marker'"), one line of hover name. The `h` view greys it in its seat (its allowlist names no
+    // something like 'range contains struck marker'"), one line of hover name. The `h` view greys it (its allowlist names no
     // `p` chord — the derived partition). NEITHER LOCK GREYS IT
     // (architect 2026-11-17: "We should allow copy in read-only, the
     // copy phase resets button."): bare P is on read_only_key_blocked's
@@ -2458,10 +2457,12 @@ enum class RedesignButton {
     // one. NO LAMP (an act), NO REPEAT (a copy repeats onto itself).
     IconCopyPhaseResets,
     // PASTE PHASE RESETS (architect 2026-11-08) — PASTE, the
-    // duo's second key, right of COPY. ITS BASE CHORD IS CTRL+P, Paste Phase
+    // duo's second key, after COPY. ITS BASE CHORD IS CTRL+P, Paste Phase
     // Resets — the clipboard's resets onto the one selected warp marker
     // behind the paste's confirmation — a modified chord as a key's own base
-    // chord, Previous Marker's shape; IT ADMITS SHIFT, its long press ORing
+    // chord, Previous Marker's shape; IT ADMITS SHIFT, its hold — on the
+    // glass the menu's third row, Paste State, the key's tap sent held —
+    // ORing
     // the shift into the row's ctrl and dispatching CTRL+SHIFT+P, Paste Phase
     // Reset State — the clipboard's enabled / disabled bits onto the matching
     // destination resets in lockstep, positions untouched, no prompt
@@ -2470,7 +2471,7 @@ enum class RedesignButton {
     // TWIN RULE DECIDES ITS FACE AND IT ORS: lit where either paste would
     // act (redesign_button_enabled), the two pastes' one ladder — a struck
     // warp row in the destination range among its rungs (2026-11-17)
-    // (phase_reset_paste_refusal, phase_reset_propagate.h). The `h` view greys it in its seat, and the
+    // (phase_reset_paste_refusal, phase_reset_propagate.h). The `h` view greys it, and the
     // read-only lock greys it (neither paste chord is on either allowlist).
     // NO LAMP,
     // NO REPEAT (a paste raises a prompt, a state paste repeats onto itself).
@@ -2538,15 +2539,17 @@ enum class RedesignButton {
     TransportDown, TransportUp, TransportLeft, TransportRight
 };
 // THE ROSTER, re-derived by counting the enumerators above:
-// THIRTY-ONE in the top row's enum block and TWENTY in the bottom
-// row's — 51.
-// STANDING, the split is 29 + 22: HistoryOlder and HistoryNewer, enumerated
-// in the top row's block, stand on the bottom row
-// (kTransportHistoryStandIns). THE CHORDS: every key has its row in
+// THIRTY in the top row's enum block and TWENTY in the bottom
+// row's — 50.
+// STANDING, 25 on the top row, 20 on the bottom row and 5 in the two menus:
+// HistoryOlder and HistoryNewer, enumerated in the top row's block, stand on
+// the bottom row (kTransportHistoryStandIns), and the menus hold the
+// iteration three of the one block and the COPY / PASTE duo of the other
+// (MainPageSurface.java's THE TWO MENUS). THE CHORDS: every key has its row in
 // kToolbarChords; the table's own static_assert checks it
 // (input_pointer.cpp).
 // Adding or deleting a key restates these numbers and nothing else here.
-inline constexpr int kRedesignButtonCount = 51;
+inline constexpr int kRedesignButtonCount = 50;
 inline constexpr int redesign_button_index(RedesignButton b) {
     const int i = static_cast<int>(b);
     // STATE THE INVARIANT THE ENUM ALREADY CARRIES, don't add an arm. A scoped
@@ -3502,7 +3505,7 @@ struct AppState {
 
     // Live working copy of the active view's state — exactly the three view
     // fields immediately below, playhead / zoom / viewport (the hold posture
-    // and the follow and restrict lamps after them are session state, not per-tab mirrors). The SELECTION is NOT one of
+    // and the restrict lamp after them are session state, not per-tab mirrors). The SELECTION is NOT one of
     // them: it lives here alone and is parked nowhere, see selected_markers.
     // This is an INTENTIONAL cache of the active view's per-view slot, not
     // accidental duplication: the paint path and the input handlers touch
@@ -3566,9 +3569,8 @@ struct AppState {
     //     write derives a fresh origin the same way. A start a whole number
     //     of steps from frame 0 derives origin 0: the frame-0 lattice's
     //     rest.
-    //   * KEEP — THE GESTURE'S PAN FRAMES (the level unchanged), THE FOLLOW
-    //     SCROLL'S PLACEMENTS (Viewport::follow_scanner: a pan frame the play
-    //     makes) and THE RE-VALIDATIONS THAT WRITE NO
+    //   * KEEP — THE GESTURE'S PAN FRAMES (the level unchanged) and THE
+    //     RE-VALIDATIONS THAT WRITE NO
     //     START (kick_waveform_sync, the tick's live-total backstop, the
     //     resize, translate_playhead_to (the restore's re-land, a Load in
     //     Place's among it) and tow_playhead_to,
@@ -3598,22 +3600,18 @@ struct AppState {
     // for the lattice too, and the camera's identity counts it
     // (CameraPostureIdentity).
     int64_t viewport_lattice_origin = 0;
-    // THE HOLD POSTURE AND THE FOLLOW LAMP (architect 2026-09-23). The hold
+    // THE HOLD POSTURE (architect 2026-09-23). The hold
     // is camera behaviour that follows from what the user already did rather
-    // than from a key he has to hold. Follow is a lamp he lights (bare `f`).
+    // than from a key he has to hold.
     // THE HOLD is SESSION state in the add_to_selection family (the family's
     // record is at that declaration below): per project, DARK AT EVERY
     // PROJECT OPEN (run_project constructs this AppState fresh), outside
     // undo, not carried by `'`, in no sidecar and no settings vocabulary.
-    // FOLLOW is the same but for the open: A STICKY LAMP, the device's,
-    // seated from the device key `lit_lamps` at every open and stored there
-    // at every edge (architect 2026-11-24; GuiInputHandler::seat_lit_lamps and
-    // refresh_lit_lamps). THE HOLD HAS NO LAMP
+    // THE HOLD HAS NO LAMP
     // (architect 2026-10-05): the playhead's bar (render.h's THE PLAYHEAD IS
     // THE SLIDER'S HANDLE) paints one face whether or not the bit stands, and
     // nothing else shows it — no icon, no card when it is armed or cleared;
-    // a visible hold cue is a later discussion. Follow wears its lamp (its
-    // key of the top row, lit).
+    // a visible hold cue is a later discussion.
     //
     // THE CLEARS ARE SEATED AT CHOKEPOINTS, NOT IN A HAND-KEPT LIST. Every
     // viewport write — every writer of viewport_start_sample or zoom_level on
@@ -3621,9 +3619,8 @@ struct AppState {
     // before anything reads the camera, and that function compares the camera
     // it settles on with the one it settled on last (camera_posture_identity
     // below — the viewport start, the zoom, the active tab and the active
-    // audio view): a CHANGED CAMERA CLEARS THE HOLD AND SUSPENDS FOLLOW FOR
-    // THE PLAY IN FLIGHT (follow_suspended below; the lamp itself is never
-    // touched there), and a tab switch or an S/T flip is always a changed
+    // audio view): a CHANGED CAMERA CLEARS THE HOLD, and a tab switch or an
+    // S/T flip is always a changed
     // camera — after which the tab switch DERIVES THE HOLD AFRESH
     // (hold_derived_on_arrival, below at camera_hold) and the S/T flip
     // derives nothing. So a write that lands the camera where
@@ -3654,7 +3651,7 @@ struct AppState {
     // of the chokepoint's compare: it writes back a camera a chokepoint
     // already settled with the memory beside it. Its callers: THE CAMERA'S
     // FLIGHT (canvas_scroll.h's THE CAMERA IN FLIGHT: the landing, the camera
-    // shown), whose frames pass the chokepoint keeping both bits as they
+    // shown), whose frames pass the chokepoint keeping the hold bit as it
     // stood, so a key's move clears and arms at its act, never in flight, and
     // whose stop under a contact is a changed camera and clears as one; and
     // THE WALK TO A HISTORY'S END (Undo::walk_history, THE CAMERA ONCE),
@@ -3667,7 +3664,7 @@ struct AppState {
     // ViewState that is not live) are not the camera and pass no clamp until
     // they go live.
     //
-    // THE EXEMPT WRITERS KEEP OR RE-ARM THEIR BIT AFTER THE CHOKEPOINT, each
+    // THE EXEMPT WRITERS KEEP OR RE-ARM THE BIT AFTER THE CHOKEPOINT, each
     // at its own site: the centring acts re-arm HOLD after their centring
     // (bare `c`, the paired marches' steps and the A/B
     // audition's three centrings at run_center_key_command, Ctrl+J at the tail of its own
@@ -3675,16 +3672,13 @@ struct AppState {
     // the WALK at the working zoom, inside Viewport::land_subject);
     // the tab switch assigns HOLD from its arrival derivation;
     // the nudge keeps HOLD
-    // across its whole act; the undo / redo singleton restore under the hold
+    // across its whole act; and the undo / redo singleton restore under the hold
     // THAT ACTS ON THE MARKER THE PLAYHEAD STOOD ON re-arms HOLD after its
     // held column, or after the landing owner's Restore where the step left
     // that marker's row as it was (Undo::restore_visual_tail; a singleton
-    // that lands on another marker re-arms nothing); and playback's own
-    // cameras (the
-    // follow scroll, the launch's centering) and the reseat's keep-visible
-    // edge-align keep FOLLOW_SUSPENDED as it stood.
-    // Each is listed under its bit. Each writes
-    // its bit back AFTER the chokepoint has rewritten its memory (below), so
+    // that lands on another marker re-arms nothing).
+    // Each is listed at the bit, below. Each writes
+    // the bit back AFTER the chokepoint has rewritten its memory (below), so
     // the kept bit stands against the camera the writer left — a switched
     // tab included — and the next change still clears it.
     //
@@ -3895,7 +3889,7 @@ struct AppState {
     //   * CLEARED by every other camera change (the chokepoint above: the
     //     pans, the drags and the pointer zooms (every zoom clears the
     //     hold), playback's
-    //     cameras — the follow scroll and the launch's centering, camera moves
+    //     camera — the launch's centering, a camera move
     //     not on the subject — the walk's centering off the working zoom
     //     (architect 2026-12-08), the span framer, the tab switch at the
     //     chokepoint, which then derives the bit afresh, and THE S/T SWITCH,
@@ -3941,50 +3935,17 @@ struct AppState {
     //     any other at the chokepoint.
     bool    camera_hold            = false;
 
-    // FOLLOW — THE `f` LAMP (architect 2026-09-23). A PLAIN LAMP, NEVER A ONE-SHOT: lit, every PROJECT play
-    // carries the viewport with the scanner; it stays lit across plays and
-    // stops until `f` puts it out; dark, no play moves the camera. At rest
-    // it does nothing. THE PLAY CAMERA READS IT LIVE, AND IT SCROLLS
-    // (architect 2026-11-15, kept on his glass, "very stable ...
-    // even though it's moving"; THE FOLLOW SCROLL's one owner is
-    // Viewport::follow_scanner): the line runs to the waveform area's
-    // center over a still picture and the picture then moves under it,
-    // through the pre-paint advance (main.cpp, which asks this bit with
-    // playback live, follow_suspended below dark, the A/B audition not
-    // standing and no pointer or touch aim held), the two user launches
-    // asking LaunchCamera::Follow off it (launch_playback_from,
-    // car_toggle_playback) and the lamp's lit edge (toggle_follow). The A/B
-    // audition and the render player ignore it — the scroll asks the
-    // audition's phase and returns under the player.
-    //   * STICKY (architect 2026-11-24: the lamps "constant when opening a
-    //     project or opening the program"): the open seats it from the device
-    //     key `lit_lamps` through toggle_follow's lit edge, at rest
-    //     (GuiInputHandler::seat_lit_lamps), and the tick's one comparator stores
-    //     every edge, the program's own included (refresh_lit_lamps).
-    //   * ONE WRITER: GuiPlaybackLifecycle::toggle_follow, the chokepoint bare
-    //     `f`, its chrome key and the open's seat share — and RESTRICT's
-    //     lit edge (toggle_restrict), which puts it out. Nothing else lights
-    //     or darkens it (architect 2026-11-25: "history should not toggle off
-    //     follow/restrict"; "keep all of the lit during zoom"): no zoom, no
-    //     stop, no launch, no pan, no tab switch, no placement click, no load
-    //     in place, no overlay, no programmatic landing, no entry to or exit
-    //     from the `h` view. Refused in the `h` view (off that mode's
-    //     allowlist, its seat Cumulative's there, kIconRowHistoryStandIns), where a
-    //     lit lamp stays lit and does nothing, the view having no playback,
-    //     and acts again on leaving; admitted under both locks (navigation).
-    //   * A RADIO WITH RESTRICT (architect 2026-10-29): lighting either lamp
-    //     puts the other out, so one camera posture stands at a time — with
-    //     both lit the scroll would carry the window along before RESTRICT's
-    //     stop at the right edge could fire. Putting a lamp out touches the other
-    //     not at all.
-    bool    follow                 = false;
-
     // RESTRICT — THE `r` LAMP (architect 2026-10-29: "I can scrub on the lower
     // left hand and then the playhead would stop once it reaches the right
-    // side of the window"). A PLAIN LAMP like FOLLOW above and in its family:
-    // STICKY, the device's — seated from the device key `lit_lamps` at every
-    // open through toggle_restrict's lit edge and stored at every edge
-    // (architect 2026-11-24; GuiInputHandler::seat_lit_lamps and
+    // side of the window"). A PLAIN LAMP, NEVER A ONE-SHOT, AND A LONE ONE, in
+    // no radio (architect 2026-12-29; NO PLAY CARRIES THE CAMERA WITH IT): it
+    // stays lit across plays and stops.
+    // STICKY, the device's (architect 2026-11-24: the lamps "constant when
+    // opening a project or opening the program") — seated from the device key
+    // `lit_lamps` at every
+    // open through toggle_restrict's lit edge and stored at every edge, the
+    // program's own included
+    // (GuiInputHandler::seat_lit_lamps and
     // refresh_lit_lamps) — outside undo, not carried by `'`, in no sidecar.
     // Lit, the user's own play
     // stays inside the window AS PAINTED:
@@ -4001,12 +3962,15 @@ struct AppState {
     // viewer are never restricted (the exemptions at restrictable_play). At
     // rest the lamp does nothing.
     //   * ONE WRITER: GuiPlaybackLifecycle::toggle_restrict, the chokepoint
-    //     bare `r`, its chrome key and the open's seat share — and FOLLOW's lit edge
-    //     (toggle_follow), which puts it out: THE RADIO, stated at follow
-    //     above. Nothing else darkens it, FOLLOW's rule (architect
-    //     2026-11-25: no zoom, no entry to the `h` view). Refused in the `h`
-    //     view (off that mode's allowlist, its seat Session History's there), a lit lamp
-    //     staying lit through it, FOLLOW's rule; admitted under both locks
+    //     bare `r`, its chrome key and the open's seat share. Nothing else
+    //     lights or darkens it (architect 2026-11-25: "keep all of the lit
+    //     during zoom"): no zoom, no
+    //     stop, no launch, no pan, no tab switch, no placement click, no load
+    //     in place, no overlay, no programmatic landing, no entry to or exit
+    //     from the `h` view. Refused in the `h`
+    //     view (off that mode's allowlist, its seat Session History's there), where a
+    //     lit lamp stays lit and does nothing, the view having no playback,
+    //     and acts again on leaving; admitted under both locks
     //     (navigation).
     bool    restrict               = false;
 
@@ -4036,10 +4000,10 @@ struct AppState {
     // OUT, THE RADIO (architect 2026-11-10, "1 radio": that lamp arms
     // the next waveform drag too, as THE ADD SEL SWEEP; its lit edge, bare
     // `k`'s arm, calls the writer below, and this lamp's lit edge puts ADD
-    // SEL out inside it — FOLLOW / RESTRICT's shape; the sweep-armed query
+    // SEL out inside it; the sweep-armed query
     // answers for either lamp). DARK IN THE `h` VIEW, the entry putting
-    // it out and its key greyed there (bare `w` on no allowlist of the
-    // view). DARK IN SOURCE VIEW (architect 2026-12-03, the trim being
+    // it out and its key dead there (bare `w` on no allowlist of the
+    // view), its seat Cumulative's (kIconRowHistoryStandIns). DARK IN SOURCE VIEW (architect 2026-12-03, the trim being
     // target view's, whole: trim_stands_in_view): every switch into source
     // view puts it out (GuiInputHandler::switch_active_audio_view_to) and its
     // key is greyed there (redesign_button_enabled). LIVE on a locked tab and under the grid-iterations lock (TRIM IS
@@ -4052,48 +4016,19 @@ struct AppState {
     //     source view (switch_active_audio_view_to).
     bool    trim_armed             = false;
 
-    // FOLLOW SUSPENDED FOR THE PLAY IN FLIGHT — the pan rule (architect
-    // 2026-07-30: "every pan suppresses"): a camera change during a play means the user has taken the
-    // viewport away to look elsewhere, so the follow scroll stops snatching
-    // it back until that play ends. The lamp stays lit (a zoom puts out no
-    // lamp, architect 2026-11-25), so the suspension serves the pans, the
-    // zooms, the tab and view switches, the programmatic landings and a
-    // moving resize alike. Meaningful only while a project play runs; its
-    // value at rest is never read.
-    //   * SET by every CHANGED CAMERA at the chokepoint above
-    //     (clamp_viewport_start) — the touch pan, the pointer zooms,
-    //     the undo restore's camera, the tab and view switches, a resize that
-    //     moves the camera. A PLACEMENT CLICK DURING A PLAY DOES NOT SET IT:
-    //     the click moves the playhead, not the camera, and it stops the play
-    //     (architect 2026-10-06), so there is no play left to suspend.
-    //   * KEPT AS IT STOOD by playback's own cameras — the follow scroll
-    //     (Viewport::follow_scanner) and the launch's centering
-    //     (center_off_screen_launch) — and by the movement owners'
-    //     keep-visible edge-align (reseat_playhead_to), each restoring it
-    //     behind its clamp. Bare `c`
-    //     keeps nothing: it stops the play before it centres, so its camera
-    //     write suspends a play that is no longer running, a value never read
-    //     before the next launch clears it.
-    //   * CLEARED by every launch (the one launch body's success tail,
-    //     GuiPlaybackLifecycle::launch_playback_window, ahead of its camera),
-    //     so each play starts following while the lamp is lit, and by the lamp's
-    //     lit edge (toggle_follow), which during a play resumes the scroll at
-    //     once.
-    bool    follow_suspended       = false;
-
     // THE CAMERA THE CHOKEPOINT SETTLED ON LAST — the compare's memory
     // (clamp_viewport_start, main.cpp, its ONE reader and its writer). ITS
     // ONE OTHER WRITER IS THE CAMERA'S FLIGHT, which keeps it on the camera
     // it seats — the landing for an act, the camera shown between them —
     // so no re-validation in flight reads its frames as a change
     // (canvas_scroll.h's THE CAMERA IN FLIGHT). Rewritten by that function whenever the camera it
-    // settles differs from it, which is also the moment it clears the hold
-    // and suspends follow above. THE IDENTITY IS FIVE FIELDS, NOT TWO: the
+    // settles differs from it, which is also the moment it clears the
+    // hold. THE IDENTITY IS FIVE FIELDS, NOT TWO: the
     // viewport start and the zoom, AND the active tab letter and the active
     // audio view (2026-09-23), AND THE LATTICE ORIGIN (architect 2026-10-31,
     // viewport_lattice_origin): a camera that settles at the same start and
     // level on another lattice paints another picture, so the hold goes out
-    // and follow suspends as at any camera change. A tab switch or an S/T flip is a camera change
+    // as at any camera change. A tab switch or an S/T flip is a camera change
     // by rule even when its destination happens to settle the same two
     // numbers — both tabs at their default start and zoom, an identity map —
     // so without the two letters such a switch would leave the hold standing
@@ -4254,8 +4189,7 @@ struct AppState {
     //   rest pictures' kept bars (WaveformKeptPictures, render.h), nothing of
     //   a moving frame kept. At rest nothing is damaged and the app presents
     //   nothing.
-    //   IT RUNS WITH EVERY OTHER MOTION OF THE CANVAS — a fling, FOLLOW's
-    //   scroll, a pan, a pinch, the barrel's zoom, a stretch frame, the fade
+    //   IT RUNS WITH EVERY OTHER MOTION OF THE CANVAS — a fling, a pan, a pinch, the barrel's zoom, a stretch frame, the fade
     //   band — each frame's one rebuild taking them all: nothing stops it but
     //   its own rest, and it stops nothing. ONE HOLD, ON THE PLATE ALONE:
     //   while the displayed basis is frozen (displayed_basis_frozen: a
@@ -4381,7 +4315,7 @@ struct AppState {
     // surface's first down the waveform, so the lane's two strips the trim's
     // flags and their stems cross with it — a sliding frame repaints the lane
     // as a pan's frame does), which invites each frame; nothing at rest. It runs
-    // with a fling, FOLLOW's scroll, a pan, a zoom, the stretch and Magnify's
+    // with a fling, a pan, a zoom, the stretch and Magnify's
     // spring and stops none of them. THE HISTORY VIEW shows the same pair
     // (it shows app.trim). Under the score viewer's page the canvas is
     // hidden and the springs run on to rest as anywhere.
@@ -4517,20 +4451,19 @@ struct AppState {
     // string for the picker's "already open" no-op and its opening highlight
     // to hold. ONE PRODUCER, GuiFileLoader::load_file, which is handed the
     // resolved project and assigns it here; nothing
-    // else writes it. SIX READERS, re-derived by grep: the OPEN
+    // else writes it. THESE READERS, re-derived by grep: the OPEN
     // PROJECT PICKER (its "already open" no-op and the row its highlight opens on),
     // REVERT (GuiInputHandler::revert_project, which reopens this name), the
     // PULL'S REOPEN GATE (GuiInputHandler::execute_history_pull, which
-    // dry-runs this folder against the staged sidecars), THE BAR SECTION
-    // (ui_snapshot.cpp's write_bar: the chrome's top row shows it as its
-    // title after Open, architect 2026-12-08), and the two media
+    // dry-runs this folder against the staged sidecars), and the two media
     // pushes, where it is the head
     // unit's ALBUM — the console's
     // dim top line: the RENDER PLAYER's, the folder riding ARTIST below it
     // beside the bare name of the playing or highlighted item as the title
     // (GuiRenderPlayer::publish_media_state), and the CAR TRANSPORT's with
-    // the player closed (car_transport.cpp). EMPTY IN A SESSION WITH NO
-    // PROJECT (`no_project` below), whose page shows no name.
+    // the player closed (car_transport.cpp). THE MAIN PAGE SHOWS NO NAME
+    // (architect 2026-12-29). EMPTY IN A SESSION WITH NO
+    // PROJECT (`no_project` below).
     std::string project_name;
 
     // THE SESSION HAS NO PROJECT (architect 2026-12-09: "It should allow no
@@ -4785,30 +4718,29 @@ struct AppState {
     // again to keep adding by click; TRIM's LIT EDGE, THE RADIO
     // (architect 2026-11-10, "1 radio": GuiInputHandler::set_trim_armed puts
     // this out, and this bit's lit edge, bare `k`'s arm, puts TRIM out —
-    // FOLLOW / RESTRICT's shape, each lamp arming the next waveform drag);
+    // each lamp arming the next waveform drag);
     // and THE `h` VIEW'S ENTRY (architect 2026-11-25;
     // GuiInputHandler::darken_sweep_lamps; the KEYS section carries the
     // lamp out as it carries bare `k`'s edge). A pan or a zoom leaves it lit, and
     // inside the `h` view bare `k` may light it again for the diff flags,
     // its click and its sweep building the view's own selection (its sweep's
     // commit putting it out there as here).
-    // That is bare `f`'s posture but for the open
-    // (AppState::follow): the session lamps are one family, in no settings
+    // That is bare `r`'s posture but for the open
+    // (AppState::restrict): the session lamps are one family, in no settings
     // vocabulary, never serialized, and per-project state for as long as the
-    // project stays open — FOLLOW and RESTRICT, sticky since 2026-11-24, the
+    // project stays open — RESTRICT, sticky since 2026-11-24, the
     // device's instead (seated from the device key `lit_lamps` at every open,
     // stored at every edge; GuiInputHandler::seat_lit_lamps), and this lamp not.
-    // `follow` and `restrict` are written by their two
-    // toggles alone, each lit edge putting the other out (the radio,
-    // 2026-10-29); this bit has COMPANION WRITES besides: the act class
+    // `restrict` is written by its
+    // toggle alone; this bit has COMPANION WRITES besides: the act class
     // below (selection_consumed), a USE CASE ending, the radio partner's
     // lit edge (TRIM's), its own sweep's commit and the `h` view's entry
-    // (TRIM's off edge too; FOLLOW and RESTRICT stand through it). (Bare `[`'s VALUE DRAG LAMP is of the family
+    // (TRIM's off edge too; RESTRICT stands through it). (Bare `[`'s VALUE DRAG LAMP is of the family
     // too, 2026-10-11, its off edge the drag it armed — value_drag_lamp,
     // below.)
     //
     // THE LAMPS ARE PER-PROJECT STATE, DARK AT EVERY PROJECT OPEN (this one,
-    // TRIM and VALUE DRAG; not the sticky lamps, MAGNIFY, FOLLOW, RESTRICT
+    // TRIM and VALUE DRAG; not the sticky lamps, MAGNIFY, RESTRICT
     // and RELEASE, 2026-11-24 / 2026-11-26, device_config.h's
     // `lit_lamps`). The bit
     // lives on this AppState, which run_project constructs fresh for each
@@ -5083,8 +5015,8 @@ struct AppState {
     // flag item pixels are painted from the flag cache's rebuild-time
     // fingerprint (wf_cache.fp_vp_start / fp_vp_end / fp_area_w), NOT the live
     // viewport (app.viewport_start_sample). During an async plate-publish window (a
-    // worker-dispatched viewport change — a relayout is the one; follow-scroll
-    // and center-on-playhead take the synchronous route) the
+    // worker-dispatched viewport change — a relayout is the one; every camera
+    // move takes the synchronous route) the
     // live viewport already holds the NEW span while the flags still paint at the
     // OLD one, so an overlay centered by the LIVE viewport would jump off its
     // flag until the worker caught up. These fields hold the vp_start/vp_end/
@@ -5862,7 +5794,7 @@ struct AppState {
     //   if it is the hovered face, else Rest: cue_hover_of). A marker's
     //   record goes too WHEN NO LAID-OUT CUE HOLDS ITS KEY (cue_pass_holds:
     //   deleted, moved — its key is its frame —, or off the lane): NO GHOST.
-    //   A CUE THE PICTURE MOVES UNDER A STILL PEN (FOLLOW's scroll, a key's
+    //   A CUE THE PICTURE MOVES UNDER A STILL PEN (a key's
     //   zoom, the target view) KEEPS ITS RECORD — its key is not its place,
     //   so its fade goes on wherever it is painted — and the walk, re-asked
     //   on every tick against the picture as painted, takes the hover off it
@@ -5880,7 +5812,7 @@ struct AppState {
     //   each such cue's own extent over the lane's rows, the same rect each
     //   tick until a frame paints, merged in the damage list — and AHEAD OF
     //   EVERY FRAME (the pre-paint hook, main.cpp, AFTER the frame's settle,
-    //   settle_face_fades, its scanner advance and FOLLOW's scroll, AND
+    //   settle_face_fades, its camera steps and its scanner advance, AND
     //   AFTER THE OWED PLATE REBUILD; architect 2026-11-21) it
     //   REPAINTS those cues into the cache in place at the weights of that
     //   moment (GuiPaintHandler::sync_lane_hovers, cue_pass_sync_hover:
@@ -5893,7 +5825,7 @@ struct AppState {
     //   stem, which wears that flag's mix and so is damaged where the flag's
     //   weight or hold moved (GuiPaintHandler::damage_hover_changed_stem;
     //   architect 2026-12-03, the stem in its flag's fill as painted). A rebuild that ran in the same hook (a
-    //   FOLLOW scroll's, any kick's) painted every cue at these very weights
+    //   fling's, any kick's) painted every cue at these very weights
     //   (cue_hover_of, its count `hovered` recounted), so the repaint after
     //   it finds nothing to repaint: the cache is never repainted into a
     //   surface the same hook then discards. A CUE WHOSE EXTENT HAS NO PIXEL
@@ -6133,7 +6065,7 @@ struct AppState {
     //   THE LINE'S PLACE IS DERIVED AT THE PAINT from `place`, the pointer's
     //     real place and the picture being painted
     //     (GuiPaintHandler::hover_line_x), never stored: when the picture
-    //     moves under a still pen (FOLLOW's scroll, a key's zoom, a landing,
+    //     moves under a still pen (a key's zoom, a landing,
     //     a plate's publication) the line stays under the pen and its landing
     //     frame follows, with no event of the pen's.
     //   `painted_x` THE LINE AS LAST PAINTED: its exact place (device px
@@ -6152,8 +6084,8 @@ struct AppState {
     //     painted and the new ones (Viewport::invalidate_hover_line); and
     //     the painter at every list build, beside `painted_x` and to the
     //     same value (the list takes the projection's ownership: a picture
-    //     that moved under a still pen since the last declaration — FOLLOW's
-    //     scroll at a fractional step, the item basis promoted in the same
+    //     that moved under a still pen since the last declaration — a key's
+    //     camera in flight, the item basis promoted in the same
     //     hook — is drawn at its new place and declared there, so the next
     //     tick does not damage a span already painted). So a pen resting,
     //     or away, damages nothing and invites no frame, while nearly every
@@ -6212,7 +6144,7 @@ struct AppState {
     //     bar's compare at every walk, whatever the line's did — a
     //     gate edge — the walk runs at every pointer event, every tick and
     //     ahead of every frame), which damages both boxes, or the picture's
-    //     (a camera move, a plate's publication, FOLLOW's scroll), whose
+    //     (a camera move, a plate's publication), whose
     //     damage is the viewport's lanes whole from the lanes' top row
     //     (damage_window_top_rows), the lane among them, so the frame
     //     repaints the lane whole, erases the old bar and records the new,
@@ -6332,9 +6264,9 @@ struct AppState {
     // chord table against the two predicates rather than edit an inherited
     // list), 2026-08-08.
     //   DEAD — Undo (Ctrl+Z), Redo (Ctrl+Shift+Z), RENDER (both its chords), copy
-    //   and paste (bare P / Ctrl+P / Ctrl+Shift+P, the Copy Phase Resets key,
-    //   hidden in the view),
-    //   the bpm opener (Ctrl+B), iteration (`i`), follow (`f`), restrict (`r`, 2026-10-29), listen (`l`), and
+    //   and paste (bare P / Ctrl+P / Ctrl+Shift+P, so the clipboard key greyed
+    //   in the view),
+    //   the bpm opener (Ctrl+B), iteration (`i`), restrict (`r`, 2026-10-29), trim (`w`), listen (`l`), and
     //   the SETTINGS key (bare `;`).
     //   LIT — the view pairs' four (bare 1/2/3/4), the
     //   COMMIT-FACED SAVE (Ctrl+Shift+S, the act itself), THE TAB PAIR
@@ -8752,9 +8684,9 @@ inline bool no_audio_to_dispatch_on(const AppState& a, int64_t total_frames) {
 // IS A RESTING STATE OF THE MAIN PAGE: the page stands as it always does —
 // the status row, the two rows of keys, the canvas, the blank band — THE
 // CANVAS BLANK (its ground and the lane's ground, a frame with no audio:
-// GuiPaintHandler::on_redraw's `plate_branch`), THE PIECE'S NAME EMPTY and
-// THE TIMESTAMP EMPTY (write_bar, write_timestamp, ui_snapshot.cpp). NO WORD
-// SAYS IT: the empty name and the greyed keys are the state's whole face.
+// GuiPaintHandler::on_redraw's `plate_branch`) and
+// THE TIMESTAMP EMPTY (write_timestamp, ui_snapshot.cpp). NO WORD
+// SAYS IT: the blank canvas and the greyed keys are the state's whole face.
 //
 // IT IS THE SESSION'S FACT (AppState::no_project, seated once by run_project,
 // main.cpp), NOT A READING OF THE AUDIO: a set that will load reads the same
@@ -9792,10 +9724,10 @@ inline int64_t snap_authored_frame(double frame) {
 // navigation surface's PENDING CLICK like every other press on that surface,
 // so a held lower-half press IS in flight here through scroll_drag, exactly
 // as a held upper-half press is.)
-// FIVE CONSUMERS (no key arrives mid-gesture, on_key's drag-modal
+// FOUR CONSUMERS (no key arrives mid-gesture, on_key's drag-modal
 // statement). EACH STATES THE SAME "nothing pops mid-gesture" BOUNDARY FROM
 // ITS OWN SIDE, and they split into two kinds: the INPUT-ROUTE consumers
-// refuse events, and the run loop's pause the world's autonomous movers for
+// refuse events, and the run loop's hold a state for
 // the gesture's life:
 //   * begin_touch_region's refusal (input_pointer.cpp, the armed sweep's
 //     begin, 2026-11-07) — the sweep bypasses the press path, so it restates
@@ -9803,13 +9735,6 @@ inline int64_t snap_authored_frame(double frame) {
 //     ordering;
 //   * apply_touch_nav_update's refusal (input_pointer.cpp) — no pan or pinch
 //     frame navigates under a live gesture, and the pan's seat is dropped;
-//   * the run loop's PRE-PAINT FOLLOW CHASE (main.cpp) — the follow scroll
-//     (Viewport::follow_scanner) is an autonomous viewport mover, and every
-//     aiming gesture converts a window column through the CURRENT viewport
-//     later than the press it was aimed with, so the chase is PAUSED (it
-//     writes nothing here, so this is no follow producer) for the gesture's
-//     whole life. Its touch sibling term is the platform's own contact
-//     query, the Pending window arming nothing this predicate can see;
 //   * tick_canvas_scroll's edge stretch (canvas_scroll.cpp) — the stretch at
 //     the song's walls is released while a gesture stands, as at a lift;
 //   * SAVE'S DOT IN THE HISTORY VIEW (ui_snapshot.cpp's
@@ -10900,8 +10825,7 @@ inline bool iter_tie_toggle_actionable(const AppState& a) {
 // IS THE A/B AUDITION STANDING — the act's one running bit in both halves
 // (`phase`, which a REST carries exactly as a PLAY does), named once so the
 // sites that ask it read one spelling. Its readers each state their own
-// reason: the transport-session statement below and the pre-paint follow
-// gate (main.cpp, the audition's plays not being followed).
+// reason, the transport-session statement below among them.
 inline bool audition_sequence_standing(const AppState& a) {
     return a.audition_sequence.phase != GuiAuditionSequence::Phase::Idle;
 }
@@ -11394,7 +11318,7 @@ int64_t monotonic_ms();
 //     EVERY WRITER THAT ASKS FOR A START — every landing and the gesture's
 //     zoom frames alike. The start its arithmetic asks for is the start the
 //     camera rests at.
-//   * Keep  — the current origin: the pan's frames, FOLLOW's scroll and the
+//   * Keep  — the current origin: the pan's frames and the
 //     re-validations that write no start.
 // Under both a rest outside the walls rests at that wall at origin 0. THE
 // RULE IS NAMED AT EVERY CALL — the chokepoint carries no default, so no
@@ -11574,7 +11498,7 @@ bool zoom_to_start_would_move(const AppState& a, const GuiAudio& audio,
 //    at scanner_exact_x over the canvas's rows — the scanner has no head, so
 //    nothing above the canvas is its to repaint. A scanner's place a camera
 //    or a plate's publication moved carries that mover's own whole-area
-//    damage, the launch's centering and follow scroll included, so an edge's
+//    damage, the launch's centering included, so an edge's
 //    place on the standing basis is the painted one or covered; unwired, the
 //    edges widen to the whole area. The tow and the head's drag take THE
 //    PLAYHEAD'S OWN NARROW BOX (playhead_invalidate_rect through
@@ -14178,10 +14102,12 @@ bool history_mode_disables_button(const AppState& app, RedesignButton b);
 // one struct and one rule, each row's table its one owner:
 //   kIconRowHistoryStandIns — THE TOP ROW'S (architect 2026-12-07): Revert
 //     Selection in Undo's seat and Load in Place in Redo's, the view's acts
-//     where the main page's history acts stand; CUMULATIVE IN FOLLOW'S AND
-//     SESSION HISTORY IN RESTRICT'S, his reason: "Follow is like cumulative,
-//     it's compounding, and restrict is like session, it's restricting
-//     connectivity. So they're actually logical replacements."
+//     where the main page's history acts stand; SESSION HISTORY IN
+//     RESTRICT'S, his reason: "restrict is like session, it's restricting
+//     connectivity. So they're actually logical replacements."; and
+//     CUMULATIVE IN TRIM'S, the next seat (2026-12-29, the planner's pick,
+//     the architect's to correct): the view refuses Trim, and the two
+//     stand-ins stay neighbors.
 //   kTransportHistoryStandIns — THE BOTTOM ROW'S (architect 2026-10-11:
 //     "Older / Newer in the arrows' seat"): in the view Older stands in
 //     Left's seat and Newer in Right's — the row's most-used seats, stepping
@@ -14191,7 +14117,7 @@ bool history_mode_disables_button(const AppState& app, RedesignButton b);
 //     (handle_history_mode_key); only the keys are.
 // A seat's two keys are never both seated: the stand-in in the view alone,
 // the seat's own key outside it alone. The seat's own key is one the view
-// refuses (Undo, Redo, Follow, Restrict, off its allowlist) or, for the
+// refuses (Undo, Redo, Restrict, Trim, off its allowlist) or, for the
 // arrows, one whose seat the view gives its most-used act.
 struct HistoryStandIn {
     RedesignButton seat;      // the key whose seat it takes in the view
@@ -14200,8 +14126,8 @@ struct HistoryStandIn {
 inline constexpr HistoryStandIn kIconRowHistoryStandIns[] = {
     {RedesignButton::Undo,         RedesignButton::HistoryRevert},
     {RedesignButton::Redo,         RedesignButton::IconLoadInPlace},
-    {RedesignButton::IconFollow,   RedesignButton::HistoryCumulative},
     {RedesignButton::IconRestrict, RedesignButton::SessionHistory},
+    {RedesignButton::IconTrimArm,  RedesignButton::HistoryCumulative},
 };
 inline constexpr HistoryStandIn kTransportHistoryStandIns[] = {
     {RedesignButton::TransportLeft,  RedesignButton::HistoryOlder},
@@ -14430,7 +14356,7 @@ inline bool playback_launch_playable(const AppState& a,
 //   * THE READ-ONLY-LEGAL BUTTONS ARE DELIBERATELY NOT GREYED — Save, Render,
 //     the VIEW PAIRS' FOUR
 //     (bare 1/2/3/4) and
-//     Center, follow and the
+//     Center, restrict and the
 //     read-only toggle among them, each one an allowlist entry in
 //     read_only_key_blocked. Greying them would make
 //     the face promise LESS than the key delivers, which is the 2026-08-07
@@ -14966,7 +14892,7 @@ inline bool redesign_button_enabled(const AppState& a,
     // the view's edges), whether the refusal holds in every session (Render,
     // Play Renders, the marker verbs) or BY STATE (Revert Selection with no
     // subject, Load in Place over an empty walk); the four keys whose seats
-    // the view's stand-ins take (Undo, Redo, Follow, Restrict) answer false
+    // the view's stand-ins take (Undo, Redo, Restrict, Trim) answer false
     // here on a key no row shows (roster_key_seated, the KEYS section's
     // `seated`).
     //
@@ -15080,33 +15006,28 @@ inline bool redesign_button_enabled(const AppState& a,
         // posture authors nothing), and the `h` view admits it too
         // (architect 2026-10-12: he wants to magnify while walking history —
         // the backtick is on that mode's allowlist, so the derived partition above leaves it lit and standing, where
-        // `f` stays refused). IT MIRRORS NOTHING (architect 2026-12-07): a
+        // `r` stays refused). IT MIRRORS NOTHING (architect 2026-12-07): a
         // loaded piece always has its gain curve, a member of the load and of
         // its `.peaks` cache (GuiAudio::gain_curve), so the backtick flips
         // the lamp on any loaded piece; with no piece it greys on the head
         // term above.
         case RedesignButton::IconWaveformMagnification:
             return true;
-        // FOLLOW MIRRORS NOTHING (architect 2026-09-23): bare `f` flips the
-        // lamp on any loaded piece, at rest and during a play alike, and both
-        // locks admit it (navigation, not authored content). Its one refusal
-        // is the `h` view's, whose allowlist does not name `f`, and the
-        // derived partition above greys it there.
-        case RedesignButton::IconFollow:
-            return true;
-        // RESTRICT MIRRORS NOTHING, FOLLOW'S ARM (architect 2026-10-29): bare
+        // RESTRICT MIRRORS NOTHING (architect 2026-10-29): bare
         // `r` flips the lamp on any loaded piece, at rest and during a play
-        // alike, both locks admitting it; its one refusal is the `h` view's,
-        // greyed (and hidden) there by the derived partition above.
+        // alike, both locks admitting it (navigation, not authored content);
+        // its one refusal is the `h` view's,
+        // greyed there by the derived partition above, its seat a stand-in's
+        // (kIconRowHistoryStandIns).
         case RedesignButton::IconRestrict:
             return true;
-        // THE TRIM ARM LAMP MIRRORS NOTHING, FOLLOW'S ARM (architect
+        // THE TRIM ARM LAMP MIRRORS NOTHING, RESTRICT'S ARM (architect
         // 2026-11-07): bare `w` flips the lamp on any loaded
         // piece, both locks admitting it (trim is band, input_trim.cpp's
         // head; the read-only allowlist's bare `w`, which the iteration gate
         // inherits); with no piece it greys on the head term above, and its
-        // one refusal is the `h` view's, greyed (and hidden) there by the
-        // derived partition above. IN SOURCE VIEW IT GREYS (architect
+        // one refusal is the `h` view's, greyed there by the
+        // derived partition above, its seat a stand-in's. IN SOURCE VIEW IT GREYS (architect
         // 2026-12-03, the trim being target view's, whole: trim_stands_in_view
         // — no sweep may set a trim there; its lit lamp goes out at the
         // switch, switch_active_audio_view_to).
@@ -15400,8 +15321,8 @@ inline bool redesign_button_enabled(const AppState& a,
         // lock inherits it), and both refuse the two pastes. THE FACE IS
         // THE COPY'S ALONE (architect 2026-10-24: the key greys where the
         // copy would refuse); the key admits nothing (2026-11-08), its
-        // two pastes being the PASTE key's below. The `h` view greys it in
-        // its seat (the derived partition: no `p` chord is on that view's
+        // two pastes being the PASTE key's below. The `h` view greys it
+        // (the derived partition: no `p` chord is on that view's
         // allowlist).
         case RedesignButton::IconCopyPhaseResets:
             return phase_reset_copy_actionable(a, audio);
@@ -15416,7 +15337,7 @@ inline bool redesign_button_enabled(const AppState& a,
         // reaches, cheap enough for the tick), so the OR is that ladder once.
         // The deeper verdicts — the lockstep's divergence, nothing matched —
         // card behind a lit face, as the copy's empty payload does behind
-        // JUMP's. The `h` view greys it in its seat (no `p` chord on its
+        // JUMP's. The `h` view greys it (no `p` chord on its
         // allowlist, the derived partition).
         case RedesignButton::IconPastePhaseResets:
             return !active_view_state(a).read_only &&
@@ -16244,14 +16165,13 @@ inline std::string view_pair_label(char audio, char column) {
 // seven.
 
 // THE RADIO PAIRS — SOURCE / TARGET, WARP / PHASE, A / B (architect
-// 2026-11-24), FOLLOW / RESTR and TRIM / ADD SEL — are lit as every lit key
+// 2026-11-24) and TRIM / ADD SEL — are lit as every lit key
 // is (architect 2026-11-19: "we can let go of the green"); no class of their
 // own. Each
 // pair's exclusion stays at its own site:
 // redesign_button_selected's view arms read one axis per pair and its tab
 // arms the active tab;
-// GuiPlaybackLifecycle::toggle_follow / toggle_restrict put each other out
-// (playback_lifecycle.cpp); GuiInputHandler::set_trim_armed and bare `k`'s
+// GuiInputHandler::set_trim_armed and bare `k`'s
 // arm put TRIM and ADD SEL out (input_handler.cpp, input_key_dispatch.cpp).
 
 inline bool redesign_button_selected(const AppState& a, int64_t total_frames,
@@ -16291,16 +16211,8 @@ inline bool redesign_button_selected(const AppState& a, int64_t total_frames,
         // page's marches' round trips and the project open.
         case RedesignButton::ViewTabA: return a.active_tab_view == 'A';
         case RedesignButton::ViewTabB: return a.active_tab_view == 'B';
-        // FOLLOW'S LAMP (architect 2026-09-23): the same toggle pattern,
-        // reading the live bit bare `f` flips. It reports the lamp, not
-        // whether the play in flight is followed — its camera is the follow
-        // scroll (Viewport::follow_scanner), and a pan during a play suspends
-        // that play's scroll with the lamp still lit (AppState::follow).
-        case RedesignButton::IconFollow:
-            return a.follow;
         // RESTRICT'S LAMP (architect 2026-10-29): the same toggle pattern,
-        // reading the live bit bare `r` flips; the radio with Follow means
-        // at most one of the two is ever lit.
+        // reading the live bit bare `r` flips.
         case RedesignButton::IconRestrict:
             return a.restrict;
         // THE TRIM ARM LAMP (architect 2026-11-07): the same
@@ -16361,7 +16273,7 @@ inline bool redesign_button_selected(const AppState& a, int64_t total_frames,
         // (architect 2026-11-17: "like session already does"). It
         // needs no mode term: the bit is reset whole with the struct at both
         // mode edges, so outside the view it is false by construction. Out
-        // there the key stands in no seat anyway (its seat is Follow's, a
+        // there the key stands in no seat anyway (its seat is Trim's, a
         // stand-in of the `h` view alone, kIconRowHistoryStandIns), so the
         // answer reaches no key on screen.
         case RedesignButton::HistoryCumulative:
@@ -16644,13 +16556,17 @@ inline bool redesign_button_glyph_swapped(const AppState& a, RedesignButton b) {
 //     the whole song, no translation, on the main page alone (no opener's
 //     hold under its own page, redesign_button_hold_published);
 //   * PASTE (architect 2026-11-08): Ctrl+Shift+P, PASTE PHASE RESET STATE,
-//     the shift ORed into the row's Ctrl+P, Jump to Defining Marker's shape;
+//     the shift ORed into the row's Ctrl+P, Jump to Defining Marker's shape.
+//     THE ONE TWIN WITH NO LONG CLICK ON THE GLASS (architect 2026-12-29):
+//     the key is a row of the clipboard key's menu, and its twin the menu's
+//     next row, Paste State, the same key's tap sent held
+//     (MainPageSurface.java's THE TWO MENUS);
 //   * OPEN TEXT EDITOR (architect 2026-11-10: "a long press on EDIT replaces
 //     the whole label on every selected marker with the system clipboard's
 //     text, without opening the editor"): Shift+Return, THE LABEL PASTE, no
 //     translation.
-// The hold acts on the system's long click (the KeyTap command's held bit,
-// GuiInputHandler::ui_key_tap), dispatching the chord through on_key like
+// The hold acts on the system's long click, PASTE's on its menu row's tap (the
+// KeyTap command's held bit, GuiInputHandler::ui_key_tap), dispatching the chord through on_key like
 // every other roster member. The admission is what gives the glass the act
 // at all — the tablet has no Shift.
 //
@@ -17104,10 +17020,6 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // 2026-09-24), one line: it has no twin; the name is the toggle's.
         case RedesignButton::IconWaveformMagnification:
             return {"Toggle Waveform Magnification", nullptr};
-        // THE FOLLOW LAMP (architect 2026-09-23), one line: it has no twin;
-        // the name is the toggle's.
-        case RedesignButton::IconFollow:
-            return {"Toggle Follow", nullptr};
         // THE RESTRICT LAMP (architect 2026-10-29), one line: it has no
         // twin; the name is the toggle's.
         case RedesignButton::IconRestrict:
@@ -17128,7 +17040,10 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         case RedesignButton::IconTrimPresets:
             return {"Trim Presets", "Hold to reset trim"};
         // THE ITERATION PAIR (2026-09-04), one line each: neither chord has a
-        // shifted twin, so neither carries a second line. THESE TWO STRINGS
+        // shifted twin, so neither carries a second line. The two are rows of
+        // the Iterations key's menu, as Flatten below is, which wear the
+        // chrome's own words and no hover name (architect 2026-12-29;
+        // MainPageSurface.java's THE TWO MENUS). THESE TWO STRINGS
         // ARE THE VOCABULARY'S OWNER — "BPM Iterations" and "Grid
         // Iterations", the architect's own 2026-08-31 naming, the noun shared
         // and the qualifier saying which axis is swept — and the render
@@ -17397,12 +17312,15 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // state, a tooltip naming the act and never a state.
         case RedesignButton::IconAddToSelection:
             return {"Toggle Add to Selection", nullptr};
-        // THE COPY / PASTE DUO (architect 2026-11-08), the bottom row's run's
-        // first two keys (MainPageSurface.java). COPY, the
+        // THE COPY / PASTE DUO (architect 2026-11-08), the rows of the
+        // clipboard key's menu, whose words are the chrome's own
+        // (architect 2026-12-29; MainPageSurface.java), so these are
+        // published and shown nowhere. COPY, the
         // act's name, ONE LINE: it admits nothing.
         // PASTE, its base chord Ctrl+P's name, its second line the hold's
         // Ctrl+Shift+P, the state paste (architect 2026-12-02: "Paste State",
-        // dry, no "their"). The
+        // dry, no "their"); THE LINE'S PRESENCE IS READ: the menu's Paste
+        // State row is live where the key is and the line stands. The
         // two pastes share one ladder (phase_reset_paste_actionable), so where
         // the plain paste acts the state paste does too and the overload has
         // no arm: the line drops nowhere, and stays on a greyed key, where
@@ -17473,7 +17391,6 @@ inline constexpr icons::Icon redesign_button_icon(RedesignButton b) {
         case RedesignButton::Redo:                      return Icon::EditRedo;
         case RedesignButton::Render:                    return Icon::MediaRecord;
         case RedesignButton::IconWaveformMagnification: return Icon::ZoomInY;
-        case RedesignButton::IconFollow:                return Icon::GoJump;
         case RedesignButton::IconRestrict:              return Icon::TimelineUseZoneOn;
         // TRIM wears the scissors (architect 2026-11-07, his pick), PRESETS
         // the bookmark (the name kept; the chrome's drawing the single
@@ -17548,7 +17465,7 @@ inline constexpr icons::Icon redesign_button_icon(RedesignButton b) {
 // from its table. A TOGGLE KEEPS ITS DRAWING IN BOTH STATES, because its
 // press is the toggle whatever the state ("the toggle acts keep their
 // caption because they still are toggling"): every Toggle-named key
-// (MAGNIFY, FOLLOW, LOCK, DRAG, ADD SEL, DISABLE, INHERIT outside the
+// (MAGNIFY, RESTRICT, LOCK, DRAG, ADD SEL, DISABLE, INHERIT outside the
 // grid lamp, SESSION and CUMUL in the `h` view), the lamps and the two
 // radio pairs keep their drawing, the lit face being the
 // state. A key whose next press is a different act than its last wears
@@ -18689,9 +18606,9 @@ MarkerCell hit_test_flag_cell(const AppState& app, const GuiAudio& audio,
 // painted one. THE CLICK FAMILY converts on the same painted twin: the
 // column-based playhead placements (enumerated at playhead_frame_at_click_x's
 // head, input_pointer.cpp) go through item_viewport_basis. THE LIVE-BASIS
-// FAMILY is the post-commit land/follow placements alone —
-// land_playhead_on_marker, land_playhead_on_domain_frame and the
-// follow lamp's camera scrolling, which WRITE the viewport rather than read a
+// FAMILY is the post-commit land placements alone —
+// land_playhead_on_marker and land_playhead_on_domain_frame,
+// which WRITE the viewport rather than read a
 // snapshot of it, so staying live is what keeps them from chasing their own
 // tail — while walls stay integer source frames outside either basis;
 // the rule is STRICTLY AS PAINTED, stated whole at the head of this block,

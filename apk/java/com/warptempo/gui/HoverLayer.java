@@ -38,8 +38,8 @@ import com.google.android.material.listitem.ListItemCardView;
  *
  * <p>WHY OURS: measured on this tablet (dark theme, frame by frame), STOCK
  * DRAWS NO HOVER wherever the ripple is a view's background (the keys, lit
- * ones too, a pair's members, the text buttons, a single-choice list's
- * rows, the toolbars' back arrows); where the ripple is
+ * ones too, a pair's members, the text buttons, a popup menu's rows, a
+ * single-choice list's rows, the toolbars' back arrows); where the ripple is
  * a view's foreground (the list item card) it draws one at 24 %, the
  * hovered color's 0.40 times 0.6, where AOSP gives the hover 0.2; and a
  * ripple whose hovered color is transparent still blips at the hover's exit.
@@ -55,7 +55,8 @@ import com.google.android.material.listitem.ListItemCardView;
  * otherwise show the two stacked. The list item card's ripple is kept from
  * it by its wrapper ({@link #listItemCard}), a button's and the back arrow's
  * by THE STRIKE below ({@link #button}, {@link Grounded}), each said at its
- * seat; what holds of a value list's selector is said at {@link #rows}.
+ * seat; what holds of a value list's selector, and a popup menu's, is said
+ * at {@link #rows}.
  *
  * <p>THE STRIKE: the stock ripple is handed the view's state without
  * state_hovered right after it has taken the real one, inside the same pass,
@@ -184,10 +185,12 @@ import com.google.android.material.listitem.ListItemCardView;
  *     (MaterialCardView.getRippleColor, the list item style's
  *     m3_list_item_ripple_color_selector), drawn as the card's foreground
  *     color ({@link #listItemCard}).
- * <li>A LISTVIEW'S ROW (an alert dialog's single-choice list's: a value
+ * <li>A LISTVIEW'S ROW (a popup menu's, MainPageSurface's THE TWO MENUS; an
+ *     alert dialog's single-choice list's: a value
  *     list), a list item in Material's terms: the
  *     list item's list, m3_list_item_ripple_color_selector
- *     (colorOnSurface), drawn as the row's background ({@link #rows}).
+ *     (colorOnSurface; the library has no ripple list of its own for a
+ *     menu's row), drawn as the row's background ({@link #rows}).
  * <li>A TOOLBAR'S BACK ARROW, a page's top app bar's navigation icon, an
  *     icon button in Material's terms and no toolbar's key: the standard
  *     icon button's list, m3_button_ripple_color_selector under the standard
@@ -216,7 +219,7 @@ import com.google.android.material.listitem.ListItemCardView;
  * each ripple wears AppCompat's
  * pre-Material-3 colorControlHighlight, one color for every state, standing
  * there only because the library gives these roles no Material 3 ground.
- * Material gives a list item and an icon button the hover state layer
+ * Material gives a menu's list item and an icon button the hover state layer
  * of their content color, so the layer is fed the Material 3 list of the
  * component each control is, and every kind comes out alike: 8 % in, the
  * 3.2 % drop out.
@@ -627,8 +630,9 @@ final class HoverLayer {
      * them; fed the list item's list (the class head). The rows the list
      * adds later take theirs as they are added (ViewGroup.dispatchViewAdded,
      * which every addViewInLayout of a new row reaches; a recycled row keeps
-     * its own). A row stands on no stock background of its own (Material 3's
-     * checked text view sets none).
+     * its own). A row stands on no stock background of its own (AppCompat's
+     * ListMenuView style sets no item background, Material 3's checked text
+     * view none).
      *
      * <p>THE ROW'S HOVERED STATE: a row is not clickable, the list takes its
      * taps, so the row never takes the hovered state by itself

@@ -11,9 +11,9 @@
 // (both stop edges and every gesture stop), the modal-open stop that names it,
 // toggle play/stop, the audition launch, the bounded audition the A/B sequence
 // plays (its sequencing is GuiAbAudition's, ab_audition.h — this cluster owns
-// the one play) and the follow and restrict lamps' toggles — two sticky
-// lamps, the device's (architect 2026-11-24: seated from the device key
-// `lit_lamps` at every open through these toggles and stored at every edge,
+// the one play) and the restrict lamp's toggle — a sticky
+// lamp, the device's (architect 2026-11-24: seated from the device key
+// `lit_lamps` at every open through this toggle and stored at every edge,
 // GuiInputHandler::seat_lit_lamps and main.cpp's refresh_lit_lamps).
 // AppState, Viewport and GuiAudio are captured directly.
 // GuiPlayback stays a pure mechanism class — these operations live one layer up.
@@ -187,8 +187,7 @@ struct GuiPlaybackLifecycle {
     // the seek seeds the scanner at its landing and the publish floors the
     // predictor there, so the due frame's integer position can equal the
     // seed and the advance's "nothing moved" early return would skip
-    // FOLLOW's step (and RESTRICT's stop) for that frame — the old camera
-    // painted with the new clock and the line off screen. With the bit the
+    // RESTRICT's stop for that frame. With the bit the
     // seek's own frame runs the advance's whole body. No other road sets it:
     // a launch, a loop wrap and a stop leave it alone.
     bool seek_frame_owed = false;
@@ -255,8 +254,7 @@ struct GuiPlaybackLifecycle {
     //     Ctrl+J, the A/B audition's opening of each half) stop before they
     //     centre, a focus standing or not, at the command's one owner
     //     (run_center_command), so the centring is on the resting playhead and
-    //     the hold the key and the audition arm stands on it. Follow, not `c`, keeps the
-    //     scanner in view.
+    //     the hold the key and the audition arm stands on it.
     //   * MARKER MUTATIONS STOP, IN BOTH VIEWS (architect 2026-10-14, "we
     //     want to aggressively stop audio"): every act that writes either
     //     marker store — the warp or the phase-reset one — inside the undo
@@ -423,7 +421,7 @@ struct GuiPlaybackLifecycle {
     //     does (GuiSettingsEditor::open, above). WHAT A PLAY FOUND SOUNDING
     //     MEETS UNDER THE PAGE: it is the play it was — the tick's playing
     //     branch runs it as on the main page (the scanner's advance and its
-    //     paint under the page's own window, FOLLOW's scroll, RESTRICT's
+    //     paint under the page's own window, RESTRICT's
     //     stop, a loop's wrap) and its natural end takes the one stop body.
     //     NO KEY STARTS OR STOPS ONE THERE: the roster answers only the
     //     page's opener (overlay_admits_button), the picker's router
@@ -496,16 +494,12 @@ struct GuiPlaybackLifecycle {
     // (2) at GuiAuditionSequence: this is the second road into the launch
     // body that is not the act's), and the launch through
     // launch_playback_window with the trim's begin as the loop target.
-    // THE CAMERA STAYS WHERE IT IS UNLESS FOLLOW IS LIT (architect
+    // THE CAMERA STAYS WHERE IT IS (architect
     // 2026-09-18): this is the ONE launch that may start OFF SCREEN — the
     // trim's begin is a fixed point and the passage he is working on is
     // habitually a couple of screens downstream of it, so a camera move on
-    // every console press cost him a manual recentre per audition. The launch
-    // states `LaunchCamera::Follow` iff the lamp AppState::follow is lit and
-    // `LaunchCamera::Leave` otherwise — lit, the follow scroll
-    // (Viewport::follow_scanner) places the scanner at the launch and the
-    // pre-paint advance keeps it for the whole play (unless a camera change
-    // suspends it, AppState::follow_suspended); dark, nothing moves, at the
+    // every console press would cost him a manual recentre per audition. The
+    // launch states `LaunchCamera::Leave` — nothing moves, at the
     // launch or at any loop wrap (the wrap's consumer resyncs the predictor
     // and damages, and writes no camera — main.cpp's tick).
     // A trim under two frames refuses in the body's own playable gate,
@@ -577,12 +571,8 @@ struct GuiPlaybackLifecycle {
     // before the tick tears the scanner down), already at the back wall, a
     // degenerate or crossed trim, an unknown rate — is SILENT and writes
     // nothing. NOTHING AUTHORED IS WRITTEN, the end of a play included: the
-    // resting playhead stays where it was, no undo entry, no restrict or
-    // follow lamp touched. THE CAMERA
-    // is the pre-paint advance's: with FOLLOW lit and not suspended the next
-    // frame's follow scroll takes the new place by Viewport::follow_scanner's
-    // rule (a place off screen to the left or right of the center centered,
-    // one left of it on screen left to run); with FOLLOW dark nothing moves.
+    // resting playhead stays where it was, no undo entry, the restrict
+    // lamp untouched. NO SEEK MOVES THE CAMERA.
     bool seek_live_session_by(int64_t delta_frames);
     // THE AUDITION LAUNCH ENTRY: launch the scanner from `frame`, an ABSOLUTE
     // position in the active paint domain, leaving the resting cursor untouched.
@@ -622,9 +612,8 @@ struct GuiPlaybackLifecycle {
     // natural-end teardown is its one terminal, and the resting cursor is
     // untouched exactly as under Space — the same launch body, the same
     // gates (playback_launch_playable, so a start at or past the domain end
-    // or leaving fewer than two frames refuses), the same scanner — but NO
-    // FOLLOW: the pre-paint follow scroll asks the act's phase and moves for
-    // none of its plays, each framed by its own `c`. Returns whether it launched; the refusals are the
+    // or leaving fewer than two frames refuses), the same scanner, each play
+    // framed by its own `c`. Returns whether it launched; the refusals are the
     // launch body's own two — the POSITION gate, silent (2026-08-31), and
     // the DEAD-DEVICE gate, which still cards — and the audition's press-time
     // preflight has already asked both ahead of the act (so a refusal here is
@@ -636,41 +625,22 @@ struct GuiPlaybackLifecycle {
     // switch precede every call).
     bool launch_bounded_audition(int64_t start, int64_t span);
 
-    // THE FOLLOW KEY'S ONE CHOKEPOINT (architect 2026-09-23), shared by bare
-    // `f` (the chord the FOLLOW key's tap dispatches) and the open's
-    // seat of the sticky lamp (GuiInputHandler::seat_lit_lamps, architect
-    // 2026-11-24: lit from the device key `lit_lamps` at rest, before the
-    // first tick) — the lamp AppState::follow's one writer. It flips the
-    // lamp. The LIT EDGE also
-    // clears AppState::follow_suspended, and during a project play (the A/B
-    // audition not standing) ends a live fling (end_canvas_fling,
-    // canvas_scroll.h), resyncs the predictor and takes the follow
-    // scroll at once (Viewport::follow_scanner: a scanner right of the
-    // center or off screen to the left is placed on it); the dark
-    // edge writes nothing else, the camera staying where the scroll left it.
-    // The key's face is republished by the tick's KEYS section
-    // (ui_snapshot.cpp), so this mutator owes no damage. Refused in the `h`
-    // view by the
-    // dispatch (bare `f` is off that mode's allowlist), never here; the view
-    // neither puts the lamp out nor runs a play it governs (architect
-    // 2026-11-25; the view has no playback), so a lit lamp stands through it
-    // and acts again on leaving.
-    // THE RADIO (architect 2026-10-29): the lit edge also puts RESTRICT out
-    // (AppState::restrict = false); the dark edge leaves it alone.
-    void toggle_follow();
     // THE RESTRICT KEY'S ONE CHOKEPOINT (architect 2026-10-29), shared by bare
     // `r` (the chord the RESTRICT key's tap dispatches) and the open's
-    // seat of the sticky lamp (GuiInputHandler::seat_lit_lamps, toggle_follow's) — the lamp
-    // AppState::restrict's one writer beside toggle_follow's lit edge. It
-    // flips the lamp; THE RADIO: the lit edge puts FOLLOW out
-    // (AppState::follow = false), the dark edge writes nothing else. Lit
+    // seat of the sticky lamp (GuiInputHandler::seat_lit_lamps, architect
+    // 2026-11-24: lit from the device key `lit_lamps` at rest, before the
+    // first tick) — the lamp
+    // AppState::restrict's one writer. It
+    // flips the lamp and writes nothing else. Lit
     // during a restrictable play whose scanner already stands past the
     // window's right edge, the next pre-paint stops it — the lamp says the
     // play stays in the window, and the stop is the tick's alone. The key's
-    // face is republished by the tick's KEYS section, so this mutator owes no
+    // face is republished by the tick's KEYS section (ui_snapshot.cpp), so
+    // this mutator owes no
     // damage. Refused in the `h` view by the dispatch (bare `r` is off that
-    // mode's allowlist), never here; a lit lamp stands through the view,
-    // toggle_follow's rule (architect 2026-11-25).
+    // mode's allowlist), never here; the view neither puts the lamp out nor
+    // runs a play it governs (architect 2026-11-25; the view has no
+    // playback), so a lit lamp stands through it and acts again on leaving.
     void toggle_restrict();
 
     // THE RELEASE KEY'S ONE CHOKEPOINT (architect 2026-11-26; the rule and
@@ -746,20 +716,13 @@ private:
     //     a lit RESTRICT the view-end entry refuses an offscreen launch
     //     position on a card before the body is reached, so no centering ever
     //     follows the playhead out of the window there. Asked by the
-    //     view-end entry with FOLLOW dark and by the A/B audition, never
-    //     followed.
-    //   * `Follow` — THE FOLLOW SCROLL at the launch (architect 2026-11-15;
-    //     Viewport::follow_scanner, the rule's one owner): a launch
-    //     position right of the center or off screen to the left is centered
-    //     at once (the latter architect 2026-12-08), one left of the center
-    //     on screen moves nothing. Asked
-    //     by the two user entries — the view-end entry and the car's play —
-    //     when the lamp AppState::follow is lit.
-    //   * `Leave` — the launch writes no camera at all.
+    //     view-end entry and by the A/B audition.
+    //   * `Leave` — the launch writes no camera at all: the car's play
+    //     (car_toggle_playback).
     // NO DEFAULT ARGUMENT: every caller states its own, as MarkerLandingFrame
     // is stated at cycle_marker_focus (MarkerLandingFrame's precedent — a
     // camera term that defaults is a camera term nobody reads).
-    enum class LaunchCamera { CenterOffScreen, Follow, Leave };
+    enum class LaunchCamera { CenterOffScreen, Leave };
     // THE ONE LAUNCH BODY FOR THE PROJECT'S AUDIO (contract at the
     // definition): validate `start`, seed the scanner, and play [start, end)
     // — ONCE with `loop_begin` = kPlaybackNoLoop, or wrapping to `loop_begin`

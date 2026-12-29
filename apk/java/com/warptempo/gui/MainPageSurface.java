@@ -1,16 +1,23 @@
 package com.warptempo.gui;
 
 import android.text.TextPaint;
+import android.view.Gravity;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.view.menu.MenuBuilder;
+import androidx.appcompat.view.menu.MenuPopupHelper;
 import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.badge.BadgeUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.loadingindicator.LoadingIndicator;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -19,23 +26,27 @@ import java.util.Set;
  * Material 3 components; "I like layout 2"): the two rows of res/layout/
  * main.xml around the canvas (CanvasView, the native side's to paint).
  *
- * <p>THE ROWS AS RULED (architect 2026-12-05, the top row 2026-12-08;
+ * <p>THE ROWS AS RULED (architect 2026-12-05 and 2026-12-29, both rows whole
+ * at the system's largest Screen zoom;
  * res/layout/main.xml's head says how they are laid, a run of plain keys
  * with no gap in each row). THE TOP ROW, from its start: Open, the leading
- * key; THE PIECE'S NAME, the row's title and its spare room (below); then
- * Save, Undo, Redo, Render, Magnify, Follow, Restrict, Trim, Presets, BPM
- * Iterations, Grid Iterations, Flatten, Play Renders, Read-Only, Score,
+ * key; the row's spare room; then
+ * Save, Undo, Redo, Render, Magnify, Restrict, Trim, Presets, ITERATIONS (a
+ * menu's key, below), Play Renders, Read-Only, Score,
  * Settings, Release, History, trailing against the three PAIRS flush right,
  * Source / Target, Warp / Phase Reset and A / B (architect 2026-12-07, of
  * History: "letting history go back to sitting right next to the Bluetooth
  * icon, the release"; main.xml's head, THE HISTORY KEY'S SEAT, owns the
  * seat and the spec as read). No key steps the zoom (architect 2026-12-08):
- * the pen's barrel and the pinch zoom, the name's cell pushing the run to
- * the right. No info key or three-dot menu stands beside the name (his word:
+ * the pen's barrel and the pinch zoom. THE PIECE'S NAME STANDS NOWHERE ON
+ * THE PAGE (architect 2026-12-29: "Yes, let's commit to removing the name. I
+ * can tell from the waveform and from playback what I'm looking at."), and
+ * no info key or three-dot menu stands in its place (his word:
  * "open can stand as the informational one"). THE BOTTOM ROW: the timestamp
  * at its start (the TIMESTAMP section) and THE UPDATE'S INDICATOR beside it
  * (below); the row's spare room; then, against the row's end ("The bottom
- * must be right aligned because that's where my hand goes"), Copy, Paste,
+ * must be right aligned because that's where my hand goes"), PHASE RESET
+ * CLIPBOARD (a menu's key, below),
  * Go to Start, Go to End, Drop Marker, Delete Markers, Toggle Disabled,
  * Toggle Inherit, Jump to Defining Marker, Open Text Editor, Add to
  * Selection, Value Drag, Down, Up, Previous Marker, Next Marker, Center,
@@ -44,25 +55,54 @@ import java.util.Set;
  * is a display mode read with the waveform, and what is read stands at the
  * top, what is pressed at the bottom.
  *
- * <p>THE PIECE'S NAME (architect 2026-12-08: the title after Open, cut with
- * an ellipsis where it does not fit): the BAR section's `title` (write_bar,
- * the open project's folder name, empty with no piece open), set only where
- * it differs from what the view shows; res/layout/main.xml's head, THE
- * PIECE'S NAME, owns its face, its seat and the spec as read, and WHAT THE
- * TOP ROW IS what the spec calls the row it heads. It presses nothing,
- * takes no focus, wears no tooltip and no hover.
- *
- * <p>NO DROP-DOWN ON THE PAGE (architect 2026-12-05: "play mode is gone.
- * Correct"; of a lit Play Mode key, "there's no on-screen feedback" which of
- * its two it meant): EVERY ROSTER KEY ON A ROW IS ITS OWN KEY, BOUND BY NAME
- * (UiKeys.bind, which owns its face, tap, hold, tooltip and accessibility
- * label), through KEYS
- * below, and every roster key stands on a row in some view: Follow and
- * Restrict are two lamps (the native radio between them puts either out at
- * the other's lighting), BPM Iterations, Grid Iterations and Flatten three
- * keys, Copy and Paste two, Paste State on Paste's hold (its hover name's
- * second line). The system's hover names are always on, so the roster has
+ * <p>EVERY ROSTER KEY ON A ROW IS BOUND BY NAME (UiKeys.bind, which owns its
+ * face, tap, hold, tooltip and accessibility label), through KEY_VIEWS and
+ * KEY_NAMES below; every other roster key is a row of one of the two menus.
+ * The system's hover names are always on, so the roster has
  * no tooltip lamp (architect 2026-11-29).
+ *
+ * <p>THE TWO MENUS (architect 2026-12-29: "So that's a go on that one", of
+ * the first; "we could put copy, paste, and paste state behind a drop-down
+ * as well in the bottom row. Those are rare actions that don't need
+ * speed."), AND NO OTHER DROP-DOWN ON THE PAGE: ONE KEY EACH that opens a
+ * stock popup menu (AppCompat's PopupMenu as it composes itself, the
+ * Material 3 menu under the theme, its icons shown; Family.show says why
+ * from its two parts): ITERATIONS (BPM Iterations, Grid Iterations, Flatten)
+ * and PHASE RESET CLIPBOARD (Copy, Paste, Paste State). WHY THESE TWO MAY BE
+ * MENUS: what closes a drop-down to a set of keys is a lit key that does not
+ * say which of its members it means (architect 2026-12-05, of a play mode's
+ * menu: "there's no on-screen feedback"), and neither has it: under
+ * ITERATIONS one lamp alone can stand lit on the page, Grid Iterations' ("the
+ * lamp would only be lit for grid. at least on the front page, that's not a
+ * problem"), and nothing of the clipboard's ever does.
+ * A MENU'S KEY WEARS A GLYPH OF ITS OWN, ONE NO ROW OF ITS MENU WEARS
+ * (architect 2026-12-02: the key "that sits on the top row, that should have
+ * a different face from all the others"): ITERATIONS function (his pick,
+ * architect 2026-12-29: "fx"), PHASE RESET CLIPBOARD assignment
+ * (res/layout/main.xml; tools/icons/material_symbols.txt). IT ALWAYS WEARS
+ * THAT DRAWING AND IS LIT AS A LAMP WHILE A MEMBER OF ITS MENU IS LIT
+ * (architect 2026-12-01 and 2026-12-02): checked, its own glyph's toggle
+ * (res/layout/main.xml), as every lit key of the rows. Material's Menus
+ * guidelines: "Choosing a menu option doesn't change the icon generating the
+ * menu"; its Icon buttons guidelines: "Use toggle icon buttons when the icon
+ * can be selected", and not "for actions that don't have a selected state,
+ * such as an icon button for an overflow menu": a menu with a member that
+ * can stand lit has one. So ITERATIONS is lit while Grid Iterations is (or
+ * BPM Iterations' opener, under its own page, which covers the rows), and
+ * PHASE RESET CLIPBOARD, whose members never stand lit, never is: it is a
+ * default icon button and wears its glyph's filled face alone. A ROW IS ITS
+ * ROSTER KEY'S TAP (UiCommands.keyTap with the glyph the key wears), enabled
+ * where the key is live and checked where it is lit, as the KEYS model stood
+ * when the menu opened; the native side learns nothing of a menu, and its
+ * door judges the tap as any key's (GuiInputHandler::ui_key_tap). A KEY'S
+ * TWIN LIVES ON ITS HOLD ALONE (architect 2026-11-29), so only a twin whose
+ * key is itself a menu's row is a row, sent held and enabled where the key's
+ * hold line stands: Paste State. A menu's key is live where any of its rows
+ * is, so it greys by itself in the history view and under a veil; it stands
+ * in both views, and it carries no hold. A LAMP CARRIES NO SECOND ACTION
+ * (app_state.h's redesign_button_shift_admits), here as on the rows: Flatten
+ * is a row of its own, never a hold of Grid Iterations. Its hover name is the
+ * menu's and its rows' words are the chrome's (main_page_strings.xml).
  *
  * <p>THE UPDATE'S INDICATOR (architect 2026-12-04: the target's update shows
  * an indicator; of its size, "i'd want 24dp if that is spec"; of its seat,
@@ -122,7 +162,7 @@ import java.util.Set;
  * to be replaced"): a key stands on its row exactly while the KEYS section
  * says it is seated in the view that stands. Six seats swap their key for
  * a stand-in in the view — Revert Selection in Undo's, Load in Place in
- * Redo's, Cumulative in Follow's, Session History in Restrict's, Older in
+ * Redo's, Session History in Restrict's, Cumulative in Trim's, Older in
  * Left's and Newer in Right's (each laid directly after its seat's key,
  * main.xml's head, THE HISTORY VIEW'S SEATS) — and every other key keeps
  * its seat, live or greyed as the KEYS section publishes it. A seat shows
@@ -150,7 +190,11 @@ final class MainPageSurface implements UiSurface {
     // app's own drawings in the same two forms (drawable/ic_own_*.xml, each
     // file's head its geometry; the list's `#own` lines). THE TAB PAIR'S TWO
     // ARE LETTERS (its members' labels), so TabA and TabB have no row: their
-    // keys are bound with no table (LETTERED, UiKeys.bind's null). The native
+    // keys are bound with no table (LETTERED, UiKeys.bind's null). NOR HAVE
+    // THE FIVE KEYS OF THE TWO MENUS (MusicNote16th, Mathmode, Merge,
+    // EditCopy and EditPaste), which are bound to no button: a menu's row
+    // wears its drawing's outlined face, a list row's leading icon
+    // (buildFamilies). The native
     // names are the contract's and stay; only the drawable each maps to is
     // the chrome's.
     private static final UiKeys.Icons ICONS = new UiKeys.Icons()
@@ -165,13 +209,9 @@ final class MainPageSurface implements UiSurface {
             .put("DocumentRevert", R.drawable.ic_restore_page_filled)
             .put("DialogOkApply", R.drawable.ic_check_filled)
             .put("ZoomInY", R.drawable.ic_volume_up_toggle)
-            .put("GoJump", R.drawable.ic_step_toggle)
             .put("TimelineUseZoneOn", R.drawable.ic_own_restrict_toggle)
             .put("EditCut", R.drawable.ic_content_cut_toggle)
             .put("Bookmarks", R.drawable.ic_bookmark_toggle)
-            .put("MusicNote16th", R.drawable.ic_music_note_toggle)
-            .put("Mathmode", R.drawable.ic_grid_on_toggle)
-            .put("Merge", R.drawable.ic_cleaning_services_filled)
             .put("BlackSum", R.drawable.ic_functions_toggle)
             .put("DeepHistory", R.drawable.ic_cloud_off_toggle)
             .put("AudioHeadphones", R.drawable.ic_headphones_toggle)
@@ -184,8 +224,6 @@ final class MainPageSurface implements UiSurface {
             .put("ViewMediaVisualization", R.drawable.ic_graphic_eq_toggle)
             .put("Speedometer", R.drawable.ic_speed_toggle)
             .put("ChronometerStart", R.drawable.ic_timer_toggle)
-            .put("EditCopy", R.drawable.ic_content_copy_filled)
-            .put("EditPaste", R.drawable.ic_content_paste_filled)
             .put("MediaSkipBackward", R.drawable.ic_skip_previous_filled)
             .put("MediaSkipForward", R.drawable.ic_skip_next_filled)
             .put("ListAdd", R.drawable.ic_add_filled)
@@ -214,15 +252,12 @@ final class MainPageSurface implements UiSurface {
     private static final int[] KEY_VIEWS = {
         R.id.key_open, R.id.key_save, R.id.key_undo, R.id.key_revert,
         R.id.key_redo, R.id.key_load_in_place, R.id.key_render,
-        R.id.key_magnify,
-        R.id.key_follow, R.id.key_cumulative, R.id.key_restrict,
-        R.id.key_session, R.id.key_trim, R.id.key_presets,
-        R.id.key_bpm, R.id.key_grid, R.id.key_flatten,
+        R.id.key_magnify, R.id.key_restrict, R.id.key_session,
+        R.id.key_trim, R.id.key_cumulative, R.id.key_presets,
         R.id.key_player, R.id.key_read_only, R.id.key_score,
         R.id.key_settings, R.id.key_release, R.id.key_history,
         R.id.key_source, R.id.key_target, R.id.key_warp,
         R.id.key_phase, R.id.key_tab_a, R.id.key_tab_b,
-        R.id.key_copy, R.id.key_paste,
         R.id.key_skip_back, R.id.key_skip_forward, R.id.key_drop,
         R.id.key_delete, R.id.key_disable, R.id.key_inherit, R.id.key_jump,
         R.id.key_edit, R.id.key_add_sel, R.id.key_value_drag, R.id.key_down,
@@ -233,15 +268,12 @@ final class MainPageSurface implements UiSurface {
     private static final String[] KEY_NAMES = {
         "OpenProject", "Save", "Undo", "HistoryRevert",
         "Redo", "IconLoadInPlace", "Render",
-        "IconWaveformMagnification",
-        "IconFollow", "HistoryCumulative", "IconRestrict",
-        "SessionHistory", "IconTrimArm", "IconTrimPresets",
-        "IconBpm", "IconIter", "IconFlatten",
+        "IconWaveformMagnification", "IconRestrict", "SessionHistory",
+        "IconTrimArm", "HistoryCumulative", "IconTrimPresets",
         "IconListen", "IconReadOnly", "IconScore",
         "IconSettings", "IconRelease", "IconHistory",
         "ViewSource", "ViewTarget", "ViewWarp",
         "ViewPhase", "ViewTabA", "ViewTabB",
-        "IconCopyPhaseResets", "IconPastePhaseResets",
         "TransportSkipBack", "TransportSkipForward", "IconMarkerDrop",
         "IconMarkerDelete", "IconMarkerDisable", "IconMarkerInherit", "IconJumpToDefiningMarker",
         "IconOpenTextEditor", "IconAddToSelection", "IconValueDrag", "TransportDown",
@@ -256,6 +288,7 @@ final class MainPageSurface implements UiSurface {
     private UiHub hub;
     private UiModels.Roster roster;
     private final Map<Integer, String> keyNames = new HashMap<>();
+    private final List<Family> families = new ArrayList<>();
     private BadgeDrawable saveBadge;
 
     // Whether the history view stands (the BAR section's page).
@@ -267,14 +300,10 @@ final class MainPageSurface implements UiSurface {
     public void attach(UiHub hub) {
         this.hub = hub;
         final ViewGroup root = hub.root();
-        final TextView name = root.findViewById(R.id.piece_name);
         final TextView timestamp = root.findViewById(R.id.timestamp);
         final LoadingIndicator update = root.findViewById(R.id.update_indicator);
         seatTimestampCell(timestamp, root.findViewById(R.id.bottom_main), update);
         hub.subscribe(UiModels.Bar.class, bar -> {
-            // THE PIECE'S NAME, set only where it differs (the section crosses
-            // at every edge of the update bit, the name the same).
-            if (!bar.title.contentEquals(name.getText())) name.setText(bar.title);
             historyStands = bar.page == UiModels.Bar.PAGE_HISTORY;
             syncBack();
             // THE UPDATE'S INDICATOR, at the bit's two edges alone: a second
@@ -298,8 +327,9 @@ final class MainPageSurface implements UiSurface {
             UiKeys.bind(hub, root.findViewById(KEY_VIEWS[i]), KEY_NAMES[i],
                         LETTERED.contains(KEY_NAMES[i]) ? null : ICONS);
         }
-        // The page's hover, every key and pair member of both rows
-        // (HoverLayer.seat).
+        buildFamilies(root);
+        // The page's hover, every key, menu's key and pair member of both rows
+        // (HoverLayer.seat; a menu's rows as it opens, Family.show).
         HoverLayer.seat(root);
         saveBadge = badge(root.findViewById(R.id.key_save));
 
@@ -384,7 +414,8 @@ final class MainPageSurface implements UiSurface {
     // PLATFORM'S (architect 2026-11-30: stock Android as Google writes it;
     // "stock back"). Every surface that is
     // a window of its own takes Back in that window (the dialogs, the editors
-    // among them, the pages, the score's among them, the keyboard);
+    // among them, the pages, the score's among them, the menus, the
+    // keyboard);
     // THE ONE STANDING PAGE THAT IS NO WINDOW, the history view (these
     // rows with their stand-ins), takes it here: while it stands Back sends
     // ITS OWN LEAVE, the tap its user would make on the key that opened it,
@@ -435,7 +466,7 @@ final class MainPageSurface implements UiSurface {
         if (back.isEnabled() != enabled) back.setEnabled(enabled);
     }
 
-    // ---- THE KEYS: seats, the dot ------------------------------------------
+    // ---- THE KEYS: seats, the menus' keys, the dot -------------------------
 
     /** The face of the roster key named `name`, null before it is known. */
     private UiModels.Key key(UiModels.Keys keys, String name) {
@@ -451,6 +482,7 @@ final class MainPageSurface implements UiSurface {
             final UiModels.Key k = key(keys, keyNames.get(id));
             if (k != null) setShown(root.findViewById(id), k.seated);
         }
+        for (Family f : families) f.apply(keys);
         final UiModels.Key save = key(keys, "Save");
         saveBadge.setVisible(save != null && save.badge);
         syncBack();
@@ -521,5 +553,134 @@ final class MainPageSurface implements UiSurface {
             }
         });
         return dot;
+    }
+
+    // ---- THE TWO MENUS (the class comment's THE TWO MENUS) ------------------
+
+    // WHAT A ROW IS: a plain act, a lamp (a check box, its lit bit), or an
+    // overlay's opener (checked while its overlay stands, the row then its
+    // close).
+    private static final int PLAIN = 0;
+    private static final int LAMP = 1;
+    private static final int OPENER = 2;
+
+    /** One menu row: a roster key's tap, or held. */
+    private static final class Item {
+        final String key;       // the roster key it taps
+        final boolean held;     // sent held: the key's twin
+        final int title;
+        final int icon;
+        final int kind;
+
+        Item(String key, boolean held, int title, int icon, int kind) {
+            this.key = key;
+            this.held = held;
+            this.title = title;
+            this.icon = icon;
+            this.kind = kind;
+        }
+    }
+
+    /** One menu: its key, its rows. The key's drawing is its own, set once in
+     *  res/layout/main.xml. */
+    private final class Family {
+        final MaterialButton button;
+        final List<Item> items = new ArrayList<>();
+
+        Family(MaterialButton button, String name) {
+            this.button = button;
+            button.setEnabled(false);
+            // The hover name and the accessibility label, a menu's key having
+            // no hold (UiKeys.name).
+            UiKeys.name(button, name, "");
+            button.setOnClickListener(v -> show());
+        }
+
+        Family add(Item item) {
+            items.add(item);
+            return this;
+        }
+
+        boolean live(UiModels.Key k, Item item) {
+            if (k == null || !k.live()) return false;
+            return !item.held || !k.tooltipHold.isEmpty();
+        }
+
+        void apply(UiModels.Keys keys) {
+            boolean enabled = false;
+            boolean lit = false;
+            for (Item item : items) {
+                final UiModels.Key k = key(keys, item.key);
+                if (k == null) continue;
+                enabled |= live(k, item);
+                lit |= k.lit;
+            }
+            button.setEnabled(enabled);
+            if (button.isCheckable()) button.setChecked(lit);
+        }
+
+        void show() {
+            final UiModels.Keys keys = hub.latest(UiModels.Keys.class);
+            if (keys == null || roster == null) return;
+            // THE MENU IS APPCOMPAT'S PopupMenu AS IT COMPOSES ITSELF (its
+            // two-argument constructor: a MenuBuilder shown by a
+            // MenuPopupHelper on the anchor under the theme's popupMenuStyle,
+            // no gravity), built here from those two parts because PopupMenu
+            // keeps its list to its own package and the rows' hover needs it
+            // (HoverLayer.rows). A row's own
+            // click listener runs and the menu closes as PopupMenu's do
+            // (MenuBuilder.performItemAction).
+            final MenuBuilder menu = new MenuBuilder(button.getContext());
+            final MenuPopupHelper popup = new MenuPopupHelper(button.getContext(),
+                    menu, button, false, androidx.appcompat.R.attr.popupMenuStyle, 0);
+            popup.setGravity(Gravity.NO_GRAVITY);
+            popup.setForceShowIcon(true);
+            for (Item item : items) {
+                final UiModels.Key k = key(keys, item.key);
+                final MenuItem mi = menu.add(Menu.NONE, Menu.NONE, Menu.NONE, item.title);
+                mi.setIcon(item.icon);
+                mi.setEnabled(live(k, item));
+                if (k != null && (item.kind == LAMP
+                                  || (item.kind == OPENER && k.lit))) {
+                    mi.setCheckable(true);
+                    mi.setChecked(k.lit);
+                }
+                mi.setOnMenuItemClickListener(x -> {
+                    if (k != null) tap(item, k);
+                    return true;
+                });
+            }
+            popup.show();
+            HoverLayer.seat(popup.getListView());
+        }
+
+        private void tap(Item item, UiModels.Key k) {
+            final int index = roster.indexOf(item.key);
+            if (index >= 0) UiCommands.keyTap(index, item.held, k.glyph);
+        }
+    }
+
+    // THE MENUS' ROWS, each in the outlined face of the drawing its roster key
+    // is named for (a list row's leading icon, tools/icons/
+    // material_symbols.txt's THE MENUS' ROWS).
+    private void buildFamilies(ViewGroup root) {
+        families.add(new Family(root.findViewById(R.id.key_iterations),
+                root.getContext().getString(R.string.main_page_iterations))
+                .add(new Item("IconBpm", false,
+                        R.string.main_page_iterations_bpm, R.drawable.ic_music_note, OPENER))
+                .add(new Item("IconIter", false,
+                        R.string.main_page_iterations_grid, R.drawable.ic_grid_on, LAMP))
+                .add(new Item("IconFlatten", false,
+                        R.string.main_page_iterations_flatten,
+                        R.drawable.ic_cleaning_services, PLAIN)));
+        families.add(new Family(root.findViewById(R.id.key_clipboard),
+                root.getContext().getString(R.string.main_page_clipboard))
+                .add(new Item("IconCopyPhaseResets", false,
+                        R.string.main_page_clipboard_copy, R.drawable.ic_content_copy, PLAIN))
+                .add(new Item("IconPastePhaseResets", false,
+                        R.string.main_page_clipboard_paste, R.drawable.ic_content_paste, PLAIN))
+                .add(new Item("IconPastePhaseResets", true,
+                        R.string.main_page_clipboard_paste_state,
+                        R.drawable.ic_content_paste_go, PLAIN)));
     }
 }

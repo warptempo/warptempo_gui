@@ -102,26 +102,27 @@
 //                            project or opening the program", "the modals
 //                            and overlays would be session only"): the words
 //                            of the sticky lamps standing lit — `magnify`,
-//                            `follow`, `restrict`, `release` (RELEASE,
+//                            `restrict`, `release` (RELEASE,
 //                            architect 2026-11-26), the vocabulary's own
 //                            order (kLitLampWords) the ONE CANONICAL ORDER
 //                            of the value
 //                            — comma-separated, no spaces, the EMPTY value
 //                            every lamp dark (parse_lit_lamps below); a
 //                            word outside the vocabulary, a repeated word, a
-//                            word out of order, an empty item and `follow`
-//                            beside `restrict` (a radio pair, never lit
-//                            together) are the launch's hard fail. SEATED
+//                            word out of order and an empty item
+//                            are the launch's hard fail (a retired lamp's
+//                            word leaves the line by the setup script,
+//                            scripts/warptempo_setup's RETIRED_LAMPS). SEATED
 //                            AT EVERY PROJECT'S OPEN through each lamp's own
 //                            owner and WRITTEN AT EVERY EDGE by the tick's
 //                            one comparator (GuiInputHandler::seat_lit_lamps
 //                            and main.cpp's refresh_lit_lamps hold the
-//                            rule; all four seated before the load,
+//                            rule; every one seated before the load,
 //                            MAGNIFY's with no motion, a loaded piece
 //                            always having its gain curve; RELEASE seated
 //                            before the load's init, which then opens no
 //                            stream); no Settings row (the main-page
-//                            rule: the four lamps are their keys);
+//                            rule: the lamps are their keys);
 //                            PERMANENT and REQUIRED; the first-run value the
 //                            defaults file's (empty there). TRIM, ADD SEL,
 //                            VALUE DRAG, GRID ITERATIONS and every other
@@ -246,7 +247,7 @@
 
 // THE STICKY LAMPS' VALUE (architect 2026-11-24; the `lit_lamps` key, the
 // head's list): one bit per lamp of the vocabulary, true while that lamp
-// stands lit, `follow` and `restrict` never both (the radio); `release`
+// stands lit, each on its own; `release`
 // the RELEASE lamp, the sound device's stream closed (architect 2026-11-26:
 // "It's a lamp, so it should go in the lit lamps config ... Just for
 // thoroughness"). The
@@ -254,7 +255,6 @@
 // (main.cpp's refresh_lit_lamps).
 struct DeviceLitLamps {
     bool magnify  = false;
-    bool follow   = false;
     bool restrict = false;
     bool release  = false;
     bool operator==(const DeviceLitLamps&) const = default;
@@ -400,30 +400,27 @@ inline bool is_projects_repo(const std::string& v) {
 
 // THE lit_lamps GRAMMAR (architect 2026-11-24, the head's list) — the one
 // owner the reader and the writer read (format_lit_lamps,
-// parse_lit_lamps): THE VOCABULARY IS kLitLampWords (MAGNIFY, FOLLOW,
+// parse_lit_lamps): THE VOCABULARY IS kLitLampWords (MAGNIFY,
 // RESTRICT, RELEASE; RELEASE architect 2026-11-26), whose order is the ONE
 // CANONICAL ORDER of the value; the value is the lit lamps' words in that
 // order joined by `,` with no space, the empty value every lamp dark. ONE
 // SPELLING PER STATE, the file being program-written: the reader admits
 // exactly what the writer spells — a word outside the vocabulary, a word
 // repeated or out of order (each word's place must stand after the one
-// before it), an empty item (a leading, trailing or doubled `,`) and
-// `follow` beside `restrict` (the radio: the two are never lit together,
-// GuiPlaybackLifecycle::toggle_follow / toggle_restrict) each refuse, the
+// before it) and an empty item (a leading, trailing or doubled `,`)
+// each refuse, the
 // launch's hard fail like any key's bad value.
 inline constexpr const char* kLitLampWords[] = {
-    "magnify", "follow", "restrict", "release",
+    "magnify", "restrict", "release",
 };
 inline constexpr const char* kLitLampsGrammarReason =
-    "must be empty or the lit lamps' words, magnify, follow, restrict, "
-    "release, in that order, comma-separated, each at most once, follow and "
-    "restrict never together";
+    "must be empty or the lit lamps' words, magnify, restrict, "
+    "release, in that order, comma-separated, each at most once";
 std::string format_lit_lamps(const DeviceLitLamps& lamps);
 inline std::optional<DeviceLitLamps> parse_lit_lamps(std::string_view v) {
     DeviceLitLamps out;
     if (v.empty()) return out;
-    bool* const bits[] = {&out.magnify, &out.follow, &out.restrict,
-                          &out.release};
+    bool* const bits[] = {&out.magnify, &out.restrict, &out.release};
     static_assert(std::size(bits) == std::size(kLitLampWords));
     constexpr int kWords = static_cast<int>(std::size(kLitLampWords));
     int last = -1;
@@ -439,7 +436,6 @@ inline std::optional<DeviceLitLamps> parse_lit_lamps(std::string_view v) {
         if (comma == std::string_view::npos) break;
         v.remove_prefix(comma + 1);
     }
-    if (out.follow && out.restrict) return std::nullopt;
     return out;
 }
 

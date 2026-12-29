@@ -6,13 +6,12 @@
      tools/icons/import_material_symbols.py's head): the grade-0 lit
      drawing's twin under the same name, which the platform picks in the
      dark UI, rebuilt by the same rules on the parts of Rounded `step` at
-     weight 600 and grade -25, as the importer writes them beside this file
-     (ic_step_semibold.xml here, from the set's
-     symbols/android/step/materialsymbolsrounded/step_wght600gradN25_24px.xml
+     weight 600 and grade -25, as the set draws them
+     (symbols/android/step/materialsymbolsrounded/step_wght600gradN25_24px.xml
      at the importer's pinned commit). Hand-kept, in the set's own form: 24
      dp, a 960 x 960 viewport, its tint colorControlNormal, its fill white.
-     THE GEOMETRY AS DRAWN: THE DOT IS FOLLOW'S LIT DOT AT THIS GRADE,
-     EXACTLY: the first subpath of ic_step_semibold.xml here, its eight
+     THE GEOMETRY AS DRAWN: THE DOT IS THE SEMIBOLD `step`'S AT THIS GRADE,
+     EXACTLY: the first subpath of that file, its eight
      quadratic segments as the set draws them, every y unchanged and every x
      moved by the one constant -402.24, so its box is x 236.30 to 500.00 and
      y 350.70 to 617.59, the same rows as `step`'s by construction, its row

@@ -703,8 +703,7 @@ inline double lattice_index_ties_right(double x) {
 // (iterate_visible_flags_impl, render.cpp), the playheads' and the
 // scanner's column (playhead_pixel_x / scanner_pixel_x, main.cpp — the
 // lane bar's cull, the playhead's damage box and RESTRICT's stop), the cameras'
-// visibility test (displayed_frame_on_screen below; follow's off-screen-left
-// test beside it, viewport.cpp) and
+// visibility test (displayed_frame_on_screen below) and
 // painted_column_of_source_frame_on_basis's tail (the off-edge authoring
 // refusal) all place through this exact expression. PURE ARITHMETIC,
 // NO BASIS CHOICE INSIDE: the caller supplies its own vp_start/spp AND THE

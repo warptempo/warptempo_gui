@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- RESTRICT'S LIT DRAWING, THE APP'S OWN (architect 2026-12-05; the
      drawing's statement is ic_own_restrict.xml's head): the unlit drawing at
-     the semibold weight, as the importer gives Follow's `step`, which has no
-     filled face of its own, its weight-600 face while lit (Material 3's Icon
+     the semibold weight, as the importer gives a lit glyph with no
+     filled face of its own its weight-600 face while lit (Material 3's Icon
      buttons guidelines: "If a filled version of the icon doesn't exist, use
-     semibold weight instead."; ic_step_toggle.xml). Hand-kept beside the
+     semibold weight instead."). Hand-kept beside the
      imported drawings, in the set's own form, on Material Symbols' grid (960
      units, 40 a dp), on the Rounded style's parts (architect 2026-12-06).
-     THE DOT IS FOLLOW'S LIT DOT, EXACTLY (architect 2026-12-05: the two dots
-     "at the exact same height when they're dark and when they're lit ...
-     restrict should just follow", in place and in size): the first subpath
-     of ic_step_semibold.xml, its eight quadratic segments as the set draws
+     THE DOT IS THE SEMIBOLD `step`'S, EXACTLY, in place and in size (`step`
+     the set's glyph the unlit drawing is built on, ic_own_restrict.xml's
+     head; architect 2026-12-05): the first subpath
+     of the set's step_wght600_24px.xml, its eight quadratic segments as the set draws
      them, every y unchanged and every x moved by the one constant -403.74,
      so its box is x 232.30 to 500.00 and y 348.70 to 618.09, the same rows
      as `step`'s by construction, its row the box's middle, y 483.395.

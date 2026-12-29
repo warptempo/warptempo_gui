@@ -922,7 +922,7 @@ struct GuiInputHandler {
     // not a fifth owner). No card: it is a user press, not a lost device, and
     // the tab stays where the act had it (the interruption rule,
     // ab_audition.h). So no press can do its own work under a standing act —
-    // the lamps (Follow, Magnification), zoom, pan and the
+    // the lamps (Restrict, Magnification), zoom, pan and the
     // camera keys end it like everything else. A press in the sub-tick window between a play's
     // natural end and the tick that observes it finds the phase standing and
     // ends the act exactly as bare Space does there.
@@ -1108,9 +1108,9 @@ struct GuiInputHandler {
     // consume as a double-click).
     //
     // Navigation-class whole: no playhead, no selection, no region, allowed in
-    // read-only, and a frame that moves the camera puts out the hold and
-    // suspends a following play's scroll through the chokepoint's clamp
-    // (AppState::camera_hold, follow_suspended). Implemented beside the strip drag in
+    // read-only, and a frame that moves the camera puts out the hold
+    // through the chokepoint's clamp
+    // (AppState::camera_hold). Implemented beside the strip drag in
     // input_pointer.cpp.
     void apply_touch_nav_update(const GuiTouchNavFrame& frame);
     // The gesture's end (any end commits — a finger lifted, a touch cancel,
@@ -1469,13 +1469,13 @@ struct GuiInputHandler {
     // darken_sweep_lamps (the `h` view's entry) and the switch into source
     // view (switch_active_audio_view_to, architect 2026-12-03) are its
     // callers; the dark seat at every project open is the fresh
-    // AppState's. ITS LIT EDGE PUTS ADD SEL OUT (the radio's other half,
-    // toggle_follow's shape). Per-project, history-less. The two keys' lit
+    // AppState's. ITS LIT EDGE PUTS ADD SEL OUT (the radio's other
+    // half). Per-project, history-less. The two keys' lit
     // state is the chrome's: the KEYS section follows both bits at the
     // tick's publish (ui_snapshot.cpp's write_keys).
     void set_trim_armed(bool desired);
     // THE `h` VIEW'S ENTRY PUTS OUT THE TWO SWEEP LAMPS (architect
-    // 2026-11-25: "history should not toggle off follow/restrict"): TRIM and
+    // 2026-11-25): TRIM and
     // ADD SEL, each lit one darkened through its own off road — TRIM through
     // set_trim_armed, ADD SEL by its bit as bare `k`'s dark edge writes it —
     // the KEYS section showing both dark at the tick's publish; a dark lamp
@@ -1483,17 +1483,16 @@ struct GuiInputHandler {
     // sweep armed: it cannot edit the trim, and its ADD SEL, lit again there
     // by bare `k` alone, is the diff items' click and sweep (architect
     // 2026-11-27, touch_sweep_armed below). ONE CALLER, the
-    // entry (open_history_mode_fresh). FOLLOW AND RESTRICT ARE NOT TOUCHED:
-    // a lit one stays lit through the view and does nothing there (their
-    // chords off the view's allowlist, their seats holding Cumulative and
+    // entry (open_history_mode_fresh). RESTRICT IS NOT TOUCHED:
+    // a lit one stays lit through the view and does nothing there (its
+    // chord off the view's allowlist, its seat holding
     // Session History, kIconRowHistoryStandIns; the view has no playback),
     // and acts again
     // on leaving, its bit never moved. A ZOOM PUTS
     // OUT NO LAMP (architect 2026-11-25: "keep all of the lit during zoom,
     // incl trim and add sel"): TRIM and ADD SEL put themselves out by their
     // own roads (the sweep's commit, the radio, the trim writes, the acts that
-    // spend the selection), FOLLOW and RESTRICT each other by the radio's lit
-    // edge.
+    // spend the selection), RESTRICT by its own press alone.
     void darken_sweep_lamps();
     // THE STICKY LAMPS' SEAT AT EVERY OPEN (architect 2026-11-24: the lamps
     // "constant when opening a project or opening the program"; the device
@@ -1504,10 +1503,8 @@ struct GuiInputHandler {
     // the piece (under the open's hold every key stands greyed, write_keys's
     // `enabled` line, and the KEYS section lights the keys once the piece is
     // there). EACH BIT THROUGH ITS OWN
-    // OWNER, no second writer beside it: FOLLOW through
-    // GuiPlaybackLifecycle::toggle_follow's lit edge and RESTRICT through
-    // toggle_restrict's — at rest, nothing playing at an open, so the lit
-    // edge writes its bit, the radio partner's and the suspension alone, and
+    // OWNER, no second writer beside it: RESTRICT through
+    // GuiPlaybackLifecycle::toggle_restrict — which writes its bit alone, and
     // the first play launches as under a pressed lamp — and RELEASE (architect 2026-11-26) SEATED, NOT
     // TOGGLED: GuiPlayback::release_device itself, which asks for the
     // released state and is a no-op where the engine already stands
@@ -1517,15 +1514,14 @@ struct GuiInputHandler {
     // fact, and init comes up released with no stream opened until the
     // first of the release's three ends. (The key's act,
     // GuiPlaybackLifecycle::toggle_device_release, is the press's alone.)
-    // The grammar never stores FOLLOW beside RESTRICT
-    // (parse_lit_lamps), so at most one toggle runs. And MAGNIFY (architect
+    // And MAGNIFY (architect
     // 2026-12-07) SEATED, NOT SWITCHED: seat_waveform_magnification writes
     // the lamp's state at its end with no motion and no kick, before the
     // load (the seat's rule at set_show_waveform_magnification's
     // declaration) — a loaded piece always has its gain curve
     // (GuiAudio::gain_curve), so the open's first picture is the lit one,
-    // and the held frame's keys show MAGNIFY lit and greyed beside FOLLOW
-    // and RESTRICT. Every bit then stands as stored, so the tick's
+    // and the held frame's keys show MAGNIFY lit and greyed beside
+    // RESTRICT. Every bit then stands as stored, so the tick's
     // comparator (main.cpp's refresh_lit_lamps) finds no difference at the
     // first tick's head, ahead of the load.
     void seat_lit_lamps(const DeviceLitLamps& lamps);
@@ -1886,7 +1882,8 @@ struct GuiInputHandler {
     // surface's before anything runs.
     void on_ui_command(const GuiUiCommand& cmd);
     // THE KEY TAP'S DOOR (input_pointer.cpp, beside the chord table): the
-    // roster key at `index`, `held` the chrome's long click, `glyph` the
+    // roster key at `index`, `held` the chrome's long click (or the menu's
+    // row that is a key's hold), `glyph` the
     // glyph index the key wore. Its refusals and its road are at the
     // definition.
     void ui_key_tap(int index, bool held, int glyph);
@@ -2592,7 +2589,7 @@ private:
     // FRAMING IS THE CALLER'S AND `frame` IS REQUIRED (architect 2026-09-04).
     // This body moves the focus and lands the playhead; it decides nothing
     // about the camera beyond what `frame` states and reads no preference of
-    // its own — follow never gated it. The two Tab arms pass
+    // its own. The two Tab arms pass
     // MarkerLandingFrame::Land, the landing owner's walk
     // (Viewport::land_subject, LandingKind::Walk): centred at the working
     // zoom, as painted, on screen or not; at every other zoom, finer or
@@ -3574,7 +3571,7 @@ private:
     // reset store and the engine settings — what
     // push_undo_both captures — and NOTHING ELSE. Both tab bands stay live,
     // TRIM INCLUDED (trim has no undo; Reset Trim is its recovery), and so do
-    // the S/T bit, the W/P bit, the A/B tab, the follow lamp and
+    // the S/T bit, the W/P bit, the A/B tab, the lamps and
     // projects_repo — and the scale is outside the question entirely, an
     // entry's sidecar not carrying it at all; no sidecar's stored view
     // (its camera, its playhead, its bands) is read. A recipe is a set of
@@ -3980,7 +3977,7 @@ private:
     // pan, so each click pays AT MOST one stop quiescence fence and a stopped
     // session's launch pays none. A gutter/invalid column
     // (outside [0, area.w)) is a silent no-op (no launch position). Touches
-    // NOTHING else — no selection, trim, cursor, follow, or double-click seed.
+    // NOTHING else — no selection, trim, cursor, lamp, or double-click seed.
     // THAT is what makes it the REGION'S PREVIEW GESTURE (architect
     // 2026-07-30): clicking inside the trim window auditions from the clicked
     // frame and moves nothing, which is why Space carries no region launch

@@ -30,9 +30,9 @@
 void apply_settings_engine_and_prefs(AppState& app, Viewport& viewport,
                                      const SettingsFile& sf) {
     app.engine_settings = sf.engine;
-    // NO CAMERA POSTURE OR LAMP LOADS HERE: the hold posture and the follow
-    // lamp (AppState::camera_hold / follow) are session state the piece does
-    // not determine, and follow left the schema 2026-09-11.
+    // NO CAMERA POSTURE OR LAMP LOADS HERE: the hold posture and the restrict
+    // lamp (AppState::camera_hold / restrict) are state the piece does
+    // not determine.
     // Event-synchronized hit geometry: this routine (re)establishes the live
     // view from settings, so the displayed hit map and its viewport mirror go
     // COLD through their one owner — the map on screen reflects the OTHER
@@ -431,8 +431,9 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // folder under the projects path — `<projects_path>/K551/take3.wav` is
     // "K551". The folder is what the architect calls the project, and it reads
     // and versions better than the audio filename; it names the final render
-    // too (render_output_stem, architect approval 2026-12-09). The chrome's top row shows it as its title after Open (the
-    // BAR section, ui_snapshot.cpp's write_bar; architect 2026-12-08), and
+    // too (render_output_stem, architect approval 2026-12-09). NOTHING OF
+    // THE MAIN PAGE SHOWS IT (architect 2026-12-29: "I can tell from the
+    // waveform and from playback what I'm looking at."), and
     // the window has no title surface; the dirty indicator is the Save key's dot (the KEYS section's badge,
     // save_badge_shown).
     //
@@ -503,7 +504,7 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     app.scroll_drag = ScrollDragState{};
     app.double_click = DoubleClickCandidate{};
     // The STICKY CTRL is not cleared here (architect 2026-09-10). It is a
-    // session TOOL POSTURE now, in the session lamps' family (AppState::follow
+    // session TOOL POSTURE, in the session lamps' family (AppState::trim_armed
     // among them) — this body does not clear `add_to_selection`, and it has
     // nothing to clear either: this is the FRESH AppState's own first load,
     // load_file having exactly one caller (main.cpp's project entry), so the

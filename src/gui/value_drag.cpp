@@ -428,9 +428,8 @@ void ValueDragOps::apply_motion(double mouse_y) {
 void ValueDragOps::commit() {
     if (!app.value_drag.active) return;
     // READ, CLEAR, THEN ACT — the release bodies' standing shape, so the tail
-    // below runs with no gesture live (follow's scroll asks
-    // any_pointer_gesture_active, and this body's own tail moves the
-    // camera through the reseat), under no freeze of the displayed basis and
+    // below runs with no gesture live (its reseat may move the
+    // camera), under no freeze of the displayed basis and
     // with no hand on the map's blend (value_drag_freezes,
     // map_blend_hand_holds, app_state.h).
     ValueDragState st = std::move(app.value_drag);

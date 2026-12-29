@@ -195,14 +195,18 @@ void write_frame_give(GuiCanvasDrawList::Stretch& shown,
     shown.lane_end_row = waveform_area(app).y;
 }
 
-} // namespace
-
-// A FLING'S END (the rule at its declaration, canvas_scroll.h).
+// A FLING'S END, every one (canvas_scroll.h's WHAT ENDS A FLING): the bit
+// down and, during a play, the playback predictor re-anchored once, as the
+// pan's own end re-anchors it (end_touch_nav: the fling's frames are
+// mid-gesture placements, which skip the resync). Nothing where no fling
+// lives.
 void end_canvas_fling(GuiCanvasScroll& cs, GuiPlayback& playback) {
     if (!cs.fling.live) return;
     cs.fling.live = false;
     if (playback.is_playing()) playback.resync_predictor();
 }
+
+} // namespace
 
 void canvas_fling_offer(GuiPlatform& gui, const GuiFlingOffer& offer) {
     gui.deliver_fling_offer(offer.velocity_px_s, offer.distance_px,
@@ -237,8 +241,7 @@ void GuiInputHandler::note_fling_offer(const GuiFlingOffer& offer) {
 // first down). An offer no navigation took dies here. A LIVE FLING ENDS,
 // the pan's or the zoom's, wherever
 // on the surface the contact landed, where its last frame put it (ON SCREEN
-// IS AS PAINTED): the camera never moves under a contact, the rule the
-// follow scroll's pause keeps (main.cpp's pre_paint_advance). AND A CONTACT
+// IS AS PAINTED): the camera never moves under a contact. AND A CONTACT
 // ON THE ROWS THAT SCROLL WITH THE SONG IS THE CATCH (RecyclerView's
 // ACTION_DOWN: `stopGlowAnimations(e) || mScrollState == SCROLL_STATE_SETTLING`
 // makes the touch a drag and no click): each edge whose stretch shows at
@@ -561,8 +564,8 @@ void GuiInputHandler::tick_canvas_scroll() {
         viewport.invalidate_waveform_area();
 }
 
-// THE FRAME'S HALF (the pre-paint hook, ahead of the scanner's advance and
-// the follow scroll): the fling and the two springs stepped to `frame_ns`,
+// THE FRAME'S HALF (the pre-paint hook, ahead of the scanner's
+// advance): the fling and the two springs stepped to `frame_ns`,
 // the time of the vsync whose frame is about to paint (0 where the paint is
 // no due vsync's: then now), and THE FRAME'S STRETCH AND GIVE written for
 // the GL canvas (GuiCanvasDrawList::stretch: the pan-fed edges' vector, the
@@ -1807,7 +1810,7 @@ void GuiInputHandler::fly_camera(const GuiCameraPose& shown,
 // ONE FRAME OF THE FLIGHT (the rule's 4): the camera at the share through the
 // chokepoint under the exact lattice — its walls and the zoom's limits holding
 // the camera shown, the overshoot past them fed to their edges (the rule's 3)
-// — the hold and follow's suspension kept as they stood, the memory on the
+// — the hold kept as it stood, the memory on the
 // camera placed, the unclamped camera kept for a retarget (`path`), and the
 // plate's rebuild owed. No predictor resync: a flight's frame is no discrete
 // event (a fling's rule). THE WALLS AND THE LIMITS ARE THE CAMERA'S OWN
@@ -1833,13 +1836,11 @@ void GuiInputHandler::place_camera_frame(double share) {
     }
     const int64_t domain_total = app.camera_domain_total;
     const CameraAtShare c = camera_at_share(app, audio, f, share);
-    const bool hold      = app.camera_hold;
-    const bool suspended = app.follow_suspended;
+    const bool hold = app.camera_hold;
     app.zoom_level            = c.level;
     app.viewport_start_sample = static_cast<int64_t>(std::nearbyint(c.start));
     clamp_viewport_start(app, audio, ViewportLattice::Exact);
-    app.camera_hold      = hold;
-    app.follow_suspended = suspended;
+    app.camera_hold = hold;
     f.placed = camera_pose(app);
     seat_camera_pose(app, f.placed, domain_total);
     f.path = GuiCameraPose{c.asked,
@@ -1900,7 +1901,7 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // STOPPED WHERE IT STANDS (the rule's 5; catch_canvas_scroll's call, every
 // first contact's down): the camera shown becomes the brain's; then
 // the chokepoint's own compare, measured from the landing, finds the changed
-// camera — the hold out, follow suspended for a play — a re-validation that
+// camera — the hold out — a re-validation that
 // moves nothing (the frame's rest is the exact lattice's own point). AN EDGE
 // THE FLIGHT FED STANDS SHOWING, handed to the hand's road as it stands
 // (let_go_flight_edges: its mark lowered, the edge left in its pull), so the

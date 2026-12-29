@@ -128,7 +128,7 @@
        keys and the blank band under the bottom row, the system's status bar
        hidden there and its bottom bar standing over the blank band, on the
        band's ground (MainActivity's class comment; the window's items below
-       say why, and which window's bars wear which role); the piece's name and the
+       say why, and which window's bars wear which role); the
        timestamp colorOnSurface (textColorPrimary); a key of the main page, the standard icon button
        (values/styles.xml's Widget.Warptempo.Key), no container in any
        state, its icon colorOnSurfaceVariant, a lit key's colorPrimary, a
@@ -139,7 +139,8 @@
        page's blank band under it: the bands' role, bandColor,
        colorSurfaceContainer, the docked toolbar's
        standard container; a foot's key the docked toolbar's icon button (Widget.Warptempo.FootKey), a
-       lit one's icon colorOnSecondaryContainer on colorSecondaryContainer. The dialogs and the full-screen pages copy the
+       lit one's icon colorOnSecondaryContainer on colorSecondaryContainer. The dialogs, the
+       menus and the full-screen pages copy the
        activity's theme, the palette already on it, and add overlays that
        set no color role, so they wear the same palette; the canvas reads
        the same roles off the activity (CanvasScheme.java).

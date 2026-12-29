@@ -489,9 +489,8 @@ public:
     // the phase machine simply not Idle. The full rationale (and why Drain's
     // inclusion is harmless) is at the touch state block below, beside the
     // phases it reads. READ OUTSIDE THE INPUT ROAD through GuiPlatform's
-    // re-export, each reader saying why at its site: main.cpp's pre-paint
-    // follow chase, which must not page the song out from under a contact
-    // that is aiming or gesturing, and the tick head's display keep-alive,
+    // re-export, each reader saying why at its site: main.cpp's
+    // tick head's display keep-alive,
     // which keeps the panel awake under a contact, among them.
     bool touch_contact_active() const {
         return touch_phase_ != TouchPhase::Idle;
@@ -796,17 +795,20 @@ private:
     // pen's lift is a pointer door, the pen going on as the hovering pointer,
     // not a touch write (architect 2026-10-07).
     //
-    // ANY CONTACT DOWN PAUSES THE FOLLOW CHASE — the reader outside this
-    // layer the phase machine was opened for, through touch_contact_active()
-    // above. THE HONEST PHONE-MODEL STATEMENT: a finger on the glass means the
-    // user is aiming or gesturing, and the follow scroll must not move the song
+    // NO CAMERA MOVES UNDER A CONTACT BUT BY ITS OWN GESTURE. THE HONEST
+    // PHONE-MODEL STATEMENT: a finger on the glass means the
+    // user is aiming or gesturing, and the song must not move
     // under it. It is not a nicety — the window's whole design defers
     // conversion: a TAP delivers its press+release burst AT THE LIFT carrying
     // the DOWN point's coordinates (any time later, the window having no
     // deadline) and THE ARMED SWEEP converts the down point at the slop
-    // crossing, so a chase that moved the picture in between would
+    // crossing, so a camera that moved the picture in between would
     // land the act on whatever frame had slid under that screen column instead
-    // of the frame aimed at. Nothing GUI-side is armed during Pending, so
+    // of the frame aimed at. The motions that run from the clock, the
+    // waveform's fling and a key's camera in flight, end at every first
+    // contact's down (canvas_scroll.h), and a play moves no camera once it is
+    // launched. WHAT touch_contact_active() ANSWERS, above: nothing GUI-side
+    // is armed during Pending, so
     // any_pointer_gesture_active cannot see that window — this query is what
     // covers it, along with the live translation, Nav, Region and Drain. DRAIN
     // IS IN BY CONSTRUCTION rather than by need (nothing converts during a

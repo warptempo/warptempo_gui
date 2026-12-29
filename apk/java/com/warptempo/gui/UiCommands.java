@@ -74,8 +74,10 @@ final class UiCommands {
      * A ROSTER KEY'S TAP. `key` is its roster index (UiModels.Roster),
      * `glyph` the glyph index the key wore when it was tapped
      * (UiModels.Key.glyph), `held` true for the long click of a key that
-     * admits a hold. UiKeys.bind sends all of this for a bound key; a surface
-     * calls this only for a key's tap made by another road (the system's
+     * admits a hold, or for the menu's row that is its hold. UiKeys.bind sends
+     * all of this for a bound key; a surface
+     * calls this only for a key's tap made by another road (a menu's row,
+     * MainPageSurface's THE TWO MENUS; the system's
      * Back as the open page's leave: MainPageSurface's, PageShell.tapOpener).
      */
     static void keyTap(int key, boolean held, int glyph) {

@@ -60,8 +60,7 @@ constexpr std::span<const char* const> kDeviceConfigRequiredKeys(
 // order, joined by `,`, the empty string with every lamp dark — exactly
 // what parse_lit_lamps admits back.
 std::string format_lit_lamps(const DeviceLitLamps& lamps) {
-    const bool bits[] = {lamps.magnify, lamps.follow, lamps.restrict,
-                         lamps.release};
+    const bool bits[] = {lamps.magnify, lamps.restrict, lamps.release};
     static_assert(std::size(bits) == std::size(kLitLampWords));
     std::string s;
     for (size_t i = 0; i < std::size(bits); ++i) {

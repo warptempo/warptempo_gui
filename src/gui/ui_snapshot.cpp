@@ -111,7 +111,7 @@ const char* roster_key_name(RedesignButton b) {
         WT_ROSTER_NAME(OpenProject) WT_ROSTER_NAME(Save)
         WT_ROSTER_NAME(Undo) WT_ROSTER_NAME(Redo) WT_ROSTER_NAME(Render)
         WT_ROSTER_NAME(IconWaveformMagnification)
-        WT_ROSTER_NAME(IconFollow) WT_ROSTER_NAME(IconRestrict)
+        WT_ROSTER_NAME(IconRestrict)
         WT_ROSTER_NAME(IconTrimArm) WT_ROSTER_NAME(IconTrimPresets)
         WT_ROSTER_NAME(IconBpm) WT_ROSTER_NAME(IconIter)
         WT_ROSTER_NAME(IconFlatten) WT_ROSTER_NAME(IconListen)
@@ -148,7 +148,7 @@ const char* roster_key_name(RedesignButton b) {
 //   then per key, in roster order (its place is its INDEX, the KEYS
 //   section's order and the KeyTap command's key):
 //     str name             the enumerator's spelling (roster_key_name):
-//                          "Save", "IconFollow", "TransportPlayStop"
+//                          "Save", "IconRestrict", "TransportPlayStop"
 // The chrome binds its views by name, so it restates no table.
 void write_roster(std::vector<std::byte>& out) {
     put_u32(out, static_cast<uint32_t>(kRedesignButtonCount));
@@ -277,7 +277,9 @@ bool markers_differ_from_last_commit(const AppState& app,
 //                          under its own page among them): its long click
 //                          is sent with the
 //                          command's held bit; at 0 the long press is the
-//                          framework's, the key's tooltip
+//                          framework's, the key's tooltip. PASTE's, a key of
+//                          a menu, is sent by the menu's Paste State row
+//                          (MainPageSurface's THE TWO MENUS)
 //     u8  repeats          1 when the key repeats while held
 //                          (redesign_button_repeats, app_state.h: the four
 //                          arrows; architect 2026-12-11): at 1, admits_hold
@@ -316,7 +318,8 @@ bool markers_differ_from_last_commit(const AppState& app,
 //                          view's answer published (the second one's head
 //                          says why its memo needs every tick). 0 on every
 //                          other key
-//     u8  seated           1 when the key stands on its row in the view that
+//     u8  seated           1 when the key stands on its row, or in its menu,
+//                          in the view that
 //                          stands, the main page or the history view
 //                          (roster_key_seated, app_state.h: the history
 //                          view's stand-ins and the keys whose seats they
@@ -374,15 +377,9 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
     }
 }
 
-// SECTION 2, BAR. THE LAYOUT:
-//   str title     THE PIECE'S NAME, the top row's title after Open
-//                 (architect 2026-12-08; res/layout/main.xml's head, THE
-//                 PIECE'S NAME): AppState::project_name verbatim, the
-//                 project folder's name as the picker lists it; empty with
-//                 no piece open. It crosses in this section, the main
-//                 page's own (the planner's lay, 2026-12-08, his to
-//                 correct); it changes only at an open
-//   u8  page      0 the main page, 1 the history view
+// SECTION 2, BAR. THE LAYOUT (no name of the piece: the top row holds none,
+// architect 2026-12-29):
+//   u8  page    0 the main page, 1 the history view
 //   u8  updating  1 WHILE THE TARGET'S PREVIEW UPDATES IN TARGET VIEW
 //                 (architect 2026-12-04: the target's update shows an
 //                 indicator): GuiTargetRender::is_updating, a preview render
@@ -399,7 +396,6 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
 //                 LINE (ui_snapshot.h's head).
 void write_bar(std::vector<std::byte>& out, const AppState& app,
                const GuiTargetRender& target_render) {
-    put_str(out, app.project_name);
     put_u8(out, app.history_mode.active ? 1 : 0);
     put_bool(out, app.active_audio_view == 'T' && target_render.is_updating());
 }

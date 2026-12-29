@@ -798,10 +798,10 @@ WaveformPlateInks waveform_plate_inks();
 // through set_display_density below; gui_main's start, before the window
 // exists, APPLIES it (set_gui_scale_percent(display_density_percent())),
 // the ONE APPLICATION POINT, so the first configure and the first painted
-// frame are at the display's scale. A DENSITY CHANGE AT RUN TIME IS NOT
-// FOLLOWED: the manifest lists `density` in the activity's configChanges,
-// so a display-size change recreates nothing and sends nothing, and the new
-// density is the next launch's. The current value lives as file-scope state
+// frame are at the display's scale. A CHANGE OF THE SCREEN ZOOM IS A NEW
+// LAUNCH: it relaunches the activity, whose destroy ends the process
+// (AndroidManifest.xml's activity owns the statement; architect 2026-12-29),
+// so the density never changes under a running process. The current value lives as file-scope state
 // in render.cpp.
 //
 // EVERY PAINTED DIMENSION IN THE TREE RIDES IT through scaled_px, below,
@@ -3200,7 +3200,7 @@ inline WaveformBasis waveform_bar_basis(const WaveformBarGeometry& g) {
 // and which rows draw it and no pixel. WHY STRICT: at F = 1, P == 1 is A
 // WHOLE LEVEL (q == B), and it stays the uniform one-bar-a-pixel row —
 // one producer query and the cheaper arm, at rest, under playback and
-// under FOLLOW's scroll, at whatever offset the viewport's origin gives it.
+// under a pan, at whatever offset the viewport's origin gives it.
 // So at F = 1 a whole level is the one zoom of each doubling off the band.
 // OUT OF THE BAND the plate is rung B's uniform bars in every
 // respect — the row, the transform and the bytes.
@@ -4457,7 +4457,7 @@ void render_playhead(GuiCanvasSink& sink,
 //     the anchor's column is clamped into [0, w − 1]
 //     (clamp_col_into_waveform, input_pointer.cpp) while the tap takes the
 //     whole last column up to w (playhead_landing_at_click_x). When the
-//     picture moves under a still pen (FOLLOW's scroll, a key's zoom, a
+//     picture moves under a still pen (a key's zoom, a
 //     landing, a plate's publication) the line stays under the pen and its
 //     landing frame follows, with no event of the pen's.
 //   ITS DAMAGE (canvas_sink.h's contract; the scanner's shape): the line's

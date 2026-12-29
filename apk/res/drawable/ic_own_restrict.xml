@@ -10,7 +10,10 @@
      (960 units, 40 a dp, a 2 dp line 80), on the Rounded style's parts as
      the set the app wears (architect 2026-12-06: "be aware that step being
      updated means that restrict should also be updated").
-     THE GEOMETRY, built to match Follow's Rounded `step` (ic_step.xml):
+     THE GEOMETRY, built on the set's own Rounded glyph `step` (which no key
+     of the app wears, so it is on no line of the list; its source at the
+     importer's pinned commit,
+     symbols/android/step/materialsymbolsrounded/step_24px.xml):
      `step`'s own dot, a disc of radius 120 (6 dp across), centered (380,
      480); 120 units (3 dp) to its right THE WALL, a bar x 620 to 700 (2 dp,
      the set's line) and y 160 to 800 (16 dp tall), centered on the dot's

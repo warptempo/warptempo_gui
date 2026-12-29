@@ -136,7 +136,7 @@
 // every other key opens the line editor. THE TABLE IS THE SETTINGS PAGE'S
 // EDITABLE ROSTER, EXACTLY, AND THE ONLY KEYS THIS EDITOR WRITES (architect
 // 2026-10-28: the per-tab keys stay off, "I won't set it manually", and so
-// does every key with a GUI lever — follow, read-only, the view keys —
+// does every key with a GUI lever — read-only, the view keys —
 // EXCEPT `scale` and `bpm`, which the BPM key writes: the page SHOWS those
 // two as DISABLED rows, architect 2026-10-29, "bpm and scale should be
 // viewable but disabled. they are useful for notes", and they stay out of
@@ -145,8 +145,8 @@
 // value alone, so no key off this table has a typed road); a key added to the
 // product's editable set joins this table by hand. A KEY SHOWN AND EDITED ON
 // THE MAIN PAGE GETS NO SETTINGS ROW (architect 2026-11-05, 2026-11-24):
-// the sticky lamps, `lit_lamps`, are seen and set on their own four keys
-// (MAGNIFY, FOLLOW, RESTRICT, RELEASE; 2026-11-30), so the key
+// the sticky lamps, `lit_lamps`, are seen and set on their own keys
+// (MAGNIFY, RESTRICT, RELEASE; 2026-11-30), so the key
 // is not here — no row, no arm, no recall — and stays REQUIRED in the
 // config, written by the tick's comparator (main.cpp's refresh_lit_lamps)
 // and by the config's writer with every key.

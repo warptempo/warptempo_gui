@@ -14,10 +14,10 @@
      BAR SHOWS and THE SWIPE-IN). No
      Toolbar view (each row laid by hand, on the page's one ground: ONE
      GROUND, below; what the spec calls the top row: WHAT THE TOP ROW IS,
-     below), no state line, no title bar of the window's; the piece's name
-     is the top row's title (THE PIECE'S NAME, below). MainPageSurface binds
+     below), no state line, no title bar of the window's and no name of the
+     piece (architect 2026-12-29). MainPageSurface binds
      every key and owns the rows' behavior; its class comment is the rows'
-     statement (which key stands where, the name, the dot, the history
+     statement (which key stands where, the two menus, the dot, the history
      view's seats).
 
      THE PAGE NEVER RELAYS THE CANVAS: the two rows are fixed heights, 40 dp
@@ -70,18 +70,29 @@
      members each, Widget.Warptempo.Pair (the source / target and warp /
      phase reset glyphs) and Widget.Warptempo.Pair.Letter (A and B).
 
-     THE ROWS AS RULED (architect 2026-12-05, the top row 2026-12-08;
+     THE ROWS AS RULED (architect 2026-12-05 and 2026-12-29;
      MainPageSurface's class comment names every key in its seat): EACH
      ROW'S PLAIN KEYS STAND AS ONE RUN, cell against cell, no gap, each key a
      child of its row (architect 2026-12-01: "there should be no spacing
      between button sections ... They should all just go into one grouping
      with, of course, the top right ones keeping their current look";
      Material's App bars, Specs, read: "App bar icon spacing 0dp"). THE TOP
-     ROW (architect 2026-12-08): OPEN, the leading key, at the row's start;
-     THE PIECE'S NAME, whose cell is the row's spare room (below); then the
+     ROW (architect 2026-12-08 and 2026-12-29): OPEN, the leading key, at the
+     row's start; THE ROW'S SPARE ROOM (weight 1, so whatever the window's
+     width leaves over); then the
      plain run, Save its first key and History its last, TRAILING AGAINST
      THE THREE PAIRS, which stand flush right, 8 dp before each pair so that
      their containers read as three pairs, the A / B pair ending the row.
+     TWO KEYS OF THE ROWS OPEN A MENU (architect 2026-12-29; MainPageSurface's
+     THE TWO MENUS): Iterations on the top row after Presets, and the phase
+     reset clipboard's, the first key of the bottom row's run; each is a key
+     of its run as any other, its rows a popup's.
+     BOTH ROWS STAND WHOLE AT THE SYSTEM'S LARGEST SCREEN ZOOM (architect
+     2026-12-29), every length here a dp and no number tied to a density: the
+     top row takes 4 + Open 40 + 15 keys 600 + three pairs of 8 + 82 + 4 =
+     918 dp, the bottom row 16 + the timestamp's cell + the indicator's 24 +
+     19 keys 760 + 4 = 804 dp and that cell, the window at that zoom 921.6 dp
+     wide on this tablet; a smaller zoom leaves more to the spare rooms.
      THE HISTORY KEY'S SEAT (architect 2026-12-07: "keep history where it is
      by keeping enough icons on the page so that history doesn't move, and
      then letting history go back to sitting right next to the Bluetooth
@@ -108,8 +119,8 @@
      room inside a row is laid is the app's.
 
      WHAT THE TOP ROW IS, BY THE SPEC (read 2026-12-08): ITS LEADING END IS
-     THE SMALL APP BAR'S FIGURE, the leading button, then the headline in
-     Title Large (App bars, Guidelines, read: "Use an app bar to provide
+     THE SMALL APP BAR'S, the leading button and no headline after it (App
+     bars, Guidelines, read: "Use an app bar to provide
      content and actions related to the current page, such as page
      navigation actions, headlines, images, and 1–2 essential actions");
      ITS COUNT OF ACTIONS IS A TOOLBAR'S, NOT AN APP BAR'S (the same page,
@@ -119,34 +130,6 @@
      40 dp where the small app bar's is 64 dp (the standing departure of a
      key's touch target). So it is neither the spec's app bar nor a toolbar,
      and it is laid by hand, no Toolbar view.
-
-     THE PIECE'S NAME (architect 2026-12-08: the title after Open; "about as
-     long as it's going to get ... give or take one more character"): the
-     BAR section's `title` (write_bar), MainPageSurface's to set; a stock
-     TextView in Title Large (?attr/textAppearanceTitleLarge, the top app
-     bar's title face), colorOnSurface as the theme gives it (its
-     textColorPrimary, values/themes.xml's head), ONE LINE ENDED
-     BY THE STOCK ELLIPSIS where it does not fit, weight 1 (the row's spare
-     room, so the run after it stands against the pairs whatever the name's
-     length), centered in the row's 40 dp by the row's gravity. ITS START
-     STANDS 8 dp AFTER OPEN'S CELL, so 16 dp from Open's glyph: the small
-     app bar's figure as it falls on our 40 dp key (App bars, Specs, "Small
-     app bar padding and size measurements", read 2026-12-08: 4 dp, the
-     leading button's 48 dp box around its 24 dp icon, 4 dp, the title, so
-     the title stands 12 + 4 = 16 dp from the leading glyph), our key being
-     that button in a 40 dp cell, 8 dp around its glyph. THE 8 dp START IS
-     SETTLED (architect 2026-12-08, on full-frame mocks with Open's 40 dp
-     circle outlined, the title at 8 dp and at 4 dp: "I agree with your call
-     on the spacing"): the spec's 48 dp leading button is the 40 dp circle
-     with 4 dp of touch padding each side, so the spec's title stands
-     4 + 4 = 8 dp from that circle; our key is the circle alone in its 40 dp
-     cell, so 8 dp after the cell is the same distance. ITS END STANDS 8 dp
-     BEFORE SAVE'S CELL, the start's own distance mirrored (architect
-     2026-12-08; symmetry): a name cut by the ellipsis ends 8 dp before
-     Save's cell and 16 dp from Save's glyph, as it starts 16 dp from
-     Open's; the name's cell is the row's spare room less the two margins.
-     IT PRESSES NOTHING: no click, no focus, no hover (HoverLayer seats the
-     buttons alone), no tooltip.
 
      THE TIMESTAMP, BodyLarge, NEVER CHANGES WIDTH WITH ITS WORDS: its words
      change at every beat of a play, and a set text asks the window for a
@@ -214,7 +197,7 @@
      they are, replace ones that need to be replaced"): each of the view's
      six stand-ins is laid directly after the key whose seat it takes in the
      view — Revert Selection after Undo, Load in Place after Redo,
-     Cumulative after Follow, Session History after Restrict, Older after
+     Session History after Restrict, Cumulative after Trim, Older after
      Left, Newer after Right — and of each such pair exactly one is shown,
      so a seat is one 40 dp cell in either view and NEITHER ROW CHANGES
      WIDTH OR MOVES A KEY at the view's edges. The stand-ins start gone, the
@@ -235,9 +218,9 @@
      dp; and THE BLANK BAND, as tall as the system's navigation bar (the
      taskbar on this tablet). Both heights are THE SYSTEM'S OWN, read through the
      platform ignoring the bars' visibility and seated once before the first
-     layout (MainActivity.seatPage), no number of ours; a change of either
-     (another navigation mode, another density) is the next launch's, as
-     the density's is. WITH THE TWO HEIGHTS THE SYSTEM'S OWN, THE TASKBAR
+     layout (MainActivity.seatPage), no number of ours; a change of the
+     navigation mode is the next launch's, and a change of the Screen zoom
+     is one (AndroidManifest.xml's activity says how). WITH THE TWO HEIGHTS THE SYSTEM'S OWN, THE TASKBAR
      STANDS EXACTLY IN THE BLANK BAND AND A SWIPED-IN STATUS BAR EXACTLY
      OVER OUR STATUS ROW, "without laying anything over our app" (architect
      2026-12-08).
@@ -410,18 +393,12 @@
             app:icon="@drawable/ic_folder_open_toggle"
             app:toggleCheckedStateOnClick="false" />
 
-        <!-- THE PIECE'S NAME, the row's spare room (the head's THE PIECE'S
-             NAME). -->
-        <TextView
-            android:id="@+id/piece_name"
+        <!-- THE TOP ROW'S SPARE ROOM, between Open and its run (the head's
+             THE ROWS AS RULED). -->
+        <Space
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textAppearance="?attr/textAppearanceTitleLarge" />
+            android:layout_height="40dp"
+            android:layout_weight="1" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/key_save"
@@ -477,25 +454,6 @@
             app:toggleCheckedStateOnClick="false" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/key_follow"
-            style="@style/Widget.Warptempo.Key"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:checkable="true"
-            app:icon="@drawable/ic_step_toggle"
-            app:toggleCheckedStateOnClick="false" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/key_cumulative"
-            style="@style/Widget.Warptempo.Key"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:checkable="true"
-            android:visibility="gone"
-            app:icon="@drawable/ic_functions_toggle"
-            app:toggleCheckedStateOnClick="false" />
-
-        <com.google.android.material.button.MaterialButton
             android:id="@+id/key_restrict"
             style="@style/Widget.Warptempo.Key"
             android:layout_width="40dp"
@@ -524,6 +482,16 @@
             app:toggleCheckedStateOnClick="false" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/key_cumulative"
+            style="@style/Widget.Warptempo.Key"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:checkable="true"
+            android:visibility="gone"
+            app:icon="@drawable/ic_functions_toggle"
+            app:toggleCheckedStateOnClick="false" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/key_presets"
             style="@style/Widget.Warptempo.Key"
             android:layout_width="40dp"
@@ -532,30 +500,16 @@
             app:icon="@drawable/ic_bookmark_toggle"
             app:toggleCheckedStateOnClick="false" />
 
+        <!-- ITERATIONS, a menu's key (MainPageSurface's THE TWO MENUS):
+             checkable, lit while a member of its menu is. -->
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/key_bpm"
+            android:id="@+id/key_iterations"
             style="@style/Widget.Warptempo.Key"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:checkable="true"
-            app:icon="@drawable/ic_music_note_toggle"
+            app:icon="@drawable/ic_function_toggle"
             app:toggleCheckedStateOnClick="false" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/key_grid"
-            style="@style/Widget.Warptempo.Key"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:checkable="true"
-            app:icon="@drawable/ic_grid_on_toggle"
-            app:toggleCheckedStateOnClick="false" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/key_flatten"
-            style="@style/Widget.Warptempo.Key"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            app:icon="@drawable/ic_cleaning_services_filled" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/key_player"
@@ -673,7 +627,7 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_tab_a"
                 style="@style/Widget.Warptempo.Pair.Letter"
-                android:layout_width="wrap_content"
+                android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:checkable="true"
                 android:text="A"
@@ -682,7 +636,7 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_tab_b"
                 style="@style/Widget.Warptempo.Pair.Letter"
-                android:layout_width="wrap_content"
+                android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:checkable="true"
                 android:text="B"
@@ -740,19 +694,14 @@
                 android:layout_height="40dp"
                 android:layout_weight="1" />
 
+            <!-- THE PHASE RESET CLIPBOARD, a menu's key (MainPageSurface's THE
+                 TWO MENUS), never lit. -->
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/key_copy"
+                android:id="@+id/key_clipboard"
                 style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                app:icon="@drawable/ic_content_copy_filled" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/key_paste"
-                style="@style/Widget.Warptempo.Key"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                app:icon="@drawable/ic_content_paste_filled" />
+                app:icon="@drawable/ic_assignment_filled" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_skip_back"

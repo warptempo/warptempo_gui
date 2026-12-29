@@ -106,8 +106,8 @@
 //       nativeCreate (the same happens-before), `density` the activity's
 //       getResources().getDisplayMetrics().density. Stored by
 //       set_display_density as its whole percent; gui_main applies it at
-//       its start. Nothing is sent later (a density change is the next
-//       launch's: `density` is in the manifest's configChanges).
+//       its start. Nothing is sent later (a change of the Screen zoom ends
+//       the process and is a new launch: AndroidManifest.xml's activity).
 //   static native void nativePanelTopRate(float hz);
 //       THE PANEL'S TOP RATE (architect 2026-12-10; platform_android.cpp's
 //       g_panel_top_rate_hz owns the rule): from onCreate, beside

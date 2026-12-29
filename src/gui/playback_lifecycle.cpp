@@ -152,9 +152,8 @@ void GuiPlaybackLifecycle::stop_playback_if_playing() {
     // playhead_pixel_x (app_state.h).
     if (app.playhead_scanner_active) viewport.invalidate_standing_scanner();
     app.playhead_scanner_active = false;
-    // THE STOP LEAVES THE FOLLOW LAMP ALONE (architect 2026-09-23): it is a
-    // lamp, not a one-shot, so the next play follows while it stays lit
-    // (AppState::follow).
+    // THE STOP LEAVES THE RESTRICT LAMP ALONE: it is a lamp, not a one-shot
+    // (AppState::restrict).
 }
 
 // The one owner of the modal-open stop. See the declaration for the decision
@@ -361,7 +360,7 @@ bool space_launch_would_play(const AppState& a, const GuiAudio& audio,
 // `frame` — an
 // absolute active-paint-domain position (the caller hands it in already
 // clamped to the live domain) — with the resting cursor, selection, region, and
-// hold posture and follow lamp all untouched. The SCANNER, not the cursor, is what the gesture
+// hold posture all untouched. The SCANNER, not the cursor, is what the gesture
 // drives: the
 // scanner fields are meaningful only while active, and this is exactly the
 // launches-the-scanner-independently-of-the-cursor consumer that contract
@@ -441,8 +440,7 @@ bool GuiPlaybackLifecycle::launch_playback_from(int64_t launch_pos) {
                              "Playhead is off screen");
         return false;
     }
-    // FOLLOW LIT, THE FOLLOW SCROLL (Viewport::follow_scanner, architect
-    // 2026-11-15); DARK, CenterOffScreen, which answers a launch position
+    // THE CAMERA IS CenterOffScreen, which answers a launch position
     // that paints off screen (the three cases at LaunchCamera,
     // playback_lifecycle.h) for the unrestricted play (architect 2026-12-08;
     // the restricted one was refused above).
@@ -450,7 +448,7 @@ bool GuiPlaybackLifecycle::launch_playback_from(int64_t launch_pos) {
     // contract at the declaration).
     restrictable_play = launch_playback_window(
         launch_pos, active_view_play_end(), kPlaybackNoLoop,
-        app.follow ? LaunchCamera::Follow : LaunchCamera::CenterOffScreen);
+        LaunchCamera::CenterOffScreen);
     // THE USER'S PLAY'S START, the display keep-alive's stamp (the two
     // stamps' contract at the declaration): a launch that ran.
     if (restrictable_play) user_play_launched_ms = monotonic_ms();
@@ -510,18 +508,13 @@ void GuiPlaybackLifecycle::car_toggle_playback() {
     // playable on the begin — and the publish's own loop belt refuses the same
     // window one layer down; both silent, the benign one-dimensional class.
     //
-    // THE CAMERA IS THE FOLLOW LAMP'S (architect 2026-09-18; the ruling at
-    // the declaration): this is the one launch in the product that may start
-    // OFF SCREEN by design, the trim's begin being a fixed point while the
-    // passage under work sits screens downstream of it, so the camera is
-    // the user's to ask for — lit, the launch takes the follow scroll
-    // (Viewport::follow_scanner) and the pre-paint advance keeps it the
-    // instant it succeeds (AppState::follow).
+    // THE CAMERA STAYS WHERE IT IS, ALWAYS (architect 2026-09-18; the ruling
+    // at the declaration): this is the one launch in the product that may
+    // start OFF SCREEN by design, the trim's begin being a fixed point while
+    // the passage under work sits screens downstream of it.
     // THE USER'S PLAY'S START, the display keep-alive's stamp (the two
     // stamps' contract at the declaration): a launch that ran.
-    if (launch_playback_window(begin, end, begin,
-                               app.follow ? LaunchCamera::Follow
-                                          : LaunchCamera::Leave))
+    if (launch_playback_window(begin, end, begin, LaunchCamera::Leave))
         user_play_launched_ms = monotonic_ms();
 }
 
@@ -661,11 +654,10 @@ bool GuiPlaybackLifecycle::seek_live_session_by(int64_t delta_frames) {
     // design note) — and the seed below is the launch body's, so the next
     // paint draws the line at the target, and the pre-paint advance moves it
     // on from there (its old place the seeded one). Its new place is
-    // declared here, as the launch's success tail does; a
-    // FOLLOW scroll the next pre-paint takes carries its own whole-area
-    // damage. THAT PRE-PAINT RUNS ITS WHOLE ADVANCE even where the frame's
+    // declared here, as the launch's success tail does. THAT PRE-PAINT RUNS
+    // ITS WHOLE ADVANCE even where the frame's
     // position equals the seed (seek_frame_owed, the field's comment): the
-    // seek's own frame takes FOLLOW's step.
+    // seek's own frame takes RESTRICT's stop.
     app.playhead_scanner_sample  = target;
     app.playhead_scanner_precise = static_cast<double>(target);
     seek_frame_owed = true;
@@ -687,10 +679,6 @@ bool GuiPlaybackLifecycle::launch_bounded_audition(int64_t start,
     // Defensive, scrub_launch_at's own guard: a live session never launches.
     if (playback.is_playing()) return false;
     if (span <= 0) return false;
-    // THE AUDITION IGNORES THE FOLLOW LAMP (architect 2026-09-11;
-    // AppState::follow): its four bounded plays are each framed by their own
-    // `c`, so a scroll would only fight that framing. The pre-paint follow
-    // scroll asks the act's phase and moves for none of its plays.
     const int64_t view_end = active_view_play_end();
     if (start >= view_end - 1) return false;
     const int64_t end = std::min(start + span, view_end);
@@ -761,8 +749,8 @@ bool GuiPlaybackLifecycle::launch_playback_window(int64_t start, int64_t end,
     // launch position below are in the active PAINT domain
     // (full-target-frame in target view; source-frame otherwise)
     // — playback's API takes domain coordinates, so the same value
-    // serves both, and the launch's camera (center_off_screen_launch,
-    // follow_scanner) compares the scanner against the full-domain viewport
+    // serves both, and the launch's camera (center_off_screen_launch)
+    // compares the scanner against the full-domain viewport
     // with no wrong-domain leak.
     //
     // NO LOOPING ON ANY GUI ROAD (architect 2026-07-30, "looping behavior is
@@ -852,30 +840,20 @@ bool GuiPlaybackLifecycle::launch_playback_window(int64_t start, int64_t end,
     app.playhead_scanner_sample = start;
     app.playhead_scanner_precise = static_cast<double>(start);
     app.playhead_scanner_active = true;
-    // EVERY PLAY STARTS UNSUSPENDED (AppState::follow_suspended): a camera
-    // change during the play before this one suspended that play's
-    // following, not this one's. Ahead of the camera below, which keeps it
-    // as it stands.
-    app.follow_suspended = false;
     // THE CAMERA IS THE CALLER'S WORD (architect 2026-09-18; the enum's
     // contract at the declaration). Where the caller says CenterOffScreen
     // and the launch position is offscreen, center the viewport on it before
     // the scanner issues forth (Viewport::center_off_screen_launch; architect
-    // 2026-12-08). EVERY GUI ROAD WITH FOLLOW DARK SAYS CenterOffScreen: the
+    // 2026-12-08). EVERY GUI ROAD SAYS CenterOffScreen: the
     // A/B audition's plays start from a half its own `c` has centred, so the
-    // centering there is a no-op, and the user entries' off-screen positions
-    // are the three cases at LaunchCamera (playback_lifecycle.h). WITH FOLLOW LIT the
-    // two user entries say Follow: THE FOLLOW SCROLL at the launch
-    // (Viewport::follow_scanner, the rule's one owner; architect 2026-11-15),
-    // a launch position right of the center or off screen to the left
-    // centered at once. THE
+    // centering there is a no-op, and the view-end entry's off-screen positions
+    // are the three cases at LaunchCamera (playback_lifecycle.h). THE
     // CAR'S PLAY IS THE ONE LAUNCH THAT STARTS OFF SCREEN BY DESIGN: its
     // position is the trim's BEGIN, a fixed point the worked passage sits
-    // screens downstream of, so it says Leave unless the follow lamp is lit,
+    // screens downstream of, so it says Leave,
     // and the camera stays where the user left it.
     if (camera == LaunchCamera::CenterOffScreen)
         viewport.center_off_screen_launch();
-    if (camera == LaunchCamera::Follow) viewport.follow_scanner();
     // Damage the scanner's seeded place NOW, in the success
     // tail (strictly after every refusal return above). A launch's visible
     // effect — the scanner line appearing at the launch column — otherwise
@@ -896,7 +874,7 @@ bool GuiPlaybackLifecycle::launch_playback_window(int64_t start, int64_t end,
     // BASIS, the one the scanner is painted through, so it names the pixels
     // even while a plate is in flight (live viewport new, plate old), whose
     // publication damages the viewport's lanes whole itself. A camera that
-    // moved (the centering or the follow scroll above) took its own whole-area
+    // moved (the centering above) took its own whole-area
     // damage and synchronous rebuild, so the launch is wide exactly when the
     // camera moved; an offscreen place is an empty rect and declares nothing.
     viewport.invalidate_standing_scanner();
@@ -911,37 +889,6 @@ bool GuiPlaybackLifecycle::launch_playback_window(int64_t start, int64_t end,
     // N2's diagnostic (the record at n2_launch_count, playback_lifecycle.h).
     ++n2_launch_count;
     return true;
-}
-
-// The follow key's one chokepoint (contract at the header declaration),
-// reached by bare `f`, the chord the FOLLOW key's tap dispatches.
-void GuiPlaybackLifecycle::toggle_follow() {
-    app.follow = !app.follow;
-    if (!app.follow) return;
-    // THE RADIO (architect 2026-10-29, AppState::follow): FOLLOW lit puts
-    // RESTRICT out — with both lit the scroll below would carry the window
-    // along before RESTRICT's stop at the right edge could fire.
-    app.restrict = false;
-    // THE LIT EDGE RESUMES THE SCROLL AT ONCE: whatever suspended the play
-    // in flight is forgiven, and during a play the predictor re-anchors (as
-    // every discrete camera move does) and the follow scroll runs
-    // (Viewport::follow_scanner, architect 2026-11-15): a scanner right of the
-    // center or off screen to the left is placed on it, one on screen left
-    // of the center left to run. At rest the scroll is skipped: the next
-    // launch places the camera for itself. The A/B audition's plays are not
-    // followed (the pre-paint scroll asks its phase), so the lamp lit during
-    // the act waits for the user's next play too.
-    // A LIVE FLING ENDS FIRST during such a play (canvas_scroll.h's WHAT
-    // ENDS A FLING): the follow scroll leaves the camera to a scanner left of
-    // the center, so the fling's next placement would suspend the play's
-    // follow again under the lit lamp. At rest a fling runs on: the next
-    // launch clears the suspension and places the camera for itself.
-    app.follow_suspended = false;
-    if (playback.is_playing() && !audition_sequence_standing(app)) {
-        end_canvas_fling(app.canvas_scroll, playback);
-        playback.resync_predictor();
-        viewport.follow_scanner();
-    }
 }
 
 // The release key's one chokepoint (contract at the header declaration).
@@ -969,10 +916,5 @@ void GuiPlaybackLifecycle::note_window_activation(bool active) {
 // reached by bare `r`, the chord the RESTRICT key's tap dispatches.
 void GuiPlaybackLifecycle::toggle_restrict() {
     app.restrict = !app.restrict;
-    if (!app.restrict) return;
-    // THE RADIO (architect 2026-10-29, AppState::restrict): RESTRICT lit puts
-    // FOLLOW out, so the follow scroll stops moving for the play in flight
-    // and the tick's stop at the right edge governs it from the next frame.
-    app.follow = false;
 }
 

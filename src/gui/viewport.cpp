@@ -323,7 +323,7 @@ void Viewport::move_playhead_to(int64_t new_sample) {
 // one would damage the whole waveform area.
 // THE ACT IS move_playhead_to's, WHOLE — the audition's end, the hold put
 // out, then the reseat's own body: the live-domain clamp, the keep-visible
-// edge-align and its synchronous plate render, the follow bit kept, the
+// edge-align and its synchronous plate render, the
 // predictor's resync where a play is in flight (none is: the
 // placement stops a live play ahead of its first write,
 // place_playhead_at_click_column). ONLY THE DAMAGE OF A MOVE THAT SCROLLED
@@ -534,7 +534,7 @@ namespace {
 //     in the window's last half column (place_playhead_to, above).
 //   * WHO CENTERS INSTEAD is stated once at land_subject, below (WHO
 //     CENTERS: the walk's landing, the restore, the centering acts and
-//     playback's cameras); none of them is part of this rule.
+//     playback's camera, the launch's); none of them is part of this rule.
 //   * "BEFORE THE ACT" IS THE BRAIN'S CAMERA AND THE LIVE MAP AT THE ACT'S
 //     ENTRY, never the glass mid-motion: an act's entry lands the map's blend
 //     and seats a flight's landing in the fields (canvas_scroll.h's THE
@@ -876,14 +876,7 @@ void Viewport::reseat_playhead(int64_t new_sample, bool own_columns,
         // is a tap's flight, never the run's pace).
         if (!carried) app.camera_flight.found_write = true;
     }
-    // THE KEEP-VISIBLE EDGE-ALIGN SUSPENDS NO FOLLOW (architect 2026-09-23):
-    // a camera move onto the playhead is a move onto follow's own subject,
-    // not the user looking elsewhere, so the chokepoint's suspension inside
-    // the clamp is undone for that one bit (AppState::follow_suspended). HOLD
-    // is the movement owners' to clear, and a reseat is not one of them.
-    const bool suspended_before = app.follow_suspended;
     clamp_viewport_start(app, audio, lattice);
-    app.follow_suspended = suspended_before;
     // The changed path is the settled camera's: at the right wall an
     // edge-align the wall refuses leaves the start where it stood and pays no
     // render (a landing that moved the lattice alone is a change).
@@ -1239,7 +1232,7 @@ void Viewport::apply_strip_drag_zoom(double new_zoom_level, double anchor_sample
     // FRAME (the rounding of (k0 + c)·q), not within the half column a
     // frame-0 lattice's snap would leave — a fresh residue every zoom frame,
     // the bubbling peaks measured at the pivot on the tablet the same day.
-    // Under KEEP (the gesture's pan frames, FOLLOW's scroll) the start snaps
+    // Under KEEP (the gesture's pan frames) the start snaps
     // onto the current origin's lattice, so a pan is a pure index shift
     // there. A rest the walls clamp rests at the wall at origin 0 under
     // both.
@@ -1257,15 +1250,11 @@ void Viewport::apply_strip_drag_zoom(double new_zoom_level, double anchor_sample
     // the predictor and rebuilds the plate exactly.
     if (!final && !level_changed && !vp_changed) return;
 
-    // FOLLOW IS SUSPENDED AT THE CLAMP ABOVE, NOT HERE (architect
+    // THE HOLD GOES OUT AT THE CLAMP ABOVE, NOT HERE (architect
     // 2026-09-23): a camera this applier moves — either axis, the level
-    // included, since a song-anchored zoom carries the view off the scanner
-    // as a pan does — is a camera change at clamp_viewport_start, which puts
-    // out the hold and suspends a following play's scroll
-    // (AppState::camera_hold, AppState::follow_suspended); a pan or a zoom
-    // has no exemption here, so it suspends the following play's scroll, and
-    // the follow scroll itself restores the suspension behind its call
-    // (follow_scanner). `level_changed` reports a real move, not a request:
+    // included — is a camera change at clamp_viewport_start, which puts
+    // out the hold (AppState::camera_hold); a pan or a zoom
+    // has no exemption here. `level_changed` reports a real move, not a request:
     // the two zooming callers — the
     // touch-nav body (apply_touch_nav_update, the pinch and the one-finger
     // ctrl zoom) and the barrel zoom's fling (step_canvas_scroll, through the
@@ -1635,15 +1624,15 @@ void Viewport::hold_subject_column_after_nudge(double prior_x, bool flies) {
 }
 
 // THE LAUNCH FROM AN OFF-SCREEN PLACE IS CENTERED (architect 2026-12-08, of
-// playback's camera: "the follow cases are rare - they should just use center
-// i think", and his yes on the FOLLOW-dark launch; playback's cameras among
+// playback's camera: "they should just use center
+// i think"; the launch's centering among
 // WHO CENTERS, the rule at land_subject below): right after
 // the one launch body's seed (launch_playback_window) sets the scanner to the
 // launch position, a position that paints off screen, on either side, is
 // placed at the window's center (centred_viewport_start, rested as asked
 // under ViewportLattice::Exact); one on screen moves nothing.
 // ONE CALL SITE, the launch body under LaunchCamera::CenterOffScreen, asked
-// by the view-end entry with FOLLOW dark and by the A/B audition's bounded
+// by the view-end entry and by the A/B audition's bounded
 // launch (each of its plays framed by its own `c`, so a no-op by
 // construction). THE LAUNCH CALL IS THE CALLER'S WORD (architect 2026-09-18;
 // GuiPlaybackLifecycle::LaunchCamera): a launch position is ordinarily on
@@ -1651,9 +1640,8 @@ void Viewport::hold_subject_column_after_nudge(double prior_x, bool flies) {
 // (under a lit RESTRICT the view-end entry refuses them on a card first),
 // while the CAR'S play of
 // the trim — the one launch that begins off screen by design — asks for no
-// camera with the follow lamp dark, so the camera stays where the user left
-// it. With FOLLOW lit the launch's camera is the follow scroll
-// (follow_scanner below).
+// camera, so the camera stays where the user left
+// it. NO PLAY MOVES THE CAMERA PAST ITS LAUNCH (architect 2026-12-29).
 // OFF SCREEN IS AS PAINTED (architect 2026-09-28, displayed_frame_on_screen,
 // warp_frame_map_view.h): the camera counts the half-column before the right
 // edge, where the position's column would round to grid point w, as off
@@ -1664,12 +1652,10 @@ void Viewport::hold_subject_column_after_nudge(double prior_x, bool flies) {
 // allows (ONE METHOD OF PAGING's AT THE RIGHT WALL, above), the write clamps
 // back onto the wall, the start compares unchanged and nothing repaints.
 //
-// THE CENTERING IS THE PLAY'S OWN CAMERA MOVE AND SUSPENDS NOTHING (architect
-// 2026-09-23): its write passes the chokepoint, which puts out the hold and
-// suspends follow, and the suspension is restored behind it
-// (AppState::follow_suspended). The HOLD posture stays out — no centering of
-// a play arms it. AT ONCE (canvas_scroll.h's THE CAMERA IN FLIGHT): the
-// picture follows the scanner and does not fly.
+// ITS WRITE PASSES THE CHOKEPOINT, which puts out the hold, and the HOLD
+// posture stays out — no centering of
+// a play arms it (architect 2026-09-23). AT ONCE (canvas_scroll.h's THE
+// CAMERA IN FLIGHT): the picture stands on the scanner and does not fly.
 void Viewport::center_off_screen_launch() {
     // THE CENTERING READS THE BRAIN'S CAMERA: a key's camera in flight
     // outside an act (the A/B audition's bounded launch, run from the tick)
@@ -1692,9 +1678,7 @@ void Viewport::center_off_screen_launch() {
         const int64_t old_origin = app.viewport_lattice_origin;
         app.viewport_start_sample = centred_viewport_start(target, visible);
         app.camera_flight.at_once_write = true;   // THE CAMERA IN FLIGHT's mark
-        const bool suspended_before = app.follow_suspended;
         clamp_viewport_start(app, audio, ViewportLattice::Exact);
-        app.follow_suspended = suspended_before;
         // Viewport actually moved — THE CENTERING TAKES THE DISCRETE MOVE'S
         // TAIL, and with it THE SYNCHRONOUS REBUILD (architect 2026-09-02),
         // the same body every user-driven pan/zoom frame takes: under an ASYNC
@@ -1711,93 +1695,6 @@ void Viewport::center_off_screen_launch() {
             app.viewport_lattice_origin != old_origin)
             finish_discrete_viewport_move();
     }
-}
-
-// THE FOLLOW SCROLL (architect 2026-11-15: FOLLOW a scrolling follow,
-// kept on his glass, "the scroll is actually
-// much smoother with follow on ... it's very stable, and the waveform behind
-// it looks a lot ... more stable, even though it's moving"; "run to center,
-// then scroll"; the scroll in place of the page flip, which "is ... more of a
-// Reaper design" — his lean to Live's follow, the line standing at the
-// center and the waveform moving under it). THE ONE OWNER OF THE RULE:
-// THE PICTURE MOVES ONLY SO THAT THE MOVING LINE NEVER PASSES THE WAVEFORM
-// AREA'S CENTER. The target t is the scanner's continuous position
-// (playhead_scanner_precise, the place its line is drawn from) while the
-// scanner is active, else the cursor's frame; every test is on the LIVE
-// viewport — its start, its lattice origin, the painted step q
-// (painter_samples_per_pixel) and the waveform area's width w — ON SCREEN
-// AS PAINTED:
-//   (a) t PAINTS OFF SCREEN TO THE LEFT (its column, displayed_column_at,
-//       below 0): (b)'s PLACEMENT, t at the center at once, the walls
-//       clamping as for (b) (architect 2026-12-08, of playback's camera:
-//       "the follow cases are rare - they should just use center i think";
-//       playback's cameras among WHO CENTERS, the rule at land_subject
-//       below) — a launch, the lamp lit during a play, a console
-//       seek, the car's play of the trim.
-//   (b) ELSE, where THE CENTERED START nearbyint(t − (w / 2)·q) — the start
-//       that paints t at x = w / 2, the area's exact middle (a column
-//       boundary where w is even) — LIES PAST THE LIVE START: THE PLACEMENT,
-//       t at the center, through THE PAN'S OWN ROAD, apply_strip_drag_zoom at
-//       the standing level with t anchored at w / 2 under
-//       ViewportLattice::Keep, the test and the placement one arithmetic. The
-//       start snaps onto the camera's CURRENT lattice (a pan's rule,
-//       AppState::viewport_lattice_origin: a pure index shift), so the
-//       picture translates by whole device px, a following play keeps the
-//       origin the view stood on (after `c`, the centring's own) and the
-//       rest after its Stop is that lattice's picture; the line, painted at
-//       its exact place as
-//       everywhere, stands within half a px of the center plus the
-//       whole-frame rounding of the requested start (nearbyint, before the
-//       lattice snap), 0.5 / q px more at most, away from the walls. The walls clamp
-//       as for any pan: at the song's end the picture stops at the right wall
-//       and the line runs on to the edge. A centered start that snaps back
-//       onto the standing one moves nothing and damages nothing (the
-//       applier's true-no-op skip); every moved frame takes the applier's
-//       synchronous rebuild (through the kept bars, WaveformKeptBars,
-//       render.h) and its full waveform-area damage, and NO PREDICTOR RESYNC
-//       (`final` false): a scroll frame is a pan frame the play makes, never
-//       a discrete event. The snap rounds to the nearest lattice point and
-//       the live start is one, so a centered start past it never lands left
-//       of it: the rule only ever moves the picture forward, except (a).
-//   (c) ELSE NOTHING: a line left of the center runs toward it over a still
-//       picture.
-// THE SCROLL IS FOLLOW'S OWN CAMERA MOVE AND SUSPENDS NOTHING, the launch
-// centering's rule (architect 2026-09-23, above): the chokepoint inside the
-// applier suspends follow at a changed camera, and the suspension is restored
-// behind it (AppState::follow_suspended); the HOLD posture stays out.
-// Degenerate geometry (no audio, nothing visible, q or w not positive) moves
-// nothing.
-// THREE CALLERS: the pre-paint advance on every frame of THE FOLLOWING PLAY
-// (main.cpp's following_play; paused under a live aim, so the first frame
-// after the lift places the line at the center in one move), the launch's
-// LaunchCamera::Follow (GuiPlaybackLifecycle::launch_playback_window: a
-// start off screen to the left or right of the center is centered at once)
-// and the FOLLOW lamp's lit edge during a play
-// (GuiPlaybackLifecycle::toggle_follow).
-void Viewport::follow_scanner() {
-    if (audio.total_frames() <= 0) return;
-    if (samples_visible(app, audio) <= 0) return;
-    const GuiRect area = waveform_area(app);
-    if (area.w <= 0) return;
-    const double q = painter_samples_per_pixel(app, audio, area);
-    if (q <= 0.0) return;
-    const double t = app.playhead_scanner_active
-        ? app.playhead_scanner_precise
-        : static_cast<double>(app.playhead_cursor_sample);
-    // (a) Off screen to the left, or (b) right of the center: t placed at the
-    // center, the pan's road.
-    const bool off_left =
-        displayed_column_at(t, static_cast<double>(app.viewport_start_sample),
-                            q, app.viewport_lattice_origin) < 0;
-    const double center_x = static_cast<double>(area.w) / 2.0;
-    const int64_t centered_start =
-        static_cast<int64_t>(std::nearbyint(t - center_x * q));
-    if (!off_left && centered_start <= app.viewport_start_sample)
-        return;   // (c)
-    const bool suspended_before = app.follow_suspended;
-    apply_strip_drag_zoom(app.zoom_level, t, center_x, /*final=*/false,
-                          ViewportLattice::Keep);
-    app.follow_suspended = suspended_before;
 }
 
 // THE LANDING OWNER (architect 2026-09-24): ONE camera for every act that
@@ -1836,9 +1733,9 @@ void Viewport::follow_scanner() {
 // in working view, working zoom ... Keep centering."); THE RESTORE, next,
 // centered where it is not wholly on screen (architect 2026-12-28); THE
 // CENTERING ACTS (bare `c` and the acts that run it, this owner's NOT READERS
-// below); and PLAYBACK'S CAMERAS (architect 2026-12-08: "the follow cases are
-// rare - they should just use center i think"; center_off_screen_launch,
-// follow_scanner). THE EDITS' KEEP-VISIBLE, the playhead's own moves with it,
+// below); and PLAYBACK'S ONE CAMERA, a launch from an off-screen place
+// (architect 2026-12-08: "they should just use center i think";
+// center_off_screen_launch). THE EDITS' KEEP-VISIBLE, the playhead's own moves with it,
 // is the one camera that pages (ONE METHOD OF PAGING, at
 // edge_margined_viewport_start above).
 // RESTORE — undo / redo, a singleton (lo == hi) or a group's [earliest,
@@ -1997,9 +1894,9 @@ void Viewport::follow_scanner() {
 // `c`'s act, 2026-09-26), Ctrl+J and the A/B audition (its three
 // centrings `c`'s act too, 2026-09-29), which
 // centre unconditionally (center_viewport_on_playhead after the working
-// zoom); playback's cameras (the follow scroll, follow_scanner, and the
-// launch's centering, center_off_screen_launch, which read the scanner and
-// keep follow's suspension their own); the nudge's
+// zoom); playback's camera (the
+// launch's centering, center_off_screen_launch, which reads the
+// scanner); the nudge's
 // cameras.
 bool Viewport::land_subject(int64_t lo, int64_t hi, LandingKind kind) {
     if (hi < lo) std::swap(lo, hi);   // defensive; the callers pass in order

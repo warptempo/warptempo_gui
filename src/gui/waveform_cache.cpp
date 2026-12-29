@@ -777,15 +777,13 @@ void GuiPaintHandler::maybe_enqueue_waveform_render() {
     // completion-drop gate is the publication half, and this is the dispatch
     // half. Freezing the whole enqueue (not just the warp_frame_map
     // hash) closes the drop-rewind-redispatch loop: a
-    // job for a viewport-follow / resize fingerprint dispatched just before the
+    // job for a resize fingerprint dispatched just before the
     // aimed press would otherwise be dropped, rewound, then re-dispatched every
     // tick because
     // the vp/area fields still differ — wasted full renders all gesture long.
     // Nothing that legitimately re-renders can occur inside the freeze anyway:
-    // keys are gesture-gated (the drag-modal gate covers the pendings), the
-    // follow chase is paused for any live pointer
-    // gesture (any_pointer_gesture_active, whose members include all of
-    // these), and a window resize FORCE-ENDS the gestures and disarms the
+    // keys are gesture-gated (the drag-modal gate covers the pendings), a
+    // play moves no camera, and a window resize FORCE-ENDS the gestures and disarms the
     // pendings (finalize_active_drags) before catching
     // up at the first post-gesture tick. With no in-freeze dispatch the
     // completion drop fires AT MOST ONCE (the one job in flight at the aimed
@@ -1079,8 +1077,7 @@ void GuiPaintHandler::on_waveform_render_done(bool ok) {
     // declaration in paint_handler.h enumerates which overlays those are; the
     // hazard here is the whole class, not any member of it), visibly left its
     // flags for one frame during a
-    // resize / drift-catchup publish (and during a follow-scroll page until
-    // 2026-09-02, when follow took the synchronous route). Doing the rebuild here makes
+    // resize / drift-catchup publish. Doing the rebuild here makes
     // the committing frame paint new plate + new items together and promote the
     // staged basis atomically. The two-phase stage/promote ruling is UNCHANGED:
     // the rebuild STAGES the displayed hit map (app.staged_displayed_*), and
@@ -1096,8 +1093,7 @@ void GuiPaintHandler::on_waveform_render_done(bool ok) {
     // rationale lives there), through the same road: the viewport's lanes
     // damaged from the surface's first row (damage_window_top_rows,
     // viewport.h). This is the
-    // ASYNC publish (resize, drift catch-up; follow's scroll is the
-    // synchronous route's, 2026-09-02), whose viewport moved undriven.
+    // ASYNC publish (resize, drift catch-up), whose viewport moved undriven.
     const GuiRect a = waveform_area(app);
     damage_window_top_rows(app, gui, a.y + a.h);
 }
@@ -1199,9 +1195,7 @@ bool GuiPaintHandler::live_plate_published() const {
 //      first render of the other picture's store where its rows are
 //      stale), a new rung
 //      at a level switch, a jump to a disjoint range (a page turn keeps its
-//      overlap), a moved band height. A FOLLOWING PLAY's scroll frame
-//      (Viewport::follow_scanner, 2026-11-15) is a pan's: the few
-//      bars at the edge it moves toward. Its cost without the store, the row
+//      overlap), a moved band height. A frame's cost without the store, the row
 //      itself — the area's width over the bars' pitch and a halo of a few,
 //      at most the width out of the fade band; in it the main row and the
 //      fine row, N + n_f, up to three times the width just past a whole
@@ -1248,9 +1242,9 @@ bool GuiPaintHandler::live_plate_published() const {
 //
 // This is NOT "make everything synchronous." Async earns its keep for
 // UNDRIVEN changes — resize, the launch load, the tick's drift net — where no
-// gesture is waiting on the frame (playback's cameras are synchronous,
-// 2026-09-02: the launch's centering and every follow scroll frame
-// are frames something is waiting on, the playhead line drawn onto them).
+// gesture is waiting on the frame (playback's camera is synchronous,
+// 2026-09-02: the launch's centering
+// is a frame something is waiting on, the playhead line drawn onto it).
 // What is synchronous is everything the user is actively driving, pan included;
 // the rule is that a user-driven change must not paint its overlays against a
 // stale plate.

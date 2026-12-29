@@ -226,10 +226,7 @@ void GuiAbAudition::start() {
     // that answered; the plays and the stops between them move no camera and
     // keep it. So the act ends armed on the home tab it centred last, and an
     // act a key ends on the other tab leaves it armed there, on the centring
-    // the act made, unless that key moved the playhead or the camera. The
-    // follow lamp needs no care: nothing here writes it, and the suspension
-    // its camera writes leave behind is cleared by the next launch
-    // (AppState::follow_suspended).
+    // the act made, unless that key moved the playhead or the camera.
     apply_working_zoom();
     // Step 1: THE TAB SWITCH'S WHOLE ROAD (2026-10-18) — the ordinary tab switch
     // (the stop of any live audition, the selection clear, the view-state

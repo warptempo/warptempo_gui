@@ -71,7 +71,9 @@ struct ToolbarChord {
 };
 
 // THE TAP'S HALF OF THE BUTTON ROSTER — every roster key, on the chrome's
-// two rows, in one table. The flags above are the
+// two rows or a row of one of its two menus, in one table: a menu's row
+// sends its roster key's own tap, or its hold, so nothing here knows a menu
+// (MainPageSurface.java's THE TWO MENUS). The flags above are the
 // only axes the keys differ on, so they share one act body
 // (run_roster_key) instead of accumulating a special case per key.
 //
@@ -112,7 +114,7 @@ constexpr ToolbarChord kToolbarChords[] = {
     // readers matches by id, never by position — but it is kept in the
     // rows' order so nobody reads a mismatch here as the layout's truth;
     // that truth is the chrome's (res/layout/main.xml and MainPageSurface,
-    // the rows' keys).
+    // the rows' keys and the menus' rows).
     // WAVEFORM MAGNIFICATION (architect 2026-09-22) — the bare
     // backtick, a TOGGLE with a lamp, its key in the top row after Render
     // (architect 2026-12-03: "mag icon returned to top row"). Live in
@@ -121,14 +123,9 @@ constexpr ToolbarChord kToolbarChords[] = {
     // allowlist admits it (architect 2026-10-12). No modifier.
     {RedesignButton::IconWaveformMagnification,
      GuiKeys::Grave, false, false, false},                            // bare `
-    // FOLLOW (architect 2026-09-23) — bare `f`, a TOGGLE with a lamp
-    // (AppState::follow), its key of the top row behind the
-    // magnification lamp (MainPageSurface). Live on a locked tab
-    // and under the grid-iterations lock (navigation), DEAD in the `h` view,
-    // whose allowlist does not name it.
-    {RedesignButton::IconFollow, GuiKeys::F,   false, false, false},   // bare f
     // RESTRICT (architect 2026-10-29) — bare `r`, a TOGGLE with a lamp
-    // (AppState::restrict), Follow's radio partner, its key after Follow's. Live on
+    // (AppState::restrict), its key of the top row behind the
+    // magnification lamp (MainPageSurface). Live on
     // a locked tab and under the grid-iterations lock (navigation), DEAD in
     // the `h` view, whose allowlist does not name it. No modifier.
     {RedesignButton::IconRestrict, GuiKeys::R, false, false, false},   // bare r
@@ -137,8 +134,9 @@ constexpr ToolbarChord kToolbarChords[] = {
     // the
     // next single-contact drag on the waveform is the trim sweep. Live on a
     // locked tab and under the grid-iterations lock (trim is band,
-    // read_only_key_blocked), DEAD and greyed in its seat in the `h` view,
-    // whose allowlist does not name it. No modifier, no long-press act.
+    // read_only_key_blocked), DEAD in the `h` view,
+    // whose allowlist does not name it, its seat Cumulative's there
+    // (kIconRowHistoryStandIns). No modifier, no long-press act.
     {RedesignButton::IconTrimArm, GuiKeys::W, false, false, false},    // bare w
     // THE PRESETS KEY (architect 2026-10-28 night; 2026-11-07),
     // in the trim group behind the TRIM lamp: bare `t`, the trim
@@ -155,8 +153,8 @@ constexpr ToolbarChord kToolbarChords[] = {
     // redesign_button_hold_published).
     {RedesignButton::IconTrimPresets, GuiKeys::T, false, false, false}, // bare t (+Shift: Shift+T)
     // THE ITERATION GROUP (architect 2026-09-04): BPM and grid iterations
-    // are roster keys, two keys of the top row with Flatten after them
-    // (MainPageSurface), and this table is their chord half. BPM'S KEY IS
+    // are roster keys, the rows of the top row's Iterations menu with
+    // Flatten after them (architect 2026-12-29; MainPageSurface), and this table is their chord half. BPM'S KEY IS
     // CTRL+B (architect 2026-09-15): a Ctrl chord guards
     // against a stray bare press, as Ctrl+D and Ctrl+N do (the arm is at
     // handle_mode_keys, input_key_dispatch.cpp); the button is its chord.
@@ -476,21 +474,22 @@ constexpr ToolbarChord kToolbarChords[] = {
     // ~02:05, value_drag_armed). NOT A RADIO, NO MODIFIER ADMITTED.
     {RedesignButton::IconValueDrag,
      GuiKeys::BracketLeft, false, false, false},                        // bare [
-    // THE COPY / PASTE DUO (architect 2026-11-08), the first two keys of
-    // the bottom row's run (MainPageSurface; no reader of this table
+    // THE COPY / PASTE DUO (architect 2026-11-08), the rows of the menu the
+    // bottom row's clipboard key opens (architect 2026-12-29;
+    // MainPageSurface; no reader of this table
     // partitions by row). COPY (architect 2026-10-24): BARE P,
     // the propagate's copy (handle_mode_keys), ADMITTING NOTHING (Ctrl+P
     // and Ctrl+Shift+P are PASTE's chords). PASTE: CTRL+P,
     // PASTE PHASE RESETS, its row carrying the ctrl (Jump to Defining Marker's
     // shape), and
     // IT ADMITS SHIFT (redesign_button_shift_admits): the held press (the
-    // key's hold, Paste State) ORs the shift into the row's
+    // menu's Paste State row, the tap sent held) ORs the shift into the row's
     // ctrl and dispatches CTRL+SHIFT+P, PASTE PHASE RESET STATE, through the
     // propagate's own arms with their gates and cards. No lamp. THEIR GATES ARE THE CHORDS': both lock
     // allowlists admit the copy alone (architect 2026-11-17; PASTE
     // greys on the lock and under the lamp, COPY on neither), and the `h`
     // view's allowlist names none, so the derived partition greys both
-    // there, in their seats.
+    // there, and the clipboard key with them.
     {RedesignButton::IconCopyPhaseResets,
      GuiKeys::P,      false, false, false},                             // bare P
     {RedesignButton::IconPastePhaseResets,
@@ -874,10 +873,10 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 // key moves at the view's edges. THE SWAPS ARE SEAT RULINGS, NOT THIS
 // WALK'S (kIconRowHistoryStandIns, kTransportHistoryStandIns, app_state.h,
 // read by roster_key_seated): the history companions stand in the seats of
-// Undo, Redo, Follow and Restrict, which this walk answers DEAD, and of the
+// Undo, Redo, Restrict and Trim, which this walk answers DEAD, and of the
 // Left / Right arrows, whose chords stay live in the view, only their keys
 // standing down there (architect 2026-10-11). A change here that answers
-// Undo, Redo, Follow or Restrict LIVE in the view leaves that key's act
+// Undo, Redo, Restrict or Trim LIVE in the view leaves that key's act
 // with no key there, a change to that table too.
 // THE `h` VIEW'S SAVE BUTTON SPELLS THE PUBLISH CHORD (architect 2026-10-10:
 // "in history view the hotkey for save then becomes ctrl s and save and
@@ -1386,9 +1385,6 @@ void GuiInputHandler::settle_selection_on_playhead() {
 //     the loop and plays ONCE from the click (launch_playback_from passes
 //     kPlaybackNoLoop). The console's own buttons and bodies are untouched
 //     (GuiCarTransport); its comparator simply publishes the new session.
-//   * FOLLOW: the scrub's launch pages while the lamp is lit, as every
-//     project launch does, and starts unsuspended (the launch body's clear,
-//     AppState::follow_suspended); the lamp itself is untouched.
 //   * COST: the stop's quiescence fence is paid on EVERY click over a
 //     live session (at most one per click; a stopped session pays none).
 // The stop body is called unconditionally: it is a no-op on a stopped
@@ -1947,11 +1943,11 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
         TouchNavZoomState& z = app.touch_nav_zoom;
         // RE-SEAT (B), A CAMERA ANOTHER WRITER MOVED under the gesture: the
         // camera the seat or the last zoom frame settled no longer stands (a
-        // following play scrolled the view under the pen's retained anchor, or
-        // between the seat and the first applied frame), so the held column
+        // key's act moved the view under the pen's retained anchor), so the
+        // held column
         // would yank the view back to the section it left. The column is
         // re-read from the live viewport through the edge trick's one owner,
-        // which pins a frame the scroll carried off the waveform at the edge
+        // which pins a frame that camera carried off the waveform at the edge
         // pixel and rebinds it to that pixel's content.
         // A REBIND THAT MOVES THE ANCHOR'S FRAME OWES THE STEM'S DAMAGE
         // (architect 2026-11-14; canvas_sink.h's damage contract):
@@ -3506,7 +3502,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
         //
         // WHAT THE LOWER HALF GAINS BY BEING A PENDING: for the press's whole
         // life it is a live pointer gesture like the upper half's — every
-        // chord is swallowed and follow's scroll is paused — which is exactly
+        // chord is swallowed — which is exactly
         // the symmetry the
         // ruling asked for and not a new rule of its own.
         arm_nav_press(at, /*history=*/false, /*seed_empty_lane=*/false,
@@ -3567,8 +3563,8 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
 // act (the sweeps are drags), ADD SEL forking only a press on a flag, which
 // acts either way.
 // ITS HITS READ THE STASHES AS PAINTED (the flag rects), so where the
-// picture carries a flag under or from under a still pen (FOLLOW's
-// scroll), the frame that first shows it there paints it at its old look
+// picture carries a flag under or from under a still pen (a key's
+// camera), the frame that first shows it there paints it at its old look
 // and the next tick's walk turns it — one frame, a beat, about 33 ms.
 GuiInputHandler::PlainLanePress GuiInputHandler::plain_lane_press_at(
         const GuiPointerPlace& at) const {
@@ -4571,7 +4567,7 @@ void GuiInputHandler::set_hover_line(AppState::HoverLine::Place place) {
 // is the pre-paint hook's own step AFTER THE OWED PLATE REBUILD, so a
 // hover this settle cleared, a record it dropped and every step the clock
 // stored since the last frame are painted into the cache that frame shows
-// — once, on the geometry it is drawn at (a FOLLOW scroll in the same hook
+// — once, on the geometry it is drawn at (a camera moved in the same hook
 // rebuilds the cache at these weights, and the sync then finds nothing to
 // repaint); the clock's changes are compared and damaged at its end
 // (damage_lane_hovers) and repainted by the frame that damage invites.
@@ -4682,8 +4678,8 @@ void GuiInputHandler::settle_face_fades() {
 }
 
 // THE CLOCK (the declaration; AppState::FaceFades' THE PAINT AND THE
-// FRAMES). The walk first — the stash moves under a resting pen (FOLLOW's
-// scroll, a zoom, an edit) — then the settle (settle_face_fades, the
+// FRAMES). The walk first — the stash moves under a resting pen (a key's
+// camera, an edit) — then the settle (settle_face_fades, the
 // pre-paint hook's own), then each fading record's value at now, STORED
 // ALONE: the lanes' compare at the body's end
 // (GuiPaintHandler::damage_lane_hovers) damages the own extent of every cue
@@ -4855,7 +4851,9 @@ void GuiInputHandler::run_roster_key(int index, int glyph, bool held) {
 //     it; on_key's head (selector_names_standing_value) answers the other
 //     case, a member shown unlit whose value has come to stand meanwhile.
 // THE HOLD IS THE SYSTEM'S (`held`): the chrome's long click, sent while the
-// pointer is still down. A KEY THAT REPEATS (architect 2026-12-11; the rule
+// pointer is still down, or for PASTE, a menu's key, its menu's Paste State
+// row (architect 2026-12-29). A MENU'S ROW IS A TAP LIKE ANY OTHER, judged
+// here by its roster key's own bits. A KEY THAT REPEATS (architect 2026-12-11; the rule
 // at redesign_button_repeats) sends its run's steps here as ordinary taps,
 // `held` 0, at the system's key-repeat rate: no gate of their own and no
 // guard against a fast run, each step judged by this door as any tap is;
@@ -4927,7 +4925,7 @@ void GuiInputHandler::n2_play_key_dispatch(int tapped_glyph, GuiKey key,
         "chord=%s; before: scanner=%d playing=%d ab=%s "
         "dead=%d; branch=%s; after: playing=%d scanner=%d ab=%s "
         "launches=%llu; start=%lld playhead=%lld trim_begin=%lld; "
-        "view=%c%c tab=%c follow=%d restrict=%d\n",
+        "view=%c%c tab=%c restrict=%d\n",
         static_cast<long long>(now),
         tapped_glyph != 0 ? "Stop" : "Play",
         live_stop_face ? "Stop" : "Play",
@@ -4943,7 +4941,7 @@ void GuiInputHandler::n2_play_key_dispatch(int tapped_glyph, GuiKey key,
         static_cast<long long>(app.playhead_cursor_sample),
         static_cast<long long>(viewport.trim_range().first),
         app.active_audio_view, app.active_markers_view, app.active_tab_view,
-        app.follow ? 1 : 0, app.restrict ? 1 : 0);
+        app.restrict ? 1 : 0);
 }
 
 // THE `h` HISTORY MODE's POINTER ALLOWLIST and its acts. True = the press is

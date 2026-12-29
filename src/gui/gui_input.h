@@ -343,8 +343,8 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
     switch (key) {
         // -- letters, bare only, bound in EVERY state: the mode toggles (`i`
         // iteration, `k` add to selection); `l`, the render player's opener
-        // beside its hold, `c`, the centring, and `f`, the follow lamp beside
-        // the two FLATTEN chords, have their own lines below.
+        // beside its hold, and `c`, the centring, have their own lines
+        // below.
         case GuiKeys::I:
         case GuiKeys::K:
             return bare;
@@ -362,13 +362,13 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // below); the text editors' own Ctrl+C is their
         // router's, ahead of this dispatch.
         case GuiKeys::C: return bare;
-        // THE LETTER CARRIES TWO ACTS: bare `f` is the FOLLOW LAMP (the
-        // group above's own kind; architect 2026-09-23) and Ctrl+F flattens
-        // every warp marker's tempo deviations (2026-09-19); Ctrl+Shift+F
-        // binds nothing (architect 2026-12-05). The ctrl spelling is what
+        // THE LETTER CARRIES ONE ACT: Ctrl+F flattens
+        // every warp marker's tempo deviations (2026-09-19); bare `f`
+        // (architect 2026-12-29) and Ctrl+Shift+F (architect 2026-12-05)
+        // bind nothing. The ctrl spelling is what
         // guards an authoring verb against a stray bare press, exactly as
         // Ctrl+D and Ctrl+N do.
-        case GuiKeys::F: return bare || cl;
+        case GuiKeys::F: return cl;
         // The BPM opener, Ctrl+B (2026-09-15: a Ctrl chord guards against a
         // stray bare press, as Ctrl+D / Ctrl+N do).
         case GuiKeys::B: return cl;
@@ -479,7 +479,7 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // Toggle Waveform Magnification (architect 2026-09-22), on the
         // bare BACKTICK (architect 2026-09-23: the bracket sits on the
         // far side of the keyboard and belongs to trim by feel), bound in
-        // both modes as `f` is: it toggles in both audio views, the
+        // both modes as `k` is: it toggles in both audio views, the
         // `h` view's allowlist admitting it (architect 2026-10-12: he
         // wants to magnify while walking history). Every modified backtick is
         // unbound.
@@ -592,11 +592,9 @@ static_assert(chord_is_bound(GuiKeys::C, GuiInputState{}, false) &&
                   !chord_is_bound(GuiKeys::C,
                                   GuiInputState{false, true, false}, false) &&
                   !chord_is_bound(GuiKeys::C,
-                                  GuiInputState{true, true, false}, false) &&
-                  chord_is_bound(GuiKeys::F, GuiInputState{}, false),
+                                  GuiInputState{true, true, false}, false),
               "bare `c` centres; Ctrl+C, Shift+C and Ctrl+Shift+C bind nothing "
-              "in the main window, the value copy being Ctrl+Shift+J; "
-              "bare `f` is the follow lamp");
+              "in the main window, the value copy being Ctrl+Shift+J");
 static_assert(chord_is_bound(GuiKeys::UndoAll, GuiInputState{}, false) &&
                   chord_is_bound(GuiKeys::RedoAll, GuiInputState{}, false) &&
                   chord_is_bound(GuiKeys::UndoAll, GuiInputState{}, true) &&
@@ -613,11 +611,12 @@ static_assert(chord_is_bound(GuiKeys::UndoAll, GuiInputState{}, false) &&
               "Ctrl+Alt+Shift+Z stay unbound");
 static_assert(chord_is_bound(GuiKeys::F,
                              GuiInputState{true, false, false}, false) &&
+                  !chord_is_bound(GuiKeys::F, GuiInputState{}, false) &&
                   !chord_is_bound(GuiKeys::F,
                                   GuiInputState{true, true, false}, false) &&
                   !chord_is_bound(GuiKeys::F,
                                   GuiInputState{false, true, false}, false),
-              "Ctrl+F flattens; Ctrl+Shift+F and Shift+F bind nothing, the "
+              "Ctrl+F flattens; Ctrl+Shift+F, Shift+F and bare F bind nothing, the "
               "Flatten key admitting no hold");
 static_assert(chord_is_bound(GuiKeys::Home, GuiInputState{}, false) &&
                   chord_is_bound(GuiKeys::End, GuiInputState{}, false) &&
@@ -1041,9 +1040,7 @@ inline bool is_publish_key(GuiKey key, GuiInputState mods) {
 // which ADMITS it — a view posture — and which the
 // grid-iterations lock's gate falls through to) and (architect 2026-10-12:
 // he wants to magnify while walking history) the `h` view's
-// allowlist (history_mode_key_blocked), which admits it; Follow, its
-// group's other lamp, stays refused there, its seat Cumulative's
-// (kIconRowHistoryStandIns).
+// allowlist (history_mode_key_blocked), which admits it.
 inline bool is_waveform_magnification_key(GuiKey key, GuiInputState mods) {
     return key == GuiKeys::Grave && !mods.ctrl && !mods.shift && !mods.alt;
 }

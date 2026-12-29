@@ -49,7 +49,8 @@ struct GuiUiCommand {
         // when the tap lands (GuiInputHandler::ui_key_tap's refusals),
         // `flags` kHeld when the tap is the long click of a key that admits
         // a hold (the hold, fired at the system's delay with the pointer
-        // still down), kRun when the tap is a step of a held key's run (the
+        // still down) or the tap of the menu's row that is a key's hold
+        // (Paste State, MainPageSurface.java's THE TWO MENUS), kRun when the tap is a step of a held key's run (the
         // run's first step, the one its long click sends at once, included;
         // UiKeys.Repeat), neither for a plain click. THE RUN BIT IS READ BY
         // THE DOOR ALONE, ahead of the tap's judgment: it tells the target

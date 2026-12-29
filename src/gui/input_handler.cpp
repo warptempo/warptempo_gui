@@ -395,9 +395,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     //                              working zoom; with no focused marker,
     //                              working zoom centered on the playhead;
     //                              arms the hold posture
-    //   - f (no mods)            → toggle the follow lamp (toggle_follow)
-    //   - r (no mods)            → toggle the restrict lamp (toggle_restrict),
-    //                              follow's radio partner
+    //   - r (no mods)            → toggle the restrict lamp (toggle_restrict)
     //   - 1/2/3/4 (no mods)      → the absolute selectors, one axis each
     //                              (Source / Target / Warp / Phase Reset), the
     //                              ONE road onto the two view axes: 1 / 2 the
@@ -1272,8 +1270,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     }
     // CTRL+F: flatten EVERY warp marker's TEMPO DEVIATIONS (architect
     // 2026-09-19) — the terms go. Ctrl-exact; Ctrl+Shift+F binds nothing
-    // (architect 2026-12-05: "flatten into one goes away"). Bare `f` is the
-    // FOLLOW lamp's (toggle_follow).
+    // (architect 2026-12-05: "flatten into one goes away"), and bare `f`
+    // nothing.
     //
     // UNIVERSAL, AND NO SELECTION IS READ (architect 2026-09-19, after using
     // the feature: "Universal always. Otherwise I just have to shift-click
@@ -2021,8 +2019,7 @@ bool GuiInputHandler::jump_playhead_to_focused_marker(MarkerLandingFrame frame) 
     // The walk is markers-only (trim is not a cycle stop). The playhead lands on
     // the focused marker unconditionally, and the camera below does whatever
     // `frame` says — this body resolves nothing, asking no lamp, no camera
-    // posture and no mode (architect 2026-09-04). Follow does not gate the
-    // cycle either.
+    // posture and no mode (architect 2026-09-04).
     // FOCUS RESOLUTION, kept for the `false` RETURN ALONE: a missing or
     // out-of-range focus aborts the WHOLE jump, stop included, and the land
     // owner's silent no-op cannot express that, so the two refusals stay spelled
@@ -2056,8 +2053,7 @@ bool GuiInputHandler::jump_playhead_to_focused_marker(MarkerLandingFrame frame) 
     // working zoom right after this returns, the Tab walk sets nothing
     // (architect 2026-08-05, "no zoom on Tab", at every level), and the
     // paired marches' steps run `c`'s act behind this — so this tail frames the stop at whatever level it was
-    // called at, and only `c`'s zoom write re-centres after it. Follow does
-    // not gate it either (architect 2026-07-19).
+    // called at, and only `c`'s zoom write re-centres after it.
     // center_viewport_on_playhead is the SOLE viewport write in this arm: it
     // reads the cursor we just set and scrolls once to center it, emitting one
     // coherent set of waveform + top-strip damage against the final viewport.
@@ -2176,7 +2172,7 @@ void GuiInputHandler::run_center_command() {
     // playhead and the hold the centre key arms behind it
     // (run_center_key_command) stands on the playhead it centred — never on
     // a moving scanner that leaves a resting cursor uncentred, perhaps off
-    // screen. Follow is the road that keeps the scanner in view. ONE STOP PER
+    // screen. ONE STOP PER
     // ROAD: the focused arm's stop is the jump's own (the Tab walk's, which
     // it shares), and the jump returns false exactly when it touched nothing,
     // stop included, so the no-focus arm spells its stop on that return,
@@ -2206,11 +2202,7 @@ void GuiInputHandler::run_center_command() {
     viewport.center_viewport_on_playhead();
 }
 
-// THE CENTRE KEY'S ACT (contract at the declaration). FOLLOW'S SUSPENSION IS
-// LEFT TO THE CHOKEPOINT: the command stops any play before it centres, so
-// the centring's camera write suspends nothing that is read — the suspension
-// means something only while a project play runs, and the next launch clears
-// it (AppState::follow_suspended).
+// THE CENTRE KEY'S ACT (contract at the declaration).
 void GuiInputHandler::run_center_key_command() {
     run_center_command();
     app.camera_hold = true;
@@ -2629,8 +2621,8 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     //     clamped frame (new_playhead below), its step the arriving spp —
     //     the playhead's line holds its column;
     //   * THE PLAYHEAD OFF SCREEN: THE PAINTED CENTER — the frame the painter
-    //     shows at x = w / 2 of the waveform's columns (the center the follow
-    //     scroll and the landings place at, viewport.cpp) on the leaving
+    //     shows at x = w / 2 of the waveform's columns (the center the
+    //     landings place at, viewport.cpp) on the leaving
     //     picture, displayed_frame_at_x on the test's own basis (the start,
     //     the painted step, the lattice origin), kept a double, carried
     //     through the same map under the playhead's own guards (carry's
@@ -2639,8 +2631,8 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     //     at the kept level before clamp_viewport_start settles it (where
     //     the arriving ceiling is lower the settled level shows the whole
     //     song and the Exact rest parks the start at zero whatever was
-    //     subtracted), the start the follow scroll's centered start,
-    //     t − (w / 2) · q (Viewport::follow_scanner), which the Exact rest
+    //     subtracted), the start
+    //     t − (w / 2) · q, t the carried frame, which the Exact rest
     //     below paints at w / 2 to its rounding (the start's integer
     //     rounding plus the rest's lattice rounding, one frame in all) —
     //     the music at the painted center holds it.
@@ -3609,7 +3601,6 @@ void GuiInputHandler::seat_lit_lamps(const DeviceLitLamps& lamps) {
     // The rule — each bit through its own owner, MAGNIFY seated, not
     // switched — is at the declaration (input_handler.h; architect
     // 2026-11-24, MAGNIFY's seat 2026-12-07).
-    if (lamps.follow)   playback_lifecycle.toggle_follow();
     if (lamps.restrict) playback_lifecycle.toggle_restrict();
     if (lamps.release)  playback.release_device();
     seat_waveform_magnification(lamps.magnify);

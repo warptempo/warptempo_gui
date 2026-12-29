@@ -132,7 +132,7 @@ struct Viewport {
     //    apply_zoom_to_start, center_viewport_on_playhead, the discrete move's
     //    other three callers (hold_subject_column_after_nudge,
     //    center_off_screen_launch and land_subject),
-    //    apply_strip_drag_zoom and the follow scroll through it, follow_scanner;
+    //    apply_strip_drag_zoom;
     //    and the camera's flight, owe_camera_frame below, every frame of a
     //    key's move on its spring and its rest),
     //    ALL THREE VIEW SWITCHES, one class: the S/T audio-view
@@ -191,7 +191,7 @@ struct Viewport {
     //    nothing: GuiInputHandler::seat_waveform_magnification); the spring's frame step
     //    (GuiInputHandler::step_magnify_spring, the pre-paint hook's) kicks
     //    on every frame whose step moved the field, a sustained mover at
-    //    one rebuild a frame like the follow scroll, and kicks nothing while
+    //    one rebuild a frame like the canvas scroll's step, and kicks nothing while
     //    the displayed basis is frozen (displayed_basis_frozen), catching up
     //    on the first frame after it. The S/T flip leaves the gain field as it stands (the
     //    lamp governs both audio views); its plate re-renders through the
@@ -261,7 +261,7 @@ struct Viewport {
     // their motions the frame's drain held, the rebuild being owed, below.
     // (The other live-per-event kick is apply_strip_drag_zoom — a
     // generic viewport rebuild, not a map edit, a sustained pointer gesture
-    // or a following play's scroll (follow_scanner) paying the same.)
+    // paying the same.)
     //
     // The ASYNC worker path (the request_waveform_sync_ fallback above,
     // kick_waveform_render) is not a map-edit route: it serves the UNDRIVEN
@@ -271,8 +271,7 @@ struct Viewport {
     // tick (main.cpp), so kick_waveform_render has NO caller
     // but the callback-unwired fallbacks at the tails of kick_waveform_sync
     // and owe_camera_frame below. A MOVER THE USER SEES RENDERS SYNCHRONOUSLY, like zoom — the pan
-    // and the playback's follow scroll, once per frame the follow scroll
-    // moves the picture (follow_scanner): an async move leaves every surface
+    // and the launch's centering: an async move leaves every surface
     // painting the OLD viewport while the scanner's column sits outside it,
     // so the playhead line vanishes for a frame or two at each crossing (the
     // reasoning at center_off_screen_launch).
@@ -282,7 +281,7 @@ struct Viewport {
     // (GuiPaintHandler::owe_waveform_rebuild, which also declares the
     // rebuild's rect so the frame that pays it is scheduled) and the
     // pre-paint hook runs it ONCE, at its tail (main.cpp) — after the
-    // scanner advance and Follow's scroll, either of which may kick, and before
+    // advance, whose camera steps may kick, and before
     // the owed lane check. Every mover takes the synchronous full rebuild
     // (2026-07-26), once per frame: EVERY FRAME takes one, from
     // the latest state, so no frame paints overlays against a stale plate;
@@ -529,14 +528,12 @@ struct Viewport {
     // Strip-drag apply: set the level and place the song anchor (anchor_sample,
     // frames) at anchor_x (its drifted column, window px in fractional pixels) —
     // rather than centering on the playhead the way apply_zoom_change does.
-    // THREE callers: the touch-nav body
+    // TWO callers: the touch-nav body
     // apply_touch_nav_update (which folds its pan into the placement itself —
     // the anchor is the song frame the pan seated, placed at the current
-    // fractional finger centroid), the canvas scroll's step
+    // fractional finger centroid) and the canvas scroll's step
     // (step_canvas_scroll: the pan's fling and the barrel zoom's, never
-    // final) and the follow scroll (follow_scanner, architect
-    // 2026-11-15: the scanner held at the centre at the standing level, a pan
-    // frame the play makes, never final). All pre-clamp the level; this
+    // final). Both pre-clamp the level; this
     // places the anchor at
     // the new level and clamps. For a pure pan
     // (level unchanged) the placement reproduces the caller's post-pan viewport
@@ -550,8 +547,7 @@ struct Viewport {
     // 2026-10-31; the rules at AppState::viewport_lattice_origin): the
     // touch-nav body passes Exact on a frame that changes the level (the
     // pivot's frame then sits at its column to one frame) and Keep on a pan
-    // frame; the canvas scroll's step the same per frame; the follow scroll
-    // Keep.
+    // frame; the canvas scroll's step the same per frame.
     void apply_strip_drag_zoom(double new_zoom_level, double anchor_sample,
                                double anchor_x, bool final,
                                ViewportLattice lattice);
@@ -598,20 +594,8 @@ struct Viewport {
     // THE LAUNCH FROM AN OFF-SCREEN PLACE IS CENTERED (architect 2026-12-08;
     // LaunchCamera::CenterOffScreen): a launch position that paints off
     // screen, on either side, is placed at the window's center, at once; one
-    // on screen moves nothing. It suspends no follow with its own write
-    // (AppState::follow_suspended). Its call site at the definition.
+    // on screen moves nothing. Its call site at the definition.
     void center_off_screen_launch();
-    // THE FOLLOW SCROLL (architect 2026-11-15, kept on his glass
-    // ("very stable ... even though it's moving"); the rule's one owner at
-    // the definition): the picture moves only so that the
-    // moving line never passes the waveform area's center — a line left of
-    // it runs toward it over a still picture, one right of it or off screen
-    // to the left is placed on it at once through the pan's own road
-    // (apply_strip_drag_zoom, the Keep lattice, no predictor resync).
-    // It suspends no follow with its own write. Its callers: the pre-paint
-    // advance during the following play (main.cpp), the launch's
-    // LaunchCamera::Follow and the FOLLOW lamp's lit edge during a play.
-    void follow_scanner();
     // THE LANDING OWNER (architect 2026-09-24): the one camera that brings a
     // walked or restored subject — the active-domain range [lo, hi], lo == hi
     // for a single marker — on screen, READING THE ZOOM at the discrete act,

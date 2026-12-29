@@ -5,13 +5,12 @@
      head, the grade's rule tools/icons/import_material_symbols.py's head):
      the grade-0 drawing's twin under the same name, which the platform picks
      in the dark UI, rebuilt by the same rules on the parts of Rounded `step`
-     at grade -25, as the importer writes them beside this file
-     (ic_step.xml here, from the set's
-     symbols/android/step/materialsymbolsrounded/step_gradN25_24px.xml at the
+     at grade -25, as the set draws them
+     (symbols/android/step/materialsymbolsrounded/step_gradN25_24px.xml at the
      importer's pinned commit). Hand-kept, in the set's own form: 24 dp, a
      960 x 960 viewport, its tint colorControlNormal, its fill white.
-     THE GEOMETRY AS DRAWN: THE DOT IS FOLLOW'S DOT AT THIS GRADE, the first
-     subpath of ic_step.xml here, its eight quadratic segments as the set
+     THE GEOMETRY AS DRAWN: THE DOT IS `step`'S AT THIS GRADE, the first
+     subpath of that file, its eight quadratic segments as the set
      draws them (236 wide, 237.5 tall: the grade's dot is no exact circle, so
      it is copied, where the grade-0 dot, an exact circle of radius 120, is
      written as arcs), every y unchanged and every x moved by the one

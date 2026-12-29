@@ -59,9 +59,7 @@
 // (anchor_sample, anchor_ns) and re-anchored only at events of acceptable
 // visible discontinuity, never inside the audio callback. The set of
 // resync events: playhead jumps via move_playhead_to, discrete zooms via the shared
-// apply_zoom_change helper, the resize zoom-out reclamp and the
-// follow toggle's lit edge (the follow scroll's own placements,
-// Viewport::follow_scanner, are pan frames and resync nothing) — AND THE LOOP WRAP (2026-09-17). (The C key's recenter, center_viewport_on_playhead, and
+// apply_zoom_change helper and the resize zoom-out reclamp — AND THE LOOP WRAP (2026-09-17). (The C key's recenter, center_viewport_on_playhead, and
 // the launch's centering, Viewport::center_off_screen_launch, share
 // the discrete move's resync but meet no live session: `c` stops playback
 // before it centres, and the launch centers before its play starts.) THE CONSOLE'S SEEK (architect 2026-11-20,
@@ -111,7 +109,7 @@
 // (apply_zoom_change, apply_strip_drag_zoom's final frame,
 // apply_zoom_to_start), the discrete viewport move's shared tail
 // (finish_discrete_viewport_move: the centring jump, the landings), the
-// on-edge of the follow toggle, the playhead re-land (reseat_playhead), the
+// playhead re-land (reseat_playhead), the
 // resize, the touch navigation's end (end_touch_nav), a fling's end
 // (end_canvas_fling), the key's camera in flight at its end (its landing at
 // the frame step, at once or with no visible change; its catch by a contact,

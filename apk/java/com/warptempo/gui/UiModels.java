@@ -102,7 +102,7 @@ final class UiModels {
      * writes an index.
      */
     static final class Roster {
-        /** The keys' names, the index a key's place: "Save", "IconFollow". */
+        /** The keys' names, the index a key's place: "Save", "IconRestrict". */
         final List<String> names;
 
         Roster(ByteBuffer b) {
@@ -142,7 +142,11 @@ final class UiModels {
         final String icon;
         /** Its name as its tooltip words it now: "Play", "Stop", "Close". */
         final String tooltip;
-        /** What its hold does; empty where it has none or none that differs. */
+        /**
+         * What its hold does; empty where it has none or none that differs. A
+         * menu's row that is a key's hold is live by it (MainPageSurface's
+         * THE TWO MENUS: Paste State).
+         */
         final String tooltipHold;
         /** It wears the one dirty dot (Save alone; write_keys says which). */
         final boolean badge;
@@ -186,22 +190,18 @@ final class UiModels {
     }
 
     /**
-     * SECTION 2, BAR (write_bar): the piece's name, the page and whether the
-     * target updates.
+     * SECTION 2, BAR (write_bar): the page and whether the target updates.
      */
     static final class Bar {
         static final int PAGE_MAIN    = 0;
         static final int PAGE_HISTORY = 1;
 
-        /** The piece's name, the top row's title; empty with no piece open. */
-        final String title;
         /** PAGE_MAIN or PAGE_HISTORY (the history view). */
         final int page;
         /** True while the target's preview updates in target view. */
         final boolean updating;
 
         Bar(ByteBuffer b) {
-            title    = string(b);
             page     = b.get() & 0xFF;
             updating = flag(b);
         }

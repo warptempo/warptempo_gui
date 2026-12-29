@@ -106,6 +106,12 @@
          carrying ActivityInfo.CONFIG_ASSETS_PATHS, a hidden bit
          ActivityRecord.shouldRelaunchLocked finds unhandled; CanvasScheme
          reads the roles once).
+         A CHANGE OF THE SYSTEM'S SCREEN ZOOM RESTARTS THE APP TOO, `density`
+         in the list notwithstanding: it carries CONFIG_SMALLEST_SCREEN_SIZE,
+         which the list does not name, so the system relaunches the
+         activity, onDestroy ends the process and the next launch is cold,
+         with no ask, UNSAVED WORK LOST. LEFT AS IT IS (architect 2026-12-29:
+         "The zoom restart, leave it as is. I won't be changing it.").
 
          windowSoftInputMode="adjustNothing": the soft keyboard never resizes
          or pans the window, so the canvas's surface keeps its size. The

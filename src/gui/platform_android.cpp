@@ -473,8 +473,8 @@ int64_t vote_period_ns() {
 // 66.7, 50, 33.3 and 16.7 ms, 15, 20, 30 and 60; on a 120 Hz panel 33.3,
 // 25, 16.7 and 8.3 ms, 30, 40, 60 and 120 (`4` IS FOR SUCH A PANEL, where
 // `3` gives 40 and no other word about 30, architect 2026-12-11: "Agree to
-// all.") — the scanner, a drag under the pen, a pan, a pinch, FOLLOW's
-// scroll, a fling, a spring, a landing and a marker's fade alike. THE
+// all.") — the scanner, a drag under the pen, a pan, a pinch,
+// a fling, a spring, a landing and a marker's fade alike. THE
 // SYSTEM'S MOTION SMOOTHNESS CHOOSES THE PANEL, THE KEY THE REFRESHES PER
 // FRAME (architect 2026-12-10): under Adaptive the panel runs at 90, held
 // there by adopt_window's vote, the panel's top rate (g_panel_top_rate_hz,
@@ -569,8 +569,8 @@ int64_t vote_period_ns() {
 // MEASURED on the tablet 2026-11-16 at two refreshes a frame, flat 45 then
 // (12 s a state, Motion
 // smoothness Adaptive, the panel pinned at 90): a play at fine and at coarse
-// zoom, and a FOLLOW play with MAGNIFY dark and lit, 45.5 fps, every step
-// 21-22 ms, none late (FOLLOW's GPU p50 / max 10 / 12 ms dark, 11 / 14 lit);
+// zoom, and a play scrolling its picture with MAGNIFY dark and lit, 45.5 fps, every step
+// 21-22 ms, none late (the scroll's GPU p50 / max 10 / 12 ms dark, 11 / 14 lit);
 // a pan at a landing 43.7 / 43.5 fps (dark / lit) and between levels
 // 43.6 / 43.7, 22 ms steps with one or two of 33 ms per 12 s (GPU p50 / max
 // 11 / 14 dark and 11 / 13 lit at the landing, 15 / 16 and 20 / 21 between

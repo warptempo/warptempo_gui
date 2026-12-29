@@ -31,7 +31,7 @@
 // lift's delivery) plus the curve's travel so far, through the pan's own
 // placement
 // (Viewport::apply_strip_drag_zoom at the standing level, the lattice kept),
-// so the lattice, the walls and the follow's suspension are the live pan's.
+// so the lattice and the walls are the live pan's.
 //
 // AND THE BARREL'S ZOOM IS ITS COMPANION (architect 2026-12-01: "it should
 // really feel like a companion to the pan"; "We want to mimic the pan as
@@ -94,12 +94,8 @@
 // switch of the tab, of Source / Target, of Warp / Phase, or into or out of
 // the history view: the camera the fling last settled (its seven fields,
 // GuiCanvasScroll::Fling) no longer stands, and it ends instead of
-// re-seating; a page standing over the lanes (canvas_scroll_veiled); and
-// FOLLOW LIT DURING A PLAY (GuiPlaybackLifecycle::toggle_follow): the lit
-// edge resumes the play's follow, which the fling's next placement would
-// suspend again. FOLLOW's scroll is paused while a fling lives, as it is
-// under a contact (main.cpp's pre_paint_advance); after it the play's follow
-// is whatever a pan leaves.
+// re-seating; and a page standing over the lanes (canvas_scroll_veiled). The
+// one body of every end is end_canvas_fling (canvas_scroll.cpp).
 //
 // THE WALLS ARE STOCK'S STRETCH (Android 12 and later). Each end of the song
 // holds one edge effect (GuiEdgeStretch), `at_start` the left wall's (the
@@ -254,7 +250,6 @@ struct AppState;
 struct Viewport;
 class GuiAudio;
 class GuiPlatform;
-class GuiPlayback;
 struct GuiRect;
 
 // THE LIFT'S FLING, AS ANDROID ANSWERED IT (CanvasView; the JNI contract's
@@ -411,14 +406,6 @@ struct GuiCanvasScroll {
     }
 };
 
-// A FLING'S END, every one (the head's WHAT ENDS A FLING): the bit down and,
-// during a play, the playback predictor re-anchored once, as the pan's own
-// end re-anchors it (end_touch_nav: the fling's frames are mid-gesture
-// placements, which skip the resync). Nothing where no fling lives. Defined
-// in canvas_scroll.cpp; its one caller outside it is FOLLOW's lit edge
-// (GuiPlaybackLifecycle::toggle_follow).
-void end_canvas_fling(GuiCanvasScroll& cs, GuiPlayback& playback);
-
 // THE ROWS THAT SCROLL WITH THE SONG, in surface px: from the lane's
 // first row, the surface's first, through the canvas's last, on the
 // waveform area's columns (the panel's whole width) — the whole canvas
@@ -497,9 +484,9 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //     owner's Restore, an animated writer) — the subject is the playhead
 //     alone, which never slides (render.h's THE PLAYHEAD IS THE SLIDER'S
 //     HANDLE), and never leaves its column, so nothing travels —;
-//     playback's cameras, the
-//     launch's centering and FOLLOW's scroll, center_off_screen_launch and
-//     follow_scanner — the picture follows the scanner —; the gesture's own
+//     playback's camera, the
+//     launch's centering, center_off_screen_launch
+//     — the picture stands on the scanner —; the gesture's own
 //     road, apply_strip_drag_zoom; and THE RENDER PLAYER'S LOAD IN PLACE,
 //     load_render_entry_in_place, whose page's leaving is its one motion — a
 //     Load in Place's camera is a redo's of its entry,
@@ -522,8 +509,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // LADDER's THE CAMERA RIDES THE BLEND, below): the two marks are this list's
 // alone, read where the picture is the same. EVERYTHING UNDER
 // THE HAND IS ITS OWN MOTION and passes no act: the pan, the pinch, the
-// barrel's zoom, their fling and stretch. A launch's camera is its centering
-// or FOLLOW's scroll, at once by its mark.
+// barrel's zoom, their fling and stretch. A launch's camera is its
+// centering, at once by its mark.
 //   THE PEN'S TWO ENDS THAT ARE ACTS (architect 2026-12-25; each body opens
 // and closes the bracket itself, begin_camera_act / end_camera_act, the
 // pointer's hooks carrying none): THE VALUE DRAG'S LIFT
@@ -839,8 +826,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //       THE FLUSH: the playhead step's plate-basis read, the history lane's
 //       republish and the history view's selector arm) publishes the landing's
 //       plate to the reader after it. The hold
-//       posture and follow's suspension are the brain's own and
-//       stand as the acts leave them; no frame of the flight writes them. So
+//       posture is the brain's own and
+//       stands as the acts leave it; no frame of the flight writes it. So
 //       an act pressed mid-flight decides as if the move had landed, and its
 //       own move flies from the picture as shown. AND THE BLEND IT CARRIES IS
 //       LANDED BESIDE IT (seat_map_blend), so the act decides on the live
@@ -997,7 +984,7 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // writes no start — a kick's Keep clamp, Magnify's step, the tick's
 // live-total backstop — then moves and clears nothing: it measures the
 // camera shown against its own domain's total, 1), and each frame's
-// placement keeps the hold posture and follow's suspension as they stood.
+// placement keeps the hold posture as it stood.
 // ITS AT-REST TEST is SpringForce's, its minimum visible change the canvas's
 // quarter of a device px (the scrim's and Magnify's) of the picture's travel
 // near the landing for a unit of s: |start1 − start0| / q1 px for a scroll,
@@ -1009,9 +996,7 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // the landing moves nothing by a visible amount (fly_camera). It runs with
 // Magnify's spring, the scrim's, a
 // flag's corners and every flag motion, its own act's and an earlier
-// act's, and stops none of them (THE LADDER);
-// FOLLOW's scroll is paused while it flies, as under a fling (main.cpp's
-// pre-paint).
+// act's, and stops none of them (THE LADDER).
 //
 // 5. WHAT ENDS IT, AND HOW. ITS REST: the landing written back (land), an
 // edge it fed finished with it (its excess is by then under the least visible
@@ -1026,8 +1011,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // setScrollState(SCROLL_STATE_DRAGGING) stops the settling scroller where it
 // stands; SETTLING is a fling's and a smoothScrollBy's alike), so the camera
 // never moves under a contact and the brain's camera becomes the one shown:
-// the chokepoint's rule for a changed camera then puts the hold out and
-// suspends follow (catch_canvas_scroll); where it carried the map's blend
+// the chokepoint's rule for a changed camera then puts the hold out
+// (catch_canvas_scroll); where it carried the map's blend
 // the catch lands that blend, and the camera shown is measured against the
 // live song's walls from that instant (stop_camera_flight). THERE THE CAMERA SHOWN IS THE WALL,
 // AND AN EDGE THE FLIGHT FED STANDS SHOWING at the distance it has, passing
@@ -1043,7 +1028,7 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // bounded plays), and each lands a standing flight before it reads or parks
 // a camera (land_camera_flight_ahead, its two seats); no other road outside
 // the three hooks writes the camera or the picture while a flight can stand
-// (a worker's completion writes neither; FOLLOW's scroll is paused), and a
+// (a worker's completion writes neither), and a
 // writer that did would end it where it left the camera
 // (camera_flight_overtaken, no landing seated over another picture), an edge
 // it fed handed to the stock road as at the catch. AN ACT

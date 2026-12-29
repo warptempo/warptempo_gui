@@ -234,12 +234,7 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
     // grid-iterations lock, whose gate falls through to this list.
     const bool is_center =
         (key == GuiKeys::C && !ctrl && !shift && !alt);
-    // FOLLOW, bare `f` (architect 2026-09-23): a sticky lamp about the
-    // camera during playback, authoring nothing the lock protects, so it is
-    // admitted on a locked tab and under the grid-iterations lock.
-    const bool is_follow =
-        (key == GuiKeys::F && !ctrl && !shift && !alt);
-    // RESTRICT, bare `r` (architect 2026-10-29): Follow's radio partner, a
+    // RESTRICT, bare `r` (architect 2026-10-29): a
     // sticky lamp about where the user's play may run, authoring nothing
     // the lock protects, so it is admitted on a locked tab and under the
     // grid-iterations lock, whose gate falls through to this list.
@@ -462,7 +457,7 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
              is_playhead_step ||
              is_home_end ||
              is_waveform_magnification ||
-             is_center || is_follow || is_restrict ||
+             is_center || is_restrict ||
              is_view_selector || is_tab_selector ||
              is_tab_cycle || is_march ||
              is_save || is_publish || is_render || is_render_misc ||
@@ -1391,8 +1386,8 @@ void GuiInputHandler::open_history_mode_fresh() {
     // armed. In here TRIM stays dark (its key off the view's allowlist); ADD
     // SEL may be lit again for the diff flags (bare `k`), its click and its
     // waveform sweep building the view's own selection (architect
-    // 2026-11-27, GuiInputHandler::touch_sweep_armed). FOLLOW AND
-    // RESTRICT ARE LEFT AS THEY STAND: a lit one stays lit through the view
+    // 2026-11-27, GuiInputHandler::touch_sweep_armed). RESTRICT IS LEFT AS
+    // IT STANDS: a lit one stays lit through the view
     // and does nothing there (its chord off the allowlist, its seat a
     // stand-in's, the view having no playback) and acts again on leaving.
     darken_sweep_lamps();
@@ -2635,8 +2630,8 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 // function's declaration comment carries the membership; this gate never sees
 // any of it.
 //
-// WHAT IS DELIBERATELY OUT, beyond the obvious authoring chords: `f` (a
-// session-state toggle), `o` and bare `m`, THE SCORE
+// WHAT IS DELIBERATELY OUT, beyond the obvious authoring chords: `r` (a
+// lamp about playback), `o` and bare `m`, THE SCORE
 // VIEWER (architect 2026-10-26: the `h` view is a view of its own, so the
 // viewer does not open over it; the SCORE key is hidden in here by the
 // derived partition, Settings' own answer). (BARE LEFT / RIGHT, the view's
@@ -8767,8 +8762,8 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
     // tick's publish (ui_snapshot.cpp's write_keys).
     //
     // THE RADIO WITH TRIM (architect 2026-11-10, "1 radio"):
-    // the lit edge puts the TRIM arm lamp out through its one writer, as
-    // FOLLOW's puts RESTRICT out (toggle_follow) — each lamp arms the
+    // the lit edge puts the TRIM arm lamp out through its one writer
+    // — each lamp arms the
     // next waveform drag, the two sweeps one drag apart; TRIM's key darkens
     // at the same publish. The off edge puts nothing
     // out. In the `h` view TRIM stands dark: the view's entry puts it out
@@ -9928,19 +9923,9 @@ void GuiInputHandler::handle_plain_bare_keys(GuiKey key) {
         run_waveform_lane_playhead_step(
             horizontal_arrow_step(+1, app.active_markers_view));
         break;
-    case GuiKeys::F:
-        // Toggle the follow lamp (architect 2026-09-23). The whole body lives
-        // in GuiPlaybackLifecycle::toggle_follow, shared with the chrome
-        // key's chord and, for its lit edge alone, the open's
-        // seat (seat_lit_lamps). History-less, legal on a locked tab and
-        // under the grid-iterations lock; refused in the `h` view at that
-        // mode's allowlist, where a lit lamp stays lit, doing nothing
-        // (architect 2026-11-25).
-        playback_lifecycle.toggle_follow();
-        break;
     case GuiKeys::R:
-        // Toggle the restrict lamp (architect 2026-10-29), Follow's radio
-        // partner. The whole body lives in GuiPlaybackLifecycle::
+        // Toggle the restrict lamp (architect 2026-10-29).
+        // The whole body lives in GuiPlaybackLifecycle::
         // toggle_restrict, shared with the chrome key's
         // chord and, for its lit edge alone, the open's seat
         // (seat_lit_lamps). History-less, legal on a locked tab and

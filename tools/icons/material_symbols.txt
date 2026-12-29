@@ -21,9 +21,11 @@
 #     system's own bar draws its battery's (StatusRow's class comment);
 #   `lit`, the outlined face, the filled one and the toggle selector between
 #     them, for a key that can stand LIT, a toggle icon button: the lamps,
-#     the radio pairs' members, the overlays' openers and the player's two
-#     lamps, Repeat One and Archive, redesign_button_selected in app_state.h,
-#     AppState::RenderPlayer::repeat_one and AppState::RenderPlayer::folder
+#     the radio pairs' members, the overlays' openers, the player's two
+#     lamps, Repeat One and Archive, and a menu's key while a member of its
+#     menu is lit, redesign_button_selected in app_state.h,
+#     AppState::RenderPlayer::repeat_one, AppState::RenderPlayer::folder and
+#     MainPageSurface.Family
 #     (the container and the glyph's color
 #     the button's style's, apk/res/values/styles.xml); WHERE THE GLYPH HAS
 #     NO FILLED FACE OF ITS OWN, its FILL 1 drawing its outlined one, the semibold face (weight 600) stands in the
@@ -32,7 +34,8 @@
 #     2026-12-02: "just follow the spec"): the importer decides it by
 #     comparing the drawings, and a line names nothing of it;
 #   `outlined`, the outlined face alone, for an icon that is no icon button:
-#     a list row's leading icon;
+#     a list row's leading icon, a menu's row among them (its check the
+#     menu's own);
 # then free words naming the key, face or row it serves. A glyph serving
 # several has a line for each; it is imported once, with every face any of
 # its lines takes. ONE LINE says `launcher` in place of the faces: its
@@ -65,6 +68,12 @@
 # Previous wear chevrons, Previous / Next Marker the chevron at a bar, and
 # Jump to Defining Marker's drawing carries one; Down / Up and Left / Right
 # wear stemmed arrows.
+#
+# A MENU'S KEY WEARS A GLYPH OF ITS OWN, ONE NO ROW OF ITS MENU WEARS
+# (architect 2026-12-02: the key "that sits on the top row, that should have a
+# different face from all the others"; MainPageSurface's THE TWO MENUS): the
+# lines of Iterations (`function`, his pick, architect 2026-12-29) and Phase
+# Reset Clipboard name glyphs that no line of THE MENUS' ROWS names.
 
 ## The status row
 bolt                        filled    The battery's pill, plugged and charging (no icon button)
@@ -80,13 +89,10 @@ undo                        filled    Undo
 redo                        filled    Redo
 fiber_manual_record         filled    Render
 volume_up                   lit       Magnify
-step                        lit       Follow
 #own restrict               lit       Restrict
 content_cut                 lit       Trim
 bookmark                    lit       Presets (door)
-music_note                  lit       BPM Iterations (door)
-grid_on                     lit       Grid Iterations
-cleaning_services           filled    Flatten
+function                    lit       Iterations (the menu's key, lit while Grid Iterations is, or BPM Iterations under its page)
 headphones                  lit       Play Renders (door)
 lock                        lit       Read-Only, lit face
 music_note_2                lit       Score (door)
@@ -109,8 +115,7 @@ navigate_next               filled    Newer
 check                       filled    Load in Place
 
 ## The bottom row
-content_copy                filled    Copy Phase Resets
-content_paste               filled    Paste Phase Resets (its hold: Paste Phase Reset State)
+assignment                  filled    Phase Reset Clipboard (the menu's key)
 skip_previous               filled    Go to Start
 skip_next                   filled    Go to End
 add                         filled    Drop Marker
@@ -131,6 +136,14 @@ arrow_back                  filled    Left
 arrow_forward               filled    Right
 play_arrow                  filled    Play
 stop                        filled    Play, face while playing: Stop
+
+## The menus' rows
+music_note                  outlined  Iterations: BPM Iterations (door)
+grid_on                     outlined  Iterations: Grid Iterations
+cleaning_services           outlined  Iterations: Flatten
+content_copy                outlined  Phase Reset Clipboard: Copy
+content_paste               outlined  Phase Reset Clipboard: Paste
+content_paste_go            outlined  Phase Reset Clipboard: Paste State
 
 ## Render player
 arrow_back                  filled    The page's top bar: the player's lit opener

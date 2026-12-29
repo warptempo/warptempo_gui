@@ -25,9 +25,8 @@
 //   KEYS     every roster key's face (present, enabled, lit, drawing, glyph,
 //            hold), its hover name's words, Save's dirty dot and its seat in
 //            the view that stands;
-//   BAR      the piece's name (the top row's title after Open), the page
-//            (main or the history view) and whether the target's preview
-//            updates (the indicator beside the timestamp; both
+//   BAR      the page (main or the history view) and whether the target's
+//            preview updates (the indicator beside the timestamp,
 //            apk/res/layout/main.xml's head);
 //   OVERLAY  the standing overlay: its rows, its highlight and its buttons;
 //   MODAL    the question or the progress page that stands;
@@ -48,9 +47,7 @@
 // gone. The process line, gone. The history walk, none of that stuff is
 // really that important."). The update's indicator in the BAR section is
 // no line: a stock loading indicator with no words on screen, its words its
-// content description (MainPageSurface's THE UPDATE'S INDICATOR); nor is
-// the piece's name, the top row's title, which names the piece open and
-// changes only at an open.
+// content description (MainPageSurface's THE UPDATE'S INDICATOR).
 
 #include "app_state.h"
 
