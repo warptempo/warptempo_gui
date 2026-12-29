@@ -95,12 +95,16 @@ struct GuiUiCommand {
         // listing's id (the OVERLAY section's `listing`, RowTap's own), `a`
         // the row's index, `b` the stop the handle stands on (an index into
         // the row's stops, the OVERLAY section's per-row `stop`), `flags`
-        // the phase (kSlide*): Move at each stop the held handle comes to,
-        // End at its lift with the stop it is lifted on. A MOVE IS IN FORCE
-        // AT ONCE AND WRITES NOTHING; THE END COMMITS (a tap on the track
-        // is a Move and an End). NO BEGIN: the handle's taking changes
-        // nothing — nothing pauses under it, as a scrub's sound does — so
-        // it sends nothing.
+        // the phase (kSlide*): Move at each change of the held handle's
+        // stop, End at the end of its touch with the stop it is lifted on.
+        // A MOVE WRITES NOTHING AND ITS VALUE IS IN FORCE FROM THE NEXT
+        // TICK, which reads the newest alone (several Moves between two
+        // ticks show and sound as the last); THE END COMMITS, and writes
+        // only a changed value. A tap on the track at another stop is a
+        // Move and an End, a tap on the stop the handle stands on the End
+        // alone; a change with no touch is the End alone. NO BEGIN: the
+        // handle's taking changes nothing — nothing pauses under it, as a
+        // scrub's sound does — so it sends nothing.
         RowSlide = 10,
     };
     Kind        kind    = Kind::KeyTap;

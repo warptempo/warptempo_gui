@@ -68,10 +68,13 @@
 //                            playing; renders and the engine are untouched
 //                            ... the voice is now 0 dB plus this trim.
 //                            Purpose: car knob at 30, trimmed down by
-//                            ear."): the level everything the device sounds
-//                            is played at, in dB under full scale
-//                            (playback_common.h's THE VOICE, THE TRIM AND
-//                            THE CLIP) — one of 31 words, `-3.0` to `0.0`
+//                            ear."): A GAIN, in dB, applied to everything
+//                            the device sounds, relative to the files as
+//                            they are and no level under full scale (a
+//                            passage at -12 dBFS sounds at -15 under a trim
+//                            of -3.0; playback_common.h's THE VOICE, THE
+//                            TRIM AND THE CLIP) — one of 31 words, `-3.0`
+//                            to `0.0`
 //                            in steps of 0.1 (parse_playback_trim below),
 //                            held as whole tenths of a dB. IN FORCE AT
 //                            ONCE: gui_main hands the engine the value at
@@ -460,9 +463,12 @@ inline std::optional<int> parse_frame_beat(std::string_view v) {
 // space: the reader admits exactly what the writer spells, anything else the
 // launch's hard fail as every key's off-spelling is. THE VALUE IS HELD AS
 // WHOLE TENTHS OF A dB, an int from kPlaybackTrimMinTenths to
-// kPlaybackTrimMaxTenths, so nothing here or downstream compares a float;
-// the linear gain is derived from the tenths at one site, the engine's seat
-// (playback_set_trim, playback_common.cpp).
+// kPlaybackTrimMaxTenths, so the value's own questions — the grammar, the
+// commit's unchanged test, the seat's — are asked of whole numbers; the
+// linear gain is derived from the tenths at one site, the engine's seat
+// (playback_set_trim, playback_common.cpp), and that gain is a float the
+// audio thread holds against the one it last applied
+// (playback_trim_block).
 inline constexpr int kPlaybackTrimMinTenths = -30;
 inline constexpr int kPlaybackTrimMaxTenths = 0;
 inline constexpr const char* kPlaybackTrimGrammarReason =

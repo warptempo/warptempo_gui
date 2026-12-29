@@ -39,7 +39,8 @@
 // with the rule you suggest"). THE RULE'S ONE STATEMENT; the surfaces cite
 // it. The pages: THE RENDER PLAYER (its keys and scrub at the foot,
 // PlayerSurface.java), THE SETTINGS PAGE (its rows opening their own
-// editors and lists, PickerSettingsSurface.java), THE TRIM PRESETS LIST
+// editors and lists, a slider key's row its slider in place,
+// PickerSettingsSurface.java), THE TRIM PRESETS LIST
 // (its keys at the foot, PresetsBpmSurface.java), THE BPM FORM (its rows
 // opening their fields' editors, its Render at the foot, architect
 // 2026-12-01; PresetsBpmSurface.java) and THE PROJECT PICKER, a page by his

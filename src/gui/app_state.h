@@ -1981,7 +1981,9 @@ enum class RedesignButton {
     // just move settings to its own place"):
     // bare `;`, THE SETTINGS PAGE (architect 2026-10-28: the editor's keys
     // as `key=value` rows in the folder overlay, a row opening the settings
-    // editor on its key, prefilled with its value — open_settings_page).
+    // editor on its key, prefilled with its value, or its key's value list,
+    // or, a slider key's, carrying its slider and opening nothing —
+    // open_settings_page).
     // The key IS the chord, its plain press alone ("plain press only.
     // retire long press"), so it greys exactly where
     // `;` refuses — the `h` view (off that mode's allowlist, through the
@@ -8020,7 +8022,10 @@ struct AppState {
         // place of the config's (write_overlay) and the device sounds it
         // (sounding_playback_trim_tenths, settings_editor.h); THE CONFIG
         // KEEPS ITS OWN VALUE UNTIL THE LIFT. IT CANNOT OUTLIVE ITS DRAG:
-        // the lift's command ends it wherever that command's listing still
+        // the surface sends one End for every touch that took the handle,
+        // at its lift or its cancel, whatever the slider's library calls
+        // (PickerSettingsSurface's SliderHolder), and that command ends the
+        // hold wherever its listing still
         // stands (over a question too, where it commits nothing), and it is
         // a field of the listing's own overlay, so a drag whose lift finds
         // another listing or none — the page closed, or rebuilt, under the

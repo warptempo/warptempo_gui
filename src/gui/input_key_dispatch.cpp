@@ -6575,10 +6575,12 @@ void GuiInputHandler::settings_page_commit(int index) {
 // neither has a producer). HELD: the overlay's hold takes the row and the
 // word (AppState::FolderOverlay::slider_hold) and NOTHING IS WRITTEN — the
 // row's value line shows the word at the next publish and the tick hands the
-// engine its gain (sounding_playback_trim_tenths), so each value the handle
-// comes to sounds at once. LIFTED: the hold ends and the word is committed
+// engine its gain (sounding_playback_trim_tenths), so the value the handle
+// stands on sounds from the next tick (of several taken between two ticks,
+// the last). LIFTED: the hold ends and the word is committed
 // through the device keys' one body (GuiSettingsEditor::
-// apply_device_setting: the live struct, THE CONFIG FILE'S ONE WRITE, a
+// apply_device_setting: the live struct, THE CONFIG FILE'S ONE WRITE and
+// only for a changed value, a
 // failed write its card, no card on success; the value the key already
 // holds the unchanged no-op), then the row's line is spelled anew from the
 // key (setting_line), IN PLACE UNDER THE LISTING IT STANDS IN: the rows are

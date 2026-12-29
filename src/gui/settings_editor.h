@@ -104,8 +104,9 @@
 //    2026-12-04: no notice, no restart prompt), its settings row saying so
 //    always (READ AT THE LAUNCH, at kSettingsEditorKeys); playback_trim at
 //    once, no card: the tick hands the engine the struct's value at its
-//    next pass (main.cpp's refresh_playback_trim), and the value was
-//    already sounding under the held handle (THE SLIDER KEYS, below).
+//    next pass (main.cpp's refresh_playback_trim), the value a held handle
+//    was sounding already where a tick fell inside its hold (THE SLIDER
+//    KEYS, below).
 // NO LOCK REFUSES A COMMIT HERE (architect 2026-09-04: the lock governs the
 // keys, not the surface): read-only protects the piece's authored content,
 // and the device keys belong to no piece, so they commit on a locked tab.
@@ -259,12 +260,15 @@ inline bool settings_key_has_value_list(std::string_view key) {
 // AND OPENS NOTHING (an inert row, folder_overlay::row_is_inert): the
 // slider alone acts, by the RowSlide command
 // (GuiInputHandler::settings_page_slide). LIVE, AND WRITTEN AT THE LIFT:
-// each value the held handle crosses is in force at once — the row's value
-// line shows it and the device sounds it, both off the handle's hold
-// (AppState::FolderOverlay::slider_hold, where the rule that it cannot
-// outlive its drag is stated) — and THE DEVICE CONFIG IS WRITTEN ONCE, AT
-// THE LIFT, through apply_device_setting, the device keys' one body, no
-// card on success. Material's own rule for the component (Sliders,
+// the value the held handle stands on is in force from the next tick — the
+// row's value line shows it and the device sounds it, both off the handle's
+// hold (AppState::FolderOverlay::slider_hold, where the rule that it cannot
+// outlive its drag is stated; the tick reads the hold as it stands, so of
+// several values taken between two ticks the last alone is shown and
+// sounded) — and THE DEVICE CONFIG IS WRITTEN AT THE LIFT ALONE, ONCE, AND
+// ONLY FOR A CHANGED VALUE (a handle lifted on the value the key holds
+// writes nothing), through apply_device_setting, the device keys' one body,
+// no card on success. Material's own rule for the component (Sliders,
 // Guidelines, read): "Changes made with sliders must take effect
 // immediately, so people can understand the effects of their selection as
 // they're moving the slider". THE SLIDER IS THE KEY'S ONE DOOR: its row

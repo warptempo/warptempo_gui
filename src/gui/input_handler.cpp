@@ -1556,7 +1556,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // BARE `;` OPENS THE SETTINGS PAGE (architect 2026-10-28), the Settings
     // button's plain press dispatching the same chord: the editor's keys as
     // `key=value` rows in the folder overlay, a row's tap opening its value's
-    // sub-page or value list (open_settings_page, the contract at the
+    // sub-page or value list, a slider key's row taking no tap and its
+    // slider acting in place (open_settings_page, the contract at the
     // declaration). The page's open stops no play (architect 2026-12-29;
     // the decision table at GuiPlaybackLifecycle::
     // stop_playback_for_modal_open). THE KEY REACHES THE OPENER ON A LOCKED TAB

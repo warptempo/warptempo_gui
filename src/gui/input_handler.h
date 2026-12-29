@@ -3032,8 +3032,10 @@ private:
     //   press"; no title rows, 2026-11-22) — the
     //   Settings key and bare `;`, one chord (the key's tap dispatches it;
     //   it admits no modifier, and Shift+; binds
-    //   nothing). It authors nothing itself — its rows open the editor,
-    //   whose commit arms carry the locks per key — so the read-only
+    //   nothing). It authors nothing of the piece — its rows open the
+    //   editor or a value list, or carry a slider that acts in place
+    //   (settings_page_slide), and every key they write is the device's,
+    //   which no lock protects — so the read-only
     //   allowlist admits `;` and the iteration lock inherits it; the `h`
     //   view refuses it.
     //     open_settings_page: the opener, open_project_picker's own guards
@@ -3081,9 +3083,10 @@ private:
     //       its one road: row `index`'s handle on `stop` of the key's stops
     //       (settings_slider_stops), held or lifted. Held, the overlay's
     //       hold takes the value and nothing is written: the row shows it
-    //       and the device sounds it at once. Lifted, the hold ends and the
-    //       value is committed through GuiSettingsEditor::
-    //       apply_device_setting, the config's one write, and the row's
+    //       and the device sounds it from the next tick. Lifted, the hold
+    //       ends and the value is committed through GuiSettingsEditor::
+    //       apply_device_setting, the config's one write, made only for a
+    //       changed value, and the row's
     //       line spelled anew in place, under the same listing.
     //
     //   THE VALUE LIST (architect 2026-10-25: "maybe a drop
@@ -3373,7 +3376,8 @@ private:
     // line stands unchanged, and both roads commit
     // through the one body (GuiSettingsEditor::apply_device_setting), so
     // they cannot drift. THE SETTINGS PAGE IS NO SECOND ROAD: its rows open
-    // the one editor or a value list.
+    // the one editor or a value list, or carry the key's slider, each key
+    // by its one door.
     void open_project_picker(
         std::optional<std::string_view> return_seat = std::nullopt);
     void build_project_rows(AppState::FolderOverlay::Owner owner);

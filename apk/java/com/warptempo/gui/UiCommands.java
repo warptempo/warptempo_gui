@@ -128,10 +128,12 @@ final class UiCommands {
     /**
      * A LIST ROW'S SLIDER: UiModels.Overlay.listing, the row's index and
      * the stop the handle stands on (an index into UiModels.Row.stops).
-     * Move at each stop the held handle comes to: the value is in force at
-     * once and nothing is written. End at its lift, with the stop it is
-     * lifted on: the value is committed. A tap on the track is a Move and
-     * an End; the handle's taking sends nothing.
+     * Move at each change of the held handle's stop: the native side puts
+     * the newest value in force at its next tick and writes nothing. End
+     * at its lift, with the stop it is lifted on: the value is committed. A
+     * tap on the track at another stop is a Move and an End, a tap on the
+     * stop the handle stands on the End alone; the handle's taking sends
+     * nothing.
      */
     static void rowSlideMove(long listing, int row, int stop) {
         nativeCommand(KIND_ROW_SLIDE, listing, row, stop, SLIDE_MOVE, null);

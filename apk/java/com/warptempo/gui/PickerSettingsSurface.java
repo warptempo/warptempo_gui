@@ -2,6 +2,7 @@ package com.warptempo.gui;
 
 import android.content.DialogInterface;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -170,21 +171,27 @@ import java.util.function.Consumer;
  * slider alone acts. ITS ACCESSIBILITY LABEL IS THE ROW'S NAME (ScrubFoot's
  * class comment has the spec's sentence and the library's road, the
  * slider's content description). LIVE, AND WRITTEN AT THE LIFT
- * (UiCommands.rowSlideMove / rowSlideEnd): each stop the held handle comes
- * to is sent as a Move, which the native side puts in force at once, and
- * the stop it is lifted on as the End, which commits it; a tap on the track
- * is both, and a change with no touch (the accessibility node's step) is an
- * End alone. Material's Sliders guidelines (read): "Changes made with
- * sliders must take effect immediately, so people can understand the
- * effects of their selection as they're moving the slider". THE HANDLE
- * FOLLOWS THE MODEL WHILE NO DRAG HOLDS IT: while one does the model does
- * not move it, and each Move's own model, which names the row held
- * (Row.held), rebinds the row in its holder (PageAdapter.refresh), so the
- * drag survives its own models; after a lift that followed a Move the
- * handle stays where it was lifted until the model says the handle is let
- * go, the lift's own answer, and is seated from that one (an older model
- * still on its way names the row held and seats nothing). Every command
- * carries the listing the row was bound under.
+ * (UiCommands.rowSlideMove / rowSlideEnd): each change of the handle's stop
+ * under a touch is sent as a Move, which the native side puts in force, and
+ * the stop it is lifted on as the End, which commits it. A TAP ON THE TRACK
+ * AT ANOTHER STOP IS A MOVE AND AN END, sent together; A TAP ON THE STOP
+ * THE HANDLE STANDS ON IS THE END ALONE (the library sends no change for an
+ * unchanged stop, BaseSlider.snapThumbToValue, read); a change with no
+ * touch (the accessibility node's step) is an End alone. EVERY TOUCH THAT
+ * TOOK THE HANDLE SENDS ITS ONE END, at its lift or its cancel, whatever
+ * the library calls (SliderHolder's touch listener says how and why).
+ * Material's Sliders guidelines (read): "Changes made with sliders must
+ * take effect immediately, so people can understand the effects of their
+ * selection as they're moving the slider". THE HANDLE FOLLOWS THE MODEL
+ * WHILE NO DRAG HOLDS IT: while one does the model does not move it, and a
+ * model that names the row held (Row.held: the native side publishes at
+ * its tick, so several Moves between two ticks come back as one model, and
+ * a tap's Move and End as the End's alone) rebinds the row in its holder
+ * (PageAdapter.refresh), so the drag survives its own models; after a lift
+ * that followed a Move the handle stays where it was lifted until a model
+ * says the handle is let go, the lift's own answer, and is seated from that
+ * one (an older model still on its way names the row held and seats
+ * nothing). Every command carries the listing the row was bound under.
  *
  * <p>THE MODEL CLOSES THE DIALOG AND EACH PAGE, whoever closed them (the
  * leave button, the lit opener key, a reopen). Each is built only once the
@@ -658,10 +665,10 @@ final class PickerSettingsSurface implements UiSurface {
         private UiModels.Row row;
         private long listing;
 
-        // A DRAG: from the handle's taking to its lift, under the listing
-        // of its taking, and whether it sent a Move; `lifted` from a lift
-        // that followed a Move until the model says the handle is let go
-        // (show).
+        // A DRAG: from the handle's taking to the end of its touch (endDrag),
+        // under the listing of its taking, and whether it sent a Move;
+        // `lifted` from a lift that followed a Move until the model says the
+        // handle is let go (show).
         private boolean dragging;
         private long dragListing;
         private boolean dragMoved;
@@ -687,21 +694,44 @@ final class PickerSettingsSurface implements UiSurface {
                     dragListing = listing;
                 }
 
-                // THE LIFT COMMITS, on the stop the handle is lifted on (a
-                // cancelled touch is lifted where it was taken: the library
-                // puts the handle back first). After a Move the handle
-                // waits there for the lift's own model (show); a lift
-                // under another listing than the drag's is sent to no
-                // page, so the handle goes back on the model at once.
+                // THE LIBRARY'S OWN WORD FOR THE LIFT: the drag's end
+                // (endDrag), where it says it.
                 @Override
                 public void onStopTrackingTouch(@NonNull Slider s) {
-                    if (!dragging) return;
-                    dragging = false;
-                    send(true, Math.round(s.getValue()), dragListing);
-                    lifted = dragMoved && dragListing == listing;
-                    dragMoved = false;
-                    if (!lifted) seat();
+                    endDrag();
                 }
+            });
+            // THE DRAG ENDS AT EVERY LIFT AND CANCEL OF THE SLIDER'S TOUCH,
+            // WHATEVER THE LIBRARY CALLS OR SKIPS: the listener hands each
+            // event to the slider itself, answers as the slider answered,
+            // and after an UP or a CANCEL ends the drag (endDrag, which the
+            // library's own stop, called inside that handling, has already
+            // run on the ordinary lift: one End a touch, never two). THE
+            // LIBRARY CAN SKIP ITS STOP AT AN UP: it calls it only while
+            // its active thumb stands (BaseSlider.onTouchEvent's ACTION_UP),
+            // and two things take the active thumb down under a touch, the
+            // delayed reset an accessibility scroll step schedules, 10 s or
+            // more behind it and removed by no touch (scheduleTooltipTimeout,
+            // resetActiveThumbIndex), and the slider's loss of focus
+            // (onFocusChanged; Material Components 1.14.0, all read). The
+            // native hold would then stand past the lift with nothing
+            // written, so the end is taken here, off the touch itself. (A
+            // pen that moves again after that reset meets the library's
+            // own fault, an index of -1 in its snap; that is the library's
+            // and nothing here answers it.) THE ONE EVENT THE SLIDER
+            // DECLINES, a move inside the slop while its list could scroll,
+            // returns before it changes anything, so the platform's second
+            // offer of a declined event to the slider changes nothing
+            // either (View.dispatchTouchEvent offers the view's own
+            // onTouchEvent whatever a listener declines; read).
+            slider.setOnTouchListener((v, e) -> {
+                final boolean taken = v.onTouchEvent(e);
+                final int action = e.getActionMasked();
+                if (action == MotionEvent.ACTION_UP
+                        || action == MotionEvent.ACTION_CANCEL) {
+                    endDrag();
+                }
+                return taken;
             });
             slider.addOnChangeListener((s, at, fromUser) -> {
                 if (!fromUser) return;
@@ -714,6 +744,23 @@ final class PickerSettingsSurface implements UiSurface {
                 dragMoved = true;
                 send(false, Math.round(at), dragListing);
             });
+        }
+
+        // THE DRAG'S END, ONCE A TOUCH (its two callers: the library's stop
+        // and the touch listener's UP and CANCEL): THE LIFT COMMITS, on the
+        // stop the handle stands on (a cancelled touch is lifted where it
+        // was taken: the library puts the handle back first). After a Move
+        // the handle waits there for the lift's own model (show); a lift
+        // under another listing than the drag's is sent to no page, so the
+        // handle goes back on the model at once. Nothing where no drag
+        // stands.
+        private void endDrag() {
+            if (!dragging) return;
+            dragging = false;
+            send(true, Math.round(slider.getValue()), dragListing);
+            lifted = dragMoved && dragListing == listing;
+            dragMoved = false;
+            if (!lifted) seat();
         }
 
         // The slider's command, a Move or the End, for the row this holder

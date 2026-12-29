@@ -55,7 +55,9 @@
 // player's item and a score's soundtrack are all the one bound buffer's
 // block (GuiBoundAudio, playback.h). NOTHING WRITTEN TAKES IT: a render,
 // the engine and every file are as they were. At a trim of 0.0 the gain is
-// exactly 1 and the block is left as the render body wrote it. Every
+// exactly 1, and a block that also follows one ended at 1 is left as the
+// render body wrote it (the one block that returns from a trim to 0.0 is
+// ramped up to 1, as every change is). Every
 // callback, on BOTH of its arms — the silence arm between plays and the
 // render body's — CLIPS the block the engine just wrote: every sample
 // clamped to [-1, 1] (playback_clip_block below), always. The silence arm
@@ -442,8 +444,11 @@ struct GuiPlaybackState {
     // playback_trim_block, its one reader and its one writer while a
     // callback can run): the gain the last render-arm block ended at, which
     // the next one starts from. Bind seats it at the gain published then
-    // (playback_set_trim's), so an engine's first block ramps from nothing;
-    // rebind leaves it, the trim being no fact of the buffer.
+    // (playback_set_trim's), so an engine's first block is flat at that
+    // gain, and ramps only where the published gain has moved since the
+    // bind; rebind leaves it, the trim being no fact of the buffer, so the
+    // first block of a rebound buffer starts from the gain the last block
+    // before it ended at.
     float trim_applied = 1.0f;
 };
 
@@ -477,8 +482,10 @@ void playback_set_trim(int tenths);
 // of the block the render body just wrote multiplied by the trim's gain —
 // called on the callback's render arm alone, just ahead of the clip. THE
 // GAIN IS LOADED ONCE A CALLBACK and held against the gain this thread last
-// applied (GuiPlaybackState::trim_applied). EQUAL: the block is multiplied
-// flat, and LEFT AS IT IS at exactly 1. DIFFERENT: the block RAMPS LINEARLY
+// applied (GuiPlaybackState::trim_applied), two floats compared for
+// equality. EQUAL: the block is multiplied
+// flat, and LEFT AS IT IS where both are exactly 1. DIFFERENT: the block
+// RAMPS LINEARLY
 // from the applied gain to the published one across its frames, its last
 // frame standing at the new gain, which the next block goes on at — so a
 // trim moved while it sounds never steps the waveform (a tap on the slider's

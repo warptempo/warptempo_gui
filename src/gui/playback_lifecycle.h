@@ -431,8 +431,12 @@ struct GuiPlaybackLifecycle {
     //     dropped under the page as under every overlay
     //     (GuiCarTransport::admits), so the sound ends at its window's end
     //     (the car's loop of the trim has none), at a typed row's dialog or
-    //     another modal's open, or on the main page once the page is left. NO A/B AUDITION REACHES THE PAGE: its opener's key is a
-    //     bound chord, which ends a standing act ahead of every gate
+    //     another modal's open, AT A LOSS OF THE AUDIO FOCUS (Android's
+    //     imposed interrupt, no key: the one arm of the console's that
+    //     passes its gate under the page and the value list,
+    //     GuiCarTransport::on_media_command), or on the main page once the
+    //     page is left. NO A/B AUDITION REACHES THE PAGE: its opener's key
+    //     is a bound chord, which ends a standing act ahead of every gate
     //     (GuiInputHandler::on_key's hands-off rule), and the editor's
     //     return finds none.
     // REFUSAL-GATED (the standing rule): the stop is the price of an OPEN, so

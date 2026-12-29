@@ -360,7 +360,9 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
     // CARD, the row's own value line and the sound being the answer. Its
     // one door is its settings row's slider at the handle's lift
     // (GuiInputHandler::settings_page_slide), under whose hold the value
-    // was sounding already; a lift on the value the config holds is the
+    // was sounding already where a tick fell inside the hold (a tap's Move
+    // and End can land inside one tick, and the value then first sounds
+    // from the struct); a lift on the value the config holds is the
     // unchanged no-op and writes nothing.
     if (key == "playback_trim") {
         const std::optional<int> tenths = parse_playback_trim(value);
@@ -372,8 +374,8 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
         return applied();
     }
 
-    // THE TWO TYPED KEYS, the last two of the four (every door hands a
-    // device key, the contract at the declaration).
+    // THE TWO TYPED KEYS, the two of the four no arm above has answered
+    // (every door hands a device key, the contract at the declaration).
     assert((key == "projects_repo" || key == "projects_path") &&
            "a device key reaches the device body");
     std::string* live    = &app.device_config->projects_path;
