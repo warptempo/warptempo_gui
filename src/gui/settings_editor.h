@@ -366,7 +366,8 @@ inline constexpr SettingsKeyName kSettingsKeyNames[] = {
     {"projects_repo", "Projects Repository"},
     {"projects_path", "Projects Path"},
     {"frame_beat", "Refreshes per Frame"},
-    {"playback_trims", "Playback Trim"},
+    // "Gain": on screen the render trim owns the word trim; the key and every identifier keep it (architect 2026-12-29).
+    {"playback_trims", "Playback Gain"},
 };
 // THE ROW NAME of `key`, empty for a key the page does not list.
 inline constexpr std::string_view settings_key_name(std::string_view key) {
