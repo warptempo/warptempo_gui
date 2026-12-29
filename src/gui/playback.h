@@ -12,7 +12,7 @@
 // stop()+shutdown() before tearing down the source.
 //
 // THE DEVICE CARRIES ONE VOICE, the engine's own, AT 0 dB PLUS THE DEVICE'S
-// PLAYBACK TRIM (architect 2026-12-29: one gain, 0.0 down to -3.0 dB,
+// PLAYBACK TRIM (architect 2026-12-29: one gain, 0.0 down to -6.0 dB,
 // multiplied into each block the engine sounds; set_trim below), clipped to
 // [-1, 1] on every callback, playing or silent (playback_common.h's head).
 //

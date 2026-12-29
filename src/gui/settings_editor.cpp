@@ -352,7 +352,7 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
     }
 
     // THE PLAYBACK TRIM (architect 2026-12-29, a permanent key; the head's
-    // list in device_config.h): one of 31 words under its one grammar owner
+    // list in device_config.h): one of 61 words under its one grammar owner
     // (parse_playback_trim), IN FORCE AT ONCE: the live struct takes the
     // tenths and the config is written, and the engine is handed the
     // struct's value by the tick's next pass (main.cpp's

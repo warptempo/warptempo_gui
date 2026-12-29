@@ -48,7 +48,7 @@
 // the engine are untouched ... the voice is now 0 dB plus this trim.
 // Purpose: car knob at 30, trimmed down by ear."): the render body writes
 // every sample as it is, and the trim — the device's `playback_trim`, 0.0
-// down to -3.0 dB (device_config.h) — is ONE GAIN multiplied into the block
+// down to -6.0 dB (device_config.h) — is ONE GAIN multiplied into the block
 // that body wrote, just ahead of the clip (playback_trim_block below, where
 // the gain's road between the two threads and its ramp are stated).
 // EVERYTHING THAT SOUNDS TAKES IT: the project's audition, a render
@@ -489,7 +489,7 @@ void playback_set_trim(int tenths);
 // from the applied gain to the published one across its frames, its last
 // frame standing at the new gain, which the next block goes on at — so a
 // trim moved while it sounds never steps the waveform (a tap on the slider's
-// track can move it 3 dB at once). A gain published between two plays is
+// track can move it 6 dB at once). A gain published between two plays is
 // met by the next play's first block, which ramps the same way. It reads no
 // sample of the bound buffer (the block is the output's own), which is what
 // stop()'s fence asks of everything in the callback past the render body

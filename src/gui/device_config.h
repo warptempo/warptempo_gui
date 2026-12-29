@@ -61,21 +61,20 @@
 //                            and its construction state (g_frame_beat's
 //                            block)
 //   playback_trim=<dB>       THE PLAYBACK TRIM (architect 2026-12-29: "Add a
-//                            playback trim for the car. One device key in
-//                            dB (default 0.0, range -3.0 to 0.0, step 0.1)
-//                            ... The gain is multiplied into the project
-//                            voice at playback ... and applies live while
-//                            playing; renders and the engine are untouched
-//                            ... the voice is now 0 dB plus this trim.
-//                            Purpose: car knob at 30, trimmed down by
-//                            ear."): A GAIN, in dB, applied to everything
-//                            the device sounds, relative to the files as
-//                            they are and no level under full scale (a
-//                            passage at -12 dBFS sounds at -15 under a trim
-//                            of -3.0; playback_common.h's THE VOICE, THE
-//                            TRIM AND THE CLIP) — one of 31 words, `-3.0`
-//                            to `0.0`
-//                            in steps of 0.1 (parse_playback_trim below),
+//                            playback trim for the car ... The gain is
+//                            multiplied into the project voice at playback
+//                            ... and applies live while playing; renders
+//                            and the engine are untouched ... the voice is
+//                            now 0 dB plus this trim. Purpose: car knob at
+//                            30, trimmed down by ear."): A GAIN, in dB,
+//                            applied to everything the device sounds,
+//                            relative to the files as they are and no level
+//                            under full scale (a passage at -12 dBFS sounds
+//                            at -15 under a trim of -3.0;
+//                            playback_common.h's THE VOICE, THE TRIM AND
+//                            THE CLIP) — one of 61 words, `-6.0` to `0.0`
+//                            in steps of 0.1 (parse_playback_trim below,
+//                            where the range and its reason are stated),
 //                            held as whole tenths of a dB. IN FORCE AT
 //                            ONCE: gui_main hands the engine the value at
 //                            the launch, before any stream is opened, and
@@ -275,7 +274,7 @@ struct DeviceConfig {
     // THE BEAT in refreshes of the working panel (2026-12-04, the head's
     // list): required; the construction state is 3.
     int         frame_beat = 3;
-    // THE PLAYBACK TRIM in whole tenths of a dB, -30 to 0 (2026-12-29, the
+    // THE PLAYBACK TRIM in whole tenths of a dB, -60 to 0 (2026-12-29, the
     // head's list; the grammar at parse_playback_trim): required; the
     // construction state is 0, no trim.
     int         playback_trim_tenths = 0;
@@ -456,12 +455,19 @@ inline std::optional<int> parse_frame_beat(std::string_view v) {
 // THE playback_trim GRAMMAR (architect 2026-12-29, the head's list) — the
 // one owner the reader, the writer, the settings editor's commit and its
 // recall read, and the settings page's slider (format_playback_trim,
-// parse_playback_trim): A DECIMAL IN dB FROM -3.0 TO 0.0 IN STEPS OF 0.1,
+// parse_playback_trim): A DECIMAL IN dB FROM -6.0 TO 0.0 IN STEPS OF 0.1,
 // ONE SPELLING, THE WRITER'S: one digit, the point, one digit, a `-` ahead
-// of every value under zero and of no other — `0.0`, `-0.1` ... `-3.0`, 31
+// of every value under zero and of no other — `0.0`, `-0.1` ... `-6.0`, 61
 // words. No `+`, no `-0.0`, no second digit either side of the point, no
 // space: the reader admits exactly what the writer spells, anything else the
-// launch's hard fail as every key's off-spelling is. THE VALUE IS HELD AS
+// launch's hard fail as every key's off-spelling is. THE RANGE SPANS ONE
+// STEP OF THE COARSEST VOLUME CONTROL HE TRIMS UNDER (architect 2026-12-29:
+// the trim's two uses, "the in-between spot between knob 29 and 30 in my
+// Honda 21 Accord" and his AirPods Pro at "max, then ... down to 6 clicks
+// on my Galaxy Tab"; one click of the tablet's media volume is about 3 dB,
+// which 6 dB spans with room), and kPlaybackTrimMinTenths below is its one
+// owner: the reader, the writer's belt and the slider's stops all read it
+// (settings_slider_stops, settings_editor.cpp). THE VALUE IS HELD AS
 // WHOLE TENTHS OF A dB, an int from kPlaybackTrimMinTenths to
 // kPlaybackTrimMaxTenths, so the value's own questions — the grammar, the
 // commit's unchanged test, the seat's — are asked of whole numbers; the
@@ -469,10 +475,10 @@ inline std::optional<int> parse_frame_beat(std::string_view v) {
 // (playback_set_trim, playback_common.cpp), and that gain is a float the
 // audio thread holds against the one it last applied
 // (playback_trim_block).
-inline constexpr int kPlaybackTrimMinTenths = -30;
+inline constexpr int kPlaybackTrimMinTenths = -60;
 inline constexpr int kPlaybackTrimMaxTenths = 0;
 inline constexpr const char* kPlaybackTrimGrammarReason =
-    "must be a level in dB from -3.0 to 0.0 in steps of 0.1, written with "
+    "must be a level in dB from -6.0 to 0.0 in steps of 0.1, written with "
     "one digit after the point";
 // The word of `tenths`, a value inside the range by the reader's own
 // admission (every value the struct holds came through parse_playback_trim

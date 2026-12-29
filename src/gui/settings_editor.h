@@ -295,7 +295,7 @@ static_assert(settings_slider_keys_are_editable_and_unlisted());
 // A SLIDER KEY'S STOPS for `key`, one of kSettingsSliderKeys, in the
 // slider's order, its first stop at the track's start: every value the key
 // can hold, each in the key's own spelling, which the lift commits —
-// `playback_trim` its 31 words from `-3.0` up to `0.0`
+// `playback_trim` its 61 words from `-6.0` up to `0.0`
 // (format_playback_trim over the grammar's range, device_config.h). THE
 // STOP'S INDEX IS THE CONTRACT'S WORD FOR A VALUE: the OVERLAY section
 // publishes the handle's stop and every stop's shown text (write_overlay),

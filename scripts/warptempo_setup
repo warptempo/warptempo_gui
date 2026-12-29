@@ -309,7 +309,7 @@ ADDED_KEYS_SHOWN="${ADDED_KEYS_SHOWN% }"
 # project voice's level, retired 2026-11-11 with the AUDIO case: the app
 # holds no level of the voice's own, which plays the files as they are but
 # for the device's playback_trim, a key of its own that setup adds from the
-# defaults file (0.0 to -3.0 dB, 2026-12-29); and waveform_switch_px, the
+# defaults file (0.0 to -6.0 dB, 2026-12-29); and waveform_switch_px, the
 # waveform's switch width, a tuning
 # key of 2026-11-14 retired the same day: the width is 2 device px in the
 # program (src/gui/render.h's kWaveformSwitchPx); and bright_mix, the

@@ -245,7 +245,7 @@ final class UiModels {
         final int stop;
         /**
          * A slider row: every stop's value as shown, in the slider's order
-         * ("-3.0 dB" ... "0.0 dB"), the words of `value` when the handle
+         * ("-6.0 dB" ... "0.0 dB"), the words of `value` when the handle
          * stands on it; empty on every other row.
          */
         final List<String> stops;
