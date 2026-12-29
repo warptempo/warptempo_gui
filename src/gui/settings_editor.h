@@ -351,11 +351,13 @@ int sounding_playback_trim_tenths(const AppState& app,
 // anything fancy", a two-line list, the key's name in words on top and its
 // value beneath): one Title Case name per key the page lists, the editable
 // keys of kSettingsEditorKeys and the disabled rows of
-// kSettingsPagePieceKeys, each the key's plain meaning. The Material page
-// shows it as the row's first line (the snapshot's OVERLAY section,
-// ui_snapshot.cpp's write_overlay, the one reader), the row's value its
-// second, both split off the row's `key=value` line
-// (GuiSettingsEditor::setting_line, the listing's spelling). The assert
+// kSettingsPagePieceKeys, each the key's plain meaning. TWO READERS, both
+// ui_snapshot.cpp's, through settings_key_name: the OVERLAY section's row
+// names (write_overlay), which the Material page shows as the row's first
+// line, the row's value its second, the key and the value split off the
+// row's `key=value` line (GuiSettingsEditor::setting_line, the listing's
+// spelling); and the EDITOR section's field label for a typed row
+// (editor_label's SettingsAssignment arm). The assert
 // below fails the build for a listed key with no name here.
 struct SettingsKeyName {
     const char* key;

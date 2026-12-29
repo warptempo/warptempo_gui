@@ -8023,20 +8023,21 @@ struct AppState {
         // place of the config's (write_overlay) and the device sounds it
         // (sounding_playback_trim_tenths, settings_editor.h); THE CONFIG
         // KEEPS ITS OWN VALUE UNTIL THE LIFT. IT CANNOT OUTLIVE ITS DRAG:
-        // the surface ends every touch that took the handle once, at its
-        // lift or its cancel, whatever the slider's library calls, and sends
-        // that End from a holder bound to its row (PickerSettingsSurface's
-        // SliderHolder; one bound to none, its view gone with its listing or
-        // its page, sends nothing), and that command ends the
-        // hold wherever its listing still
-        // stands (over a question too, where it commits nothing), and it is
-        // a field of the listing's own overlay, so a drag whose lift finds
-        // another listing or none — the page closed, or rebuilt, under the
-        // pen, the command then stale and met with silence — has already
-        // lost it with the overlay that held it, and so has one whose
-        // OUTPUT WENT AWAY under the pen (`trim_output` below, whose follow
-        // ends the hold and mints the listing). Either way the row and the
-        // sound are the config's value again.
+        // the surface sends ONE END A TRACKED TOUCH ON AN ENABLED SLIDER
+        // WHOSE HOLDER IS BOUND TO A ROW, at its lift or its cancel,
+        // whatever the slider's library calls (PickerSettingsSurface's
+        // SliderHolder, whose touch listener says what sends none; a holder
+        // bound to none, its view gone with its listing or its page, sends
+        // nothing), and that command ends the hold wherever its listing
+        // still stands (over a question too, where it commits nothing), and
+        // it is a field of the listing's own overlay, so a drag whose lift
+        // finds another listing or none — the page closed, or rebuilt, under
+        // the pen, any command of it then stale and met with silence — has
+        // already lost it with the overlay that held it, and so has one
+        // whose OUTPUT WENT AWAY under the pen (`trim_output` below, whose
+        // follow ends the hold and mints the listing, so the greyed row
+        // needs no End). Either way the row and the sound are the config's
+        // value again.
         struct SliderHold {
             int         row = -1;
             std::string value;

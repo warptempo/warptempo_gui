@@ -493,10 +493,11 @@ public:
     // (GuiRenderPlayer::rest_if_launch_refused,
     // GuiScoreViewer::play_live_from), output_key and reopen_dropped_stream
     // above, and the Play key's log line (n2_play_key_dispatch,
-    // input_pointer.cpp). A launch press does not read
-    // it: a launch press reopens, and its answer after the reopen tests the
-    // latch and the stream directly (ensure_device_started,
-    // playback_aaudio.cpp).
+    // input_pointer.cpp). A launch press's GATE does
+    // not read it: the press reopens, and its answer after the reopen tests
+    // the latch and the stream directly (ensure_device_started,
+    // playback_aaudio.cpp). A tap or a hold of Play does read it once, for
+    // that log line, before it dispatches the chord.
     // The launch FACES do not read it — they read device_absent below, the
     // never-came-up half alone, because the press reopens what this latches.
     bool    device_unavailable() const;

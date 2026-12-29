@@ -177,10 +177,11 @@ import java.util.function.Consumer;
  * AT ANOTHER STOP IS A MOVE AND AN END, sent together; A TAP ON THE STOP
  * THE HANDLE STANDS ON IS THE END ALONE (the library sends no change for an
  * unchanged stop, BaseSlider.snapThumbToValue, read); a change with no
- * touch (the accessibility node's step) is an End alone. EVERY TOUCH THAT
- * TOOK THE HANDLE SENDS ITS ONE END, at its lift or its cancel, whatever
- * the library calls (SliderHolder's touch listener says how and why), A
- * CANCELLED TOUCH'S ON THE STOP THE HANDLE WAS TAKEN AT (endDrag).
+ * touch (the accessibility node's step) is an End alone. ONE END A TRACKED
+ * TOUCH ON AN ENABLED SLIDER WHOSE HOLDER IS BOUND TO A ROW, at its lift or
+ * its cancel, whatever the library calls (SliderHolder's touch listener says
+ * how, why, and what sends none), A CANCELLED TOUCH'S ON THE STOP THE HANDLE
+ * WAS TAKEN AT (endDrag).
  * Material's Sliders guidelines (read): "Changes made with sliders must
  * take effect immediately, so people can understand the effects of their
  * selection as they're moving the slider". THE HANDLE FOLLOWS THE MODEL
@@ -676,7 +677,8 @@ final class PickerSettingsSurface implements UiSurface {
         private UiModels.Row row;
         private long listing;
 
-        // A DRAG: from the handle's taking to the end of its touch (endDrag),
+        // A DRAG: from the handle's taking to the end of its touch (endDrag,
+        // whose End goes out only from a holder bound to a row: send),
         // under the listing of its taking, the stop the handle stood on
         // there, and whether it sent a Move; `cancelled` while the touch
         // event the slider is handling is its cancel; `lifted` from a lift
@@ -719,13 +721,13 @@ final class PickerSettingsSurface implements UiSurface {
                     endDrag();
                 }
             });
-            // THE DRAG ENDS AT EVERY LIFT AND CANCEL OF THE SLIDER'S TOUCH,
-            // WHATEVER THE LIBRARY CALLS OR SKIPS: the listener marks
+            // THE DRAG ENDS AT EVERY LIFT AND CANCEL OF AN ENABLED SLIDER'S
+            // TOUCH, WHATEVER THE LIBRARY CALLS OR SKIPS: the listener marks
             // whether the event is a CANCEL, hands it to the slider itself,
             // answers as the slider answered, and after an UP or a CANCEL
             // ends the drag (endDrag, which the library's own stop, called
             // inside that handling, has already run on the ordinary lift
-            // and at a cancel: one End a touch, never two; the mark, set
+            // and at a cancel: never two Ends a touch; the mark, set
             // ahead of both, is what tells a cancel to whichever comes
             // first). THE
             // LIBRARY CAN SKIP ITS STOP AT AN UP: it calls it only while
@@ -737,17 +739,52 @@ final class PickerSettingsSurface implements UiSurface {
             // (onFocusChanged; Material Components 1.14.0, all read). The
             // native hold would then stand past the lift with nothing
             // written, so the end is taken here, off the touch itself. (At
-            // a CANCEL the library always calls its stop, and what the same
-            // two things make it skip is putting the handle back: endDrag's
-            // to do. A
+            // a CANCEL an enabled slider's library always calls its stop,
+            // and what the same two things make it skip is putting the
+            // handle back: endDrag's to do. A
             // pen that moves again after that reset meets the library's
             // own fault, an index of -1 in its snap; that is the library's
-            // and nothing here answers it.) THE ONE EVENT THE SLIDER
-            // DECLINES, a move inside the slop while its list could scroll,
-            // returns before it changes anything, so the platform's second
-            // offer of a declined event to the slider changes nothing
-            // either (View.dispatchTouchEvent offers the view's own
-            // onTouchEvent whatever a listener declines; read).
+            // and nothing here answers it. NOR DOES ANYTHING HERE ANSWER
+            // THE HANDLE'S WIDTH: after the delayed reset (a loss of focus
+            // restores the width first, onFocusChanged) a CANCEL, or a lift
+            // after a move, leaves the library's handle in its pressed
+            // width until the next ordinary touch, the lift not reaching
+            // its width reset and the cancel's matching no thumb at an
+            // active index of -1 (resetThumbWidth, setThumbSize; read). At
+            // that cancel the holder puts the handle's STOP back regardless,
+            // and nothing the touch previewed is written.) THE ONE EVENT
+            // THE SLIDER DECLINES, a move inside the slop while its list
+            // could scroll, returns before it changes anything, so the
+            // platform's second offer of a declined event to the slider
+            // changes nothing either (View.dispatchTouchEvent offers the
+            // view's own onTouchEvent whatever a listener declines; read).
+            //
+            // ONE END A TRACKED TOUCH ON AN ENABLED SLIDER WHOSE HOLDER IS
+            // BOUND TO A ROW. Outside it: a touch that never took the handle
+            // has no drag to end (endDrag returns where none stands); a
+            // DISABLED (greyed) slider takes no touch at all, the platform
+            // skipping a disabled view's touch listener
+            // (View.dispatchTouchEvent) and the library's onTouchEvent
+            // returning at once, so neither of endDrag's callers runs for
+            // it; and a holder bound to no row sends nothing (send, at
+            // NO_POSITION). NO DRAG IS LEFT STANDING ACROSS THE ROW'S
+            // GREYING in ordinary use: the greying comes with a new listing
+            // (the native side's follow_trim_output mints one at every
+            // change of output); a new listing replaces the list's rows
+            // (PageAdapter.show's notifyDataSetChanged); the list marks the
+            // rows it holds invalid and, at its next layout, takes an
+            // invalid row's view out ahead of binding it anew
+            // (markKnownViewsInvalid; LinearLayoutManager's
+            // scrapOrRecycleView, the adapter having no stable ids;
+            // recyclerview 1.2.1, read off its classes); and a view taken
+            // out of its parent under a touch is sent a CANCEL by the
+            // platform first (ViewGroup.removeViewInternal,
+            // cancelTouchTarget; read). That reaches the slider, still
+            // enabled, and ends the drag through endDrag; the holder is by
+            // then invalid, bound to no position, and sends nothing
+            // (getBindingAdapterPosition answers NO_POSITION; the same
+            // classes). The native hold needs no End there: the listing's
+            // change has already let it go (follow_trim_output).
             slider.setOnTouchListener((v, e) -> {
                 final int action = e.getActionMasked();
                 cancelled = action == MotionEvent.ACTION_CANCEL;
@@ -772,7 +809,9 @@ final class PickerSettingsSurface implements UiSurface {
         }
 
         // THE DRAG'S END, ONCE A TOUCH (its two callers: the library's stop
-        // and the touch listener's UP and CANCEL): THE LIFT COMMITS, on the
+        // and the touch listener's UP and CANCEL): ONE END A TRACKED TOUCH
+        // ON AN ENABLED SLIDER WHOSE HOLDER IS BOUND TO A ROW (the touch
+        // listener says what stands outside that). THE LIFT COMMITS, on the
         // stop the handle stands on. A CANCELLED TOUCH IS LIFTED WHERE IT
         // WAS TAKEN: the handle is put back on the taking's stop here and
         // the End names that stop, so nothing the touch only previewed is
