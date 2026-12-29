@@ -9,6 +9,9 @@
      THE CARD TAKES NO TAP: not clickable and not focusable, so it wears no
      press, and the surface seats no hover on it (the row opens nothing; its
      slider alone acts, and a slider is not hovered: HoverLayer's head).
+     WITH NO OUTPUT TO TRIM THE ROW IS DISABLED WHOLE, its card, its two
+     lines and its slider, each in its own stock disabled look (the surface
+     binds it).
 
      THE SLIDER IS THE THEME'S, AT ITS DEFAULTS, AS THE SCRUB'S
      (layout/scrub_foot.xml, whose head states the one departure and its

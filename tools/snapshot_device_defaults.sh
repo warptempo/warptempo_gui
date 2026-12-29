@@ -21,7 +21,12 @@
 # whose tracked line the planner adds or removes by hand first, or a reading
 # that came back wrong) prints both key lists and exits 1, writing nothing.
 # The values are taken as the app wrote them: the app is their one judge, and
-# a file it cannot read back fails its launch out loud.
+# a file it cannot read back fails its launch out loud. ONE KEY'S VALUE IS
+# NEVER TAKEN, `playback_trims` (architect 2026-12-29): its list names this
+# tablet's own Bluetooth outputs, by the last two bytes of their addresses,
+# and the repository is public, so the pulled line is emptied before anything
+# is compared, written or printed and THE TRACKED LINE IS ALWAYS
+# `playback_trims=`, the key's first-run value.
 #
 # A tools/ script: no product target links or runs it.
 
@@ -42,6 +47,7 @@ pulled="$(adb -s "$serial" exec-out run-as com.warptempo.gui cat files/warptempo
     printf 'snapshot_device_defaults: could not read the tablet'"'"'s config over adb (%s)\n' "$serial" >&2
     exit 1
 }
+pulled="$(sed 's/^playback_trims=.*/playback_trims=/' <<< "$pulled")"
 tracked="$(<"$file")"
 
 pulled_keys="$(sed 's/=.*//' <<< "$pulled")"

@@ -618,6 +618,11 @@ OverlayButtonId overlay_button_id(const AppState& app,
 //                    supporting text; empty on every other row
 //     a slider row (kind 4; architect 2026-12-29, settings_editor.h's THE
 //     SLIDER KEYS) then carries:
+//       u8  live     1 while its slider acts: the stream stands on an output
+//                    that takes a trim (AppState::FolderOverlay::
+//                    trim_output); 0 and the row is GREYED, its slider
+//                    disabled, `value` and `stop` then 0.0 dB's, which is
+//                    what sounds
 //       u8  held     1 while the handle is under the pen
 //                    (AppState::FolderOverlay::slider_hold on this row):
 //                    `value` and `stop` are then the handle's, in force
@@ -737,6 +742,7 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
                     uint32_t stop = 0;
                     for (size_t i = 0; i < stops.size(); ++i)
                         if (stops[i] == value) stop = static_cast<uint32_t>(i);
+                    put_bool(out, !app.folder_overlay.trim_output.empty());
                     put_bool(out, held);
                     put_u32(out, stop);
                     put_u32(out, static_cast<uint32_t>(stops.size()));

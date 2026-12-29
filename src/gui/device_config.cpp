@@ -15,6 +15,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 
 namespace {
 
@@ -35,7 +36,7 @@ namespace {
 // THE BEAT (architect 2026-12-04): `frame_beat` FOLLOWS last_project, the
 // display key.
 //
-// THE PLAYBACK TRIM (architect 2026-12-29): `playback_trim` FOLLOWS the
+// THE PLAYBACK TRIMS (architect 2026-12-29): `playback_trims` FOLLOWS the
 // display key, the sound's.
 //
 // THE STICKY LAMPS (architect 2026-11-24): `lit_lamps` FOLLOWS the sound's
@@ -45,7 +46,7 @@ constexpr const char* kDeviceConfigKeys[] = {
     "projects_path",
     "last_project",
     "frame_beat",
-    "playback_trim",
+    "playback_trims",
     "lit_lamps",
 };
 // THE REQUIRED KEYS: every key of the writer's order (no key is optional,
@@ -105,10 +106,10 @@ std::string format_device_config_text(const DeviceConfig& cfg) {
         } else if (k == "frame_beat") {
             // The beat's word (format_frame_beat).
             s += format_frame_beat(cfg.frame_beat);
-        } else if (k == "playback_trim") {
-            // The trim's word, the tenths as a decimal in dB
-            // (format_playback_trim).
-            s += format_playback_trim(cfg.playback_trim_tenths);
+        } else if (k == "playback_trims") {
+            // The trimmed outputs' entries, sorted by key, empty with no
+            // output trimmed (format_playback_trims).
+            s += format_playback_trims(cfg.playback_trims);
         } else if (k == "lit_lamps") {
             // The lit lamps' words in the canonical order, empty with every
             // lamp dark (format_lit_lamps).
@@ -185,15 +186,15 @@ std::expected<DeviceConfig, std::string> read_device_config_stream(
             out.frame_beat = *beat;
             return {};
         }
-        // THE PLAYBACK TRIM (2026-12-29, a permanent key): under its one
-        // grammar owner (parse_playback_trim, device_config.h), required
+        // THE PLAYBACK TRIMS (2026-12-29, a permanent key): under their one
+        // grammar owner (parse_playback_trims, device_config.h), required
         // like every key; any other spelling the launch's hard fail.
-        if (key == "playback_trim") {
-            const std::optional<int> tenths = parse_playback_trim(value);
-            if (!tenths) {
-                return bad_value(ln, key, value, kPlaybackTrimGrammarReason);
+        if (key == "playback_trims") {
+            std::optional<PlaybackTrims> trims = parse_playback_trims(value);
+            if (!trims) {
+                return bad_value(ln, key, value, kPlaybackTrimsGrammarReason);
             }
-            out.playback_trim_tenths = *tenths;
+            out.playback_trims = std::move(*trims);
             return {};
         }
         // THE STICKY LAMPS (2026-11-24, a permanent key): under their one

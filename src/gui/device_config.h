@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <expected>
 #include <filesystem>
+#include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -60,31 +62,41 @@
 //                            below); three is the beat's measured safe value
 //                            and its construction state (g_frame_beat's
 //                            block)
-//   playback_trim=<dB>       THE PLAYBACK TRIM (architect 2026-12-29: "Add a
-//                            playback trim for the car ... The gain is
-//                            multiplied into the project voice at playback
-//                            ... and applies live while playing; renders
-//                            and the engine are untouched ... the voice is
-//                            now 0 dB plus this trim. Purpose: car knob at
-//                            30, trimmed down by ear."): A GAIN, in dB,
-//                            applied to everything the device sounds,
-//                            relative to the files as they are and no level
-//                            under full scale (a passage at -12 dBFS sounds
-//                            at -15 under a trim of -3.0;
+//   playback_trims=<list>    THE PLAYBACK TRIM, ONE PER BLUETOOTH OUTPUT
+//                            (architect 2026-12-29: "Add a playback trim for
+//                            the car ... The gain is multiplied into the
+//                            project voice at playback ... and applies live
+//                            while playing; renders and the engine are
+//                            untouched ... the voice is now 0 dB plus this
+//                            trim"; and, of one trim for the car and the
+//                            AirPods, "Agreed that it's not set and forget
+//                            ... So this is a per device key. I'm only
+//                            interested in Bluetooth devices"): A GAIN, in
+//                            dB, applied to everything sounded through that
+//                            output, relative to the files as they are and
+//                            no level under full scale (a passage at -12
+//                            dBFS sounds at -15 under a trim of -3.0;
 //                            playback_common.h's THE VOICE, THE TRIM AND
-//                            THE CLIP) — one of 61 words, `-6.0` to `0.0`
-//                            in steps of 0.1 (parse_playback_trim below,
-//                            where the range and its reason are stated),
-//                            held as whole tenths of a dB. IN FORCE AT
-//                            ONCE: gui_main hands the engine the value at
-//                            the launch, before any stream is opened, and
-//                            the tick hands it every change after
-//                            (GuiPlayback::set_trim; main.cpp's
-//                            refresh_playback_trim). Its Settings row is a
-//                            slider, the file written at the handle's lift
+//                            THE CLIP). The value is a comma-separated list,
+//                            EMPTY WITH NO OUTPUT TRIMMED, of
+//                            `<key>:<trim>` entries, `454E:-1.5`: the
+//                            output's key (THE OUTPUT'S KEY below, the last
+//                            two bytes of its address, no name) and its
+//                            trim, one of the 60 words `-6.0` to `-0.1`
+//                            (parse_playback_trim below, where the range and
+//                            its reason are stated), held as whole tenths of
+//                            a dB. AN OUTPUT WITH NO ENTRY IS AT 0.0, and an
+//                            output that is no Bluetooth one has no trim at
+//                            all. IN FORCE AT ONCE: every open of the stream
+//                            seats the trim of the output it opened onto,
+//                            and the tick hands the engine every change
+//                            after (playback.h's THE OUTPUT AND ITS TRIM;
+//                            main.cpp's refresh_playback_trim). Its Settings
+//                            row is a slider, the connected output's own,
+//                            the file written at the handle's lift
 //                            (settings_editor.h's THE SLIDER KEYS);
 //                            PERMANENT and REQUIRED; the first-run value
-//                            the defaults file's
+//                            EMPTY, ALWAYS (THE FIRST-RUN VALUES, below)
 //   lit_lamps=<words>        THE STICKY LAMPS STANDING LIT (architect
 //                            2026-11-24: the lamps "constant when opening a
 //                            project or opening the program", "the modals
@@ -119,7 +131,7 @@
 // THAT IS THE WRITER'S ORDER and it is the architect's own (2026-08-30):
 // the three of the projects first (projects_repo, projects_path,
 // last_project), then the display key (`frame_beat`, 2026-12-04), then the
-// sound's (`playback_trim`, 2026-12-29), then the sticky lamps
+// sound's (`playback_trims`, 2026-12-29), then the sticky lamps
 // (`lit_lamps`, 2026-11-24), the last. The list above is this file's
 // telling of it and kDeviceConfigKeys (device_config.cpp) is the one the
 // program emits from.
@@ -154,8 +166,11 @@
 // git-historied"; the design the planner's on his "I defer to you"): THIS
 // FILE'S OWN GRAMMAR AND KEY ORDER, all six lines, last_project and
 // projects_path included, its values the tablet's own config as
-// snapshotted — tools/snapshot_device_defaults.sh refreshes it from the
-// tablet at every arc's last commit, and a changed file rides that commit.
+// snapshotted BUT `playback_trims`, WHOSE TRACKED LINE IS ALWAYS EMPTY
+// (architect 2026-12-29: the list names one tablet's own car and headphones,
+// and this repository is public; the snapshot empties it) —
+// tools/snapshot_device_defaults.sh refreshes it from the tablet at every
+// arc's last commit, and a changed file rides that commit.
 // The APK packs it (apk/build_apk.sh's assets step) and the backend's
 // template is that asset PARSED BY THIS FILE'S READER
 // (parse_device_config_text below, GuiPlatform::device_config_defaults), so
@@ -214,7 +229,7 @@
 // SETTINGS PAGE's row (settings_editor.h) — its value list, its slider
 // (architect 2026-12-29), or the line editor holding the value alone
 // (architect 2026-11-19) — for `projects_repo`, `projects_path`,
-// `frame_beat` and `playback_trim` (kSettingsEditorKeys) — each committed
+// `frame_beat` and `playback_trims` (kSettingsEditorKeys) — each committed
 // through this file's writer under the key's own grammar below. ONE KEY IS
 // EDITED ON THE
 // MAIN PAGE ALONE (architect 2026-11-05 night: a key shown and edited on
@@ -245,6 +260,15 @@ struct DeviceLitLamps {
     bool operator==(const DeviceLitLamps&) const = default;
 };
 
+// THE PLAYBACK TRIMS (architect 2026-12-29; the `playback_trims` key, the
+// head's list): one entry per trimmed Bluetooth output, its key
+// (is_playback_output_key below) to its trim in whole tenths of a dB, NEVER
+// 0: an output at 0.0 has no entry (seat_playback_trim below, the one
+// writer beside the reader). A map, so the entries stand sorted by key and
+// no key stands twice, by construction. A handful of outputs ever, his
+// words, so no count is capped.
+using PlaybackTrims = std::map<std::string, int, std::less<>>;
+
 // The whole file, typed. The member defaults are CONSTRUCTION STATE, not load
 // fallbacks, for every key: each is required, so a successful read always
 // assigns them, and NONE IS A FIRST-RUN VALUE: the backend's template
@@ -255,9 +279,10 @@ struct DeviceLitLamps {
 // whole file and its read-back loads. (No key names the face: the canvas's
 // face is the system's sans-serif, gui_font.h.)
 //
-// TWO OF THEM MEAN SOMETHING BY BEING EMPTY, each saying so in its own
-// grammar below: `last_project` empty is "nothing opened yet", `lit_lamps`
-// empty "every sticky lamp dark". (`projects_repo` also
+// THREE OF THEM MEAN SOMETHING BY BEING EMPTY, each saying so in its own
+// grammar below: `last_project` empty is "nothing opened yet",
+// `playback_trims` empty "no output trimmed", `lit_lamps` empty "every
+// sticky lamp dark". (`projects_repo` also
 // ADMITS empty, being free text, but empty is just a value there — one that
 // never matches a remote.)
 // The key is still REQUIRED in every case: the file admits no absent state,
@@ -274,10 +299,10 @@ struct DeviceConfig {
     // THE BEAT in refreshes of the working panel (2026-12-04, the head's
     // list): required; the construction state is 3.
     int         frame_beat = 3;
-    // THE PLAYBACK TRIM in whole tenths of a dB, -60 to 0 (2026-12-29, the
-    // head's list; the grammar at parse_playback_trim): required; the
-    // construction state is 0, no trim.
-    int         playback_trim_tenths = 0;
+    // THE PLAYBACK TRIM OF EACH TRIMMED BLUETOOTH OUTPUT (2026-12-29, the
+    // head's list; the grammar at parse_playback_trims): required; the
+    // construction state is empty, no output trimmed.
+    PlaybackTrims playback_trims;
     // THE STICKY LAMPS STANDING LIT (2026-11-24, the head's list): required;
     // the construction state is every lamp dark.
     DeviceLitLamps lit_lamps;
@@ -452,15 +477,15 @@ inline std::optional<int> parse_frame_beat(std::string_view v) {
     return std::nullopt;
 }
 
-// THE playback_trim GRAMMAR (architect 2026-12-29, the head's list) — the
-// one owner the reader, the writer, the settings editor's commit and its
-// recall read, and the settings page's slider (format_playback_trim,
+// ONE TRIM'S GRAMMAR (architect 2026-12-29) — the one owner the list's
+// grammar below and the settings page's slider read (format_playback_trim,
 // parse_playback_trim): A DECIMAL IN dB FROM -6.0 TO 0.0 IN STEPS OF 0.1,
 // ONE SPELLING, THE WRITER'S: one digit, the point, one digit, a `-` ahead
 // of every value under zero and of no other — `0.0`, `-0.1` ... `-6.0`, 61
-// words. No `+`, no `-0.0`, no second digit either side of the point, no
-// space: the reader admits exactly what the writer spells, anything else the
-// launch's hard fail as every key's off-spelling is. THE RANGE SPANS ONE
+// words, the slider's stops (`0.0` the one the file never spells: the
+// list's grammar, below). No `+`, no `-0.0`, no second digit either side of
+// the point, no space: the reader admits exactly what the writer spells.
+// THE RANGE SPANS ONE
 // STEP OF THE COARSEST VOLUME CONTROL HE TRIMS UNDER (architect 2026-12-29:
 // the trim's two uses, "the in-between spot between knob 29 and 30 in my
 // Honda 21 Accord" and his AirPods Pro at "max, then ... down to 6 clicks
@@ -477,9 +502,6 @@ inline std::optional<int> parse_frame_beat(std::string_view v) {
 // (playback_trim_block).
 inline constexpr int kPlaybackTrimMinTenths = -60;
 inline constexpr int kPlaybackTrimMaxTenths = 0;
-inline constexpr const char* kPlaybackTrimGrammarReason =
-    "must be a level in dB from -6.0 to 0.0 in steps of 0.1, written with "
-    "one digit after the point";
 // The word of `tenths`, a value inside the range by the reader's own
 // admission (every value the struct holds came through parse_playback_trim
 // or is the construction state; a value outside is clamped onto the range,
@@ -508,6 +530,113 @@ inline std::optional<int> parse_playback_trim(std::string_view v) {
     const int tenths = -magnitude;
     if (tenths < kPlaybackTrimMinTenths) return std::nullopt;
     return tenths;
+}
+
+// THE OUTPUT'S KEY (architect 2026-12-29: "the MAC address seems like it's
+// the more robust idea"; "I don't know if we want to hook onto names"; "the
+// last 4 should be plenty to differentiate 2 devices"): A BLUETOOTH OUTPUT'S
+// KEY IS THE LAST TWO BYTES OF ITS ADDRESS, four hex digits, UPPER CASE,
+// `454E`. No name of a device is stored, shown or compared anywhere.
+// THE APP ASKS NO BLUETOOTH PERMISSION, and to a caller without
+// BLUETOOTH_CONNECT AOSP's audio service hands the address MASKED,
+// `XX:XX:XX:XX:45:4E`, the last two bytes kept and the same every time; the
+// whole address, `AA:BB:CC:DD:45:4E`, gives the same key, so the key holds
+// whichever form comes. playback_output_key_of_address DERIVES IT AND IS THE
+// ONE SITE THAT DOES: the 17 characters of six pairs parted by `:`, the
+// first four pairs all `XX` or all hex, the last two hex. ANY OTHER ADDRESS
+// GIVES NO KEY, the empty string, and its output is untrimmed as a wired one
+// is: no fallback to a name, no permission asked. What the tablet's own
+// build hands over is on every open's log line (seat_output,
+// playback_aaudio.cpp).
+inline constexpr bool is_playback_output_key(std::string_view v) {
+    if (v.size() != 4) return false;
+    for (const char c : v)
+        if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F'))) return false;
+    return true;
+}
+inline std::string playback_output_key_of_address(std::string_view address) {
+    constexpr size_t kPairs = 6;
+    constexpr size_t kMaskedPairs = 4;
+    if (address.size() != kPairs * 3 - 1) return {};
+    const auto upper = [](char c) {
+        return c >= 'a' && c <= 'f' ? static_cast<char>(c - 'a' + 'A') : c;
+    };
+    const auto hex = [&](char c) {
+        c = upper(c);
+        return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F');
+    };
+    const bool masked = address.front() == 'X';
+    for (size_t pair = 0; pair < kPairs; ++pair) {
+        const size_t at = pair * 3;
+        if (pair > 0 && address[at - 1] != ':') return {};
+        const char a = address[at], b = address[at + 1];
+        const bool good = masked && pair < kMaskedPairs ? a == 'X' && b == 'X'
+                                                        : hex(a) && hex(b);
+        if (!good) return {};
+    }
+    return {upper(address[12]), upper(address[13]),
+            upper(address[15]), upper(address[16])};
+}
+
+// THE playback_trims GRAMMAR (architect 2026-12-29, the head's list) — the
+// one owner the reader, the writer, the settings editor's commit and its
+// recall read (format_playback_trims, parse_playback_trims): EMPTY, or
+// `<key>:<trim>` entries parted by `,` with no space, `17A0:-3.0,454E:-1.5`,
+// ONE SPELLING PER STATE, the file being program-written: each key an
+// output's key, each trim a word of its own grammar above, THE ENTRIES
+// SORTED BY KEY AND NO KEY TWICE, AND NO ENTRY AT `0.0` (an output at 0.0 is
+// an output with no entry). The reader admits exactly what the writer
+// spells; anything else — an empty item among them — is the launch's hard
+// fail as every key's off-spelling is.
+inline constexpr const char* kPlaybackTrimsGrammarReason =
+    "must be empty or key:trim entries, comma-separated, sorted by key, each "
+    "key four upper-case hex digits and at most once, each trim a level in "
+    "dB from -6.0 to -0.1 with one digit after the point";
+inline std::string format_playback_trims(const PlaybackTrims& trims) {
+    std::string s;
+    for (const auto& [key, tenths] : trims) {
+        if (!s.empty()) s += ',';
+        s += key;
+        s += ':';
+        s += format_playback_trim(tenths);
+    }
+    return s;
+}
+inline std::optional<PlaybackTrims> parse_playback_trims(std::string_view v) {
+    PlaybackTrims out;
+    if (v.empty()) return out;
+    for (;;) {
+        const size_t comma = v.find(',');
+        const std::string_view item = v.substr(0, comma);
+        const size_t colon = item.find(':');
+        if (colon == std::string_view::npos) return std::nullopt;
+        const std::string_view key = item.substr(0, colon);
+        if (!is_playback_output_key(key)) return std::nullopt;
+        // Sorted, no key twice: each key stands after the one before it.
+        if (!out.empty() && key <= out.rbegin()->first) return std::nullopt;
+        const std::optional<int> tenths =
+            parse_playback_trim(item.substr(colon + 1));
+        if (!tenths || *tenths == 0) return std::nullopt;
+        out.emplace_hint(out.end(), std::string(key), *tenths);
+        if (comma == std::string_view::npos) return out;
+        v.remove_prefix(comma + 1);
+    }
+}
+// THE TRIM OF THE OUTPUT `key`, whole tenths of a dB: its entry's, 0 where
+// it has none — and for the empty key, the output that has no key.
+inline int playback_trim_of(const PlaybackTrims& trims, std::string_view key) {
+    const auto at = trims.find(key);
+    return at == trims.end() ? 0 : at->second;
+}
+// THE OUTPUT `key`'S TRIM PUT IN THE LIST, a trim of 0 taking its entry out
+// (AN ENTRY EXISTS IFF ITS TRIM IS NOT 0.0).
+inline void seat_playback_trim(PlaybackTrims& trims, const std::string& key,
+                               int tenths) {
+    if (tenths == 0) {
+        trims.erase(key);
+    } else {
+        trims.insert_or_assign(key, tenths);
+    }
 }
 
 // HOW A PATH UNDER THE PROJECTS PATH IS NAMED IN A SENTENCE — the basename
@@ -648,7 +777,7 @@ std::expected<DeviceConfig, std::string> parse_device_config_text(
 // which serves two committers, its ONE device-key body (GuiSettingsEditor::
 // apply_device_setting, settings_editor.cpp) — four keys, `projects_repo=`,
 // `projects_path=`, `frame_beat=` (no live act: the next launch reads
-// it) and `playback_trim=` (the slider's lift, 2026-12-29; the engine is
+// it) and `playback_trims=` (the slider's lift, 2026-12-29; the engine is
 // handed the value by the tick, main.cpp's refresh_playback_trim) — and the
 // sticky lamps' comparator
 // (main.cpp's refresh_lit_lamps: `lit_lamps=`, the tick's one

@@ -6429,7 +6429,10 @@ void GuiInputHandler::cancel_reopen_close() {
 // GuiPlaybackLifecycle::stop_playback_for_modal_open, where the reason and
 // what a play found sounding meets under the page are stated). Every return
 // to the page is this same open or the value list's rebuild, and neither
-// stops. A
+// stops. A DROPPED STREAM IS BROUGHT BACK HERE, ahead of the rows (architect
+// 2026-12-29; GuiPlayback::reopen_dropped_stream, the rule: a stream that
+// stands is left alone, a released one stays closed), so the slider's row
+// meets the output connected now. A
 // SESSION WITH NO PROJECT OPENS IT (architect 2026-12-09; no_project_at_rest,
 // app_state.h, the list's second member): the device's keys need no piece,
 // and the page then lists them alone (build_settings_page_rows).
@@ -6438,6 +6441,7 @@ void GuiInputHandler::open_settings_page(std::string_view seat_key) {
     if (picker_active()) return;
     if (app.loading) return;
 
+    playback.reopen_dropped_stream();
     app.picker.active  = true;
     app.picker.session = text_editor::next_session_id();
     build_settings_page_rows(seat_key);
@@ -6459,7 +6463,9 @@ void GuiInputHandler::open_settings_page(std::string_view seat_key) {
 // (GuiSettingsEditor::setting_line, the recall's one owner), an editable
 // key's on a Plain row — or, for a key with a slider
 // (settings_key_has_slider, architect 2026-12-29), on a Slider row, inert
-// to the tap, its slider its one act (settings_page_slide) — a disabled
+// to the tap, its slider its one act (settings_page_slide), whose line is
+// the value of the output the stream stands on and not the key's whole list
+// (spell_slider_row) — a disabled
 // one's on an inert Disabled row, which is
 // never seated and opens nothing (folder_overlay::row_is_inert). THE SEAT is
 // `seat_key`'s row — a value list's return (return_to_settings_page) seats
@@ -6496,6 +6502,8 @@ void GuiInputHandler::build_settings_page_rows(std::string_view seat_key) {
         ov.rows.push_back(std::move(row));
     };
     for (const SettingsEditorKey& k : kSettingsEditorKeys) add(k.key);
+    ov.trim_output = playback.output_key();
+    spell_slider_row();
     if (!no_project_at_rest(app))
         for (const char* key : kSettingsPagePieceKeys) add(key);
     folder_overlay::set_highlight(app, seat);
@@ -6583,16 +6591,22 @@ void GuiInputHandler::settings_page_commit(int index) {
 // only for a changed value, a
 // failed write its card, no card on success; the value the key already
 // holds the unchanged no-op), then the row's line is spelled anew from the
-// key (setting_line), IN PLACE UNDER THE LISTING IT STANDS IN: the rows are
+// config (spell_slider_row), IN PLACE UNDER THE LISTING IT STANDS IN: the rows are
 // the same rows, so the page rebinds the one row and a second drag finds
-// the same listing.
+// the same listing. THE TRIM IS THE ROW'S OUTPUT'S (AppState::FolderOverlay::
+// trim_output): the lift writes that output's entry of the list and no other
+// (settings_slider_commit_value), A GREYED ROW TAKES NO SLIDE (its slider is
+// disabled, so a slide reaches it only from a model already behind), and an
+// output that went away since the last tick is met first
+// (follow_trim_output): nothing is held or written for it.
 void GuiInputHandler::settings_page_slide(int index, int64_t stop, bool lift) {
     if (!app.picker.active) return;
     AppState::FolderOverlay& ov = app.folder_overlay;
     if (ov.owner != AppState::FolderOverlay::Owner::SettingsPage) return;
+    if (follow_trim_output() || ov.trim_output.empty()) return;
     const int n = static_cast<int>(ov.rows.size());
     if (index < 0 || index >= n) return;
-    AppState::FolderOverlayRow& row = ov.rows[static_cast<size_t>(index)];
+    const AppState::FolderOverlayRow& row = ov.rows[static_cast<size_t>(index)];
     if (row.kind != AppState::FolderOverlayRow::Kind::Slider) return;
     const std::string key = row.name.substr(0, row.name.find('='));
     const std::vector<std::string> stops = settings_slider_stops(key);
@@ -6603,8 +6617,37 @@ void GuiInputHandler::settings_page_slide(int index, int64_t stop, bool lift) {
         return;
     }
     ov.slider_hold.reset();
-    (void)settings_editor.apply_device_setting(key, value);
-    row.name = settings_editor.setting_line(key);
+    (void)settings_editor.apply_device_setting(
+        key, settings_slider_commit_value(app, key, value));
+    spell_slider_row();
+}
+
+// THE SLIDER ROW'S LINE (the contract at the declaration): the row the
+// page's one slider key stands on, its line `key=value` with the value its
+// output's own (settings_slider_value), `0.0` with no output, which is what
+// sounds.
+void GuiInputHandler::spell_slider_row() {
+    for (AppState::FolderOverlayRow& row : app.folder_overlay.rows) {
+        if (row.kind != AppState::FolderOverlayRow::Kind::Slider) continue;
+        const std::string key = row.name.substr(0, row.name.find('='));
+        row.name = key + "=" + settings_slider_value(app, key);
+    }
+}
+
+// THE ROW FOLLOWS THE OUTPUT (the contract at the declaration). THE NEW
+// LISTING IS WHAT KEEPS ONE OUTPUT'S HANDLE OFF ANOTHER'S TRIM: the pen may
+// still be down on the old handle, or have taken it and sent nothing yet, and
+// every command it goes on to send names the old listing.
+bool GuiInputHandler::follow_trim_output() {
+    AppState::FolderOverlay& ov = app.folder_overlay;
+    if (ov.owner != AppState::FolderOverlay::Owner::SettingsPage) return false;
+    std::string output = playback.output_key();
+    if (output == ov.trim_output) return false;
+    ov.slider_hold.reset();
+    ov.listing     = text_editor::next_session_id();
+    ov.trim_output = std::move(output);
+    spell_slider_row();
+    return true;
 }
 
 // -- THE VALUE LIST (architect 2026-10-25, 2026-10-28 for its keys;

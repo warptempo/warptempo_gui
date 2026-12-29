@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -134,10 +135,10 @@ std::string GuiSettingsEditor::setting_value(const std::string& key) const {
 // THE SHOWN TEXT (the rule at the declaration, settings_editor.h). R rounds
 // half up in whole ns arithmetic; every `frame_beat` value handed here is a
 // word of kFrameBeatWords (the recall's format_frame_beat, value_choices'
-// list), so the parse always admits it. A `playback_trim` word wears its
-// unit.
+// list), so the parse always admits it. A `playback_trims` row's word wears
+// its unit.
 std::string settings_value_text(std::string_view key, std::string_view value) {
-    if (key == "playback_trim") return std::string(value) + " dB";
+    if (key == "playback_trims") return std::string(value) + " dB";
     if (key != "frame_beat") return std::string(value);
     const std::optional<int64_t> period = GuiPlatform::working_panel_period_ns();
     if (!period) return std::string(value);
@@ -177,7 +178,7 @@ std::vector<std::string> GuiSettingsEditor::value_choices(
 // range owner read whole, each value in the writer's spelling.
 std::vector<std::string> settings_slider_stops(std::string_view key) {
     std::vector<std::string> out;
-    if (key == "playback_trim") {
+    if (key == "playback_trims") {
         for (int tenths = kPlaybackTrimMinTenths;
              tenths <= kPlaybackTrimMaxTenths; ++tenths)
             out.push_back(format_playback_trim(tenths));
@@ -187,27 +188,51 @@ std::vector<std::string> settings_slider_stops(std::string_view key) {
     return out;
 }
 
+// THE SLIDER ROW'S VALUE AND WHAT ITS LIFT COMMITS (the contracts at the
+// declarations). The stop's word is one of settings_slider_stops', so the
+// parse always admits it.
+std::string settings_slider_value(const AppState& app, std::string_view key) {
+    assert(key == "playback_trims" && "a key with no slider");
+    (void)key;
+    return format_playback_trim(playback_trim_of(
+        app.device_config->playback_trims, app.folder_overlay.trim_output));
+}
+
+std::string settings_slider_commit_value(const AppState& app,
+                                         std::string_view key,
+                                         std::string_view word) {
+    assert(key == "playback_trims" && "a key with no slider");
+    (void)key;
+    PlaybackTrims trims = app.device_config->playback_trims;
+    if (const std::optional<int> tenths = parse_playback_trim(word))
+        seat_playback_trim(trims, app.folder_overlay.trim_output, *tenths);
+    return format_playback_trims(trims);
+}
+
 // THE SOUNDING TRIM (the rule at the declaration): the held handle's value
-// where the settings page's `playback_trim` row is held, else the config's.
+// where the settings page's `playback_trims` row is held, else the config's
+// for the stream's output.
 // A hold's value is a word of the key's stops (settings_page_slide, its one
 // writer), so the parse always admits it; the config is never null while
 // the GUI runs (AppState::device_config), the test the belt every pointer
 // read wears.
-int sounding_playback_trim_tenths(const AppState& app) {
+int sounding_playback_trim_tenths(const AppState& app,
+                                  const GuiPlayback& playback) {
     const AppState::FolderOverlay& ov = app.folder_overlay;
     if (ov.owner == AppState::FolderOverlay::Owner::SettingsPage &&
         ov.slider_hold && ov.slider_hold->row >= 0 &&
         ov.slider_hold->row < static_cast<int>(ov.rows.size())) {
         const std::string_view line =
             ov.rows[static_cast<size_t>(ov.slider_hold->row)].name;
-        if (line.substr(0, line.find('=')) == "playback_trim") {
+        if (line.substr(0, line.find('=')) == "playback_trims") {
             if (const std::optional<int> tenths =
                     parse_playback_trim(ov.slider_hold->value))
                 return *tenths;
         }
     }
     return app.device_config != nullptr
-               ? app.device_config->playback_trim_tenths
+               ? playback_trim_of(app.device_config->playback_trims,
+                                  playback.output_key())
                : 0;
 }
 
@@ -273,7 +298,7 @@ void GuiSettingsEditor::commit() {
 // project's own name reads as "already open" until a relaunch or a different
 // project is opened first — a rename-by-hand case, accepted.
 // `frame_beat` (2026-12-04): AT THE NEXT LAUNCH, no card — its arm below.
-// `playback_trim` (2026-12-29): AT ONCE, no card — its arm below.
+// `playback_trims` (2026-12-29): AT ONCE, no card — its arm below.
 // The
 // commit is the line editor's commit for the keys whose row opens it,
 // a list row's tap for the keys with a value list
@@ -351,25 +376,26 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
         return applied();
     }
 
-    // THE PLAYBACK TRIM (architect 2026-12-29, a permanent key; the head's
-    // list in device_config.h): one of 61 words under its one grammar owner
-    // (parse_playback_trim), IN FORCE AT ONCE: the live struct takes the
-    // tenths and the config is written, and the engine is handed the
-    // struct's value by the tick's next pass (main.cpp's
+    // THE PLAYBACK TRIMS (architect 2026-12-29, a permanent key; the head's
+    // list in device_config.h): the whole list under its one grammar owner
+    // (parse_playback_trims), composed by the lift with the row's output's
+    // entry moved (settings_slider_commit_value), IN FORCE AT ONCE: the live
+    // struct takes the list and the config is written, and the engine is
+    // handed the output's value by the tick's next pass (main.cpp's
     // refresh_playback_trim, through sounding_playback_trim_tenths) — NO
     // CARD, the row's own value line and the sound being the answer. Its
     // one door is its settings row's slider at the handle's lift
     // (GuiInputHandler::settings_page_slide), under whose hold the value
     // was sounding already where a tick fell inside the hold (a tap's Move
     // and End can land inside one tick, and the value then first sounds
-    // from the struct); a lift on the value the config holds is the
-    // unchanged no-op and writes nothing.
-    if (key == "playback_trim") {
-        const std::optional<int> tenths = parse_playback_trim(value);
-        if (!tenths) return reject(kPlaybackTrimGrammarReason);
-        if (*tenths == app.device_config->playback_trim_tenths)
-            return unchanged();
-        app.device_config->playback_trim_tenths = *tenths;
+    // from the struct); a lift on the value the config holds for that
+    // output composes the very list it holds, the unchanged no-op, and
+    // writes nothing.
+    if (key == "playback_trims") {
+        std::optional<PlaybackTrims> trims = parse_playback_trims(value);
+        if (!trims) return reject(kPlaybackTrimsGrammarReason);
+        if (*trims == app.device_config->playback_trims) return unchanged();
+        app.device_config->playback_trims = std::move(*trims);
         (void)persist();
         return applied();
     }

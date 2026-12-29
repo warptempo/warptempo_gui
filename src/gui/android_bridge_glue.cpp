@@ -292,6 +292,12 @@
 //       provider refuses the path (the system's words on logcat), and
 //       otherwise POSTS the share sheet's start to the UI thread and answers
 //       true at once — it never waits on the UI thread (the rule above).
+//   public byte[] audioOutput(int deviceId)
+//       THE STREAM'S OUTPUT (architect 2026-12-29; GuiPlatform::audio_output's
+//       rule): a PLATFORM ERRAND of the same class, made at every open of the
+//       sound's stream, for the id AAudio granted: the output's type and its
+//       address as the platform hands them to this app, which asks no
+//       Bluetooth permission. Empty for an id the platform does not list.
 //   (FLAG_KEEP_SCREEN_ON is Java's: MainActivity sets the window flag.)
 //
 // THE ORDERED QUEUE: every nativeMotion, nativeKey, nativeCommand and

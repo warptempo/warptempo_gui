@@ -17,6 +17,7 @@
 #include <vector>
 
 struct GuiCanvasDrawList;   // canvas_sink.h — the GL canvas's frame
+struct GuiAudioOutput;      // playback.h — what audio_output answers
 
 // GuiPlatform: the platform abstraction for the GUI's window, event loop and
 // presentation — THE ONE BACKEND (architect 2026-10-30: the tablet the one
@@ -224,6 +225,19 @@ public:
     // FileProvider at its own start; a rename of the one is a rename of the
     // other, or every share is refused.
     bool        share_file(const std::filesystem::path& path);
+
+    // WHAT THE PLATFORM SAYS OF THE AUDIO OUTPUT `device_id` (architect
+    // 2026-12-29; playback.h's THE OUTPUT AND ITS TRIM, whose open is the
+    // one asker, through GuiPlayback::OutputAsks) — A PLATFORM ERRAND of the
+    // clipboard's class, AAudio naming the output it granted by an id alone:
+    // one upcall on the clipboard's own JNI road, MainActivity.audioOutput,
+    // made on the loop thread, which is the thread that opens every stream.
+    // The answer crosses as bytes (the layout at that method), the address
+    // exactly as Android hands it to an app with no Bluetooth permission.
+    // `listed` false where the platform lists no output of that id, and
+    // where the road is absent or threw (its line on logcat): the output is
+    // then an untrimmed one.
+    GuiAudioOutput audio_output(int32_t device_id);
 
     int width()  const;
     int height() const;
@@ -784,17 +798,19 @@ private:
     // method ids, looked up once. Null when the attach or the lookup failed,
     // and every push then drops with the line already logged. Spelled as
     // `struct` pointers so no JNI header reaches this file.
-    // FIVE IDS SHARE THE ONE LOOKUP BLOCK off the one class object, each
+    // SIX IDS SHARE THE ONE LOOKUP BLOCK off the one class object, each
     // independent of the others: the car's mediaState, the clipboard's
     // write and read, clipboardSet and clipboardGet (the rule at
     // clipboard_set_text), the share's shareFile (share_file, architect
-    // 2026-12-08), and the snapshot's publish.
+    // 2026-12-08), the sound's audioOutput (audio_output, architect
+    // 2026-12-29), and the snapshot's publish.
     struct _JNIEnv*   jni_env_            = nullptr;
     bool              jni_attached_       = false;
     struct _jmethodID* media_state_method_   = nullptr;
     struct _jmethodID* clipboard_set_method_  = nullptr;
     struct _jmethodID* clipboard_get_method_  = nullptr;
     struct _jmethodID* share_file_method_     = nullptr;
+    struct _jmethodID* audio_output_method_   = nullptr;
     // MainActivity.publish(int, byte[]), the snapshot's (publish_ui), looked
     // up in the same block.
     struct _jmethodID* publish_method_        = nullptr;

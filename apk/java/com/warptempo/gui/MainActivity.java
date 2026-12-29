@@ -59,7 +59,9 @@ import java.nio.charset.StandardCharsets;
  * the MediaSession that hands the head unit's buttons down to the render
  * player and its state back up (the block at the end of this comment); the
  * system clipboard; THE SHARE SHEET (architect 2026-12-08: the render
- * player's Share hands an archived render to it, shareFile); and THE FILE
+ * player's Share hands an archived render to it, shareFile); THE SOUND'S
+ * OUTPUT (architect 2026-12-29: what the stream was opened onto,
+ * audioOutput, AudioOutputs); and THE FILE
  * OFFER'S READ (architect 2026-12-08: a WAV
  * or a score's zip opened with the app or shared to it, the manifest's two
  * filters; takeOffer,
@@ -1742,6 +1744,25 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         return true;
+    }
+
+    // THE STREAM'S OUTPUT, THE FOURTH ERRAND UP (architect 2026-12-29; the
+    // native call is GuiPlatform::audio_output, src/gui/platform_android.h,
+    // whose declaration owns the rule; the JNI contract's audioOutput).
+    // Called ON THE NATIVE LOOP'S THREAD at every open of the sound's stream
+    // and never waits on the UI thread. AudioOutputs is the whole answer and
+    // states its bytes. NO synchronized and THE MANAGER FETCHED PER CALL, the
+    // clipboard's reason: the native loop runs before onCreate has set
+    // audioManager. A throwable is one logcat line and the empty answer, an
+    // output not known.
+    public byte[] audioOutput(int deviceId) {
+        try {
+            return AudioOutputs.describe(
+                    (AudioManager) getSystemService(AUDIO_SERVICE), deviceId);
+        } catch (Throwable t) {
+            Log.w(TAG, "the audio output could not be read", t);
+            return NO_BYTES;
+        }
     }
 
     // THE HEAD UNIT'S BUTTONS, one integer each. The transport methods below

@@ -232,6 +232,12 @@ final class UiModels {
          */
         final String note;
         /**
+         * A slider row: its slider acts; false and the row is disabled, its
+         * slider taking no touch (`value` and `stop` are then what sounds,
+         * 0.0 dB). False on every other row, whose kind says it.
+         */
+        final boolean live;
+        /**
          * A slider row: the handle is under the pen, `value` and `stop`
          * the handle's own, in force and not yet written; false from its
          * lift on, and on every other row.
@@ -256,6 +262,7 @@ final class UiModels {
             value = string(b);
             note  = string(b);
             if (kind == KIND_SLIDER) {
+                live = flag(b);
                 held = flag(b);
                 stop = b.getInt();
                 final int count = b.getInt();
@@ -263,6 +270,7 @@ final class UiModels {
                 for (int i = 0; i < count; ++i) list.add(string(b));
                 stops = Collections.unmodifiableList(list);
             } else {
+                live  = false;
                 held  = false;
                 stop  = 0;
                 stops = Collections.emptyList();

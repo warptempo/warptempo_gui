@@ -1541,6 +1541,11 @@ struct GuiInputHandler {
     // main.cpp's activation hook) call it too, right after their act, so
     // their edge is settled in the act's own pass, ahead of its publish.
     void settle_device_release_lamp();
+    // THE SETTINGS PAGE'S SLIDER ROW BROUGHT UP TO THE STREAM'S OUTPUT, on
+    // every tick beside the lamp's settle (architect 2026-12-29); the
+    // contract is with the page's (THE SETTINGS PAGE, below). One compare at
+    // rest, and nothing with no page standing.
+    bool follow_trim_output();
 
     // THE TOUCH REGION HOOKS — THE ARMED SWEEP (architect 2026-11-07: "if I
     // turn it on, it's deliberate and for a sweep"; THE ADD SEL SWEEP their
@@ -3042,7 +3047,10 @@ private:
     //       (a prompt, a standing picker, a load) and NO STOP OF A PLAY
     //       (architect 2026-12-29: the one overlay whose open does not
     //       stop, GuiPlaybackLifecycle::stop_playback_for_modal_open's
-    //       table), seated
+    //       table), A DROPPED STREAM BROUGHT BACK FIRST (architect
+    //       2026-12-29, GuiPlayback::reopen_dropped_stream: the slider row is
+    //       the connected output's, and the page's open is the press that
+    //       may reopen), seated
     //       on `seat_key`'s row (build_settings_page_rows): none from `;`
     //       and the Settings key — no row lit — the editor's open key from
     //       the line editor's return (handle_settings_editor_key).
@@ -3087,7 +3095,27 @@ private:
     //       ends and the value is committed through GuiSettingsEditor::
     //       apply_device_setting, the config's one write, made only for a
     //       changed value, and the row's
-    //       line spelled anew in place, under the same listing.
+    //       line spelled anew in place, under the same listing. The trim it
+    //       writes is the row's output's (`trim_output`); a greyed row takes
+    //       none.
+    //     spell_slider_row: THE SLIDER ROW'S LINE spelled for the row's
+    //       output, `trim_output` as it stands (empty: `0.0`, the row
+    //       greyed). Its three callers: the page's build and the follow,
+    //       each just past writing `trim_output`, and the lift.
+    //     follow_trim_output: THE ROW FOLLOWS THE OUTPUT WHILE THE PAGE
+    //       STANDS (architect 2026-12-29), asked at every tick (main.cpp's,
+    //       ahead of the sounding trim's) and at the head of every slide:
+    //       where the stream's output is no longer the row's, a held handle
+    //       is let go with nothing written, the row is spelled for the output
+    //       that stands (or greyed) and THE LISTING IS MINTED ANEW, so what a
+    //       pen still down sends of the old output's handle meets silence.
+    //       Returns whether it moved. IT REOPENS NOTHING: a stream that dies
+    //       under the page greys the row until something reopens it, the
+    //       page's next open among them — the disconnect's rule, no road
+    //       reopening a drop without a press (playback.h's
+    //       ensure_device_available_for_play), and the ticks' own reads
+    //       after it, which must find the drop to tell it from a play's end
+    //       (GuiPlayback::device_unavailable).
     //
     //   THE VALUE LIST (architect 2026-10-25: "maybe a drop
     //   down would make it quicker, because I don't like having to type it
@@ -3402,6 +3430,7 @@ private:
     void build_settings_page_rows(std::string_view seat_key);
     void settings_page_commit(int index);
     void settings_page_slide(int index, int64_t stop, bool lift);
+    void spell_slider_row();
     void build_value_list_rows(const std::string& key);
     void value_list_commit(int index);
     void return_to_settings_page(std::string seat_key);

@@ -4,6 +4,7 @@
 #include "file_drop.h"     // the file offer's slot (nativeFileOffer)
 #include "gui_font.h"
 #include "gui_main.h"
+#include "playback.h"      // GuiAudioOutput, audio_output's answer
 
 #include <android/asset_manager.h>
 #include <android/choreographer.h>
@@ -1452,10 +1453,11 @@ bool GuiPlatform::init(int width, int height) {
     // then drops (a paste reads empty, a publish reaches no chrome) with this
     // line already written.
     //
-    // THE FIVE IDS ARE ONE LOOKUP BLOCK, off one class object: the car's
+    // THE SIX IDS ARE ONE LOOKUP BLOCK, off one class object: the car's
     // mediaState, the clipboard's write and read, clipboardSet and
     // clipboardGet (the rule at clipboard_set_text's declaration), the
-    // share's shareFile (share_file's declaration), and the
+    // share's shareFile (share_file's declaration), the sound's audioOutput
+    // (audio_output's declaration), and the
     // snapshot's publish (publish_ui). Each is independent — a missing
     // clipboardGet leaves the head unit's display working and vice versa —
     // so each has its own arm and its own line.
@@ -1512,6 +1514,18 @@ bool GuiPlatform::init(int width, int height) {
                 std::fprintf(stderr,
                              "warptempo_gui: MainActivity.shareFile not "
                              "found; a share will fail\n");
+            }
+            // THE STREAM'S OUTPUT (audio_output, architect 2026-12-29).
+            audio_output_method_ =
+                env->GetMethodID(cls, "audioOutput", "(I)[B");
+            if (!audio_output_method_) {
+                if (env->ExceptionCheck()) {
+                    env->ExceptionDescribe();
+                    env->ExceptionClear();
+                }
+                std::fprintf(stderr,
+                             "warptempo_gui: MainActivity.audioOutput not "
+                             "found; no output will be trimmed\n");
             }
             // THE SNAPSHOT'S PUBLISH (publish_ui, architect 2026-11-29).
             publish_method_ = env->GetMethodID(cls, "publish", "(I[B)V");
@@ -2007,6 +2021,7 @@ void GuiPlatform::shutdown() {
     clipboard_set_method_  = nullptr;
     clipboard_get_method_  = nullptr;
     share_file_method_     = nullptr;
+    audio_output_method_   = nullptr;
     publish_method_        = nullptr;
     if (timerfd_ >= 0) {
         unwatch_fd(timerfd_);
@@ -3747,6 +3762,56 @@ bool GuiPlatform::share_file(const std::filesystem::path& path) {
     }
     env->PopLocalFrame(nullptr);
     return asked;
+}
+
+// ---------------------------------------------------------------------------
+// The stream's output: its type and its address (contract at the
+// declaration)
+// ---------------------------------------------------------------------------
+
+// THE OUTPUT'S ERRAND (architect 2026-12-29), the clipboard's road up and
+// its shape: the id in, a byte[] back, whose layout is
+// MainActivity.audioOutput's — empty for an id the platform does not list,
+// else one byte, 1 for a Bluetooth output and 0 for any other, then UTF-8
+// text: the type's name, a line feed, the address (the rest, empty where the
+// output has none).
+GuiAudioOutput GuiPlatform::audio_output(int32_t device_id) {
+    GuiAudioOutput output;
+    if (!app_ || !app_->activity || !jni_env_ || !audio_output_method_)
+        return output;
+    JNIEnv* env = jni_env_;
+    if (env->PushLocalFrame(2) != 0) {
+        env->ExceptionClear();
+        return output;
+    }
+    std::string bytes;
+    jobject answer = env->CallObjectMethod(app_->activity->clazz,
+                                           audio_output_method_,
+                                           static_cast<jint>(device_id));
+    if (env->ExceptionCheck()) {
+        env->ExceptionDescribe();
+        env->ExceptionClear();
+        std::fprintf(stderr,
+                     "warptempo_gui: MainActivity.audioOutput threw; the "
+                     "output is not known\n");
+    } else if (answer) {
+        jbyteArray array = static_cast<jbyteArray>(answer);
+        const jsize n = env->GetArrayLength(array);
+        if (n > 0) {
+            bytes.resize(static_cast<size_t>(n));
+            env->GetByteArrayRegion(array, 0, n,
+                                    reinterpret_cast<jbyte*>(bytes.data()));
+        }
+    }
+    env->PopLocalFrame(nullptr);
+    if (bytes.empty()) return output;
+    const size_t line = bytes.find('\n', 1);
+    output.listed    = true;
+    output.bluetooth = bytes.front() == 1;
+    output.type      = bytes.substr(1, line == std::string::npos
+                                           ? line : line - 1);
+    if (line != std::string::npos) output.address = bytes.substr(line + 1);
+    return output;
 }
 
 // ---------------------------------------------------------------------------

@@ -1138,21 +1138,25 @@ void refresh_lit_lamps(AppState& app, GuiSettingsEditor& settings_editor,
     (void)settings_editor.persist_device_config();
 }
 
-// THE SOUNDING TRIM'S ONE WRITER (architect 2026-12-29; the device's
-// `playback_trim`, device_config.h's head): ON EVERY TICK, beside the sticky
+// THE SOUNDING TRIM'S ONE WRITER WHILE A STREAM STANDS (architect
+// 2026-12-29; the output's own entry of `playback_trims`, device_config.h's
+// head): ON EVERY TICK, beside the sticky
 // lamps' writer and for its reason — it reads the value, not the acts, so
 // every road that moves what should sound is caught with no call threaded
 // through any of them — the engine is handed THE SOUNDING TRIM
 // (sounding_playback_trim_tenths, settings_editor.h: the value under the
-// settings page's held handle, else the config's). So a value the handle
+// settings page's held handle, else the config's for the output the stream
+// stands on). So a value the handle
 // comes to sounds within a tick, its lift's commit changes nothing heard,
 // and a hold that ends any other way — the page closed under the pen — is
 // the config's value again at the next tick. THE SEAT COMPARES
 // (GuiPlayback::set_trim: a value already seated stores nothing), so a still
-// tick costs the derivation and one compare. The launch's seat is
-// gui_main's, before any engine exists.
-void refresh_playback_trim(const AppState& app) {
-    GuiPlayback::set_trim(sounding_playback_trim_tenths(app));
+// tick costs the derivation and one compare. A NEW OUTPUT'S FIRST GAIN IS NOT
+// THIS TICK'S BUT THE OPEN'S (playback.h's THE OUTPUT AND ITS TRIM), which
+// seats the config's value for it before the stream starts; the tick after
+// finds the same value seated.
+void refresh_playback_trim(const AppState& app, const GuiPlayback& playback) {
+    GuiPlayback::set_trim(sounding_playback_trim_tenths(app, playback));
 }
 
 // ONE SESSION: the whole object set built, run and torn down. `project` IS
@@ -1964,8 +1968,12 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         refresh_lit_lamps(app, settings_editor, playback);
         // THE SOUNDING TRIM the same way (architect 2026-12-29;
         // refresh_playback_trim): the settings page's held handle's value,
-        // else the config's, handed to the engine; one compare at rest.
-        refresh_playback_trim(app);
+        // else the config's for the stream's output, handed to the engine;
+        // one compare at rest. The page's slider row is brought up to that
+        // output first (GuiInputHandler::follow_trim_output), so a handle
+        // whose output went away is let go before its value is read.
+        input_handler.follow_trim_output();
+        refresh_playback_trim(app, playback);
         // THE WAVEFORM'S FLING AND STRETCH the same way (architect
         // 2026-11-29; GuiInputHandler::tick_canvas_scroll, canvas_scroll.h):
         // on every tick, ahead of the returns below, because a page that
@@ -3432,12 +3440,6 @@ int gui_main() {
     // before the loop runs, its one seat; the settings editor's commit
     // writes the file for the next launch and seats nothing.
     GuiPlatform::set_frame_beat(device_config.frame_beat);
-    // THE PLAYBACK TRIM, SEATED AT THE LAUNCH (the `playback_trim` device
-    // key, architect 2026-12-29; GuiPlayback::set_trim, the gain the
-    // process's own): the config's value, before the first project builds
-    // its engine, so no stream exists yet and the first callback of any
-    // reads it. Every change after is the tick's (refresh_playback_trim).
-    GuiPlayback::set_trim(device_config.playback_trim_tenths);
     // THE PALETTE, ONCE PER PROCESS (architect 2026-11-29: the canvas
     // wears the theme's color roles, sent by the activity before this
     // thread existed; gui_theme.h): the row made and every member installed
@@ -3468,6 +3470,21 @@ int gui_main() {
     GuiPlatform gui;
     gui.set_touch_slop_px(drag_moved_threshold_px());
     gui.set_min_scaling_span_px(platform_gestures().min_scaling_span_px);
+    // THE PLAYBACK TRIM'S TWO ASKS (the `playback_trims` device key,
+    // architect 2026-12-29; playback.h's THE OUTPUT AND ITS TRIM), seated
+    // once, before the first project builds its engine: what the platform
+    // says of an output, and the live config's trim for its key, asked at
+    // every open of a stream. NO TRIM IS SEATED AT THE LAUNCH: no output is
+    // known before the first open, so the gain stands at its construction
+    // state, 0.0 dB, with nothing to sound. Both captures outlive every
+    // engine.
+    GuiPlayback::set_output_asks({
+        .output = [&gui](int32_t device_id) {
+            return gui.audio_output(device_id);
+        },
+        .trim = [&device_config](std::string_view key) {
+            return playback_trim_of(device_config.playback_trims, key);
+        }});
 
     // THE RENDER CACHE, ONCE PER PROCESS: its keying is fingerprint-only — the
     // source path and its identity are INSIDE the key (render_fingerprint,

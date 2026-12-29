@@ -1,6 +1,9 @@
 #pragma once
 #include <cstdint>
+#include <functional>
 #include <memory>
+#include <string>
+#include <string_view>
 
 // Audio playback engine. Owns ONE audio device and drives itself from that
 // device's callback thread. The device half is an AAudio output stream
@@ -11,9 +14,10 @@
 // pointer passed to init() valid until shutdown() returns, and must call
 // stop()+shutdown() before tearing down the source.
 //
-// THE DEVICE CARRIES ONE VOICE, the engine's own, AT 0 dB PLUS THE DEVICE'S
-// PLAYBACK TRIM (architect 2026-12-29: one gain, 0.0 down to -6.0 dB,
-// multiplied into each block the engine sounds; set_trim below), clipped to
+// THE DEVICE CARRIES ONE VOICE, the engine's own, AT 0 dB PLUS THE PLAYBACK
+// TRIM OF THE BLUETOOTH OUTPUT IT SOUNDS THROUGH (architect 2026-12-29: one
+// gain, 0.0 down to -6.0 dB, multiplied into each block the engine sounds;
+// THE OUTPUT AND ITS TRIM, at GuiPlayback::OutputAsks below), clipped to
 // [-1, 1] on every callback, playing or silent (playback_common.h's head).
 //
 // One bind API, and the domain offset travels with the buffer: init() and
@@ -220,6 +224,20 @@ struct GuiBoundAudio {
 // takes no word here.
 enum class GuiDeviceReleaseEnd { Return, SecondPress };
 
+// WHAT THE PLATFORM SAYS OF ONE AUDIO OUTPUT (architect 2026-12-29; its one
+// maker GuiPlatform::audio_output, its one reader the stream's open): whether
+// the platform lists an output of that id at all, whether its type is one of
+// Android's Bluetooth output types (AudioOutputs.java owns that table), the
+// type by name, and its address EXACTLY AS HANDED OVER — masked for an app
+// with no Bluetooth permission, which this one is, and empty for an output
+// that has none (the tablet's own speaker).
+struct GuiAudioOutput {
+    bool        listed    = false;
+    bool        bluetooth = false;
+    std::string type      = {};
+    std::string address   = {};
+};
+
 // A PLAY POSITION IN BOTH FORMS, of one observation (GuiPlayback::
 // position_at, where the contract is): the integer domain cursor and the
 // pre-truncation double it is the floor of.
@@ -349,18 +367,69 @@ public:
     // floor to the loop target (playback_resync_predictor, 2026-11-20).
     void resync_predictor();
 
-    // THE PLAYBACK TRIM'S SEAT (architect 2026-12-29: "Add a playback trim
-    // for the car ... applies live while playing; renders and the engine are
-    // untouched"): the device's `playback_trim` in whole tenths of a dB, 0
-    // or under (device_config.h), handed to the audio thread as one gain
-    // that every block the engine sounds is multiplied by, the change ramped
-    // across one block (playback_common.h's playback_set_trim and
-    // playback_trim_block, the contract's two halves). STATIC: THE TRIM IS
-    // THE DEVICE'S AND OUTLIVES EVERY ENGINE, each project having its own.
-    // Its two callers: gui_main at the launch, before any engine exists, and
+    // THE OUTPUT AND ITS TRIM (architect 2026-12-29: "So this is a per
+    // device key. I'm only interested in Bluetooth devices") — the rule's one
+    // statement. EVERY OPEN OF THE STREAM ASKS, on the main thread that
+    // opens it, WHAT OUTPUT IT OPENED ONTO: the granted stream's own device
+    // id (AAudioStream_getDeviceId), handed to `output`, answers its type
+    // and address. A BLUETOOTH OUTPUT WHOSE ADDRESS GIVES A KEY
+    // (playback_output_key_of_address, device_config.h) IS A TRIMMED ONE:
+    // its key is kept for the stream's life (output_key below) and `trim`
+    // answers its trim in whole tenths of a dB, seated before the stream is
+    // started. EVERY OTHER OUTPUT — the tablet's speaker, a wired one, a
+    // Bluetooth one whose address gives no key — SOUNDS AT 0.0 dB.
+    // THE GAIN IS RIGHT FROM THE FIRST BLOCK OF THE FIRST PLAY ON A NEW
+    // OUTPUT, BY CONSTRUCTION: a change of output finishes the stream (the
+    // disconnect rule, playback_aaudio.cpp's error callback), so a new
+    // output is always a new stream, and there is ONE OPEN — init's, the
+    // dead-stream reopen's at a press, RELEASE's three ends', all the same
+    // open_stream — which seats the gain with no callback alive to have
+    // rendered under the old one. The two asks are seated once, by gui_main
+    // before any engine exists (the platform's errand and the live device
+    // config), and are the process's, as the gain is; unseated, no output is
+    // known and nothing is trimmed.
+    struct OutputAsks {
+        std::function<GuiAudioOutput(int32_t device_id)> output;
+        std::function<int(std::string_view key)>         trim;
+    };
+    static void set_output_asks(OutputAsks asks);
+
+    // THE KEY OF THE TRIMMED OUTPUT THE STREAM STANDS ON (the rule above),
+    // four hex digits, or EMPTY where there is none: no stream standing, a
+    // dead one (the latch, a drop's and RELEASE's alike), an output that is
+    // no Bluetooth one, or one whose address gives no key. Main thread only;
+    // a pure read. Its readers: the sounding trim
+    // (sounding_playback_trim_tenths, settings_editor.h) and the settings
+    // page's slider row, at its build and as it follows the output
+    // (GuiInputHandler::build_settings_page_rows, follow_trim_output).
+    std::string output_key() const;
+
+    // A DROPPED STREAM BROUGHT BACK FOR THE SETTINGS PAGE'S OPEN (architect
+    // 2026-12-29: the page's slider row is the connected output's, so a
+    // route changed since the last play is met at the page's open): where the
+    // stream is dead or absent it is reopened and started by the launch
+    // press's own body, nothing published, silence running; a stream that
+    // stands is left alone, AND A RELEASED ONE STAYS CLOSED (the page's open
+    // is none of the release's three ends). THE PAGE'S OPEN IS A PRESS,
+    // which is what lets it reopen a drop at all (ensure_device_available_
+    // for_play's rule); its one caller, GuiInputHandler::open_settings_page,
+    // and no tick. A refused reopen leaves the ordinary dead state, said by
+    // no card: nothing was asked to sound, and the greyed row is the answer.
+    // Main thread only.
+    void    reopen_dropped_stream();
+
+    // THE PLAYBACK TRIM'S SEAT WHILE A STREAM STANDS (architect 2026-12-29:
+    // "applies live while playing; renders and the engine are untouched"):
+    // the sounding trim in whole tenths of a dB, 0 or under
+    // (device_config.h), handed to the audio thread as one gain that every
+    // block the engine sounds is multiplied by, the change ramped across one
+    // block (playback_common.h's playback_set_trim and playback_trim_block,
+    // the contract's two halves). STATIC: THE GAIN IS THE PROCESS'S AND
+    // OUTLIVES EVERY ENGINE, each project having its own. Its one caller is
     // the tick's comparator at every pass (main.cpp's
     // refresh_playback_trim), which a value already seated costs one
-    // compare. Main thread only.
+    // compare; the open seats the opened output's own (above). Main thread
+    // only.
     static void set_trim(int tenths);
 
     // Snapshot accessors. Safe from the main thread. During a graph
@@ -394,8 +463,9 @@ public:
     // NOTHING ELSE: it reopens nothing, so a dead stream stays dead
     // to it until a LAUNCH PRESS reopens through
     // ensure_device_available_for_play below (or the render player's own play
-    // road reaches play(), which reopens at its head): a dead stream waits for
-    // a launch press. THREE TICK READERS: the
+    // road reaches play(), which reopens at its head, or the settings page's
+    // open does, reopen_dropped_stream): a dead stream waits for
+    // a press. THREE TICK READERS: the
     // render player's (a
     // dead stream mid-play must PAUSE, not advance), the A/B audition's,
     // GuiAbAudition::fire_if_due, which ends the whole act
@@ -442,7 +512,8 @@ public:
     // car's Play (car_toggle_playback's play arm, which cards alike, and the two media
     // Play arms, GuiCarTransport::on_media_command and the render player's,
     // which ignore the answer). NO ROAD
-    // REOPENS A ROUTE DROP WITHOUT A PRESS; the one reopen that runs with no
+    // REOPENS A ROUTE DROP WITHOUT A PRESS (the settings page's open is one
+    // too, reopen_dropped_stream above); the one reopen that runs with no
     // press is a RELEASE's end at the app's return (end_device_release,
     // architect 2026-11-26), which reopens only what the lamp closed. It
     // closes a dead stream and reopens a dead or null

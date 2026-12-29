@@ -32,7 +32,7 @@ namespace {
 // THE TRIM'S GAIN AS PUBLISHED (playback_set_trim's contract,
 // playback_common.h): the process's one word, written by the main thread
 // and loaded by the audio thread once a render-arm callback, both relaxed.
-// 1 until the launch seats the device's value.
+// 1 until the first open seats its output's.
 std::atomic<float> g_trim_gain{1.0f};
 static_assert(std::atomic<float>::is_always_lock_free);
 // The tenths that gain was derived from: the seat's own compare, main
@@ -172,6 +172,10 @@ void playback_set_trim(int tenths) {
         ? 1.0f
         : static_cast<float>(std::pow(10.0, static_cast<double>(tenths) / 200.0));
     g_trim_gain.store(gain, std::memory_order_relaxed);
+}
+
+void playback_level_trim(GuiPlaybackState& state) {
+    state.trim_applied = g_trim_gain.load(std::memory_order_relaxed);
 }
 
 void playback_trim_block(GuiPlaybackState& state,
@@ -488,7 +492,7 @@ bool playback_bind_and_validate(GuiPlaybackState& state, int sample_rate,
     state.fractional_cursor = 0.0;
     // THE TRIM AS APPLIED starts at the gain published now (the field's
     // comment): no callback exists here, so this thread writes it.
-    state.trim_applied = g_trim_gain.load(std::memory_order_relaxed);
+    playback_level_trim(state);
     state.output_rate.store(0, std::memory_order_relaxed);
 
     if (channels != 2) {

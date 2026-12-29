@@ -47,8 +47,10 @@
 // before playback_clip_block, and applies live while playing; renders and
 // the engine are untouched ... the voice is now 0 dB plus this trim.
 // Purpose: car knob at 30, trimmed down by ear."): the render body writes
-// every sample as it is, and the trim — the device's `playback_trim`, 0.0
-// down to -6.0 dB (device_config.h) — is ONE GAIN multiplied into the block
+// every sample as it is, and the trim — the one of the Bluetooth output the
+// stream stands on, `playback_trims`, 0.0 down to -6.0 dB (device_config.h),
+// 0.0 on every other output (playback.h's THE OUTPUT AND ITS TRIM) — is ONE
+// GAIN multiplied into the block
 // that body wrote, just ahead of the clip (playback_trim_block below, where
 // the gain's road between the two threads and its ramp are stated).
 // EVERYTHING THAT SOUNDS TAKES IT: the project's audition, a render
@@ -443,10 +445,10 @@ struct GuiPlaybackState {
     // THE TRIM'S GAIN AS LAST APPLIED (architect 2026-12-29;
     // playback_trim_block, its one reader and its one writer while a
     // callback can run): the gain the last render-arm block ended at, which
-    // the next one starts from. Bind seats it at the gain published then
-    // (playback_set_trim's), so an engine's first block is flat at that
-    // gain, and ramps only where the published gain has moved since the
-    // bind; rebind leaves it, the trim being no fact of the buffer, so the
+    // the next one starts from. Bind and every open of a stream seat it at
+    // the gain published then (playback_level_trim), so a stream's first
+    // block is flat at that gain, and ramps only where the published gain
+    // has moved since the open; rebind leaves it, the trim being no fact of the buffer, so the
     // first block of a rebound buffer starts from the gain the last block
     // before it ended at.
     float trim_applied = 1.0f;
@@ -465,18 +467,29 @@ void playback_write_silence(float* const* channel_buffers, int channel_count,
                             int64_t stride, int64_t first, int64_t frames);
 
 // THE TRIM'S SEAT (architect 2026-12-29; the head's THE VOICE, THE TRIM AND
-// THE CLIP): the device's playback trim in whole tenths of a dB, 0 or under
+// THE CLIP): the sounding trim in whole tenths of a dB, 0 or under
 // (device_config.h's parse_playback_trim owns the range), published to the
 // audio thread as ONE LINEAR GAIN, 10^(tenths / 200), EXACTLY 1.0f AT ZERO —
 // THE ONE SITE THAT DERIVES THE GAIN. THE GAIN IS THE PROCESS'S, NOT AN
 // ENGINE'S (one atomic float in playback_common.cpp): the trim is the
-// device's and an engine is a project's (run_project's own GuiPlayback), so
-// the gain is seated at the launch, before any stream exists, and outlives
-// every engine. LOCK-FREE: one relaxed store here, one relaxed load a
-// render-arm callback — a single word with nothing ordered behind it. A
-// value already seated stores nothing, so the tick may hand it over at
-// every pass (main.cpp's refresh_playback_trim). Main thread only.
+// output's and an engine is a project's (run_project's own GuiPlayback), so
+// the gain outlives every engine; it is 1 until the first open seats its
+// output's. TWO CALLERS: every open of the stream, before its start
+// (playback_aaudio.cpp's seat_output), and the tick at every pass
+// (GuiPlayback::set_trim, main.cpp's refresh_playback_trim), a value already
+// seated storing nothing. LOCK-FREE: one relaxed store here, one relaxed
+// load a render-arm callback — a single word with nothing ordered behind it.
+// Main thread only.
 void playback_set_trim(int tenths);
+
+// THE APPLIED GAIN LEVELED WITH THE PUBLISHED ONE (architect 2026-12-29):
+// what bind does for a new engine, done again at every open of a stream
+// (playback_aaudio.cpp's seat_output), so the first block sounded on a new
+// output is flat at that output's gain, with no ramp from the last one's. NO
+// CALLBACK MAY BE ALIVE: the caller stands between a stream's open and its
+// start, the stream before it closed and its callback thread joined. Main
+// thread only.
+void playback_level_trim(GuiPlaybackState& state);
 
 // THE TRIM (the head's paragraph; architect 2026-12-29): every output sample
 // of the block the render body just wrote multiplied by the trim's gain —
@@ -489,8 +502,9 @@ void playback_set_trim(int tenths);
 // from the applied gain to the published one across its frames, its last
 // frame standing at the new gain, which the next block goes on at — so a
 // trim moved while it sounds never steps the waveform (a tap on the slider's
-// track can move it 6 dB at once). A gain published between two plays is
-// met by the next play's first block, which ramps the same way. It reads no
+// track can move it 6 dB at once). A gain published between two plays of
+// one stream is met by the next play's first block, which ramps the same
+// way; a new stream starts leveled (playback_level_trim). It reads no
 // sample of the bound buffer (the block is the output's own), which is what
 // stop()'s fence asks of everything in the callback past the render body
 // (GuiPlayback::stop()). The stride is playback_write_silence's. No

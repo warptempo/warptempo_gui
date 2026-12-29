@@ -1,5 +1,6 @@
 #include "playback.h"
 
+#include "device_config.h"     // playback_output_key_of_address, the key's owner
 #include "playback_common.h"
 
 #include <aaudio/AAudio.h>
@@ -7,7 +8,9 @@
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
+#include <string>
 #include <thread>
+#include <utility>
 
 // THE AAUDIO DEVICE HALF of playback.h's contract — THE DEVICE HALF, the one
 // implementation (architect 2026-10-30, the tablet the one platform). The
@@ -26,6 +29,15 @@
 // inaudible (nothing vendor-dependent, no second resampler). The ratio is
 // recomputed at every open, which is what makes a reopen onto a DIFFERENT
 // device (a DAC plugged in after a disconnect) correct without any other edit.
+//
+// THE OUTPUT (architect 2026-12-29; the rule is playback.h's THE OUTPUT AND
+// ITS TRIM): every open asks the platform what output the granted stream
+// stands on, seats that output's trim before the stream is started, and says
+// all of it in one log line (seat_output). A stream stands on ONE output for
+// its whole life: a route change is the disconnect, and what follows is a
+// new open. So the key read at the open (Impl::output_key) is right for as
+// long as the stream is; the dead-stream reopen and a RELEASE's end run the
+// same open and ask anew.
 //
 // THE STREAM'S LIFECYCLE: STARTED AT EVERY SUCCESSFUL OPEN, NEVER STOPPED
 // BETWEEN PLAYS (architect 2026-11-26: "the car has a stutter ... when connecting to
@@ -64,7 +76,8 @@
 //
 // So the stream is started once per successful open (at launch, with no
 // audition under it, and again at a reopen after a disconnect: a launch press,
-// the render player's Play through reopen_stream_if_dead), and
+// the render player's Play through reopen_stream_if_dead, the settings page's
+// open through reopen_dropped_stream, 2026-12-29), and
 // an ordinary play() or stop() requests neither a start nor a stop. BETWEEN
 // PLAYS THE STREAM RUNS AND THE PROJECT VOICE WRITES SILENCE — its gate on the
 // session word's playing bit
@@ -112,7 +125,8 @@
 // file:
 //   * MAIN owns the stream handle outright — every AAudio call in this file
 //     (open, requestStart, getXRunCount, requestStop, close) is made from
-//     init/ensure_device_available_for_play/play/stop/shutdown and from
+//     init/ensure_device_available_for_play/play/stop/shutdown, from
+//     reopen_dropped_stream (the settings page's open) and from
 //     release_device (requestStop and close) and end_device_release (open
 //     and start: the second press and the window's return) and from
 //     nowhere else. There is no mutex and none is needed: no other thread
@@ -206,6 +220,11 @@ struct GuiPlayback::Impl {
     // (the lamp is the device's), this engine being per project
     // (run_project's own GuiPlayback) and the next one seated afresh.
     bool          suppressed   = false;
+    // THE KEY OF THE TRIMMED OUTPUT THIS STREAM STANDS ON (playback.h's THE
+    // OUTPUT AND ITS TRIM), empty for any other output. Written at the open
+    // (seat_output), cleared at the close; MAIN THREAD ONLY. Read through
+    // GuiPlayback::output_key, which answers empty over a dead stream too.
+    std::string   output_key;
 
     // Written by the error callback, read by the main thread. `dead` is the
     // disconnect latch: the stream is finished and only a close-and-reopen can
@@ -300,7 +319,7 @@ aaudio_data_callback_result_t playback_data_callback(AAudioStream* /*stream*/,
                               kPlaybackOutputChannels, frames, channel_count);
         // THE TRIM, ON THE RENDER ARM ALONE (architect 2026-12-29;
         // playback_common.h's head and playback_trim_block): the block the
-        // render body just wrote multiplied by the device's playback trim,
+        // render body just wrote multiplied by the output's playback trim,
         // ahead of the clip. Its body is the portable half's; the silence
         // arm owes it nothing.
         playback_trim_block(impl->state, channel_buffers,
@@ -353,7 +372,8 @@ void playback_error_callback(AAudioStream* /*stream*/, void* user,
     // ordered before this fetch_and, which lowers it.
     //
     // NOTHING RECOVERS BY ITSELF: no auto-resume, no reconnect timer, no
-    // retry. The next LAUNCH PRESS closes this stream and opens a new one at
+    // retry. The next LAUNCH PRESS, or the settings page's open before it
+    // (reopen_dropped_stream), closes this stream and opens a new one at
     // the new device's own granted rate — the main window's three launch
     // gates through ensure_device_available_for_play, the render player's
     // road through play()'s own head (reopen_stream_if_dead, one body for
@@ -397,6 +417,7 @@ void close_stream(GuiPlayback::Impl& impl) {
     AAudioStream* s = impl.stream;
     impl.stream = nullptr;
     impl.started = false;
+    impl.output_key.clear();
     // Suspended for the engine the moment the device leaves (the error
     // callback's own clause), so a cursor read across the close holds.
     impl.state.output_rate.store(0, std::memory_order_relaxed);
@@ -422,6 +443,46 @@ void close_stream(GuiPlayback::Impl& impl) {
     // stopping while a callback is mid-flight.
     AAudioStream_requestStop(s);
     AAudioStream_close(s);  // blocks until the callback thread is gone
+}
+
+// THE PROCESS'S TWO ASKS (GuiPlayback::set_output_asks, their one writer;
+// main thread only).
+GuiPlayback::OutputAsks g_output_asks;
+
+// THE OUTPUT ASKED AND ITS TRIM SEATED (playback.h's THE OUTPUT AND ITS
+// TRIM), at every open, between the open and the start: no callback of this
+// stream has run and the last one's thread is joined, so the applied gain is
+// leveled with the one seated and the stream's first block is flat at it.
+//
+// THE ONE LINE IT SAYS IS THE OPEN'S PERMANENT DIAGNOSTIC (architect
+// 2026-12-29): what the platform handed the app of this output — its type by
+// name, its address exactly as given, quoted — the key derived or why there
+// is none, and the trim seated. It is what shows whether a system masks the
+// address the way the key's owner expects (device_config.h's THE OUTPUT'S
+// KEY).
+void seat_output(GuiPlayback::Impl& impl, int32_t device_id) {
+    const GuiAudioOutput output = g_output_asks.output
+                                      ? g_output_asks.output(device_id)
+                                      : GuiAudioOutput{};
+    impl.output_key = output.bluetooth
+                          ? playback_output_key_of_address(output.address)
+                          : std::string{};
+    const int tenths = !impl.output_key.empty() && g_output_asks.trim
+                           ? g_output_asks.trim(impl.output_key)
+                           : 0;
+    playback_set_trim(tenths);
+    playback_level_trim(impl.state);
+
+    const char* key = !impl.output_key.empty() ? impl.output_key.c_str()
+                      : !output.listed ? "none (the platform lists no such output)"
+                      : !output.bluetooth ? "none (no Bluetooth output)"
+                                          : "none (no address of the known form)";
+    std::fprintf(stderr,
+        "warptempo_gui: Audio output: deviceId=%d, type=%s, address='%s', "
+        "key=%s, trim=%s dB\n",
+        static_cast<int>(device_id),
+        output.listed ? output.type.c_str() : "unknown",
+        output.address.c_str(), key, format_playback_trim(tenths).c_str());
 }
 
 // Open one output stream and publish its GRANTED rate as the engine's output
@@ -524,6 +585,7 @@ bool open_stream(GuiPlayback::Impl& impl) {
         sharing_mode_name(AAudioStream_getSharingMode(stream)),
         static_cast<int>(AAudioStream_getDeviceId(stream)),
         static_cast<int>(hardware_rate));
+    seat_output(impl, AAudioStream_getDeviceId(stream));
     return true;
 }
 
@@ -536,6 +598,7 @@ bool open_stream(GuiPlayback::Impl& impl) {
 // by ensure_device_started, the body of ensure_device_available_for_play, the
 // reopen at the press (architect 2026-09-02), whose callers are inventoried
 // once at its declaration (playback.h: the launch gates and the car's Play),
+// of reopen_dropped_stream, the settings page's open (architect 2026-12-29),
 // and of end_device_release, the release's own ends: before
 // it the gates READ the latch ahead of play() and so never let play() reopen,
 // leaving the tablet mute behind the card after every route drop. A failed
@@ -570,11 +633,14 @@ bool reopen_stream_if_dead(GuiPlayback::Impl& impl, const char* ender) {
 // THE PLAY'S ENDER WORD (reopen_stream_if_dead's `ender`): every reopen at a
 // launch or a car's Play.
 constexpr const char* kReleaseEndedByPlay = "a play";
+// THE SETTINGS PAGE'S WORD, never said: its reopen runs over no release
+// (GuiPlayback::reopen_dropped_stream).
+constexpr const char* kReopenedByPage = "the settings page";
 
 // THE PRESS'S REOPEN AND ITS START, ONE BODY (the contract at
-// ensure_device_available_for_play, whose body this is): the press's road and
-// the release's two ends (end_device_release) share it, differing in the
-// ender word alone.
+// ensure_device_available_for_play, whose body this is): the press's road,
+// the settings page's (reopen_dropped_stream) and the release's two ends
+// (end_device_release) share it, differing in the ender word alone.
 bool ensure_device_started(GuiPlayback::Impl& impl, const char* ender) {
     if (!impl.device_ready) return false;
     reopen_stream_if_dead(impl, ender);
@@ -798,6 +864,22 @@ void GuiPlayback::resync_predictor() {
     playback_resync_predictor(impl_->state);
 }
 
+// THE OUTPUT'S ASKS, ITS KEY AND THE PAGE'S REOPEN (the contracts at
+// playback.h).
+void GuiPlayback::set_output_asks(OutputAsks asks) {
+    g_output_asks = std::move(asks);
+}
+
+std::string GuiPlayback::output_key() const {
+    return device_unavailable() ? std::string{} : impl_->output_key;
+}
+
+void GuiPlayback::reopen_dropped_stream() {
+    if (!impl_ || impl_->suppressed) return;
+    if (!device_unavailable()) return;
+    (void)ensure_device_started(*impl_, kReopenedByPage);
+}
+
 // THE TRIM'S SEAT (the contract at playback.h): the portable half's, whole.
 void GuiPlayback::set_trim(int tenths) { playback_set_trim(tenths); }
 
@@ -942,8 +1024,8 @@ bool GuiPlayback::device_unavailable() const {
 // as the read does. The error callback may still fire between this reopen and
 // play()'s publish; play()'s own head check and its post-publish fence answer
 // that, unchanged.
-// The body is ensure_device_started's (above), shared with the release's two
-// ends; this road's ender word is the play's.
+// The body is ensure_device_started's (above), shared with the settings
+// page's open and the release's two ends; this road's ender word is the play's.
 bool GuiPlayback::ensure_device_available_for_play() {
     if (!impl_) return false;
     return ensure_device_started(*impl_, kReleaseEndedByPlay);

@@ -192,6 +192,14 @@ import java.util.function.Consumer;
  * says the handle is let go, the lift's own answer, and is seated from that
  * one (an older model still on its way names the row held and seats
  * nothing). Every command carries the listing the row was bound under.
+ * GREYED WHERE THE MODEL SAYS SO (Row.live false; architect 2026-12-29: the
+ * trim is the connected Bluetooth output's, and with none the row stays in
+ * its place, greyed): the row's item, its two lines and its slider are
+ * disabled, the stock disabled looks of each, as the page's other disabled
+ * rows bind, and the disabled slider takes no touch. A change of output
+ * under the page is a NEW LISTING (the native side's follow_trim_output), so
+ * a drag standing across it ends with the row's old view and nothing it
+ * sends is taken.
  *
  * <p>THE MODEL CLOSES THE DIALOG AND EACH PAGE, whoever closed them (the
  * leave button, the lit opener key, a reopen). Each is built only once the
@@ -571,6 +579,7 @@ final class PickerSettingsSurface implements UiSurface {
         private static boolean sameWords(UiModels.Row a, UiModels.Row b) {
             return a.kind == b.kind && a.name.equals(b.name)
                     && a.value.equals(b.value) && a.note.equals(b.note)
+                    && a.live == b.live
                     && a.held == b.held && a.stop == b.stop
                     && a.stops.equals(b.stops);
         }
@@ -657,6 +666,7 @@ final class PickerSettingsSurface implements UiSurface {
     // two lines and its slider, the row and the listing it shows now, and
     // its drag. No hover is seated on its card and the card takes no click.
     private static final class SliderHolder extends ListItemViewHolder {
+        private final View card;
         private final TextView name;
         private final TextView value;
         private final Slider slider;
@@ -676,6 +686,7 @@ final class PickerSettingsSurface implements UiSurface {
 
         SliderHolder(@NonNull View itemView) {
             super(itemView);
+            card = itemView.findViewById(R.id.picker_settings_slider_row_card);
             name = itemView.findViewById(R.id.picker_settings_slider_row_name);
             value = itemView.findViewById(R.id.picker_settings_slider_row_value);
             slider = itemView.findViewById(R.id.picker_settings_slider_row_slider);
@@ -775,7 +786,8 @@ final class PickerSettingsSurface implements UiSurface {
             }
         }
 
-        // THE NEWEST MODEL'S ROW ONTO THE HOLDER: its words always; the
+        // THE NEWEST MODEL'S ROW ONTO THE HOLDER: its words and whether it
+        // is live always; the
         // handle only while no drag holds it and no lift waits for its
         // answer (the class comment's THE HANDLE FOLLOWS THE MODEL). A new
         // listing is another page's row: nothing of a lift waits across it.
@@ -788,6 +800,11 @@ final class PickerSettingsSurface implements UiSurface {
             name.setText(row.name);
             value.setText(row.value);
             slider.setContentDescription(row.name);
+            itemView.setEnabled(row.live);
+            card.setEnabled(row.live);
+            name.setEnabled(row.live);
+            value.setEnabled(row.live);
+            slider.setEnabled(row.live);
             if (lifted && !row.held) lifted = false;
             if (!dragging && !lifted) seat();
         }

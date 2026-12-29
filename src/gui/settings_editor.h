@@ -79,14 +79,14 @@
 // of the per-device config without a value list or a slider —
 // projects_repo and projects_path; the key with a value list, frame_beat,
 // commits through this editor's own body from its list, and the key with a
-// slider, playback_trim, from its row's slider.
+// slider, playback_trims, from its row's slider.
 // (The config's key last_project is the program's own and has no editor,
 // and lit_lamps is the sticky lamps' own keys', the main-page rule at
 // kSettingsEditorKeys.) It
 // funnels each key into the SAME code its other door uses (no parallel
 // writers). commit() routes the open's key through ONE BODY:
 //    The device keys — projects_repo, projects_path, frame_beat and
-//    playback_trim — in ONE body,
+//    playback_trims — in ONE body,
 //    apply_device_setting (commit_device_setting the line's door onto it,
 //    the value list the second and the slider's lift the third, a listed
 //    key reaching it through its list alone and a slider's through its
@@ -102,7 +102,7 @@
 //    the cadence unchanged until then (the commit returns to the settings
 //    page, whose row shows the committed value at once; architect
 //    2026-12-04: no notice, no restart prompt), its settings row saying so
-//    always (READ AT THE LAUNCH, at kSettingsEditorKeys); playback_trim at
+//    always (READ AT THE LAUNCH, at kSettingsEditorKeys); playback_trims at
 //    once, no card: the tick hands the engine the struct's value at its
 //    next pass (main.cpp's refresh_playback_trim), the value a held handle
 //    was sounding already where a tick fell inside its hold (THE SLIDER
@@ -125,7 +125,7 @@
 // SLIDER'S (THE SLIDER KEYS, below, architect 2026-12-29).
 //
 // THE EDITABLE KEYS — ONE TABLE, THE FOUR (2026-12-09 / 2026-12-10;
-// `playback_trim` 2026-12-29): the
+// `playback_trims` 2026-12-29): the
 // DEVICE CONFIG's four editable keys in that file's
 // writer order (kDeviceConfigKeys, device_config.cpp — `last_project` has
 // no editor, nor have the sticky lamps, below); NO PIECE KEY (architect
@@ -180,7 +180,7 @@ struct SettingsEditorKey {
 };
 inline constexpr SettingsEditorKey kSettingsEditorKeys[] = {
     {"projects_repo", false}, {"projects_path", false},
-    {"frame_beat", true},     {"playback_trim", false},
+    {"frame_beat", true},     {"playback_trims", false},
 };
 
 // THE NEXT START'S WORDS, the settings row of a key read at the launch
@@ -271,11 +271,20 @@ inline bool settings_key_has_value_list(std::string_view key) {
 // no card on success. Material's own rule for the component (Sliders,
 // Guidelines, read): "Changes made with sliders must take effect
 // immediately, so people can understand the effects of their selection as
-// they're moving the slider". THE SLIDER IS THE KEY'S ONE DOOR: its row
+// they're moving the slider". THE ROW IS THE CONNECTED OUTPUT'S (architect
+// 2026-12-29: "So this is a per device key. I'm only interested in Bluetooth
+// devices"): `playback_trims` holds one trim per Bluetooth output, and the
+// row, its value and its handle are the trim of THE OUTPUT THE STREAM STANDS
+// ON (AppState::FolderOverlay::trim_output), the lift writing that output's
+// entry alone; with no such output (no stream, the tablet's speaker, a wired
+// output, a Bluetooth one whose address gives no key) THE ROW STAYS IN ITS
+// PLACE, GREYED, its value `0.0 dB` and its handle at the right end, which
+// is what sounds, and its slider takes no touch. No device is named there.
+// THE SLIDER IS THE KEY'S ONE DOOR: its row
 // never opens the
 // line editor or a list. The assert pins that no key is of two kinds.
 inline constexpr const char* kSettingsSliderKeys[] = {
-    "playback_trim",
+    "playback_trims",
 };
 inline constexpr bool settings_key_has_slider(std::string_view key) {
     for (const char* k : kSettingsSliderKeys)
@@ -293,9 +302,9 @@ consteval bool settings_slider_keys_are_editable_and_unlisted() {
 static_assert(settings_slider_keys_are_editable_and_unlisted());
 
 // A SLIDER KEY'S STOPS for `key`, one of kSettingsSliderKeys, in the
-// slider's order, its first stop at the track's start: every value the key
-// can hold, each in the key's own spelling, which the lift commits —
-// `playback_trim` its 61 words from `-6.0` up to `0.0`
+// slider's order, its first stop at the track's start: every value the row
+// can stand on, each in its own spelling, which the lift commits —
+// `playback_trims` one output's 61 words from `-6.0` up to `0.0`
 // (format_playback_trim over the grammar's range, device_config.h). THE
 // STOP'S INDEX IS THE CONTRACT'S WORD FOR A VALUE: the OVERLAY section
 // publishes the handle's stop and every stop's shown text (write_overlay),
@@ -304,18 +313,38 @@ static_assert(settings_slider_keys_are_editable_and_unlisted());
 // in settings_editor.cpp.
 std::vector<std::string> settings_slider_stops(std::string_view key);
 
+// A SLIDER ROW'S VALUE for `key`, one of its stops' words: `playback_trims`
+// the trim of the row's output (AppState::FolderOverlay::trim_output),
+// `0.0` for an output with no entry and for no output. The row's line
+// carries it (GuiInputHandler::spell_slider_row) where every other row's
+// carries the key's whole value (setting_line). Defined in
+// settings_editor.cpp.
+std::string settings_slider_value(const AppState& app, std::string_view key);
+// THE KEY'S VALUE WITH THE ROW'S STOP `word` IN IT, what the lift commits:
+// `playback_trims` the config's list with the row's output's entry at
+// `word`, taken out at `0.0`, in the writer's spelling, so an unchanged trim
+// is byte for byte the unchanged list. Defined in settings_editor.cpp.
+std::string settings_slider_commit_value(const AppState& app,
+                                         std::string_view key,
+                                         std::string_view word);
+
 // THE SOUNDING TRIM, in whole tenths of a dB (architect 2026-12-29) — WHAT
 // THE DEVICE PLAYS AT NOW, ONE FUNCTION, the tick's (main.cpp's
 // refresh_playback_trim, which hands the engine its answer at every pass):
-// the value under the held handle of the settings page's `playback_trim`
-// row while one is held (AppState::FolderOverlay::slider_hold), else the
-// device config's. AT REST THE SOUNDING GAIN IS THE CONFIG'S VALUE, BY
+// the value under the held handle of the settings page's `playback_trims`
+// row while one is held (AppState::FolderOverlay::slider_hold; the tick lets
+// a handle go whose output went away before it asks,
+// GuiInputHandler::follow_trim_output), else the device config's entry of
+// THE OUTPUT THE STREAM STANDS ON (GuiPlayback::output_key), 0 where that
+// output has no entry, takes no trim, or no stream stands. AT REST THE
+// SOUNDING GAIN IS THE CONFIG'S VALUE FOR THAT OUTPUT, BY
 // CONSTRUCTION: no sounding value is stored anywhere to go stale — it is
 // derived here, every tick, from the config and the hold — and the hold
 // stands only between a held handle's value and its lift, a field of the
 // listing's own overlay that leaves with it (the field's comment). Defined
 // in settings_editor.cpp.
-int sounding_playback_trim_tenths(const AppState& app);
+int sounding_playback_trim_tenths(const AppState& app,
+                                  const GuiPlayback& playback);
 
 // THE SETTINGS PAGE'S ROW NAMES — ONE TABLE (architect 2026-11-29, the port
 // to real Material 3 components: "SETTINGS: whatever is stock. We don't need
@@ -337,7 +366,7 @@ inline constexpr SettingsKeyName kSettingsKeyNames[] = {
     {"projects_repo", "Projects Repository"},
     {"projects_path", "Projects Path"},
     {"frame_beat", "Refreshes per Frame"},
-    {"playback_trim", "Playback Trim"},
+    {"playback_trims", "Playback Trim"},
 };
 // THE ROW NAME of `key`, empty for a key the page does not list.
 inline constexpr std::string_view settings_key_name(std::string_view key) {
@@ -358,9 +387,10 @@ static_assert(settings_key_names_cover());
 // (the page's row's value line and a slider row's stops, the snapshot's
 // OVERLAY section, ui_snapshot.cpp's write_overlay, at every publish; the
 // value list's rows, GuiInputHandler::build_value_list_rows, at the list's
-// open). A `playback_trim` word is shown WITH ITS UNIT, `-1.5 dB`, `0.0 dB`
-// (architect 2026-12-29: the key's word and its unit, on the row's value
-// line and on the slider's floating value label alike, which say the same
+// open). A `playback_trims` row's word, one output's trim
+// (settings_slider_value) and never the key's list, is shown WITH ITS UNIT,
+// `-1.5 dB`, `0.0 dB` (architect 2026-12-29: the word and its unit, on the
+// row's value line and on the slider's floating value label alike, which say the same
 // words). A
 // `frame_beat` word is shown as `N (R FPS)` (architect 2026-12-10: the
 // key's own word, the refreshes per frame, with the rate it gives on the
@@ -453,7 +483,9 @@ struct GuiSettingsEditor {
     // (commit_device_setting, below, the editor's door) for `projects_repo`
     // and `projects_path`, a VALUE LIST's pick
     // (GuiInputHandler::value_list_commit) for `frame_beat`, and A SLIDER'S
-    // LIFT (GuiInputHandler::settings_page_slide) for `playback_trim`, each
+    // LIFT (GuiInputHandler::settings_page_slide) for `playback_trims`, its
+    // value the whole list as it would stand
+    // (settings_slider_commit_value), each
     // key reaching it by
     // its one door since the line's key is its row's (architect 2026-11-19)
     // — one body per key (the head's one body). The key's grammar decides, a

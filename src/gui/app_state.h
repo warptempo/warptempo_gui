@@ -7944,7 +7944,7 @@ struct AppState {
     // "bpm and scale should be viewable but disabled. they are useful for
     // notes"): a key line in the dim print, never highlighted, never opened,
     // stepped over by the walk; and SLIDER a key's line with ITS SLIDER
-    // UNDER IT (architect 2026-12-29, the settings page's `playback_trim`;
+    // UNDER IT (architect 2026-12-29, the settings page's `playback_trims`;
     // settings_editor.h's THE SLIDER KEYS), INERT TOO: the row takes no
     // tap, is never highlighted and opens nothing, its slider alone acting
     // (GuiInputHandler::settings_page_slide). The kind says what a row IS;
@@ -8030,19 +8030,34 @@ struct AppState {
         // a field of the listing's own overlay, so a drag whose lift finds
         // another listing or none — the page closed, or rebuilt, under the
         // pen, the command then stale and met with silence — has already
-        // lost it with the overlay that held it. Either way the row and the
+        // lost it with the overlay that held it, and so has one whose
+        // OUTPUT WENT AWAY under the pen (`trim_output` below, whose follow
+        // ends the hold and mints the listing). Either way the row and the
         // sound are the config's value again.
         struct SliderHold {
             int         row = -1;
             std::string value;
         };
         std::optional<SliderHold> slider_hold;
+        // THE OUTPUT THE SETTINGS PAGE'S SLIDER ROW IS OF (architect
+        // 2026-12-29: one playback trim per Bluetooth output): the key of
+        // the trimmed output the stream stood on when the row was spelled
+        // (GuiPlayback::output_key), whose trim the row shows and its lift
+        // writes; EMPTY WHERE THERE IS NONE — no stream, a dead one, an
+        // output that takes no trim — AND THE ROW IS THEN GREYED, this field
+        // the one word that says so (write_overlay's `live`,
+        // GuiInputHandler::settings_page_slide). Written at the page's
+        // build (build_settings_page_rows) and brought up to the stream at
+        // every tick and ahead of every slide (GuiInputHandler::
+        // follow_trim_output). Empty under every other owner.
+        std::string        trim_output;
         // THE LISTING'S IDENTITY (architect 2026-11-29: the RowTap
         // command's session, the OVERLAY section's `listing`): minted from
         // the one session counter at every construction — every
         // `= FolderOverlay{}` rebuild and close — and again by the two
         // builders that refill `rows` in place (the trim presets' re-list,
-        // build_trim_presets_rows; the render player's, rebuild_rows), so a
+        // build_trim_presets_rows; the render player's, rebuild_rows) and by
+        // the settings page's change of output (follow_trim_output), so a
         // tap on a row of one listing never lands on the next.
         uint64_t           listing       = text_editor::next_session_id();
     };
