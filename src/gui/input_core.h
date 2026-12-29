@@ -193,8 +193,9 @@ public:
 
     // THE CTRL EDGE — the one tracked modifier, the only bit GuiInputState's
     // ctrl carries from this layer's tracked state (shift and alt are never
-    // tracked here: the roster's long click raises shift on the chord itself,
-    // above this layer (run_roster_key), and nothing binds alt on glass).
+    // tracked here: a roster key's held tap, a long click or the clipboard
+    // menu's Paste State row, raises shift on the chord itself, above this
+    // layer (run_roster_key), and nothing binds alt on glass).
     // ITS ONE PRODUCER IS THE S
     // PEN'S SIDE BUTTON (architect 2026-09-25: the pen's button IS the Ctrl
     // bit — the glass's only Ctrl modifier, bare `k`'s sticky ctrl being a

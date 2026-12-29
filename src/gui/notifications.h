@@ -514,7 +514,7 @@
 //
 //   * A CONTROL'S NAME IS TITLE CASE — a WORD button ("Copy to
 //     Clipboard") and A HOVER NAME THAT NAMES A GLYPH KEY'S
-//     ACT ("Drop Marker", "Go to Start", "Toggle Grid Iterations").
+//     ACT ("Drop Marker", "Go to Start", "Toggle Restrict").
 //     The evidence is kdenlive's own: the Title Case hover on an icon button
 //     IS the QAction's name echoed back by Qt, while every tooltip kdenlive
 //     writes by hand is a sentence. A LAMP'S "Toggle <Mode>" IS A NAME

@@ -149,7 +149,7 @@ bool GuiInputHandler::playhead_in_marker_lane() const {
 // mirrors are each read off their own owner rather than off this gate: the
 // horizontal arrows' lane term (horizontal_arrow_step_lock_admits) and
 // bare `i`'s off edge, whose admission turns on the lamp's own bit, which the
-// Grid Iterations button's arm composes for itself.
+// Grid Iterations key's arm composes for itself.
 bool read_only_key_blocked(const AppState& app, GuiKey key,
                            GuiInputState mods) {
     const bool ctrl  = mods.ctrl;
@@ -8404,7 +8404,7 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
         // crossing;
         // the invariant is stated once at AppState::iteration_mode_enabled.
         // THE READ-ONLY LOCK IS THE WHOLE OF WHAT
-        // THE GRID ITERATIONS BUTTON'S FACE READS (redesign_button_enabled,
+        // THE GRID ITERATIONS KEY'S FACE READS (redesign_button_enabled,
         // app_state.h) — a press in source view is live, its crossing being
         // part of the act, so the face greys for no view (the twin rule) —
         // and the lock refuses the ON edge for the same one reason in every
@@ -8422,7 +8422,7 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
         // lamp lit (the composition is at authoring_locked, app_state.h); the
         // OFF EDGE reaches this arm there too, the wider list admitting bare
         // `i` while the lamp stands (is_iteration_off_edge), so the toggle-off
-        // below is always reachable. The Grid Iterations button is lit under
+        // below is always reachable. The Grid Iterations key is lit under
         // the lamp and greys on the active tab's bit otherwise
         // (redesign_button_enabled's IconIter arm, app_state.h), so the face
         // and the key refuse together.
@@ -8527,7 +8527,7 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
     // no enabled coincident member in the selected run; any other selection
     // is refused, and SAYS WHICH RULE IT BROKE (the arm-by-arm ruling is at
     // the first test below). THE LADDER IS bpm_sweep_plan, a const owner this
-    // arm and the BPM Iterations button's face share (the contract is at its
+    // arm and the BPM Iterations key's face share (the contract is at its
     // declaration, app_state.h).
     // Under the contiguity rule every in-span marker up to the last
     // selected one IS selected, so a selected span-internal marker may be
@@ -8555,7 +8555,7 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
         // walls) belong to the form and are untouched.
         //
         // THE LADDER IS bpm_sweep_plan (2026-09-04; warpmarkers_ops.cpp,
-        // declared in app_state.h), because the BPM ITERATIONS BUTTON's face
+        // declared in app_state.h), because the BPM ITERATIONS KEY's face
         // needs the same verdict: one const walk this arm switches on for its
         // card and redesign_button_enabled asks for its grey — the roster's own
         // rule that a face never restates an act's condition. THE SENTENCES

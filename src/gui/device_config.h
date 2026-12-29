@@ -235,7 +235,7 @@
 // EDITED ON THE
 // MAIN PAGE ALONE (architect 2026-11-05 night: a key shown and edited on
 // the main page gets no Settings row, kSettingsEditorKeys): THE STICKY
-// LAMPS, `lit_lamps`, their own four keys (2026-11-30),
+// LAMPS, `lit_lamps`, their own three keys (2026-11-30),
 // written through the same writer by the tick's comparator (2026-11-24,
 // main.cpp's refresh_lit_lamps). A HAND EDIT UNDER A RUNNING APP IS
 // CLOBBERED BY THE NEXT IN-APP COMMIT: the live struct is the truth and

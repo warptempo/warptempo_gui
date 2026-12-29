@@ -67,11 +67,15 @@ import java.util.List;
  * has since changed, so a surface needs no guard of its own against a stale
  * tap. THE ONE EXCEPTION is the leave of the render player and of the score
  * viewer, the opener's own keyTap with no session (architect 2026-12-07;
- * PageShell.tapOpener owns it and its reason). A ROSTER KEY is bound by UiKeys.bind(hub, button, "Save", icons),
- * which owns its whole behavior (the face, the tap, the hold, the
- * tooltip and the accessibility label); a surface that shows roster keys calls it once a key and writes
- * no listener of its own on that button; A MENU'S ROW is a roster key's tap
- * sent by keyTap (MainPageSurface's THE TWO MENUS).
+ * PageShell.tapOpener owns it and its reason). A ROSTER KEY SHOWN AS A
+ * BUTTON is bound by UiKeys.bind(hub, button, "Save", icons), which owns its
+ * whole behavior (the face, the tap, the hold, the tooltip and the
+ * accessibility label); a surface that shows such keys calls it once a button
+ * and writes no listener of its own on that button. A MENU'S ROW is a roster
+ * key's tap sent by keyTap, bound to no button: its words and drawing are the
+ * chrome's own, and of the key's KEYS model it reads the live and lit bits,
+ * the hold line's presence and the glyph (MainPageSurface's THE TWO MENUS;
+ * architect 2026-12-29).
  *
  * <p>WHERE A SURFACE PUTS ITS VIEWS:
  * <ul>

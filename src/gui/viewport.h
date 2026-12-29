@@ -722,7 +722,7 @@ struct Viewport {
     // lane and its box at its new place, each the bar's box
     // (GuiPaintHandler::lane_handle_box: the bar's painted reach round the
     // place's column, cut to the waveform's columns, over its lane rows —
-    // 10 x 92 device px on the tablet) — united where they touch, an empty
+    // 10 x 92 device px at density 2.0) — united where they touch, an empty
     // side declaring nothing. THE LANE'S ROWS ALONE, nothing of the canvas:
     // the ruler's painter and the flag blit redraw under that clip alone
     // (paint_ruler_row, paint_flag_annotations). A SIBLING of

@@ -91,9 +91,10 @@ struct GuiRectF {
 //     IN and BESIDE them. A box that is NOT layout — one whose size is a
 //     text's own width or whose place is a mark's — takes its exact size and
 //     place.
-//   AN AUTHORED LENGTH — scaled_px rounds each at the element, so on the
-//     tablet (density 2.0, 200 %) every U is 2 device px and every sum of U
-//     is whole; at another density each element rounds.
+//   AN AUTHORED LENGTH — scaled_px rounds each at the element, so at
+//     density 2.0 (200 %) every U is 2 device px and every sum of U is whole;
+//     at another density, the tablet's own among them (the GUI scale block
+//     below), each element rounds.
 //   THE AUDIO'S LATTICE — the plate's bars and columns,
 //     painter_quantized_spp, the sixteenth-frame grid, authored frames (whole
 //     by their grammar) and the viewport's start (a whole frame).
@@ -789,8 +790,12 @@ WaveformPlateInks waveform_plate_inks();
 // px per U, where ONE U IS ONE dp — Android's density-independent pixel —
 // so the percent is the display's density (DisplayMetrics.density, device
 // px per dp) times 100, rounded to the nearest whole percent (2026-11-30).
-// The tablet's density is 2.0, so it runs at 200 (a 16-U glyph = 32 device
-// px). No key sets it and no setting edits it.
+// THE TABLET RUNS AT DENSITY 2.5 SINCE 2026-12-29, so at 250, one U 2.5
+// device px (architect, of the system's Screen zoom at its largest notch: "I
+// think I'll just leave it set at max and keep it there"). THE APP'S NUMBERS
+// WERE MEASURED AT DENSITY 2.0, 200, the Screen zoom's middle notch (a 16-U
+// glyph = 32 device px there): a device-px figure this tree states at density
+// 2.0 or at 200 % is that density's. No key sets it and no setting edits it.
 //
 // THE ROAD (2026-11-30): the activity reads its density in onCreate and
 // sends it down BEFORE THE LOOP THREAD EXISTS (the JNI contract's
@@ -887,16 +892,17 @@ inline GuiFont gui_font(GuiFace face) {
 // TypedValue.complexToDimensionPixelSize): f = authored × percent / 100,
 // ROUNDED HALF AWAY FROM ZERO ((int)(f + 0.5) for f >= 0, (int)(f - 0.5)
 // below), and A NONZERO LENGTH THAT ROUNDS TO 0 IS ONE PIXEL (1, or -1 for a
-// negative one; 0 stays 0). At the tablet's density of 2 every whole U is
-// a whole px either way; a length differs from round-half-to-even only
-// where authored × density lands exactly on a half (an odd U at 1.5, hdpi:
-// 3 U is 5 px, not 4), and the one-pixel rule only under a density of 0.5,
-// which Android names none of.
+// negative one; 0 stays 0). At density 2.0 every whole U is a whole px
+// either way; a length differs from round-half-to-even only where authored ×
+// density lands exactly on a half (an odd U at 1.5 or 2.5: at hdpi 3 U is
+// 5 px, not 4, and at the tablet's 2.5 1 U is 3 px, not 2), and the one-pixel
+// rule only under a density of 0.5, which Android names none of.
 //
 // THE UNIT (architect 2026-11-05: "do the rebase to 200%. output should be
 // pixel identical"; "seems odd to use 300% and 2dpx"; architect 2026-11-29:
 // "Material's default scale"): ONE U = ONE dp (one device px at 100 %; 2
-// device px on the tablet, whose density is 2.0). A Material number in dp
+// device px at density 2.0; the tablet's own density is in the GUI scale
+// block above). A Material number in dp
 // is a number of U as it stands. EVERY AUTHORED LENGTH IS A
 // WHOLE U (an integer); the waveform's vertical lines are 4 U
 // (waveform_line_px below). A FACE'S
@@ -983,7 +989,8 @@ constexpr int kMinWindowHeightPx = 480;
 // 200 %, architect 2026-11-05): every `k…U` constant a whole number of U,
 // every length through scaled_px, rounded at the element (a face's em is
 // its source's exact number and no length, gui_font.h's head, architect
-// 2026-11-26); on the tablet one U is 2 device px.
+// 2026-11-26); at density 2.0 one U is 2 device px (the tablet's own density
+// is in the GUI scale block above).
 // THE LINE RULE (architect 2026-11-04, the unit; the width 2026-12-03): THE
 // CANVAS'S LINES ARE THE WAVEFORM'S VERTICAL LINES — the playhead's line
 // (a selected marker's stem where it rests on one), the scanner, the hover
@@ -1066,8 +1073,8 @@ inline int ruler_h_px() {
 // 1.14.0), here with no slider and no snap — the stops mark the ruler's
 // round times and select nothing (the spec says of stops "Avoid having too
 // many", which the ruler's pitch rule keeps: no two minors closer than
-// kRulerMinMinorPitchPx, paint_handler.cpp). 8 device px on the tablet at
-// 200 %, through scaled_px; THE DOT IS A DISC 4 U ACROSS, every corner's
+// kRulerMinMinorPitchPx, paint_handler.cpp). 8 device px at density 2.0,
+// through scaled_px; THE DOT IS A DISC 4 U ACROSS, every corner's
 // radius half of it (CoverageStampPass::round_box), ITS CENTER AT ITS
 // MINOR'S EXACT PLACE ON THE STRIP'S CENTER ROW, at exact coverage, cut at
 // the canvas's columns as every mark is. NO DOT UNDER A NUMBER:
@@ -1290,7 +1297,7 @@ inline double flag_baseline_px() {
 // full-page mocks: "all the lines should be 4dp"; "more and more I see the
 // 2DP as not being very material ... they tend to go chunky"; of a marker's
 // stem, "I think 4DP"): kWaveformLineU, rounded at the element through
-// scaled_px, 8 device px on the tablet at 200 %, 4 at 100 %. A BORROWING
+// scaled_px, 8 device px at density 2.0, 4 at 100 %. A BORROWING
 // FROM MATERIAL: the slider's handle, 4 dp wide (the Sliders specs' tokens,
 // "Slider handle width 4dp", read in the spec's pages in hand). THE READERS
 // — the one inventory of the class, each AT ITS EXACT PLACE, EACH
@@ -4467,7 +4474,7 @@ void render_playhead(GuiCanvasSink& sink,
 //     in the lane and its box at the new place, each the bar's box
 //     (GuiPaintHandler::lane_handle_box through
 //     Viewport::invalidate_hover_handle: the bar's painted reach over its
-//     lane rows, 10 x 92 device px on the tablet) — a pen move repaints
+//     lane rows, 10 x 92 device px at density 2.0) — a pen move repaints
 //     those two small boxes of the lane beside the line's cells (architect
 //     2026-11-21), the ruler's painter and the flag blit redrawing under
 //     their clip alone (paint_ruler_row) — each only where its own place

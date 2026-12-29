@@ -991,7 +991,7 @@ bool rects_intersect(GuiRect a, GuiRect b) {
 // the lane and as the line down the canvas alike, x within half a px of
 // `col`, so the columns it can touch are [col − ceil(t / 2) − 1,
 // col + ceil(t / 2) + 1) (handle_paint_reach_px, render.h: 5 each side, 10
-// device px on the tablet at 200 %) — its rows the envelope's, below — so a
+// device px at density 2.0) — its rows the envelope's, below — so a
 // move repaints every column the bar and the line stood on.
 // `col` is the waveform's own column (offset from area.x, as every
 // playhead pixel is) — THE PAINTED COLUMN, playhead_pixel_x's on the plate
@@ -1959,7 +1959,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // RELEASE's settle first (architect 2026-11-26;
         // GuiInputHandler::settle_device_release_lamp, the lamp's mirror of
         // the device's fact, one compare at rest), then the one writer of
-        // their device key (refresh_lit_lamps), four compares on a still
+        // their device key (refresh_lit_lamps), three compares on a still
         // tick.
         input_handler.settle_device_release_lamp();
         refresh_lit_lamps(app, settings_editor, playback);

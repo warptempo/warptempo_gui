@@ -171,12 +171,12 @@ constexpr int64_t kRulerLadderMs[] = {
 constexpr int  kRulerMinorsPerStep = 8;
 // The pitch rule, stated on the MINOR because that is the crowding that matters:
 // a rung is admissible while its minors stay at least this far apart, which puts
-// its labels at least 8x that apart, 112 U (224 device px on the tablet) — save
+// its labels at least 8x that apart, 112 U (224 device px at density 2.0) — save
 // the coarsest rung's fallback below. 14 U, A WHOLE U (architect 2026-11-05:
 // "round each up" — every authored number a whole U, as
 // kNavZoomPxPerLevel, app_state.h): a gesture threshold, a
 // double compare against gui_scale_factor(), not a painted length — the
-// minor pitch's floor is 28 device px on the tablet.
+// minor pitch's floor is 28 device px at density 2.0.
 constexpr double kRulerMinMinorPitchPx = 14.0;
 
 // The smallest ladder rung whose minors clear the minimum pitch. Falls back to

@@ -98,8 +98,9 @@ final class UiModels {
 
     /**
      * SECTION 0, ROSTER (write_roster): every roster key's NAME by its index.
-     * A surface binds a view to a key by name (UiKeys.bind does it) and never
-     * writes an index.
+     * A surface finds a key by name (UiKeys.bind for a button,
+     * MainPageSurface's Family.tap for a menu's row) and never writes an
+     * index.
      */
     static final class Roster {
         /** The keys' names, the index a key's place: "Save", "IconRestrict". */
@@ -131,16 +132,27 @@ final class UiModels {
         final boolean lit;
         /** The glyph index it wears; a key tap carries it back. */
         final int glyph;
-        /** It has a hold of its own: its long click is sent held. */
+        /**
+         * It has a hold of its own: a bound key's long click is sent held
+         * (UiKeys). A menu's row reads nothing of this bit, the row that is a
+         * key's hold being live by tooltipHold (MainPageSurface's THE TWO
+         * MENUS).
+         */
         final boolean admitsHold;
         /**
          * It repeats its tap while held (the four arrows; never with
          * admitsHold): its long click starts a run (UiKeys.Repeat).
          */
         final boolean repeats;
-        /** The drawing it wears now, by name: "MediaPlaybackStart". */
+        /**
+         * The drawing it wears now, by name: "MediaPlaybackStart". A menu's
+         * row wears its own instead.
+         */
         final String icon;
-        /** Its name as its tooltip words it now: "Play", "Stop", "Close". */
+        /**
+         * Its name as its tooltip words it now: "Play", "Stop", "Close". A
+         * menu's row reads the chrome's own string instead.
+         */
         final String tooltip;
         /**
          * What its hold does; empty where it has none or none that differs. A

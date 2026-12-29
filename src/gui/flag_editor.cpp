@@ -1284,7 +1284,7 @@ void GuiFlagEditor::enter_bpm_mode() {
     // because it is still one button automatically affecting the other" —
     // NO SILENT SWAPS ANYWHERE). The BPM opener is REFUSED under a lit
     // iterations lamp, at the keyboard gate with the lock's own card and on
-    // the BPM Iterations button's greyed face (iteration_lock_key_blocked and
+    // the BPM Iterations key's greyed face (iteration_lock_key_blocked and
     // iteration_lock_greys), so this body can only ever run with the lamp
     // dark and there is no bracket here to smuggle out. Bare `i` is the
     // mode's one exit.

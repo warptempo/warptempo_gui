@@ -23,14 +23,14 @@ KEEPING THIS FILE: a rule changes at its owner's comment first, then in `design_
 ```bash
 bash apk/build_apk.sh                                 # THE PRODUCT: cross-build + APK in the main tree; the commit gate
 adb -s 192.168.1.87:5555 install -r apk/build-android/warptempo.apk
-adb -s 192.168.1.87:5555 shell am start -n com.warptempo.gui/.MainActivity   # opens last_project, else the first valid one, else blank
+adb -s 192.168.1.87:5555 shell am start -n com.warptempo.gui/.MainActivity
 ```
 
 ONE PRODUCT, THE TABLET'S LIBRARY: CMake has NO OPTIONS, a non-Android configuration stops (`CMakeLists.txt`'s head). `-ffp-contract=off` is load-bearing: renders are byte-reproducible across rebuilds and `-march` choices (`perf_campaign_2026_07.md` §15). THE APK HAS TWO HALVES: the native library (`apk/configure.sh`, cmake) and THE JAVA HALF, HAND-ASSEMBLED WITH NO GRADLE (`apk/package_java.sh`'s head: aapt2, javac, d8, no R8, no manifest merge).
 
 ## Dependencies
 
-The APK's native half: every library static from the gitignored `deps/prebuilt/`, cross-built by `deps/*.sh`, the NDK / build-tools / JDK fetched by `deps/toolchain/`; the platform's own libraries are the nine of `apk/build_apk.sh`'s DT_NEEDED check. The Java half: Material Components 1.14.0 over AppCompat, 54 files pinned by sha256 (`deps/toolchain/material_closure.txt`). THE BUILD RENDERS NOTHING AND BUNDLES NO FACE AND NO DRAWING OF ITS OWN: one asset (`assets/device_config_defaults`), an XML launcher icon, Material Symbols as vector drawables. Audio I/O is in-tree and WAV-only. `-Wall -Wextra`. targetSdk 34 (`deps/toolchain/00_env.sh`). Licences and ported code: `THIRD_PARTY.md`.
+The APK's native half: every library static from the gitignored `deps/prebuilt/`, cross-built by `deps/*.sh`, the NDK / build-tools / JDK fetched by `deps/toolchain/`; the platform's own libraries are the nine of `apk/build_apk.sh`'s DT_NEEDED check. The Java half: Material Components 1.14.0 over AppCompat, 54 files pinned by sha256 (`deps/toolchain/material_closure.txt`). THE BUILD RENDERS NOTHING AND BUNDLES NO FACE AND NO DRAWING OF ITS OWN: one asset (`assets/device_config_defaults`), an XML launcher icon, Material Symbols as vector drawables. Audio I/O is in-tree and WAV-only. targetSdk 34 (`deps/toolchain/00_env.sh`). Licences and ported code: `THIRD_PARTY.md`.
 
 ## Testing / Verification
 
@@ -48,7 +48,7 @@ THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.
 - THE DEFAULTS SNAPSHOT: at EVERY ARC'S LAST COMMIT the planner first runs `bash tools/snapshot_device_defaults.sh 192.168.1.87:5555`; a changed `assets/device_config_defaults` rides that commit. A key added or retired gets its tracked line by hand first, and REACHES OR LEAVES THE TABLET'S CONFIG BY THE SETUP SCRIPT BEFORE THE NEW APK'S FIRST LAUNCH (its last step starts the app): INSTALL THE NEW APK WITHOUT STARTING IT, then run it (INSTALL.md's Update the app).
 - THE DOCS OF AN ARC: its last commit retells the changed rules in `design_as_it_stands.md` (here only a changed name or clause), takes what it built out of `ruled_not_built.md`, adds its entry to `rounds_log.md`, and gives a new departure or closed question its line.
 - WORKING WITH THE ARCHITECT: he reads ONLY a "Decisions for you" section — every ruling wanted goes there, each item self-contained; residue (comments, docs) is pre-approved. Recommend the TRUTHFUL option plainly. An enumerated option list from him asks for analysis and a recommendation; a narrow ask is a ceiling. FEEDBACK IS A RULING, NOT A GO: his glass notes, his wishes and his yes rule WHAT; code is briefed and written only on a plain go in that session. "Glass" is the tablet's touch screen. The S Pen makes target size nearly irrelevant: argue reach speed. SYMMETRY is strict (a deliberate asymmetry is recorded at its site); COMMON SENSE judges edge cases: can non-adversarial GUI use construct the state at all? A number under tuning gets a device key and a Settings row until it settles; mocks settle structure, never numbers.
-- THE UNIT: ONE U = ONE dp = 2 DEVICE PX ON THE TABLET (`scaled_px`, render.h; the display's density, no key). Speak the chrome in dp and the canvas in U, the device px beside. Every authored length of the canvas is a whole U and every line of the canvas is 4 U (`waveform_line_px`); a ruled off-grid length is rounded to the nearest U, both numbers named. A FACE'S SIZE IS NOT A LENGTH: its em is its role's sp as stock converts it; only its line box is a whole U (`gui_font_em_px`, `gui_font_line_box_u`).
+- THE UNIT: ONE U = ONE dp (2.5 DEVICE PX AT HIS SCREEN ZOOM) (`scaled_px`, render.h; the display's density, no key). Speak the chrome in dp and the canvas in U, the device px beside. Every authored length of the canvas is a whole U and every line of the canvas is 4 U (`waveform_line_px`); a ruled off-grid length is rounded to the nearest U, both numbers named. A FACE'S SIZE IS NOT A LENGTH: its em is its role's sp as stock converts it; only its line box is a whole U (`gui_font_em_px`, `gui_font_line_box_u`).
 - THE EXTERNAL REVIEWER (codex) is REPORT-ONLY, armed only on the architect's word. THE CODEX ROUTINE (in full in `design_as_it_stands.md`): each round a FRESH session via `codex_run -m sol|astra` on `tmp/codex_brief.md`, detached, done at `tmp/codex_done`. A finding is testimony: verify it at HEAD and grep the PAINTER before relaying a "now visible" claim. Never wait for a review to land work.
 - Shell hygiene: never a shell variable or glob in an `rm` path (adb included); never execute an extracted copy of a system script; scratch lives in `tmp/`, and nothing that matters lives only there. GREP BEFORE ASSERTING AN INVARIANT.
 
@@ -58,8 +58,8 @@ THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.
 
 - THE LAYOUT: THE STATUS BAR HIDDEN, THE BOTTOM BAR SHOWN: A STATUS ROW OF OURS as tall as the system's (clock, date, battery, in dp; `StatusRow`); ONE TOP ROW of keys, 40 dp; THE CANVAS between (`CanvasView`); ONE BOTTOM ROW, 40 dp; A BLANK BAND, the bottom bar's ground, as tall. NO HEIGHT KEY (`frame_beat` answers a heavy frame). A SWIPED-IN STATUS BAR IS THE SYSTEM'S TRANSIENT ONE, over our row. UNDER EVERY PAGE THE SAME, the page's own blank band under the bar (`PageShell`'s THE WINDOW). The page never relays the canvas (`apk/res/layout/main.xml`'s head; `MainActivity`'s class comment).
 - THE GROUND: ONE GROUND ON THE MAIN PAGE, `colorSurface`, both rows, the status row and the blank band included; A PAGE'S FOOT KEEPS `bandColor`. THE PALETTE IS THE TABLET'S OWN, ALWAYS, no setting (`themes.xml`'s head; `MainActivity.onCreate`).
-- THE TOP ROW: OPEN, THE PIECE'S NAME (Title Large), then THE PLAIN KEYS AS ONE RUN, Save to Release then History, trailing against the pairs. NO ZOOM KEY (`MainPageSurface`'s class comment).
-- THE BOTTOM ROW: THE TIMESTAMP (`write_timestamp`, a static cell; it presses nothing) and THE UPDATE'S INDICATOR at the left; flush right, one run: Copy, Paste, the skips, the marker verbs, the walk keys, Center, Left, Right, Play (`MainPageSurface`'s class comment). No key floats over the canvas.
+- THE TOP ROW: OPEN, the spare room, then THE PLAIN KEYS AS ONE RUN, Save to History, trailing against the pairs. NO NAME, NO ZOOM KEY (`MainPageSurface`'s class comment).
+- THE BOTTOM ROW: THE TIMESTAMP (`write_timestamp`, a static cell; it presses nothing) and THE UPDATE'S INDICATOR at the left; flush right, one run: the clipboard's key, the skips, the marker verbs, the walk keys, Center, Left, Right, Play (`MainPageSurface`'s class comment).
 - NO PROJECT IS A VALID STATE: a blank canvas; only Open and Settings live, the drop taken up (`no_project_at_rest`, app_state.h).
 - IN THE HISTORY VIEW NO KEY MOVES OR LEAVES: a refused key greys in its seat, the stand-ins per seat (`kIconRowHistoryStandIns`, `roster_key_seated`).
 
@@ -80,14 +80,14 @@ THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.
 - THE KEY IS MATERIAL'S STANDARD ICON BUTTON WITH THE TOUCH PADDING REMOVED: a 40 dp cell, a 24 dp icon, no container (`Widget.Warptempo.Key`; a foot's key the toolbar's, `.FootKey`). A LIT KEY IS ITS FILLED FACE IN PRIMARY (weight 600 where the glyph has none, `no_filled_face`). THE DRAWINGS ARE THE SPEC'S: a key that can never stand lit is filled, one that can is outlined unlit; HIS CHEVRON RULE: a bare chevron is the next item, a stemmed arrow moves; TWO DRAWINGS OF OUR OWN (`tools/icons/material_symbols.txt`'s head).
 - THE ROSTER: the chrome binds every key BY NAME and restates no table (`RedesignButton`, `roster_key_name`, `UiKeys.bind`, `write_keys`; `MainPageSurface.ICONS`).
 - EVERY BUTTON IS TRUTHFUL: greyed whenever its act would be a no-op; a stateful key's drawing follows its next act (`redesign_button_enabled`, `redesign_button_icon`, `redesign_button_glyph`).
-- NO DROP-DOWN ON THE PAGE: every act a key of a row; FOLLOW AND RESTRICT two lamps (`MainPageSurface`'s class comment).
+- TWO MENUS ON THE PAGE, AND NO OTHER DROP-DOWN: Iterations on the top row (BPM, Grid, Flatten; lit while a member is) and the clipboard on the bottom (Copy, Paste, Paste State), each one key opening a stock popup menu, A ROW ITS ROSTER KEY'S TAP (`MainPageSurface`'s THE TWO MENUS).
 - THE PAIRS: connected button groups, a required single selection; A PRESS ON THE LIT MEMBER DOES NOTHING AT ALL (`Widget.Warptempo.Pair`; `selector_names_standing_value`; `redesign_button_enabled`'s view-pair arm, with the recorded asymmetry: A / B and Source / Target slide the canvas column, Warp / Phase Reset expands and collapses its flags). THE TAB PAIR is never greyed (`is_tab_selector_key`).
 - THE TAP'S GATE IS NATIVE AND WHOLE (`GuiInputHandler::ui_key_tap`, `run_roster_key`); under an editor, a question or the progress page THE WHOLE ROSTER IS GREYED (`roster_greyed_whole`).
-- THE HOLD IS THE SYSTEM'S LONG CLICK (`UiKeys.Binding.bindHold`, `redesign_button_shift_admits`); THE TWINS LIVE ON THE HOLD ALONE. A LAMP CARRIES NO SECOND ACTION; A DOOR MAY (Open, Save, Undo, Redo, Render, Presets, Play Renders, Play, the skips, Paste, the marker verbs, the walk pairs). A SKIP LANDS AS THE WALK DOES (`seat_playhead_on_skip`). THE STEP KEYS REPEAT WHILE HELD, THE RENDER WAITING FOR THE RELEASE, PICTURE, CAMERA AND FLAG PACED (`redesign_button_repeats`, `key_run_ended`, `GuiMapBlend::paced`).
+- THE HOLD IS THE SYSTEM'S LONG CLICK (`UiKeys.Binding.bindHold`, `redesign_button_shift_admits`); THE TWINS LIVE ON THE HOLD ALONE. A LAMP CARRIES NO SECOND ACTION; A DOOR MAY (Open, Save, Undo, Redo, Render, Presets, Play Renders, Play, the skips, the marker verbs, the walk pairs). A SKIP LANDS AS THE WALK DOES (`seat_playhead_on_skip`). THE STEP KEYS REPEAT WHILE HELD, THE RENDER WAITING FOR THE RELEASE, PICTURE, CAMERA AND FLAG PACED (`redesign_button_repeats`, `key_run_ended`, `GuiMapBlend::paced`).
 - THE WALK TO AN END: Undo's and Redo's holds walk the whole history, one animation (`Undo::walk_history`).
 - THE ONE DIRTY DOT, ON SAVE: unsaved marker text; in the history view, markers that differ from the newest commit (`save_badge_shown`, `markers_differ_from_last_commit`).
 - SAVE IS LIVE WHENEVER ANYTHING IS UNSAVED, AND LIGHTS LIBERALLY (`plain_save_actionable`); in the history view it is Force Save and Commit (`save_button_publishes`); AT A CLOSE ONLY MARKER CHANGES ASK.
-- THE STICKY LAMPS: MAGNIFY, FOLLOW, RESTRICT and RELEASE are the device's (`lit_lamps`; `seat_lit_lamps`, `refresh_lit_lamps`).
+- THE STICKY LAMPS: MAGNIFY, RESTRICT and RELEASE are the device's (`lit_lamps`; `seat_lit_lamps`, `refresh_lit_lamps`).
 - RELEASE SUPPRESSES THE KEEP-ALIVE: one press stops play, closes the device stream and lights the lamp, until the app's return, a play or a second press (playback_aaudio.cpp's head; `release_device`, `toggle_device_release`).
 - THE STOP FENCE WAITS ONLY ON OUR OWN CODE (`GuiPlayback::stop()`).
 
@@ -155,7 +155,7 @@ THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.
 - THE WAVEFORM'S HOVER IS MATERIAL'S HOVER STATE LAYER: a 4 U band, and its bar in the lane, where a tap would move the playhead (`AppState::HoverLine`, `render_hover_line`).
 - THE PLAYHEAD IS THE SLIDER'S HANDLE: one 4 U bar, one static tone, no hover, NEVER SLIDING ALONE; IT ALWAYS STANDS BEHIND THE FLAGS; resting on any marker's flag, no bar in the lane (render.h's THE PLAYHEAD IS THE SLIDER'S HANDLE; `point_on_playhead_handle`).
 - THE SCANNER is one 4 U line in the waveform alone; THREE ROADS keep the panel awake, their period the idle timer's (`read_display_keep_alive_ms`), a permanent keep-alive stays closed (`kDisplayKeepAliveFastStopMs`'s block).
-- FOLLOW AND RESTRICT are a radio pair of sticky lamps (playback_lifecycle.h; `Viewport::follow_scanner`); A ZOOM PUTS OUT NO LAMP.
+- RESTRICT IS A LONE STICKY LAMP (playback_lifecycle.h); A ZOOM PUTS OUT NO LAMP.
 - THE CAR CONSOLE HAS TWO MODES: seeks of 10 s in a live session, undo / redo at rest (car_transport.h; render_player.h's THE CAR'S OWN ACTS).
 
 ### The waveform
@@ -222,7 +222,7 @@ THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.
 
 ## Never re-propose without his word
 
-`docs/engineering/closed_questions.md` is the whole list: read its head first. The most tempting: a chrome painted by the app again; a new departure of the chrome's behavior, or a custom component to reach the spec; a face, an icon set or a hand-set color of the app's own; any snap, a stepped zoom or pan; a state line, a standing notice, a button floating over the canvas; a height or zoom key, a key imitating a system component; a horizontal line on the canvas; an Astra round.
+`docs/engineering/closed_questions.md` is the whole list: read its head first. The most tempting: a chrome painted by the app again; a new departure of the chrome's behavior, or a custom component to reach the spec; a face, an icon set or a hand-set color of the app's own; any snap, a stepped zoom or pan; a state line, a standing notice, a button floating over the canvas; a third menu; a height or zoom key, a key imitating a system component; a horizontal line on the canvas; an Astra round.
 
 ## Source Map (what the rules above do not name; the full map closes `design_as_it_stands.md`)
 

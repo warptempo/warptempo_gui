@@ -71,9 +71,10 @@ inline constexpr const char* kNothingMatched =
 // windows on either side (COPY keeps such blocks) matched nothing, and that
 // walk is silent.
 // TWO SENTENCES, ONE READER EACH, because "state" is the hold's word in the
-// product (PASTE's tooltip, "Hold to paste state"): after the tap it
-// would read as if only the enabled bit were compared, while the tap's
-// compare is the whole row, placement and state.
+// product (PASTE's hold, on the glass the clipboard menu's row "Paste
+// State", architect 2026-12-29): after the tap it would read as if only the
+// enabled bit were compared, while the tap's compare is the whole row,
+// placement and state.
 //   * kPhaseResetStateAlreadyMatches — PASTE's hold (Ctrl+Shift+P) that
 //     compared resets and flipped none (PhaseResetPropagate::
 //     paste_state_apply, compared_resets > 0 and !any_change).

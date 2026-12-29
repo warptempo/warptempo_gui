@@ -50,13 +50,14 @@ struct GuiUiCommand {
         // `flags` kHeld when the tap is the long click of a key that admits
         // a hold (the hold, fired at the system's delay with the pointer
         // still down) or the tap of the menu's row that is a key's hold
-        // (Paste State, MainPageSurface.java's THE TWO MENUS), kRun when the tap is a step of a held key's run (the
-        // run's first step, the one its long click sends at once, included;
-        // UiKeys.Repeat), neither for a plain click. THE RUN BIT IS READ BY
-        // THE DOOR ALONE, ahead of the tap's judgment: it tells the target
-        // render the run stands and marks the act a run's step for the
-        // canvas's paced motions (GuiCameraFlight::run_step); the tap itself
-        // is judged and run as any.
+        // (Paste State, MainPageSurface.java's THE TWO MENUS), kRun when the
+        // tap is a step of a held key's run (the run's first step, the one its
+        // long click sends at once, included; UiKeys.Repeat), neither for a
+        // plain click. THE RUN BIT IS READ BY THE DOOR ALONE, ahead of the
+        // tap's judgment: it tells the target render the run stands and marks
+        // the act a run's step for the canvas's paced motions
+        // (GuiCameraFlight::run_step); the tap itself is judged and run as
+        // any.
         KeyTap = 0,
         // A QUESTION'S ANSWER. `session` the question's, `a` the answer's
         // key (the MODAL section's per-answer `key`).

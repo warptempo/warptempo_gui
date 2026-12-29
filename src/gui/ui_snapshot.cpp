@@ -101,9 +101,11 @@ void put_cstr(std::vector<std::byte>& out, const char* s) {
     put_str(out, s != nullptr ? std::string_view(s) : std::string_view{});
 }
 
-// A ROSTER KEY'S NAME, the enumerator's own spelling: what the chrome binds
-// a view to (the ROSTER section). Exhaustive with no default, so a key added
-// to the roster fails to build here until it is named.
+// A ROSTER KEY'S NAME, the enumerator's own spelling: what the chrome finds
+// the key by (the ROSTER section), a button being bound to it by that name
+// and a menu's row naming its key's tap by it (MainPageSurface.java's THE TWO
+// MENUS, architect 2026-12-29). Exhaustive with no default, so a key added to
+// the roster fails to build here until it is named.
 const char* roster_key_name(RedesignButton b) {
     switch (b) {
 #define WT_ROSTER_NAME(name) \
@@ -336,7 +338,10 @@ bool markers_differ_from_last_commit(const AppState& app,
 // line above), the roster's own predicates asked on the
 // tick that builds the section (architect 2026-11-29: the chrome is the
 // keys' one picture, and nothing is painted for them here). THE HOVER NAME'S
-// WORDS ARE ALWAYS PUBLISHED: the chrome shows the system's hover names.
+// WORDS ARE PUBLISHED FOR EVERY KEY: the chrome shows them as the system's
+// hover name on a key bound to a button, and a menu's row shows the chrome's
+// own string in their place (MainPageSurface.java's THE TWO MENUS, architect
+// 2026-12-29).
 void write_keys(std::vector<std::byte>& out, const AppState& app,
                 const GuiAudio& audio, const GuiPlayback& playback,
                 const GuiTargetRender& target_render,

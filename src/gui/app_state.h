@@ -260,8 +260,8 @@ constexpr double kNavZoomPxPerLevel = 218.0;
 // (the derivation above) — so a level has to cost the same distance across
 // the panel at every scale, not the same count of device pixels: 200 raw
 // device px is only ~20 mm on the tablet's 249 PPI
-// panel, which is exactly the "too fast" the architect drove. At the tablet's
-// own 200 % a level costs 436 device px (218 U, kNavZoomPxPerLevel; a
+// panel, which is exactly the "too fast" the architect drove. At density 2.0
+// (200 %) a level costs 436 device px (218 U, kNavZoomPxPerLevel; a
 // double, never rounded at the read — below)
 // — ~44 mm on that panel. Durations never scale; lengths do. (The press
 // road's thresholds are lengths the platform scales itself: the touch slop
@@ -282,7 +282,7 @@ constexpr double kNavZoomPxPerLevel = 218.0;
 // divisor rather than a painted dimension, and rounding it to an int would
 // quantize the feel for no gain (render.h's conversion pair states that the
 // double-domain readers deliberately stay out of it). At 100 % the
-// rate is the authored 218 U exactly; the tablet's 200 % gives 436.
+// rate is the authored 218 U exactly; 200 % gives 436.
 // The floor keeps the divisor away from zero at any factor; at ldpi's 75 %,
 // the lowest density bucket Android names, the value is 163.5 and the floor
 // cannot fire.
@@ -4452,11 +4452,18 @@ struct AppState {
     // to hold. ONE PRODUCER, GuiFileLoader::load_file, which is handed the
     // resolved project and assigns it here; nothing
     // else writes it. THESE READERS, re-derived by grep: the OPEN
-    // PROJECT PICKER (its "already open" no-op and the row its highlight opens on),
-    // REVERT (GuiInputHandler::revert_project, which reopens this name), the
+    // PROJECT PICKER (its "already open" no-op and the row its highlight opens
+    // on); the PROJECTS PAGE'S DELETE (projects_delete's refusal of the open
+    // project under a publishing checkpoint, confirm_project_delete's open
+    // project's road) and its RENAME (projects_rename's same refusal,
+    // commit_project_rename's split of the open project from any other);
+    // REVERT (GuiInputHandler::revert_project, which reopens this name); the
     // PULL'S REOPEN GATE (GuiInputHandler::execute_history_pull, which
-    // dry-runs this folder against the staged sidecars), and the two media
-    // pushes, where it is the head
+    // dry-runs this folder against the staged sidecars); THE DROPPED FILE'S
+    // two (commit_drop_name's mark that an incoming WAV replaces the open
+    // project, seat_added_score's read of an installed score); THE SCORE'S
+    // DELETE (GuiScoreViewer::raise_delete's question, confirm_delete's two
+    // lines); and the two media pushes, where it is the head
     // unit's ALBUM — the console's
     // dim top line: the RENDER PLAYER's, the folder riding ARTIST below it
     // beside the bare name of the playing or highlighted item as the title
@@ -11152,7 +11159,7 @@ inline bool inherit_toggle_actionable(const AppState& app) {
 //
 // READERS: GuiWarpMarkersOps::flatten_tempo_deviations' leading return (the
 // act, silent — the dispatch cards ahead of it), the Ctrl+F dispatch arm's
-// card (input_handler.cpp) and the Flatten button's disabled face, which
+// card (input_handler.cpp) and the Flatten key's disabled face, which
 // greys exactly where the press would change nothing.
 //
 // DEFINED IN warpmarkers_ops.cpp IMMEDIATELY ABOVE THE ACT, the group cent
@@ -11924,7 +11931,7 @@ inline const ViewState& active_view_state(const AppState& a) {
 // readonly set, even if the other does. reasoning: all other modifications are
 // allowed in this configuration in the open tab, only iterations mode …
 // singled out"). THE LAMP LIGHTS ONLY ON A WRITABLE TAB — bare `i`'s ON edge
-// is off read_only_key_blocked's allowlist and the Grid Iterations button
+// is off read_only_key_blocked's allowlist and the Grid Iterations key
 // greys on the active tab's bit — and THE TAB IT STANDS LIT ON CANNOT BE
 // LOCKED, bare `o`'s lock direction refused at the iteration gate and the
 // settings editor's typed lock of the ACTIVE tab refusing beside it. The other
@@ -11939,7 +11946,7 @@ inline const ViewState& active_view_state(const AppState& a) {
 // composer above and at the keyboard gate alike, both asking the read-only
 // half first. THE OFF EDGE ALWAYS WORKS: bare `i` under a lit lamp is the
 // wider list's own state-dependent admission (is_iteration_off_edge,
-// read_only_key_blocked) and the Grid Iterations button is lit under the
+// read_only_key_blocked) and the Grid Iterations key is lit under the
 // lamp, so the lamp is put out from either tab.
 //
 // The rule's statement is AppState::iteration_mode_enabled's; the keyboard
@@ -12021,7 +12028,7 @@ inline bool iteration_lock_greys(const AppState& a, RedesignButton b) {
             return !active_view_state(a).read_only;
         // The marker verbs: every one of them writes a store and
         // pushes, which is the whole of what the lock holds back.
-        // (THE FLATTEN BUTTON, a verb (2026-09-19), IS NOT HERE and needs
+        // (THE FLATTEN KEY, a verb (2026-09-19), IS NOT HERE and needs
         // nothing here: its face reads tempo_flatten_actionable, which
         // composes authoring_locked — both locks at once — so the grey comes
         // out of the act's own predicate. Ctrl+F is on neither gate's
@@ -14039,7 +14046,7 @@ inline IterationSweepPlan iteration_sweep_plan(const AppState& a) {
 // keys on, which is why this takes it where iteration_sweep_plan does not.
 //
 // TWO READERS: the Ctrl+B dispatch (input_key_dispatch.cpp) and the BPM
-// Iterations button's face (redesign_button_enabled below), which composes it
+// Iterations key's face (redesign_button_enabled below), which composes it
 // with the read-only lock. Defined in warpmarkers_ops.cpp beside
 // tempo_cent_step_group_actionable, the other const owner over this store.
 enum class BpmSweepRefusal {
@@ -14345,7 +14352,7 @@ inline bool playback_launch_playable(const AppState& a,
 //     its hold Ctrl+Shift+P riding it), bare `[`, Ctrl+B and bare `i`; bare
 //     `;` is admitted (the lock governs the keys, not the settings editor;
 //     read_only_key_blocked). (CTRL+F IS NOT A TENTH
-//     although this gate drops it too: the Flatten button's face does not read
+//     although this gate drops it too: the Flatten key's face does not read
 //     the lock at this arm — tempo_flatten_actionable composes authoring_locked
 //     itself — so it greys with them while owning no term here. The same
 //     carve-out is stated at iteration_lock_greys, above.) IT IS HAND-LISTED
@@ -16819,9 +16826,11 @@ static_assert(!redesign_button_repeats(RedesignButton::TransportWalk) &&
 
 // THE HOLD AS PUBLISHED (architect 2026-11-29, the port to real Material 3
 // components): the KEYS section's `admits_hold` (ui_snapshot.cpp's
-// write_keys), on which the chrome's key takes the system's long click as
-// its hold or leaves the long press to the framework, its tooltip (or, on a
-// key that repeats, to its run: redesign_button_repeats above). It is the
+// write_keys), on which a key bound to a button takes the system's long click
+// as its hold or leaves the long press to the framework, its tooltip (or, on
+// a key that repeats, to its run: redesign_button_repeats above). A menu's
+// row reads no such bit: Paste State is live by the hold line
+// (MainPageSurface.java's THE TWO MENUS, architect 2026-12-29). It is the
 // structural admission above LESS THE
 // WALK PAIR WHILE THE `h` VIEW STANDS,
 // where the pair's hold does nothing by ruling (architect 2026-11-24: no
@@ -16856,11 +16865,13 @@ static_assert(!redesign_button_repeats(RedesignButton::TransportWalk) &&
 // glass. The page's back arrow and the system's Back stand in for the lit
 // opener and send its plain tap alone, or the page's own leave act
 // (PageShell.tapOpener; the presets' and the Projects page's leave), the
-// arrow named by the opener's first line alone (nameArrowByOpener), and the
-// one sender of a held tap is a main page key (UiKeys.java). So under its
-// own page no opener's hold has a producer: the three doors with twins,
-// OPEN PROJECT's Revert, PRESETS' Reset Trim and PLAY RENDERS' delete of
-// every batch folder (redesign_button_shift_admits' A LAMP CARRIES NO
+// arrow named by the opener's first line alone (nameArrowByOpener), and a
+// held tap has two senders, both on the main page: a bound key's long click
+// (UiKeys.java) and the clipboard menu's Paste State row
+// (MainPageSurface.Family.tap, architect 2026-12-29), which is no opener's.
+// So under its own page no opener's hold has a producer: the three doors with
+// twins, OPEN PROJECT's Revert, PRESETS' Reset Trim and PLAY RENDERS' delete
+// of every batch folder (redesign_button_shift_admits' A LAMP CARRIES NO
 // SECOND ACTION), are the main page's alone, and inside the render player
 // the batch folders go by the player's own Delete (the way there at
 // delete_batch_renders_would_act). The hover name's hold line drops on the
@@ -16884,9 +16895,11 @@ inline bool redesign_button_hold_published(const AppState& a,
 // glass gesture that reaches it, one row per button. It sits with the roster
 // (rather than with the chord table in input_pointer.cpp) because the KEYS
 // section publishes it beside the key's other facts (write_keys: `tooltip`
-// and `tooltip_hold`), which the chrome shows as the system's tooltip
-// (UiKeys.java). EVERY ROSTER BUTTON CARRIES ONE: its icon is not
-// self-describing.
+// and `tooltip_hold`). EVERY ROSTER KEY PUBLISHES ONE, its icon not being
+// self-describing: the chrome shows it as the system's tooltip on a key
+// bound to a button (UiKeys.java), and the five keys that are rows of the two
+// menus are shown under the menu's own strings in its place
+// (MainPageSurface.java's THE TWO MENUS, architect 2026-12-29).
 //
 // THE TOOLTIPS OWN THE VOCABULARY: the names here are the product's names for
 // its acts, and no manual restates them.
@@ -17051,8 +17064,10 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // that name a mode all read the same words. THE BPM OPENER'S LINE IS A
         // NAME because it opens an overlay (the form is the state, its lit
         // face the overlay openers' rule), while the
-        // MODE'S reads "Toggle <Mode>", the lamp rule at this table's head:
-        // "Grid Iterations" alone would lie on the lit key.
+        // MODE'S reads "Toggle <Mode>", the lamp rule at this table's head,
+        // the published name of every lamp-carried toggle. No view shows
+        // these words: the menu's row reads "Grid Iterations" with the menu's
+        // own check, and the lit key on the row is the Iterations key.
         case RedesignButton::IconBpm:
             return {"BPM Iterations", nullptr};
         case RedesignButton::IconIter:
@@ -17374,13 +17389,17 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
 // EDIT, HISTORY, SOURCE, TARGET, SESSION and LOCK one drawing each, no state
 // swap; PLAYER the headphones, architect 2026-11-22) — the enumerator
 // (icons.h's head) the KEYS section publishes for each roster key, which the
-// Material chrome maps to its own drawable (MainPageSurface's ICONS;
-// tools/icons/material_symbols.txt the mapping's record), the act's name
-// the tooltip's (redesign_button_tooltip, above). THIS TABLE IS EACH KEY'S
-// RESTING DRAWING; THE KEYS SECTION READS THE STATEFUL OVERLOAD BELOW
-// (ui_snapshot.cpp). A re-pick is a row here (and, for a name the chrome
-// has no drawable for, a row of its table); a re-pick of the drawable
-// alone is a row of the chrome's table.
+// Material chrome maps to its own drawable for a key bound to a button
+// (MainPageSurface's ICONS; tools/icons/material_symbols.txt the mapping's
+// record), the act's name the tooltip's (redesign_button_tooltip, above). A
+// menu's row wears its drawing's outlined face, set by
+// MainPageSurface.buildFamilies, and ICONS holds no row for the five
+// (MainPageSurface.java's THE TWO MENUS, architect 2026-12-29). THIS TABLE IS
+// EACH KEY'S RESTING DRAWING; THE KEYS SECTION READS THE STATEFUL OVERLOAD
+// BELOW (ui_snapshot.cpp). A re-pick is a row here (and, for a name the
+// chrome has no drawable for, a row of its table); a re-pick of the drawable
+// alone is a row of the chrome's table, or for the five a row of
+// buildFamilies.
 // (The rows' comments name a key by its short name, OPEN, SAVE ….)
 inline constexpr icons::Icon redesign_button_icon(RedesignButton b) {
     using icons::Icon;
@@ -17529,9 +17548,10 @@ inline icons::Icon redesign_button_icon(const AppState& a, RedesignButton b) {
 // redesign_button_glyph) is the published index the tap, the hover name and
 // the drawing read. RENDER WEARS ONE DRAWING AND ONE GLYPH INDEX (its record
 // at redesign_button_glyph's switch): the words alone fork. "Render Grid
-// Iterations" takes the mode's own name from the GRID ITERATIONS BUTTON'S
-// OWN TOOLTIP. Each is a chord whose MEANING is selected by a mode bit, and
-// the button's hint says whichever command it currently is:
+// Iterations" takes the mode's own name, "Grid Iterations", which
+// IconIter's published words ("Toggle Grid Iterations", the table above) and
+// its menu row carry. Each is a chord whose MEANING is selected by a mode
+// bit, and the button's hint says whichever command it currently is:
 //
 //   SAVE, WITH THE HISTORY MODE STANDING → the vcs-commit icon and the
 //   "Force Save and Commit" hint (architect 2026-11-24: "'force save and

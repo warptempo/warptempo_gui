@@ -51,8 +51,8 @@ struct GuiAudioOutput;      // playback.h — what audio_output answers
 //
 // THE ONE GLASS HOST is the Galaxy Tab S10 FE (SM-X520): Android 16 / One UI
 // 8.0.5, 2304x1440, physically 280 dpi and run at the system's display-size
-// override, 320 dpi, density 2.0 (the scale's 200 %, render.h's GUI scale),
-// the panel pinned to its top
+// override, 400 dpi, density 2.5 since 2026-12-29 (the scale's 250 %,
+// render.h's GUI scale), the panel pinned to its top
 // rate, 90 Hz under Motion smoothness Adaptive (adopt_window, 2026-11-16;
 // 60 under Standard, the vote 60 there too) and the tick 5 ms in both
 // (half the panel's period, capped at 5: tick_length_ms),
