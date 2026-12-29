@@ -117,8 +117,8 @@
 //     and start: the second press and the window's return) and from
 //     nowhere else. There is no mutex and none is needed: no other thread
 //     reads `stream`.
-//   * The DATA CALLBACK thread runs the engine's render body and the clip, and
-//     raises and lowers its own mark (Impl::in_callback,
+//   * The DATA CALLBACK thread runs the engine's render body, the trim and
+//     the clip, and raises and lowers its own mark (Impl::in_callback,
 //     stop()'s fence) — no allocation, no I/O, no locks, no AAudio call.
 //   * The ERROR CALLBACK thread writes four atomics — the error, the rate,
 //     the latch and the session word's playing bit, a seq_cst fence between
@@ -298,10 +298,17 @@ aaudio_data_callback_result_t playback_data_callback(AAudioStream* /*stream*/,
     } else {
         playback_render_block(impl->state, session_word, channel_buffers,
                               kPlaybackOutputChannels, frames, channel_count);
+        // THE TRIM, ON THE RENDER ARM ALONE (architect 2026-12-29;
+        // playback_common.h's head and playback_trim_block): the block the
+        // render body just wrote multiplied by the device's playback trim,
+        // ahead of the clip. Its body is the portable half's; the silence
+        // arm owes it nothing.
+        playback_trim_block(impl->state, channel_buffers,
+                            kPlaybackOutputChannels, frames, channel_count);
     }
     // THE CLIP, ON BOTH ARMS (playback_common.h's head): every sample of
-    // what the arm wrote (the render arm's block the project voice, unscaled
-    // at 0 dB) clamped.
+    // what the arm wrote (the render arm's block the project voice at 0 dB
+    // plus the trim) clamped.
     playback_clip_block(channel_buffers, kPlaybackOutputChannels, frames,
                         channel_count);
     return AAUDIO_CALLBACK_RESULT_CONTINUE;
@@ -790,6 +797,9 @@ void GuiPlayback::resync_predictor() {
     if (!impl_) return;
     playback_resync_predictor(impl_->state);
 }
+
+// THE TRIM'S SEAT (the contract at playback.h): the portable half's, whole.
+void GuiPlayback::set_trim(int tenths) { playback_set_trim(tenths); }
 
 void GuiPlayback::stop() {
     if (!impl_->device_ready) return;

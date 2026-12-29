@@ -165,6 +165,31 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
         return;
     }
 
+    // A LIST ROW'S SLIDER (architect 2026-12-29; the settings page's slider
+    // row, settings_editor.h's THE SLIDER KEYS): the listing must be the one
+    // the slider was shown in, as a row's tap; then the slider's own act
+    // (settings_page_slide), a Move putting the held handle's value in
+    // force and an End committing the value it is lifted on. UNDER A
+    // QUESTION OR THE PROGRESS PAGE THE PAGE TAKES NO ACT, as a row's tap
+    // takes none, AND THE END STILL LETS THE HANDLE GO, committing nothing:
+    // the hold never outlives its drag (AppState::FolderOverlay::
+    // slider_hold), so the row and the sound are the config's value again.
+    case Kind::RowSlide: {
+        if (!folder_overlay::stands(app) ||
+            app.folder_overlay.listing != cmd.session)
+            return;
+        const bool lift = cmd.flags == GuiUiCommand::kSlideEnd;
+        if (!lift && cmd.flags != GuiUiCommand::kSlideMove) return;
+        if (modal_page_stands(app)) {
+            if (lift) app.folder_overlay.slider_hold.reset();
+            return;
+        }
+        const int n = static_cast<int>(app.folder_overlay.rows.size());
+        if (cmd.a < 0 || cmd.a >= n) return;
+        settings_page_slide(static_cast<int>(cmd.a), cmd.b, lift);
+        return;
+    }
+
     // A CARD'S DISMISSAL: this project's cards (the epoch), then the card's
     // own dismissal (GuiNotifications::dismiss, which asks whether the card
     // still stands).

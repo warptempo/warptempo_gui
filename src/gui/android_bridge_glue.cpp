@@ -201,7 +201,8 @@
 //       fields carry): a key's tap, a question's answer, an overlay button's
 //       act, a row's tap, a card's dismissal, the progress page's cancel, an
 //       editor's commit or cancel, a scrub's gesture, the end of a held
-//       key's run. A RUN'S END MAY BE SENT AS THE WINDOW GOES (UiKeys.Repeat
+//       key's run, a row's slider. A RUN'S END MAY BE SENT AS THE WINDOW
+//       GOES (UiKeys.Repeat
 //       ends a run at its button's detach): with no bridge (before
 //       nativeCreate, after nativeDestroy) it returns at once, and between
 //       the two the loop drains it or the process ends. `text` is

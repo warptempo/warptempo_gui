@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE SLIDER ROW OF THE SETTINGS PAGE (PickerSettingsSurface; architect
+     2026-12-29: "a Settings row that is the stock Material discrete slider,
+     as ScrubFoot's is, its label showing the value", a permanent row of the
+     page and no pop-up): the page's row (layout/picker_settings_row.xml,
+     whose head states the item, its two lines and the 8 dp at each side)
+     with THE STOCK SLIDER UNDER ITS TWO LINES, across the row.
+
+     THE CARD TAKES NO TAP: not clickable and not focusable, so it wears no
+     press, and the surface seats no hover on it (the row opens nothing; its
+     slider alone acts, and a slider is not hovered: HoverLayer's head).
+
+     THE SLIDER IS THE THEME'S, AT ITS DEFAULTS, AS THE SCRUB'S
+     (layout/scrub_foot.xml, whose head states the one departure and its
+     arithmetic, thumbTrackGapSize 8 dp for the spec's 6 dp from the
+     handle's edge to the track): ?attr/sliderStyle, its 48 dp of height
+     (mtrl_slider_widget_height) and its floating value label. DISCRETE, a
+     step of 1 over the row's stops' indices, the range's end set when the
+     row is bound; the library's stop indicators at their defaults
+     (tickVisibilityMode's default: one a value, up to one every
+     mtrl_slider_tick_min_spacing, 8 dp, of track).
+
+     THE TRACK'S TWO ENDS STAND ON THE ROW'S TEXT COLUMN, left and right
+     alike, so THE VIEW OVERHANGS THE COLUMN BY 14 dp AT EACH SIDE, the
+     negative margin: the library draws the track inside its view from
+     trackSidePadding - getTrackCornerSize() to the same from the far edge
+     (BaseSlider.drawInactiveTracks and drawActiveTracks; Material
+     Components 1.14.0, read), where trackSidePadding is
+     mtrl_slider_track_side_padding, 16 dp, plus half of what the track's
+     height adds to the library's legacy 4 dp (maybeIncreaseTrackSidePadding:
+     (16 - 4) / 2 = 6 dp under the theme's Xsmall slider,
+     m3_comp_slider_xsmall_active_track_height 16 dp), 22 dp, and the
+     corner is that style's trackCornerSize, 8 dp
+     (m3_comp_slider_xsmall_active_track_shape_leading): 22 - 8 = 14 dp. The
+     slider paints nothing in the 14 dp it overhangs (its handle at the
+     first stop stands 22 dp in from the view's edge, 8 dp inside the
+     column), so the card's clip of its content cuts nothing, and every
+     touch on the track lies inside the column. -->
+<com.google.android.material.listitem.ListItemLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="8dp">
+
+    <com.google.android.material.listitem.ListItemCardView
+        android:id="@+id/picker_settings_slider_row_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clickable="false"
+        android:focusable="false"
+        app:swipeEnabled="false">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/picker_settings_slider_row_name"
+                style="@style/Widget.Material3.TextView.ListItem.LabelText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/picker_settings_slider_row_value"
+                style="@style/Widget.Material3.TextView.ListItem.SupportingText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1" />
+
+            <com.google.android.material.slider.Slider
+                android:id="@+id/picker_settings_slider_row_slider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="-14dp"
+                android:stepSize="1"
+                android:valueFrom="0"
+                android:valueTo="1"
+                app:thumbTrackGapSize="8dp" />
+        </LinearLayout>
+    </com.google.android.material.listitem.ListItemCardView>
+</com.google.android.material.listitem.ListItemLayout>

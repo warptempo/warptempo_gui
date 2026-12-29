@@ -39,14 +39,27 @@
 // may hand the engine a rate the source is not recorded at, and that has to be
 // rescaled.
 //
-// THE VOICE AND THE CLIP. THE ORDER, per callback: the project voice — the
-// render body's block, AT 0 dB, the files as they are — then the clip; the
-// tablet's own volume sets the loudness. THE VOICE IS UNSCALED (architect
-// 2026-11-11: "realistically it's not clipping, and when it does clip, it's
-// very subtle"): no gain is multiplied at the render body's one sample
-// write. Every callback, on BOTH of its arms — the silence arm between plays
-// and the render body's — CLIPS the block the engine just wrote: every
-// sample clamped to [-1, 1] (playback_clip_block below), always.
+// THE VOICE, THE TRIM AND THE CLIP. THE ORDER, per callback: the project
+// voice — the render body's block, the files as they are — then THE TRIM,
+// then the clip; the tablet's own volume sets the loudness. THE VOICE IS
+// 0 dB PLUS THE TRIM (architect 2026-12-29: "Add a playback trim for the
+// car ... The gain is multiplied into the project voice at playback, just
+// before playback_clip_block, and applies live while playing; renders and
+// the engine are untouched ... the voice is now 0 dB plus this trim.
+// Purpose: car knob at 30, trimmed down by ear."): the render body writes
+// every sample as it is, and the trim — the device's `playback_trim`, 0.0
+// down to -3.0 dB (device_config.h) — is ONE GAIN multiplied into the block
+// that body wrote, just ahead of the clip (playback_trim_block below, where
+// the gain's road between the two threads and its ramp are stated).
+// EVERYTHING THAT SOUNDS TAKES IT: the project's audition, a render
+// player's item and a score's soundtrack are all the one bound buffer's
+// block (GuiBoundAudio, playback.h). NOTHING WRITTEN TAKES IT: a render,
+// the engine and every file are as they were. At a trim of 0.0 the gain is
+// exactly 1 and the block is left as the render body wrote it. Every
+// callback, on BOTH of its arms — the silence arm between plays and the
+// render body's — CLIPS the block the engine just wrote: every sample
+// clamped to [-1, 1] (playback_clip_block below), always. The silence arm
+// owes the trim nothing.
 
 // Sources are stereo-only (the channels != 2 load refusal), so playback runs
 // exactly two output channels — the two interleaved lanes of one AAudio
@@ -425,6 +438,13 @@ struct GuiPlaybackState {
     // buffer for the main thread to read; the seat reseeds it from the
     // packet's start.
     double fractional_cursor = 0.0;
+    // THE TRIM'S GAIN AS LAST APPLIED (architect 2026-12-29;
+    // playback_trim_block, its one reader and its one writer while a
+    // callback can run): the gain the last render-arm block ended at, which
+    // the next one starts from. Bind seats it at the gain published then
+    // (playback_set_trim's), so an engine's first block ramps from nothing;
+    // rebind leaves it, the trim being no fact of the buffer.
+    float trim_applied = 1.0f;
 };
 
 // ---------------------------------------------------------------------------
@@ -438,6 +458,39 @@ struct GuiPlaybackState {
 // this runs on the audio thread.
 void playback_write_silence(float* const* channel_buffers, int channel_count,
                             int64_t stride, int64_t first, int64_t frames);
+
+// THE TRIM'S SEAT (architect 2026-12-29; the head's THE VOICE, THE TRIM AND
+// THE CLIP): the device's playback trim in whole tenths of a dB, 0 or under
+// (device_config.h's parse_playback_trim owns the range), published to the
+// audio thread as ONE LINEAR GAIN, 10^(tenths / 200), EXACTLY 1.0f AT ZERO —
+// THE ONE SITE THAT DERIVES THE GAIN. THE GAIN IS THE PROCESS'S, NOT AN
+// ENGINE'S (one atomic float in playback_common.cpp): the trim is the
+// device's and an engine is a project's (run_project's own GuiPlayback), so
+// the gain is seated at the launch, before any stream exists, and outlives
+// every engine. LOCK-FREE: one relaxed store here, one relaxed load a
+// render-arm callback — a single word with nothing ordered behind it. A
+// value already seated stores nothing, so the tick may hand it over at
+// every pass (main.cpp's refresh_playback_trim). Main thread only.
+void playback_set_trim(int tenths);
+
+// THE TRIM (the head's paragraph; architect 2026-12-29): every output sample
+// of the block the render body just wrote multiplied by the trim's gain —
+// called on the callback's render arm alone, just ahead of the clip. THE
+// GAIN IS LOADED ONCE A CALLBACK and held against the gain this thread last
+// applied (GuiPlaybackState::trim_applied). EQUAL: the block is multiplied
+// flat, and LEFT AS IT IS at exactly 1. DIFFERENT: the block RAMPS LINEARLY
+// from the applied gain to the published one across its frames, its last
+// frame standing at the new gain, which the next block goes on at — so a
+// trim moved while it sounds never steps the waveform (a tap on the slider's
+// track can move it 3 dB at once). A gain published between two plays is
+// met by the next play's first block, which ramps the same way. It reads no
+// sample of the bound buffer (the block is the output's own), which is what
+// stop()'s fence asks of everything in the callback past the render body
+// (GuiPlayback::stop()). The stride is playback_write_silence's. No
+// allocation, no I/O, no locks — audio thread.
+void playback_trim_block(GuiPlaybackState& state,
+                         float* const* channel_buffers, int64_t stride,
+                         int64_t frame_count, int channel_count);
 
 // THE CLIP (the architect's, 2026-10-28): every output sample of the block
 // clamped to [-1, 1], ALWAYS — no key, no condition. The music is unchanged
@@ -467,8 +520,8 @@ void playback_clip_block(float* const* channel_buffers, int64_t stride,
 // a natural end, the stamp seqlock's stores and, on a fill that wrapped, one
 // store of the wrap count after them — no lock, no allocation, no
 // syscall. Every sample written from the bound buffer is written as it is,
-// unscaled (the voice at 0 dB, the head's paragraph); the silence it writes
-// stays zero.
+// unscaled (the trim is the callback's next step, playback_trim_block; the
+// head's paragraph); the silence it writes stays zero.
 void playback_render_block(GuiPlaybackState& state,
                            uint64_t session_word,
                            float* const* channel_buffers,

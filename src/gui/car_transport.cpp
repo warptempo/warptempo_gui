@@ -21,9 +21,21 @@ std::string car_transport_title_line(const UndoHistory& history) {
     return s;
 }
 
+namespace {
+// DOES THE SETTINGS PAGE STAND, or the value list it swaps in — the one
+// overlay under which a project play may be sounding (architect 2026-12-29)?
+// The focus-loss arm's one question (on_media_command).
+bool settings_page_stands(const AppState& app) {
+    using Owner = AppState::FolderOverlay::Owner;
+    return app.folder_overlay.owner == Owner::SettingsPage ||
+           app.folder_overlay.owner == Owner::ValueList;
+}
+} // namespace
+
 // THE GATE (the terms and their reasons are at the head of car_transport.h).
 // The render player never reaches this: main.cpp's hook forks on its mode
-// bit ahead of this cluster, so the overlay term below is the picker's.
+// bit ahead of this cluster, so the overlay term below is the picker's, the
+// settings page included, under which a play may sound on undisturbed.
 bool GuiCarTransport::admits() const {
     if (app.prompt.active) return false;
     // THE PROGRESS PAGE (2026-10-14; every commanded render under it,
@@ -81,7 +93,15 @@ void GuiCarTransport::on_media_command(GuiMediaCommand cmd) {
             // Android's one imposed interrupt: a live transport session
             // (the project play or the A/B audition, a rest of it included)
             // takes the one stop body; nothing sounding, nothing written.
-            if (!admits()) return;
+            // UNDER THE SETTINGS PAGE TOO (architect 2026-12-29, the one
+            // overlay whose open stops no play: GuiPlaybackLifecycle::
+            // stop_playback_for_modal_open's table): the console's buttons
+            // stay dropped there, as admits() says, but this is no button —
+            // the system has handed the sound to another — so a play found
+            // sounding under the page, or under the value list it swaps
+            // in, yields as it does on the main page. Under every other
+            // surface admits() refuses, nothing of the project's sounds.
+            if (!admits() && !settings_page_stands(app)) return;
             if (transport_session_live(app) || playback.is_playing())
                 playback_lifecycle.stop_playback_if_playing();
             return;

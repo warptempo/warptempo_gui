@@ -597,15 +597,18 @@ OverlayButtonId overlay_button_id(const AppState& app,
 //                    having none
 //   u32 row_count
 //   then per row, in the listing's order:
-//     u8  kind       0 a folder, 1 a wav, 2 a plain row, 3 a disabled row
-//                    (AppState::FolderOverlayRow::Kind; a disabled row takes
-//                    no tap)
+//     u8  kind       0 a folder, 1 a wav, 2 a plain row, 3 a disabled row,
+//                    4 a slider row (AppState::FolderOverlayRow::Kind; a
+//                    disabled row takes no tap, and a slider row none: its
+//                    slider alone acts)
 //     str name       the row's words; a settings page row its key's name
 //                    (settings_key_name, settings_editor.h: "Projects Path")
 //     str value      a value list's row: the value its tap commits; a
 //                    settings page row: its key's value as shown, the
 //                    page's line's value through settings_value_text
-//                    (settings_editor.h: "2 (45 FPS)");
+//                    (settings_editor.h: "2 (45 FPS)"), and on a slider row
+//                    THE VALUE UNDER THE HANDLE while it is held
+//                    ("-0.8 dB"), the key's own from its lift on;
 //                    empty elsewhere
 //     str note       a settings page row of a key READ AT THE LAUNCH
 //                    (settings_key_read_at_launch, the table's field at
@@ -613,6 +616,20 @@ OverlayButtonId overlay_button_id(const AppState& app,
 //                    kSettingsNextStartNote, "Takes effect at the next
 //                    start", the chrome's second line of the row's
 //                    supporting text; empty on every other row
+//     a slider row (kind 4; architect 2026-12-29, settings_editor.h's THE
+//     SLIDER KEYS) then carries:
+//       u8  held     1 while the handle is under the pen
+//                    (AppState::FolderOverlay::slider_hold on this row):
+//                    `value` and `stop` are then the handle's, in force
+//                    and not yet written; 0 from its lift on, when they
+//                    are the key's own again
+//       u32 stop     the stop the handle stands on, an index into the
+//                    stops below, 0 the track's start: RowSlide's `b`
+//       u32 stop_count
+//       then per stop, in the slider's order (settings_slider_stops):
+//         str text   the stop's value as shown (settings_value_text),
+//                    the words of `value` when the handle stands on it:
+//                    the slider's value label
 //   u32 button_count
 //   then per button, in the plan's order (overlay_buttons.h):
 //     u32 act        the act's code (ui_overlay_button_act): the act and the
@@ -668,7 +685,8 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
     if (lists) {
         const auto& rows = app.folder_overlay.rows;
         put_u32(out, static_cast<uint32_t>(rows.size()));
-        for (const AppState::FolderOverlayRow& row : rows) {
+        for (size_t at = 0; at < rows.size(); ++at) {
+            const AppState::FolderOverlayRow& row = rows[at];
             put_u8(out, static_cast<uint8_t>(row.kind));
             if (ov.owner == kOverlaySettingsPage) {
                 // A SETTINGS ROW IS PUBLISHED IN TWO LINES (architect
@@ -688,17 +706,43 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
                 // (the arm below) carry their names as made at the list's
                 // open (GuiInputHandler::build_value_list_rows), and its
                 // dialog shows the rates as known then.
+                // A SLIDER ROW'S VALUE IS THE HELD HANDLE'S WHILE ONE IS
+                // HELD (architect 2026-12-29; AppState::FolderOverlay::
+                // slider_hold), the line's own otherwise, and the row then
+                // carries the handle's stop and every stop's shown text
+                // (the layout above), the stops the key's own list
+                // (settings_slider_stops), so the slider's stops, its value
+                // label and the row's value line are one spelling.
                 const std::string_view line = row.name;
                 const size_t eq = line.find('=');
                 const std::string_view key = line.substr(0, eq);
+                const auto& hold = app.folder_overlay.slider_hold;
+                const bool held =
+                    row.kind == AppState::FolderOverlayRow::Kind::Slider &&
+                    hold && hold->row == static_cast<int>(at);
+                const std::string_view value =
+                    held ? std::string_view(hold->value)
+                    : eq == std::string_view::npos ? std::string_view{}
+                                                   : line.substr(eq + 1);
                 put_str(out, settings_key_name(key));
                 put_str(out, eq == std::string_view::npos
                                  ? std::string{}
-                                 : settings_value_text(key,
-                                                       line.substr(eq + 1)));
+                                 : settings_value_text(key, value));
                 put_str(out, settings_key_read_at_launch(key)
                                  ? std::string_view(kSettingsNextStartNote)
                                  : std::string_view{});
+                if (row.kind == AppState::FolderOverlayRow::Kind::Slider) {
+                    const std::vector<std::string> stops =
+                        settings_slider_stops(key);
+                    uint32_t stop = 0;
+                    for (size_t i = 0; i < stops.size(); ++i)
+                        if (stops[i] == value) stop = static_cast<uint32_t>(i);
+                    put_bool(out, held);
+                    put_u32(out, stop);
+                    put_u32(out, static_cast<uint32_t>(stops.size()));
+                    for (const std::string& s : stops)
+                        put_str(out, settings_value_text(key, s));
+                }
                 continue;
             }
             put_str(out, row.name);

@@ -84,13 +84,18 @@ void GuiSettingsEditor::open(const std::string& key) {
     // THE KEY THE COMMIT WRITES AND THE ROW THE CLOSE RETURNS TO (page_key's
     // contract, settings_editor.h): an editable row's, by the one caller.
     assert(is_settings_editor_key(key) && !settings_key_has_value_list(key) &&
+           !settings_key_has_slider(key) &&
            "the line editor opens on an editable row's key");
     page_key_ = key;
     // THE MODAL PLAYBACK STOP IS THE OPENER'S, past the return above — the
     // `h` view's own load raise takes the same shape ("playback halts only
     // when the modal actually opens, so a refused open leaves a listening
     // session undisturbed"): a caller-side stop would make a refused open
-    // kill a live audition and open nothing.
+    // kill a live audition and open nothing. IT IS A REAL STOP: the
+    // settings page's own open stops nothing (architect 2026-12-29;
+    // GuiPlaybackLifecycle::stop_playback_for_modal_open's table), so a
+    // play found sounding under the page ends here, at the typed row's
+    // dialog, as at every editor's open.
     playback_lifecycle.stop_playback_for_modal_open();
     text_editor::enter(app.settings_editor,
                        /*target=*/0,
@@ -129,8 +134,10 @@ std::string GuiSettingsEditor::setting_value(const std::string& key) const {
 // THE SHOWN TEXT (the rule at the declaration, settings_editor.h). R rounds
 // half up in whole ns arithmetic; every `frame_beat` value handed here is a
 // word of kFrameBeatWords (the recall's format_frame_beat, value_choices'
-// list), so the parse always admits it.
+// list), so the parse always admits it. A `playback_trim` word wears its
+// unit.
 std::string settings_value_text(std::string_view key, std::string_view value) {
+    if (key == "playback_trim") return std::string(value) + " dB";
     if (key != "frame_beat") return std::string(value);
     const std::optional<int64_t> period = GuiPlatform::working_panel_period_ns();
     if (!period) return std::string(value);
@@ -164,6 +171,44 @@ std::vector<std::string> GuiSettingsEditor::value_choices(
         assert(false && "a key with no value list");
     }
     return out;
+}
+
+// A SLIDER KEY'S STOPS (the contract at the declaration): the key's own
+// range owner read whole, each value in the writer's spelling.
+std::vector<std::string> settings_slider_stops(std::string_view key) {
+    std::vector<std::string> out;
+    if (key == "playback_trim") {
+        for (int tenths = kPlaybackTrimMinTenths;
+             tenths <= kPlaybackTrimMaxTenths; ++tenths)
+            out.push_back(format_playback_trim(tenths));
+    } else {
+        assert(false && "a key with no slider");
+    }
+    return out;
+}
+
+// THE SOUNDING TRIM (the rule at the declaration): the held handle's value
+// where the settings page's `playback_trim` row is held, else the config's.
+// A hold's value is a word of the key's stops (settings_page_slide, its one
+// writer), so the parse always admits it; the config is never null while
+// the GUI runs (AppState::device_config), the test the belt every pointer
+// read wears.
+int sounding_playback_trim_tenths(const AppState& app) {
+    const AppState::FolderOverlay& ov = app.folder_overlay;
+    if (ov.owner == AppState::FolderOverlay::Owner::SettingsPage &&
+        ov.slider_hold && ov.slider_hold->row >= 0 &&
+        ov.slider_hold->row < static_cast<int>(ov.rows.size())) {
+        const std::string_view line =
+            ov.rows[static_cast<size_t>(ov.slider_hold->row)].name;
+        if (line.substr(0, line.find('=')) == "playback_trim") {
+            if (const std::optional<int> tenths =
+                    parse_playback_trim(ov.slider_hold->value))
+                return *tenths;
+        }
+    }
+    return app.device_config != nullptr
+               ? app.device_config->playback_trim_tenths
+               : 0;
 }
 
 void GuiSettingsEditor::exit_no_commit() {
@@ -228,12 +273,14 @@ void GuiSettingsEditor::commit() {
 // project's own name reads as "already open" until a relaunch or a different
 // project is opened first — a rename-by-hand case, accepted.
 // `frame_beat` (2026-12-04): AT THE NEXT LAUNCH, no card — its arm below.
+// `playback_trim` (2026-12-29): AT ONCE, no card — its arm below.
 // The
 // commit is the line editor's commit for the keys whose row opens it,
-// and a list row's tap for the keys with a value list
+// a list row's tap for the keys with a value list
 // (kSettingsValueListKeys, settings_editor.h), whose rows open the list and
-// never the line editor — ONE BODY BEHIND BOTH DOORS (apply_device_setting
-// below).
+// never the line editor, and the handle's lift for the keys with a slider
+// (kSettingsSliderKeys), whose rows open nothing — ONE BODY BEHIND THE
+// THREE DOORS (apply_device_setting below).
 //
 // THE LINE'S DOOR (the contract at the declaration): the one body decides,
 // and this door does to the field what the outcome says — the refused field
@@ -256,8 +303,9 @@ GuiSettingsEditor::DeviceSettingOutcome
 GuiSettingsEditor::apply_device_setting(const std::string& key,
                                         const std::string& value) {
     // ONE COMPOSER, TWO READERS (architect 2026-08-30; the reason after the
-    // tag and no key name, the field on screen — or the list's row — already
-    // showing which key): the refusal sentence is built once and read by the
+    // tag and no key name, the field on screen — or the list's row, or the
+    // slider's — already showing which key): the refusal sentence is built
+    // once and read by the
     // stderr line
     // and by the card, the refused field standing as it was (the card's
     // road, the field's error line under the line editor, is the editor
@@ -303,8 +351,29 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
         return applied();
     }
 
-    // THE TWO TYPED KEYS, the last two of the three (both doors hand a device
-    // key, the contract at the declaration).
+    // THE PLAYBACK TRIM (architect 2026-12-29, a permanent key; the head's
+    // list in device_config.h): one of 31 words under its one grammar owner
+    // (parse_playback_trim), IN FORCE AT ONCE: the live struct takes the
+    // tenths and the config is written, and the engine is handed the
+    // struct's value by the tick's next pass (main.cpp's
+    // refresh_playback_trim, through sounding_playback_trim_tenths) — NO
+    // CARD, the row's own value line and the sound being the answer. Its
+    // one door is its settings row's slider at the handle's lift
+    // (GuiInputHandler::settings_page_slide), under whose hold the value
+    // was sounding already; a lift on the value the config holds is the
+    // unchanged no-op and writes nothing.
+    if (key == "playback_trim") {
+        const std::optional<int> tenths = parse_playback_trim(value);
+        if (!tenths) return reject(kPlaybackTrimGrammarReason);
+        if (*tenths == app.device_config->playback_trim_tenths)
+            return unchanged();
+        app.device_config->playback_trim_tenths = *tenths;
+        (void)persist();
+        return applied();
+    }
+
+    // THE TWO TYPED KEYS, the last two of the four (every door hands a
+    // device key, the contract at the declaration).
     assert((key == "projects_repo" || key == "projects_path") &&
            "a device key reaches the device body");
     std::string* live    = &app.device_config->projects_path;

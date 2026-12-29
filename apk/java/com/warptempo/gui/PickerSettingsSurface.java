@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.listitem.ListItemViewHolder;
+import com.google.android.material.slider.Slider;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -152,6 +153,38 @@ import java.util.function.Consumer;
  * just edited. THE PAGE SHOWS NO LIT ROW: a stock settings list marks no row
  * (the model's lit row, folder_overlay.h's head, has no Material counterpart
  * here).
+ *
+ * <p>A SLIDER ROW (Row.KIND_SLIDER; architect 2026-12-29: "a Settings row
+ * that is the stock Material discrete slider, as ScrubFoot's is, its label
+ * showing the value", a permanent row of the page and no pop-up; which keys
+ * is the native table's, settings_editor.h's THE SLIDER KEYS; the playback
+ * trim's the one) is the page's row with THE STOCK SLIDER UNDER ITS TWO
+ * LINES, a second view type of the page's list
+ * (layout/picker_settings_slider_row.xml, where its size, its gap and its
+ * track's seat on the text column are stated): the key's name over its
+ * value, as every row reads, and a DISCRETE slider over the row's stops,
+ * one step a stop (Row.stops), the handle on the model's stop (Row.stop),
+ * its stock floating value label the stop's own words (Row.stopWords), the
+ * words the value line shows for that stop. THE ROW TAKES NO TAP AND OPENS
+ * NOTHING: its card is not clickable and no hover is seated on it; the
+ * slider alone acts. ITS ACCESSIBILITY LABEL IS THE ROW'S NAME (ScrubFoot's
+ * class comment has the spec's sentence and the library's road, the
+ * slider's content description). LIVE, AND WRITTEN AT THE LIFT
+ * (UiCommands.rowSlideMove / rowSlideEnd): each stop the held handle comes
+ * to is sent as a Move, which the native side puts in force at once, and
+ * the stop it is lifted on as the End, which commits it; a tap on the track
+ * is both, and a change with no touch (the accessibility node's step) is an
+ * End alone. Material's Sliders guidelines (read): "Changes made with
+ * sliders must take effect immediately, so people can understand the
+ * effects of their selection as they're moving the slider". THE HANDLE
+ * FOLLOWS THE MODEL WHILE NO DRAG HOLDS IT: while one does the model does
+ * not move it, and each Move's own model, which names the row held
+ * (Row.held), rebinds the row in its holder (PageAdapter.refresh), so the
+ * drag survives its own models; after a lift that followed a Move the
+ * handle stays where it was lifted until the model says the handle is let
+ * go, the lift's own answer, and is seated from that one (an older model
+ * still on its way names the row held and seats nothing). Every command
+ * carries the listing the row was bound under.
  *
  * <p>THE MODEL CLOSES THE DIALOG AND EACH PAGE, whoever closed them (the
  * leave button, the lit opener key, a reopen). Each is built only once the
@@ -488,8 +521,13 @@ final class PickerSettingsSurface implements UiSurface {
     }
 
     // THE PAGE'S ROWS: one two-line item a row, the listing's id kept with
-    // them for the row's tap, which also hands the row's name to `tapped`.
-    private static final class PageAdapter extends RecyclerView.Adapter<RowHolder> {
+    // them for the row's tap, which also hands the row's name to `tapped`;
+    // a slider row (Row.KIND_SLIDER) a view type of its own, the two-line
+    // item with its slider under it (SliderHolder).
+    private static final class PageAdapter
+            extends RecyclerView.Adapter<ListItemViewHolder> {
+        private static final int TYPE_ROW = 0;
+        private static final int TYPE_SLIDER = 1;
         // The payload of a row rebound in place (refresh): the default
         // payload bind runs the whole bind on the holder it is given.
         private static final Object REWORDED = new Object();
@@ -525,20 +563,40 @@ final class PickerSettingsSurface implements UiSurface {
 
         private static boolean sameWords(UiModels.Row a, UiModels.Row b) {
             return a.kind == b.kind && a.name.equals(b.name)
-                    && a.value.equals(b.value) && a.note.equals(b.note);
+                    && a.value.equals(b.value) && a.note.equals(b.note)
+                    && a.held == b.held && a.stop == b.stop
+                    && a.stops.equals(b.stops);
+        }
+
+        @Override
+        public int getItemViewType(int position) {
+            return rows.get(position).kind == UiModels.Row.KIND_SLIDER
+                    ? TYPE_SLIDER : TYPE_ROW;
         }
 
         @NonNull
         @Override
-        public RowHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
-            return new RowHolder(LayoutInflater.from(parent.getContext())
-                    .inflate(R.layout.picker_settings_row, parent, false));
+        public ListItemViewHolder onCreateViewHolder(@NonNull ViewGroup parent,
+                                                     int type) {
+            final LayoutInflater inflater = LayoutInflater.from(parent.getContext());
+            if (type == TYPE_SLIDER) {
+                return new SliderHolder(inflater.inflate(
+                        R.layout.picker_settings_slider_row, parent, false));
+            }
+            return new RowHolder(inflater.inflate(
+                    R.layout.picker_settings_row, parent, false));
         }
 
         @Override
-        public void onBindViewHolder(@NonNull RowHolder holder, int position) {
-            holder.bind();
+        public void onBindViewHolder(@NonNull ListItemViewHolder bound,
+                                     int position) {
+            bound.bind();
             final UiModels.Row row = rows.get(position);
+            if (bound instanceof SliderHolder) {
+                ((SliderHolder) bound).show(row, listing);
+                return;
+            }
+            final RowHolder holder = (RowHolder) bound;
             final boolean live = row.kind != UiModels.Row.KIND_DISABLED;
             holder.name.setText(row.name);
             // AN EMPTY VALUE READS "Not set" (the class comment). A KEY READ
@@ -585,6 +643,117 @@ final class PickerSettingsSurface implements UiSurface {
             HoverLayer.seat(card);
             name = itemView.findViewById(R.id.picker_settings_row_name);
             value = itemView.findViewById(R.id.picker_settings_row_value);
+        }
+    }
+
+    // A SLIDER ROW'S HOLDER (the class comment's A SLIDER ROW): the row's
+    // two lines and its slider, the row and the listing it shows now, and
+    // its drag. No hover is seated on its card and the card takes no click.
+    private static final class SliderHolder extends ListItemViewHolder {
+        private final TextView name;
+        private final TextView value;
+        private final Slider slider;
+
+        // The row shown and the listing it was bound under.
+        private UiModels.Row row;
+        private long listing;
+
+        // A DRAG: from the handle's taking to its lift, under the listing
+        // of its taking, and whether it sent a Move; `lifted` from a lift
+        // that followed a Move until the model says the handle is let go
+        // (show).
+        private boolean dragging;
+        private long dragListing;
+        private boolean dragMoved;
+        private boolean lifted;
+
+        SliderHolder(@NonNull View itemView) {
+            super(itemView);
+            name = itemView.findViewById(R.id.picker_settings_slider_row_name);
+            value = itemView.findViewById(R.id.picker_settings_slider_row_value);
+            slider = itemView.findViewById(R.id.picker_settings_slider_row_slider);
+            slider.setLabelFormatter(at -> row == null
+                    ? "" : row.stopWords(Math.round(at)));
+            slider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
+                // ONE TAKING A TOUCH (ScrubFoot's listener says why the
+                // library calls this twice): the drag acts under the
+                // listing the row shows at its taking. The taking sends
+                // nothing.
+                @Override
+                public void onStartTrackingTouch(@NonNull Slider s) {
+                    if (dragging) return;
+                    dragging = true;
+                    dragMoved = false;
+                    dragListing = listing;
+                }
+
+                // THE LIFT COMMITS, on the stop the handle is lifted on (a
+                // cancelled touch is lifted where it was taken: the library
+                // puts the handle back first). After a Move the handle
+                // waits there for the lift's own model (show); a lift
+                // under another listing than the drag's is sent to no
+                // page, so the handle goes back on the model at once.
+                @Override
+                public void onStopTrackingTouch(@NonNull Slider s) {
+                    if (!dragging) return;
+                    dragging = false;
+                    send(true, Math.round(s.getValue()), dragListing);
+                    lifted = dragMoved && dragListing == listing;
+                    dragMoved = false;
+                    if (!lifted) seat();
+                }
+            });
+            slider.addOnChangeListener((s, at, fromUser) -> {
+                if (!fromUser) return;
+                // A CHANGE WITH NO TOUCH (the accessibility node's step) is
+                // a taking and a lift at once: the End alone.
+                if (!dragging) {
+                    send(true, Math.round(at), listing);
+                    return;
+                }
+                dragMoved = true;
+                send(false, Math.round(at), dragListing);
+            });
+        }
+
+        // The slider's command, a Move or the End, for the row this holder
+        // is bound to; nothing from a holder bound to none.
+        private void send(boolean end, int stop, long underListing) {
+            final int at = getBindingAdapterPosition();
+            if (at == RecyclerView.NO_POSITION) return;
+            if (end) {
+                UiCommands.rowSlideEnd(underListing, at, stop);
+            } else {
+                UiCommands.rowSlideMove(underListing, at, stop);
+            }
+        }
+
+        // THE NEWEST MODEL'S ROW ONTO THE HOLDER: its words always; the
+        // handle only while no drag holds it and no lift waits for its
+        // answer (the class comment's THE HANDLE FOLLOWS THE MODEL). A new
+        // listing is another page's row: nothing of a lift waits across it.
+        void show(UiModels.Row newRow, long newListing) {
+            if (newListing != listing) {
+                listing = newListing;
+                lifted = false;
+            }
+            row = newRow;
+            name.setText(row.name);
+            value.setText(row.value);
+            slider.setContentDescription(row.name);
+            if (lifted && !row.held) lifted = false;
+            if (!dragging && !lifted) seat();
+        }
+
+        // The handle onto the model's stop, its range the row's stops (the
+        // setters in any order and only for a value that changed:
+        // ScrubFoot.showScrub says why).
+        private void seat() {
+            if (row == null) return;
+            final float to = Math.max(1, row.stops.size() - 1);
+            final float at = Math.max(0f, Math.min((float) row.stop, to));
+            if (slider.getValueTo() != to) slider.setValueTo(to);
+            if (slider.getValue() != at) slider.setValue(at);
         }
     }
 }

@@ -214,13 +214,16 @@ final class UiModels {
         static final int KIND_PLAIN    = 2;
         /** A disabled row takes no tap. */
         static final int KIND_DISABLED = 3;
+        /** A slider row takes no tap: its slider alone acts. */
+        static final int KIND_SLIDER   = 4;
 
         final int kind;
         /** The row's words (a settings page row its key's name). */
         final String name;
         /**
          * A value list's row: the value its tap commits; a settings page
-         * row: its key's value; empty elsewhere.
+         * row: its key's value as shown, on a slider row the value under
+         * the handle while it is held; empty elsewhere.
          */
         final String value;
         /**
@@ -228,12 +231,50 @@ final class UiModels {
          * the next start"; empty on every other row.
          */
         final String note;
+        /**
+         * A slider row: the handle is under the pen, `value` and `stop`
+         * the handle's own, in force and not yet written; false from its
+         * lift on, and on every other row.
+         */
+        final boolean held;
+        /**
+         * A slider row: the stop the handle stands on, an index into
+         * `stops`, 0 the track's start (UiCommands.rowSlideMove's and
+         * rowSlideEnd's `stop`); 0 on every other row.
+         */
+        final int stop;
+        /**
+         * A slider row: every stop's value as shown, in the slider's order
+         * ("-3.0 dB" ... "0.0 dB"), the words of `value` when the handle
+         * stands on it; empty on every other row.
+         */
+        final List<String> stops;
 
         Row(ByteBuffer b) {
             kind  = b.get() & 0xFF;
             name  = string(b);
             value = string(b);
             note  = string(b);
+            if (kind == KIND_SLIDER) {
+                held = flag(b);
+                stop = b.getInt();
+                final int count = b.getInt();
+                final List<String> list = new ArrayList<>(count);
+                for (int i = 0; i < count; ++i) list.add(string(b));
+                stops = Collections.unmodifiableList(list);
+            } else {
+                held  = false;
+                stop  = 0;
+                stops = Collections.emptyList();
+            }
+        }
+
+        /**
+         * A SLIDER ROW'S STOP IN WORDS (the slider's floating value label):
+         * the stop's shown value; empty for a stop off the list.
+         */
+        String stopWords(int at) {
+            return at >= 0 && at < stops.size() ? stops.get(at) : "";
         }
     }
 

@@ -29,6 +29,16 @@
 
 namespace {
 
+// THE TRIM'S GAIN AS PUBLISHED (playback_set_trim's contract,
+// playback_common.h): the process's one word, written by the main thread
+// and loaded by the audio thread once a render-arm callback, both relaxed.
+// 1 until the launch seats the device's value.
+std::atomic<float> g_trim_gain{1.0f};
+static_assert(std::atomic<float>::is_always_lock_free);
+// The tenths that gain was derived from: the seat's own compare, main
+// thread only.
+int g_trim_tenths = 0;
+
 // THE PREDICTOR'S ONE CLOCK, on both threads: steady_clock is CLOCK_MONOTONIC
 // through the vDSO — lock-free and RT-safe, which is what lets the audio
 // thread stamp its fills with the same clock the main thread extrapolates in.
@@ -151,6 +161,43 @@ void playback_write_silence(float* const* channel_buffers, int channel_count,
             for (int64_t n = 0; n < frames; ++n) dst[n * stride] = 0.0f;
         }
     }
+}
+
+void playback_set_trim(int tenths) {
+    if (tenths == g_trim_tenths) return;
+    g_trim_tenths = tenths;
+    // 20 dB a decade of amplitude, in tenths: 10^(tenths / 200). Zero is
+    // exactly 1, by the test and not by the power.
+    const float gain = tenths == 0
+        ? 1.0f
+        : static_cast<float>(std::pow(10.0, static_cast<double>(tenths) / 200.0));
+    g_trim_gain.store(gain, std::memory_order_relaxed);
+}
+
+void playback_trim_block(GuiPlaybackState& state,
+                         float* const* channel_buffers, int64_t stride,
+                         int64_t frame_count, int channel_count) {
+    if (frame_count <= 0) return;
+    const float to   = g_trim_gain.load(std::memory_order_relaxed);
+    const float from = state.trim_applied;
+    if (to == from) {
+        if (to == 1.0f) return;
+        for (int c = 0; c < channel_count; ++c) {
+            float* dst = channel_buffers[c];
+            for (int64_t n = 0; n < frame_count; ++n) dst[n * stride] *= to;
+        }
+        return;
+    }
+    // THE RAMP: frame n of the block takes the gain (n + 1) / frame_count of
+    // the way from the applied gain to the published one, so the frame
+    // before the block stood at `from` and the block's last stands at `to`.
+    const float step = (to - from) / static_cast<float>(frame_count);
+    for (int c = 0; c < channel_count; ++c) {
+        float* dst = channel_buffers[c];
+        for (int64_t n = 0; n < frame_count; ++n)
+            dst[n * stride] *= from + step * static_cast<float>(n + 1);
+    }
+    state.trim_applied = to;
 }
 
 void playback_clip_block(float* const* channel_buffers, int64_t stride,
@@ -439,6 +486,9 @@ bool playback_bind_and_validate(GuiPlaybackState& state, int sample_rate,
     state.active_end        = 0;
     state.active_loop_begin = kPlaybackNoLoop;
     state.fractional_cursor = 0.0;
+    // THE TRIM AS APPLIED starts at the gain published now (the field's
+    // comment): no callback exists here, so this thread writes it.
+    state.trim_applied = g_trim_gain.load(std::memory_order_relaxed);
     state.output_rate.store(0, std::memory_order_relaxed);
 
     if (channels != 2) {

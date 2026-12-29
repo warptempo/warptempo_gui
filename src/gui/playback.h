@@ -11,9 +11,10 @@
 // pointer passed to init() valid until shutdown() returns, and must call
 // stop()+shutdown() before tearing down the source.
 //
-// THE DEVICE CARRIES ONE VOICE, the engine's own, UNSCALED at 0 dB
-// (architect 2026-11-11), clipped to [-1, 1] on every callback, playing or
-// silent (playback_common.h's head).
+// THE DEVICE CARRIES ONE VOICE, the engine's own, AT 0 dB PLUS THE DEVICE'S
+// PLAYBACK TRIM (architect 2026-12-29: one gain, 0.0 down to -3.0 dB,
+// multiplied into each block the engine sounds; set_trim below), clipped to
+// [-1, 1] on every callback, playing or silent (playback_common.h's head).
 //
 // One bind API, and the domain offset travels with the buffer: init() and
 // rebind_buffer() take the bound buffer's domain offset — the displayed-domain
@@ -347,6 +348,20 @@ public:
     // session's read wrapped below its published start) it first lowers the
     // floor to the loop target (playback_resync_predictor, 2026-11-20).
     void resync_predictor();
+
+    // THE PLAYBACK TRIM'S SEAT (architect 2026-12-29: "Add a playback trim
+    // for the car ... applies live while playing; renders and the engine are
+    // untouched"): the device's `playback_trim` in whole tenths of a dB, 0
+    // or under (device_config.h), handed to the audio thread as one gain
+    // that every block the engine sounds is multiplied by, the change ramped
+    // across one block (playback_common.h's playback_set_trim and
+    // playback_trim_block, the contract's two halves). STATIC: THE TRIM IS
+    // THE DEVICE'S AND OUTLIVES EVERY ENGINE, each project having its own.
+    // Its two callers: gui_main at the launch, before any engine exists, and
+    // the tick's comparator at every pass (main.cpp's
+    // refresh_playback_trim), which a value already seated costs one
+    // compare. Main thread only.
+    static void set_trim(int tenths);
 
     // Snapshot accessors. Safe from the main thread. During a graph
     // suspension, cursor() holds at the last audio position rather than

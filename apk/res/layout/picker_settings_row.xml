@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ONE ROW OF THE SETTINGS PAGE (PickerSettingsSurface): Material 3
+<!-- ONE ROW OF THE SETTINGS PAGE (PickerSettingsSurface; a key with a
+     slider has its own, layout/picker_settings_slider_row.xml): Material 3
      Expressive's TWO-LINE LIST ITEM as the library documents it (List.md and
      the catalog's list item, Material Components 1.14.0): a ListItemLayout
      holding a ListItemCardView in the standard variant (?attr/

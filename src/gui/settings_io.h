@@ -146,7 +146,8 @@ std::string format_settings_text(
 // config file carries, verbatim for the two
 // free-text keys (`projects_repo`, and `projects_path`, 2026-09-02),
 // or through that file's own serializer for the beat (`frame_beat`,
-// 2026-12-04, format_frame_beat, device_config.h),
+// 2026-12-04, format_frame_beat, device_config.h) and for the playback trim
+// (`playback_trim`, 2026-12-29, format_playback_trim),
 // so the recall and the file can never diverge.
 // (`last_project` is not editable and recalls nothing: it is
 // the program's own.)

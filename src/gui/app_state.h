@@ -7941,13 +7941,18 @@ struct AppState {
     // INERT (architect 2026-10-29, the settings page's `scale` and `bpm`:
     // "bpm and scale should be viewable but disabled. they are useful for
     // notes"): a key line in the dim print, never highlighted, never opened,
-    // stepped over by the walk. The kind says what a row IS; what its open
-    // MEANS is the owner's (folder_overlay_open_row). A KIND EXISTS
-    // IFF A CONTENT PRODUCES IT.
+    // stepped over by the walk; and SLIDER a key's line with ITS SLIDER
+    // UNDER IT (architect 2026-12-29, the settings page's `playback_trim`;
+    // settings_editor.h's THE SLIDER KEYS), INERT TOO: the row takes no
+    // tap, is never highlighted and opens nothing, its slider alone acting
+    // (GuiInputHandler::settings_page_slide). The kind says what a row IS;
+    // what its open MEANS is the owner's (folder_overlay_open_row). A KIND
+    // EXISTS IFF A CONTENT PRODUCES IT.
     // THE PRODUCERS: the render player Folder and Wav rows; the project
     // picker and the add score list Folder rows alone, the same listing
-    // (build_project_rows); the SETTINGS PAGE Plain and Disabled
-    // rows (its three editable key lines, kSettingsEditorKeys, and the two
+    // (build_project_rows); the SETTINGS PAGE Plain, Slider and Disabled
+    // rows (its four editable key lines, kSettingsEditorKeys, the slider
+    // key's a Slider row, and the two
     // the BPM key writes, build_settings_page_rows);
     // the value list Plain rows (build_value_list_rows), each carrying
     // in `value` the key's spelling the tap commits, its `name` the shown
@@ -7957,10 +7962,10 @@ struct AppState {
     // preset's name alone (architect 2026-10-28 night); the BPM form three
     // Plain rows (build_bpm_form_rows), row f the field f
     // (GuiBpmField), its text the field's line. A Plain
-    // row's `path` and `entry` stay empty, as a Disabled row's do, and
-    // `value` is set on a value list's rows alone.
+    // row's `path` and `entry` stay empty, as a Disabled and a Slider row's
+    // do, and `value` is set on a value list's rows alone.
     struct FolderOverlayRow {
-        enum class Kind { Folder, Wav, Plain, Disabled };
+        enum class Kind { Folder, Wav, Plain, Disabled, Slider };
         Kind                       kind = Kind::Wav;
         std::string                name;
         std::filesystem::path      path;
@@ -8005,6 +8010,28 @@ struct AppState {
         int                project_pending = -1;
         std::vector<FolderOverlayRow> rows;
         int                highlight_row = -1;
+        // A SLIDER ROW'S HANDLE UNDER THE PEN (architect 2026-12-29; the
+        // settings page's slider row, settings_editor.h's THE SLIDER KEYS):
+        // the row whose handle is held and the value it stands on, the
+        // key's own word — written at each value the held handle crosses
+        // and cleared at its lift, which commits that value
+        // (GuiInputHandler::settings_page_slide, the RowSlide door's body,
+        // its one writer). WHILE IT STANDS the row shows this value in the
+        // place of the config's (write_overlay) and the device sounds it
+        // (sounding_playback_trim_tenths, settings_editor.h); THE CONFIG
+        // KEEPS ITS OWN VALUE UNTIL THE LIFT. IT CANNOT OUTLIVE ITS DRAG:
+        // the lift's command ends it wherever that command's listing still
+        // stands (over a question too, where it commits nothing), and it is
+        // a field of the listing's own overlay, so a drag whose lift finds
+        // another listing or none — the page closed, or rebuilt, under the
+        // pen, the command then stale and met with silence — has already
+        // lost it with the overlay that held it. Either way the row and the
+        // sound are the config's value again.
+        struct SliderHold {
+            int         row = -1;
+            std::string value;
+        };
+        std::optional<SliderHold> slider_hold;
         // THE LISTING'S IDENTITY (architect 2026-11-29: the RowTap
         // command's session, the OVERLAY section's `listing`): minted from
         // the one session counter at every construction — every

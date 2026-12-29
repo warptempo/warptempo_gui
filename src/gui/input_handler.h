@@ -3037,7 +3037,10 @@ private:
     //   allowlist admits `;` and the iteration lock inherits it; the `h`
     //   view refuses it.
     //     open_settings_page: the opener, open_project_picker's own guards
-    //       (a prompt, a standing picker, a load) and its modal stop, seated
+    //       (a prompt, a standing picker, a load) and NO STOP OF A PLAY
+    //       (architect 2026-12-29: the one overlay whose open does not
+    //       stop, GuiPlaybackLifecycle::stop_playback_for_modal_open's
+    //       table), seated
     //       on `seat_key`'s row (build_settings_page_rows): none from `;`
     //       and the Settings key — no row lit — the editor's open key from
     //       the line editor's return (handle_settings_editor_key).
@@ -3051,7 +3054,9 @@ private:
     //       SETUP's gear whose text is the line
     //       the editor would open with, `key=value`
     //       (GuiSettingsEditor::setting_line), Plain for an editable key,
-    //       each disabled row inert
+    //       a key with a slider excepted, whose row is a Slider row
+    //       (settings_key_has_slider, architect 2026-12-29), each disabled
+    //       row and the slider's inert
     //       (folder_overlay::row_is_inert). THE SEAT is
     //       `seat_key`'s row, centered as far as the listing's ends allow
     //       (the chrome's scroll rule) — a value list's or the line editor's
@@ -3071,6 +3076,15 @@ private:
     //       editor's Enter and Esc reopen it on the row's key, the editor a
     //       sub-page too (architect 2026-10-28,
     //       handle_settings_editor_key). An inert row opens nothing.
+    //     settings_page_slide: THE SLIDER ROW'S ACT (architect 2026-12-29;
+    //       settings_editor.h's THE SLIDER KEYS), the RowSlide door's body,
+    //       its one road: row `index`'s handle on `stop` of the key's stops
+    //       (settings_slider_stops), held or lifted. Held, the overlay's
+    //       hold takes the value and nothing is written: the row shows it
+    //       and the device sounds it at once. Lifted, the hold ends and the
+    //       value is committed through GuiSettingsEditor::
+    //       apply_device_setting, the config's one write, and the row's
+    //       line spelled anew in place, under the same listing.
     //
     //   THE VALUE LIST (architect 2026-10-25: "maybe a drop
     //   down would make it quicker, because I don't like having to type it
@@ -3100,8 +3114,8 @@ private:
     //       the same.
     //     return_to_settings_page: THE LIST'S RETURN, one body for its two
     //       roads — Cancel and the commit's tail: the page's rows
-    //       rebuilt under the SAME picker session (no new session, no modal
-    //       stop), seated on the listed key's row (build_settings_page_rows),
+    //       rebuilt under the SAME picker session (no new session, no stop
+    //       of a play), seated on the listed key's row (build_settings_page_rows),
     //       its line the key's value as it now stands. A no-op unless a
     //       value list stands.
     //
@@ -3383,6 +3397,7 @@ private:
     void open_settings_page(std::string_view seat_key);
     void build_settings_page_rows(std::string_view seat_key);
     void settings_page_commit(int index);
+    void settings_page_slide(int index, int64_t stop, bool lift);
     void build_value_list_rows(const std::string& key);
     void value_list_commit(int index);
     void return_to_settings_page(std::string seat_key);

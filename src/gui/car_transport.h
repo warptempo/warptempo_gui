@@ -115,9 +115,19 @@ struct GuiInputHandler;
 // hook's fork; a single render's success closes the page alone and opens no
 // player (2026-12-21), so the console is back on the project's transport,
 // and at rest Previous / Next are undo / redo under their ordinary gates),
-// while the folder overlay stands (the Open project
-// picker — the player is forked ahead at the hook, so its owner tag never
-// reaches this test), while THE SCORE VIEWER stands (2026-10-26: its open
+// while the folder overlay stands (every picker content — the player is
+// forked ahead at the hook, so its owner tag never reaches this test; under
+// all of them but the settings page and its value list nothing plays, their
+// opens having stopped it, and UNDER THE SETTINGS PAGE A PLAY FOUND
+// SOUNDING SOUNDS ON, architect 2026-12-29,
+// GuiPlaybackLifecycle::stop_playback_for_modal_open's table: THE CONSOLE
+// IS DROPPED THERE ALL THE SAME, as under every overlay, so no Pause, Stop
+// or seek of the car's reaches that play, which ends at its window's end
+// (the car's own loop has none), at a modal's open or on the main page;
+// A FOCUS LOSS, Android's imposed interrupt and no button, STOPS IT THERE,
+// the one arm that passes the gate under the page, on_media_command),
+// while THE SCORE VIEWER
+// stands (2026-10-26: its open
 // stopped playback and nothing plays under it), under ANY EDITOR
 // (keyboard_modal_editor_active, the one predicate for an editor standing:
 // the dialog line editor (the settings line, the trim preset's name,
@@ -277,7 +287,8 @@ struct GuiCarTransport {
 
     // A HEAD UNIT'S BUTTON WITH THE PLAYER CLOSED — THE TABLE, each arm gated
     // by admits() EXCEPT the Play arm, which is ungated for the reason stated
-    // there (the head comment owns the gate's terms):
+    // there, and the focus loss's, which the settings page admits beside it
+    // (the head comment owns the gate's terms):
     //   Pause / PlayPause -> car_toggle(): ONE BODY FOR THE TWO, the player's
     //     reason — the display is a dummy that says PLAYING, so the console's
     //     one button sends whichever verb it believes and both of them mean
@@ -322,7 +333,9 @@ struct GuiCarTransport {
     //     ruling, and a console with a Stop button gets the same act.
     //   FocusLost / FocusLostTransient -> the one stop body iff a transport
     //     session is live (Android's one imposed interrupt, the player's arm's
-    //     shape); a loss with nothing sounding writes nothing.
+    //     shape); a loss with nothing sounding writes nothing. Admitted
+    //     under the settings page too, where a play may be sounding
+    //     (architect 2026-12-29; the arm's own comment).
     //   FastForward / Rewind / SeekTo / FocusGained -> consumed no-ops: the
     //     console's seek is Previous / Next's live arm, because the Accord's
     //     rewind and fast-forward buttons send Previous / Next and nothing

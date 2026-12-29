@@ -6423,8 +6423,13 @@ void GuiInputHandler::cancel_reopen_close() {
 // project picker's own guards, for its reasons: a prompt veils everything, a
 // standing picker is what is already on screen (its router answers `;` with
 // the close before this body is reached), and a load has no window to paint
-// a page into. The shared modal stop runs once the open is certain (the
-// overlays STOP, the decision table at stop_playback_for_modal_open). A
+// a page into. THE OPEN STOPS NO PLAY (architect 2026-12-29: he plays on the
+// main page, opens Settings, and hears the playback trim as the handle
+// moves; the one overlay whose open does not stop, the decision table at
+// GuiPlaybackLifecycle::stop_playback_for_modal_open, where the reason and
+// what a play found sounding meets under the page are stated). Every return
+// to the page is this same open or the value list's rebuild, and neither
+// stops. A
 // SESSION WITH NO PROJECT OPENS IT (architect 2026-12-09; no_project_at_rest,
 // app_state.h, the list's second member): the device's keys need no piece,
 // and the page then lists them alone (build_settings_page_rows).
@@ -6433,14 +6438,13 @@ void GuiInputHandler::open_settings_page(std::string_view seat_key) {
     if (picker_active()) return;
     if (app.loading) return;
 
-    playback_lifecycle.stop_playback_for_modal_open();
     app.picker.active  = true;
     app.picker.session = text_editor::next_session_id();
     build_settings_page_rows(seat_key);
     viewport.invalidate_all();
 }
 
-// THE LIST: kSettingsEditorKeys exactly, the device's five (architect
+// THE LIST: kSettingsEditorKeys exactly, the device's four (architect
 // 2026-10-28: the per-tab keys and every key with a GUI lever stay off —
 // "I won't set it manually"; the sticky lamps, shown and edited on their
 // own keys, too — the main-page rule; 2026-12-09, A SETTING THAT EXISTS
@@ -6453,7 +6457,10 @@ void GuiInputHandler::open_settings_page(std::string_view seat_key) {
 // EITHER (architect 2026-11-22: "the user is expected to have expert
 // knowledge"). Every key's text is ITS `key=value` LINE
 // (GuiSettingsEditor::setting_line, the recall's one owner), an editable
-// key's on a Plain row, a disabled one's on an inert Disabled row, which is
+// key's on a Plain row — or, for a key with a slider
+// (settings_key_has_slider, architect 2026-12-29), on a Slider row, inert
+// to the tap, its slider its one act (settings_page_slide) — a disabled
+// one's on an inert Disabled row, which is
 // never seated and opens nothing (folder_overlay::row_is_inert). THE SEAT is
 // `seat_key`'s row — a value list's return (return_to_settings_page) seats
 // the key it was showing, the line editor's return (open_settings_page from
@@ -6481,8 +6488,10 @@ void GuiInputHandler::build_settings_page_rows(std::string_view seat_key) {
         if (editable && !seat_key.empty() && seat_key == key)
             seat = static_cast<int>(ov.rows.size());
         AppState::FolderOverlayRow row;
-        row.kind = editable ? AppState::FolderOverlayRow::Kind::Plain
-                            : AppState::FolderOverlayRow::Kind::Disabled;
+        row.kind = !editable ? AppState::FolderOverlayRow::Kind::Disabled
+                   : settings_key_has_slider(key)
+                       ? AppState::FolderOverlayRow::Kind::Slider
+                       : AppState::FolderOverlayRow::Kind::Plain;
         row.name = settings_editor.setting_line(key);
         ov.rows.push_back(std::move(row));
     };
@@ -6498,8 +6507,8 @@ void GuiInputHandler::build_settings_page_rows(std::string_view seat_key) {
 // page"): the list is a SUB-PAGE of the settings page. Its two roads —
 // Cancel (the OverlayAct door, run_overlay_button) and a value's commit
 // (value_list_commit's tail) — both land here: THE PAGE'S
-// ROWS ARE REBUILT under the SAME picker session (no new session, no modal
-// stop again, the Settings key lit throughout), SEATED ON `seat_key`'s ROW,
+// ROWS ARE REBUILT under the SAME picker session (no new session, no
+// stop of a play, the Settings key lit throughout), SEATED ON `seat_key`'s ROW,
 // the key the list was showing, whose text is its line as it now stands.
 // The way out of the whole panel is the opener's, bare `;` and the Settings
 // key's tap (route_picker_key). The key is taken by value: the rebuild
@@ -6521,7 +6530,10 @@ void GuiInputHandler::return_to_settings_page(std::string seat_key) {
 // LIST IS SWAPPED IN,
 // in place, under this same picker session (build_value_list_rows), a
 // sub-page whose commit and Cancel return to this page
-// (return_to_settings_page). On every other row THE PAGE
+// (return_to_settings_page); the list's swap-in stops no play either,
+// being the page's own sub-page and no editor (the decision table at
+// GuiPlaybackLifecycle::stop_playback_for_modal_open). On every other row
+// THE PAGE
 // CLOSES (close_picker — an overlay and an editor never both stand, and the
 // editor is a modal that takes the page's place)
 // AND THE SETTINGS EDITOR
@@ -6552,6 +6564,45 @@ void GuiInputHandler::settings_page_commit(int index) {
     seat_value_page();
     close_picker();
     settings_editor.open(key);
+}
+
+// THE SLIDER ROW'S ACT (architect 2026-12-29; settings_editor.h's THE
+// SLIDER KEYS; the contract at the declaration) — the RowSlide door's body,
+// the slider's one road: row `index`'s handle on stop `stop` of the key's
+// stops (settings_slider_stops, which turns the stop back into the key's
+// word), held (`lift` false) or lifted. A ROW THAT IS NO SLIDER'S AND A STOP
+// OFF THE LIST MEET SILENCE (a command names what its listing showed, so
+// neither has a producer). HELD: the overlay's hold takes the row and the
+// word (AppState::FolderOverlay::slider_hold) and NOTHING IS WRITTEN — the
+// row's value line shows the word at the next publish and the tick hands the
+// engine its gain (sounding_playback_trim_tenths), so each value the handle
+// comes to sounds at once. LIFTED: the hold ends and the word is committed
+// through the device keys' one body (GuiSettingsEditor::
+// apply_device_setting: the live struct, THE CONFIG FILE'S ONE WRITE, a
+// failed write its card, no card on success; the value the key already
+// holds the unchanged no-op), then the row's line is spelled anew from the
+// key (setting_line), IN PLACE UNDER THE LISTING IT STANDS IN: the rows are
+// the same rows, so the page rebinds the one row and a second drag finds
+// the same listing.
+void GuiInputHandler::settings_page_slide(int index, int64_t stop, bool lift) {
+    if (!app.picker.active) return;
+    AppState::FolderOverlay& ov = app.folder_overlay;
+    if (ov.owner != AppState::FolderOverlay::Owner::SettingsPage) return;
+    const int n = static_cast<int>(ov.rows.size());
+    if (index < 0 || index >= n) return;
+    AppState::FolderOverlayRow& row = ov.rows[static_cast<size_t>(index)];
+    if (row.kind != AppState::FolderOverlayRow::Kind::Slider) return;
+    const std::string key = row.name.substr(0, row.name.find('='));
+    const std::vector<std::string> stops = settings_slider_stops(key);
+    if (stop < 0 || stop >= static_cast<int64_t>(stops.size())) return;
+    const std::string& value = stops[static_cast<size_t>(stop)];
+    if (!lift) {
+        ov.slider_hold = AppState::FolderOverlay::SliderHold{index, value};
+        return;
+    }
+    ov.slider_hold.reset();
+    (void)settings_editor.apply_device_setting(key, value);
+    row.name = settings_editor.setting_line(key);
 }
 
 // -- THE VALUE LIST (architect 2026-10-25, 2026-10-28 for its keys;
@@ -9975,8 +10026,8 @@ bool GuiInputHandler::handle_top_flag_editor_key(GuiKey key,
 // controls (architect 2026-11-20) — so an
 // editor standing before the key and gone after it is Enter applied, Enter
 // unchanged or Esc, and the page reopens through its own open road
-// (open_settings_page: its guards, a fresh session, its modal stop a no-op
-// with playback already stopped for the editor), seated on the row the
+// (open_settings_page: its guards, a fresh session, no stop of its own,
+// playback already stopped at the editor's open), seated on the row the
 // editor was opened from (GuiSettingsEditor::page_key — the open's key, the
 // one the commit wrote, nothing typed naming another; architect 2026-11-19).
 // A REFUSED commit leaves the editor standing and reopens nothing. THE EXIT

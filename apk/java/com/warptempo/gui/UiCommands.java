@@ -24,8 +24,9 @@ import java.nio.charset.StandardCharsets;
  * chrome has not yet replaced cannot act on a page that replaced it under a
  * new session. The picker's pages share one session (the project picker, the
  * settings page, its value list, the trim presets, the BPM form:
- * ui_snapshot.cpp's overlay owner), so between two of them a row tap is
- * told apart by the listing's id alone and a button by its act code alone
+ * ui_snapshot.cpp's overlay owner), so between two of them a row tap and
+ * a row's slider are told apart by the listing's id alone and a button by
+ * its act code alone
  * (the act and the word it was shown with: src/gui/ui_command.h's
  * OverlayAct). A surface therefore keeps, with each view it shows,
  * the session of the model it showed. keyTap carries no session: its door
@@ -52,6 +53,7 @@ final class UiCommands {
     private static final int KIND_EDITOR_CANCEL   = 7;
     private static final int KIND_SCRUB           = 8;
     private static final int KIND_KEY_RUN_END     = 9;
+    private static final int KIND_ROW_SLIDE       = 10;
 
     // GuiUiCommand's flag bits and values.
     private static final int FLAG_HELD    = 1;
@@ -59,6 +61,8 @@ final class UiCommands {
     private static final int SCRUB_BEGIN  = 0;
     private static final int SCRUB_MOVE   = 1;
     private static final int SCRUB_END    = 2;
+    private static final int SLIDE_MOVE   = 0;
+    private static final int SLIDE_END    = 1;
 
     // THE ONE ROAD DOWN (Java_com_warptempo_gui_UiCommands_nativeCommand,
     // src/gui/android_bridge_glue.cpp, bound by name: MainActivity's static
@@ -119,6 +123,22 @@ final class UiCommands {
     /** A LIST ROW'S TAP: UiModels.Overlay.listing and the row's index. */
     static void rowTap(long listing, int row) {
         nativeCommand(KIND_ROW_TAP, listing, row, 0L, 0, null);
+    }
+
+    /**
+     * A LIST ROW'S SLIDER: UiModels.Overlay.listing, the row's index and
+     * the stop the handle stands on (an index into UiModels.Row.stops).
+     * Move at each stop the held handle comes to: the value is in force at
+     * once and nothing is written. End at its lift, with the stop it is
+     * lifted on: the value is committed. A tap on the track is a Move and
+     * an End; the handle's taking sends nothing.
+     */
+    static void rowSlideMove(long listing, int row, int stop) {
+        nativeCommand(KIND_ROW_SLIDE, listing, row, stop, SLIDE_MOVE, null);
+    }
+
+    static void rowSlideEnd(long listing, int row, int stop) {
+        nativeCommand(KIND_ROW_SLIDE, listing, row, stop, SLIDE_END, null);
     }
 
     /** A CARD'S DISMISSAL: UiModels.Notices.epoch and the Card's id. */

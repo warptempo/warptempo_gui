@@ -230,8 +230,9 @@ import com.google.android.material.listitem.ListItemCardView;
  * pressed state's color, at most 0.2 x 0.10 = 2 %, gone within 80 ms of the
  * press), lies over the wave's first frames instead of under them.
  *
- * <p>NOT HOVERED: the slider (its thumb's states are the library's own), the
- * snackbar, the canvas (its hover is the native side's).
+ * <p>NOT HOVERED: a slider (its thumb's states are the library's own; the
+ * settings page's slider row with it, which takes no tap), the snackbar,
+ * the canvas (its hover is the native side's).
  *
  * <p>A light / dark switch while the app is open: a layer's lists are those
  * of its control's themed context when it was seated (the manifest's

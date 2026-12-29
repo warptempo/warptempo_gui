@@ -11,7 +11,7 @@
 #include <system_error>
 
 // THE DEVICE CONFIG — the preferences that describe the MACHINE rather than the
-// piece (architect 2026-08-27). Five keys live here and nowhere else,
+// piece (architect 2026-08-27). Six keys live here and nowhere else,
 // EVERY ONE REQUIRED (architect 2026-10-12, his "yes" 2026-10-14; the
 // strictness paragraph below). (No key sizes the GUI: the scale is the
 // display's density, render.h's set_display_density; architect
@@ -60,6 +60,29 @@
 //                            below); three is the beat's measured safe value
 //                            and its construction state (g_frame_beat's
 //                            block)
+//   playback_trim=<dB>       THE PLAYBACK TRIM (architect 2026-12-29: "Add a
+//                            playback trim for the car. One device key in
+//                            dB (default 0.0, range -3.0 to 0.0, step 0.1)
+//                            ... The gain is multiplied into the project
+//                            voice at playback ... and applies live while
+//                            playing; renders and the engine are untouched
+//                            ... the voice is now 0 dB plus this trim.
+//                            Purpose: car knob at 30, trimmed down by
+//                            ear."): the level everything the device sounds
+//                            is played at, in dB under full scale
+//                            (playback_common.h's THE VOICE, THE TRIM AND
+//                            THE CLIP) — one of 31 words, `-3.0` to `0.0`
+//                            in steps of 0.1 (parse_playback_trim below),
+//                            held as whole tenths of a dB. IN FORCE AT
+//                            ONCE: gui_main hands the engine the value at
+//                            the launch, before any stream is opened, and
+//                            the tick hands it every change after
+//                            (GuiPlayback::set_trim; main.cpp's
+//                            refresh_playback_trim). Its Settings row is a
+//                            slider, the file written at the handle's lift
+//                            (settings_editor.h's THE SLIDER KEYS);
+//                            PERMANENT and REQUIRED; the first-run value
+//                            the defaults file's
 //   lit_lamps=<words>        THE STICKY LAMPS STANDING LIT (architect
 //                            2026-11-24: the lamps "constant when opening a
 //                            project or opening the program", "the modals
@@ -93,11 +116,11 @@
 //
 // THAT IS THE WRITER'S ORDER and it is the architect's own (2026-08-30):
 // the three of the projects first (projects_repo, projects_path,
-// last_project), then the display key (`frame_beat`, 2026-12-04), then
-// the sticky lamps (`lit_lamps`,
-// 2026-11-24), the last. The list above is
-// this file's telling of it and
-// kDeviceConfigKeys (device_config.cpp) is the one the program emits from.
+// last_project), then the display key (`frame_beat`, 2026-12-04), then the
+// sound's (`playback_trim`, 2026-12-29), then the sticky lamps
+// (`lit_lamps`, 2026-11-24), the last. The list above is this file's
+// telling of it and kDeviceConfigKeys (device_config.cpp) is the one the
+// program emits from.
 //
 // WHY IT EXISTS. The panel's facts are the device's business, not the
 // piece's: in the sidecar they would be facts about the PIECE (architect
@@ -127,7 +150,7 @@
 // (architect 2026-11-08: "there should be a pipeline in place
 // that snapshots it each time we do an arc … so my settings are durable and
 // git-historied"; the design the planner's on his "I defer to you"): THIS
-// FILE'S OWN GRAMMAR AND KEY ORDER, all five lines, last_project and
+// FILE'S OWN GRAMMAR AND KEY ORDER, all six lines, last_project and
 // projects_path included, its values the tablet's own config as
 // snapshotted — tools/snapshot_device_defaults.sh refreshes it from the
 // tablet at every arc's last commit, and a changed file rides that commit.
@@ -154,7 +177,7 @@
 // CANONICAL REWRITE, load_device_config below, 2026-11-24) and every later
 // commit rewrites it — so any violation is a hand edit, which the
 // two-category rule makes ADVERSARIAL: whole-file schema, EXACTLY the
-// five keys and each at most once, EVERY KEY REQUIRED (architect
+// six keys and each at most once, EVERY KEY REQUIRED (architect
 // 2026-10-12, deferred, his "yes" 2026-10-14: "if one of these lines is not
 // in place, it means something's wrong with the config or the setup" — the
 // writer emits every line and the defaults file spells every key, so an absent
@@ -186,11 +209,12 @@
 // The chokepoints are the callers inventory at write_device_config below.
 //
 // EVERY EDITABLE KEY HAS AN IN-APP ROAD (architect 2026-09-02): THE
-// SETTINGS PAGE's row (settings_editor.h) — its value list, or the line
-// editor holding the value alone (architect 2026-11-19) — for
-// `projects_repo`, `projects_path` and `frame_beat`
-// (kSettingsEditorKeys) — each committed through this file's
-// writer under the key's own grammar below. ONE KEY IS EDITED ON THE
+// SETTINGS PAGE's row (settings_editor.h) — its value list, its slider
+// (architect 2026-12-29), or the line editor holding the value alone
+// (architect 2026-11-19) — for `projects_repo`, `projects_path`,
+// `frame_beat` and `playback_trim` (kSettingsEditorKeys) — each committed
+// through this file's writer under the key's own grammar below. ONE KEY IS
+// EDITED ON THE
 // MAIN PAGE ALONE (architect 2026-11-05 night: a key shown and edited on
 // the main page gets no Settings row, kSettingsEditorKeys): THE STICKY
 // LAMPS, `lit_lamps`, their own four keys (2026-11-30),
@@ -248,6 +272,10 @@ struct DeviceConfig {
     // THE BEAT in refreshes of the working panel (2026-12-04, the head's
     // list): required; the construction state is 3.
     int         frame_beat = 3;
+    // THE PLAYBACK TRIM in whole tenths of a dB, -30 to 0 (2026-12-29, the
+    // head's list; the grammar at parse_playback_trim): required; the
+    // construction state is 0, no trim.
+    int         playback_trim_tenths = 0;
     // THE STICKY LAMPS STANDING LIT (2026-11-24, the head's list): required;
     // the construction state is every lamp dark.
     DeviceLitLamps lit_lamps;
@@ -422,6 +450,54 @@ inline std::optional<int> parse_frame_beat(std::string_view v) {
     return std::nullopt;
 }
 
+// THE playback_trim GRAMMAR (architect 2026-12-29, the head's list) — the
+// one owner the reader, the writer, the settings editor's commit and its
+// recall read, and the settings page's slider (format_playback_trim,
+// parse_playback_trim): A DECIMAL IN dB FROM -3.0 TO 0.0 IN STEPS OF 0.1,
+// ONE SPELLING, THE WRITER'S: one digit, the point, one digit, a `-` ahead
+// of every value under zero and of no other — `0.0`, `-0.1` ... `-3.0`, 31
+// words. No `+`, no `-0.0`, no second digit either side of the point, no
+// space: the reader admits exactly what the writer spells, anything else the
+// launch's hard fail as every key's off-spelling is. THE VALUE IS HELD AS
+// WHOLE TENTHS OF A dB, an int from kPlaybackTrimMinTenths to
+// kPlaybackTrimMaxTenths, so nothing here or downstream compares a float;
+// the linear gain is derived from the tenths at one site, the engine's seat
+// (playback_set_trim, playback_common.cpp).
+inline constexpr int kPlaybackTrimMinTenths = -30;
+inline constexpr int kPlaybackTrimMaxTenths = 0;
+inline constexpr const char* kPlaybackTrimGrammarReason =
+    "must be a level in dB from -3.0 to 0.0 in steps of 0.1, written with "
+    "one digit after the point";
+// The word of `tenths`, a value inside the range by the reader's own
+// admission (every value the struct holds came through parse_playback_trim
+// or is the construction state; a value outside is clamped onto the range,
+// the belt).
+inline std::string format_playback_trim(int tenths) {
+    if (tenths < kPlaybackTrimMinTenths) tenths = kPlaybackTrimMinTenths;
+    if (tenths > kPlaybackTrimMaxTenths) tenths = kPlaybackTrimMaxTenths;
+    const int magnitude = -tenths;
+    std::string word;
+    if (magnitude > 0) word += '-';
+    word += static_cast<char>('0' + magnitude / 10);
+    word += '.';
+    word += static_cast<char>('0' + magnitude % 10);
+    return word;
+}
+inline std::optional<int> parse_playback_trim(std::string_view v) {
+    const bool negative = !v.empty() && v.front() == '-';
+    if (negative) v.remove_prefix(1);
+    if (v.size() != 3 || v[1] != '.') return std::nullopt;
+    if (v[0] < '0' || v[0] > '9' || v[2] < '0' || v[2] > '9')
+        return std::nullopt;
+    const int magnitude = (v[0] - '0') * 10 + (v[2] - '0');
+    // ONE SPELLING PER VALUE: zero wears no sign, and every other value is
+    // under zero and wears one.
+    if (negative != (magnitude > 0)) return std::nullopt;
+    const int tenths = -magnitude;
+    if (tenths < kPlaybackTrimMinTenths) return std::nullopt;
+    return tenths;
+}
+
 // HOW A PATH UNDER THE PROJECTS PATH IS NAMED IN A SENTENCE — the basename
 // rule's composer for everything the project model and the loaders say
 // (failure.h). A sentence that carries a path names THE PROJECT FOLDER
@@ -558,9 +634,11 @@ std::expected<DeviceConfig, std::string> parse_device_config_text(
 // TWO CALL SITES CARRY THE KEY COMMITS, and this is their inventory:
 // the settings editor's ONE persist (GuiSettingsEditor::persist_device_config),
 // which serves two committers, its ONE device-key body (GuiSettingsEditor::
-// apply_device_setting, settings_editor.cpp) — three keys, `projects_repo=`,
-// `projects_path=` and `frame_beat=` (no live act: the next launch reads
-// it) — and the sticky lamps' comparator
+// apply_device_setting, settings_editor.cpp) — four keys, `projects_repo=`,
+// `projects_path=`, `frame_beat=` (no live act: the next launch reads
+// it) and `playback_trim=` (the slider's lift, 2026-12-29; the engine is
+// handed the value by the tick, main.cpp's refresh_playback_trim) — and the
+// sticky lamps' comparator
 // (main.cpp's refresh_lit_lamps: `lit_lamps=`, the tick's one
 // writer of the lamps' edges, 2026-11-24); and gui_main's `last_project` write on the success path
 // of every open (main.cpp). A same-value commit never reaches any of them —

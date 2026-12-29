@@ -19,8 +19,9 @@
 // `scale` and `bpm` shown beside them as disabled rows
 // (kSettingsPagePieceKeys, architect 2026-10-29)
 // (GuiInputHandler::open_settings_page), and the tap of an
-// editable row whose key has no value list closes the page and opens this
-// editor ON THAT ROW'S KEY, ITS ENTRY PREFILLED WITH THE VALUE THE KEY HOLDS,
+// editable row whose key has neither a value list nor a slider closes the
+// page and opens this editor ON THAT ROW'S KEY, ITS ENTRY PREFILLED WITH THE
+// VALUE THE KEY HOLDS,
 // selected whole, the caret at its end (text_editor::select_whole_text,
 // architect 2026-11-27). It is the flag editor's primitive (text_editor::State,
 // the kind's byte cap, the field standing as it was and a
@@ -69,23 +70,27 @@
 // LISTS are the settings page's keys and THE VALUE LISTS, a listed key's
 // values in the folder overlay (kSettingsValueListKeys below), opened by the
 // page's row for that key, a pick committing through this editor's own body,
-// apply_device_setting.
+// apply_device_setting. A SLIDER KEY'S ROW CARRIES ITS SLIDER ON THE PAGE
+// ITSELF (kSettingsSliderKeys below, architect 2026-12-29) and opens
+// nothing, its handle's lift committing through that same body.
 //
 // The editor is the line front-end to THE EDITABLE KEYS THE SETTINGS PAGE
 // LISTS whose domain is no short list: every editable key
-// of the per-device config without a value list — projects_repo and
-// projects_path; the key with a value list, frame_beat, commits through
-// this editor's own body from its list.
+// of the per-device config without a value list or a slider —
+// projects_repo and projects_path; the key with a value list, frame_beat,
+// commits through this editor's own body from its list, and the key with a
+// slider, playback_trim, from its row's slider.
 // (The config's key last_project is the program's own and has no editor,
 // and lit_lamps is the sticky lamps' own keys', the main-page rule at
 // kSettingsEditorKeys.) It
 // funnels each key into the SAME code its other door uses (no parallel
 // writers). commit() routes the open's key through ONE BODY:
-//    The device keys — projects_repo, projects_path and frame_beat — in
-//    ONE body,
+//    The device keys — projects_repo, projects_path, frame_beat and
+//    playback_trim — in ONE body,
 //    apply_device_setting (commit_device_setting the line's door onto it,
-//    the value list the other, a listed key reaching it through its
-//    list alone): the key's own grammar owner in device_config.h decides (a
+//    the value list the second and the slider's lift the third, a listed
+//    key reaching it through its list alone and a slider's through its
+//    slider alone): the key's own grammar owner in device_config.h decides (a
 //    refused commit and its card), the live struct takes the value, and the
 //    commit WRITES THE DEVICE CONFIG — that write is the whole persist,
 //    Ctrl+S carrying only the sidecar keys.
@@ -97,7 +102,10 @@
 //    the cadence unchanged until then (the commit returns to the settings
 //    page, whose row shows the committed value at once; architect
 //    2026-12-04: no notice, no restart prompt), its settings row saying so
-//    always (READ AT THE LAUNCH, at kSettingsEditorKeys).
+//    always (READ AT THE LAUNCH, at kSettingsEditorKeys); playback_trim at
+//    once, no card: the tick hands the engine the struct's value at its
+//    next pass (main.cpp's refresh_playback_trim), and the value was
+//    already sounding under the held handle (THE SLIDER KEYS, below).
 // NO LOCK REFUSES A COMMIT HERE (architect 2026-09-04: the lock governs the
 // keys, not the surface): read-only protects the piece's authored content,
 // and the device keys belong to no piece, so they commit on a locked tab.
@@ -111,15 +119,20 @@
 // kSettingsValueListKeys below), no drop-down either: the folder overlay's
 // content behind the settings page's row for its key, whose row tap commits
 // at once — apply_device_setting, this editor's own road. THE SETTINGS PAGE
-// IS NO CHOICE EDITOR EITHER (2026-10-28): its other rows commit nothing,
-// each opening this line editor.
+// IS NO CHOICE EDITOR EITHER (2026-10-28): its typed rows commit nothing,
+// each opening this line editor. THE ONE ROW THAT COMMITS ON THE PAGE IS A
+// SLIDER'S (THE SLIDER KEYS, below, architect 2026-12-29).
 //
-// THE EDITABLE KEYS — ONE TABLE, THE THREE (2026-12-09 / 2026-12-10): the
-// DEVICE CONFIG's three editable keys in that file's
+// THE EDITABLE KEYS — ONE TABLE, THE FOUR (2026-12-09 / 2026-12-10;
+// `playback_trim` 2026-12-29): the
+// DEVICE CONFIG's four editable keys in that file's
 // writer order (kDeviceConfigKeys, device_config.cpp — `last_project` has
 // no editor, nor have the sticky lamps, below); NO PIECE KEY (architect
 // 2026-12-09: the piece's four typed keys and the score's folder left, "I
-// meant the per piece ones should go"). THE TABLE IS THE SETTINGS PAGE'S
+// meant the per piece ones should go"). THREE KINDS OF EDITABLE ROW, each
+// key of one kind: a key of kSettingsValueListKeys opens its value list, a
+// key of kSettingsSliderKeys carries its slider and opens nothing, and
+// every other key opens the line editor. THE TABLE IS THE SETTINGS PAGE'S
 // EDITABLE ROSTER, EXACTLY, AND THE ONLY KEYS THIS EDITOR WRITES (architect
 // 2026-10-28: the per-tab keys stay off, "I won't set it manually", and so
 // does every key with a GUI lever — follow, read-only, the view keys —
@@ -166,7 +179,7 @@ struct SettingsEditorKey {
 };
 inline constexpr SettingsEditorKey kSettingsEditorKeys[] = {
     {"projects_repo", false}, {"projects_path", false},
-    {"frame_beat", true},
+    {"frame_beat", true},     {"playback_trim", false},
 };
 
 // THE NEXT START'S WORDS, the settings row of a key read at the launch
@@ -175,7 +188,8 @@ inline constexpr const char* kSettingsNextStartNote =
     "Takes effect at the next start";
 
 // IS `key` ONE OF kSettingsEditorKeys — a key the settings page lists as an
-// editable row, and so one this editor or its value list writes?
+// editable row, and so one this editor, its value list or its slider
+// writes?
 inline constexpr bool is_settings_editor_key(std::string_view key) {
     for (const SettingsEditorKey& k : kSettingsEditorKeys)
         if (key == k.key) return true;
@@ -218,7 +232,8 @@ static_assert(settings_page_piece_keys_disabled());
 // at once through apply_device_setting, the device keys' one body, then
 // returns to the page on that key's row (the list a sub-page of the page,
 // architect 2026-10-28). Every other editable page row opens the line
-// editor; a disabled piece row takes no tap (kSettingsPagePieceKeys). Each
+// editor, a slider's excepted, which opens nothing (kSettingsSliderKeys
+// below); a disabled piece row takes no tap (kSettingsPagePieceKeys). Each
 // is a device key with a short domain the list can show whole: the beat's 3
 // words. A LIST IS FLAT, its rows the values alone, no title row
 // (architect 2026-11-22: "the user is expected to have expert
@@ -233,6 +248,70 @@ inline bool settings_key_has_value_list(std::string_view key) {
         if (key == k) return true;
     return false;
 }
+
+// THE SLIDER KEYS — ONE TABLE, ONE KEY (architect 2026-12-29: "a Settings
+// row that is the stock Material discrete slider, as ScrubFoot's is, its
+// label showing the value"; and, to the mock, THE SLIDER IS A PERMANENT ROW
+// OF THE SETTINGS PAGE, NOT A POP-UP): the settings page's row for one of
+// these is A SLIDER ROW (AppState::FolderOverlayRow::Kind::Slider), the
+// key's name over its value and, under them, a discrete slider whose stops
+// are the key's values (settings_slider_stops below). THE ROW TAKES NO TAP
+// AND OPENS NOTHING (an inert row, folder_overlay::row_is_inert): the
+// slider alone acts, by the RowSlide command
+// (GuiInputHandler::settings_page_slide). LIVE, AND WRITTEN AT THE LIFT:
+// each value the held handle crosses is in force at once — the row's value
+// line shows it and the device sounds it, both off the handle's hold
+// (AppState::FolderOverlay::slider_hold, where the rule that it cannot
+// outlive its drag is stated) — and THE DEVICE CONFIG IS WRITTEN ONCE, AT
+// THE LIFT, through apply_device_setting, the device keys' one body, no
+// card on success. Material's own rule for the component (Sliders,
+// Guidelines, read): "Changes made with sliders must take effect
+// immediately, so people can understand the effects of their selection as
+// they're moving the slider". THE SLIDER IS THE KEY'S ONE DOOR: its row
+// never opens the
+// line editor or a list. The assert pins that no key is of two kinds.
+inline constexpr const char* kSettingsSliderKeys[] = {
+    "playback_trim",
+};
+inline constexpr bool settings_key_has_slider(std::string_view key) {
+    for (const char* k : kSettingsSliderKeys)
+        if (key == k) return true;
+    return false;
+}
+consteval bool settings_slider_keys_are_editable_and_unlisted() {
+    for (const char* k : kSettingsSliderKeys) {
+        if (!is_settings_editor_key(k)) return false;
+        for (const char* v : kSettingsValueListKeys)
+            if (std::string_view(k) == v) return false;
+    }
+    return true;
+}
+static_assert(settings_slider_keys_are_editable_and_unlisted());
+
+// A SLIDER KEY'S STOPS for `key`, one of kSettingsSliderKeys, in the
+// slider's order, its first stop at the track's start: every value the key
+// can hold, each in the key's own spelling, which the lift commits —
+// `playback_trim` its 31 words from `-3.0` up to `0.0`
+// (format_playback_trim over the grammar's range, device_config.h). THE
+// STOP'S INDEX IS THE CONTRACT'S WORD FOR A VALUE: the OVERLAY section
+// publishes the handle's stop and every stop's shown text (write_overlay),
+// and the RowSlide command names a stop, which its door turns back into the
+// key's word here. Listed afresh at each call; nothing is cached. Defined
+// in settings_editor.cpp.
+std::vector<std::string> settings_slider_stops(std::string_view key);
+
+// THE SOUNDING TRIM, in whole tenths of a dB (architect 2026-12-29) — WHAT
+// THE DEVICE PLAYS AT NOW, ONE FUNCTION, the tick's (main.cpp's
+// refresh_playback_trim, which hands the engine its answer at every pass):
+// the value under the held handle of the settings page's `playback_trim`
+// row while one is held (AppState::FolderOverlay::slider_hold), else the
+// device config's. AT REST THE SOUNDING GAIN IS THE CONFIG'S VALUE, BY
+// CONSTRUCTION: no sounding value is stored anywhere to go stale — it is
+// derived here, every tick, from the config and the hold — and the hold
+// stands only between a held handle's value and its lift, a field of the
+// listing's own overlay that leaves with it (the field's comment). Defined
+// in settings_editor.cpp.
+int sounding_playback_trim_tenths(const AppState& app);
 
 // THE SETTINGS PAGE'S ROW NAMES — ONE TABLE (architect 2026-11-29, the port
 // to real Material 3 components: "SETTINGS: whatever is stock. We don't need
@@ -254,6 +333,7 @@ inline constexpr SettingsKeyName kSettingsKeyNames[] = {
     {"projects_repo", "Projects Repository"},
     {"projects_path", "Projects Path"},
     {"frame_beat", "Refreshes per Frame"},
+    {"playback_trim", "Playback Trim"},
 };
 // THE ROW NAME of `key`, empty for a key the page does not list.
 inline constexpr std::string_view settings_key_name(std::string_view key) {
@@ -271,9 +351,13 @@ consteval bool settings_key_names_cover() {
 static_assert(settings_key_names_cover());
 
 // THE SHOWN TEXT of `key`'s value `value` — ONE FUNCTION, THE TWO READERS'
-// (the page's row's value line, the snapshot's OVERLAY section,
-// ui_snapshot.cpp's write_overlay, at every publish; the value list's rows,
-// GuiInputHandler::build_value_list_rows, at the list's open). A
+// (the page's row's value line and a slider row's stops, the snapshot's
+// OVERLAY section, ui_snapshot.cpp's write_overlay, at every publish; the
+// value list's rows, GuiInputHandler::build_value_list_rows, at the list's
+// open). A `playback_trim` word is shown WITH ITS UNIT, `-1.5 dB`, `0.0 dB`
+// (architect 2026-12-29: the key's word and its unit, on the row's value
+// line and on the slider's floating value label alike, which say the same
+// words). A
 // `frame_beat` word is shown as `N (R FPS)` (architect 2026-12-10: the
 // key's own word, the refreshes per frame, with the rate it gives on the
 // panel as it runs said beside it; THE SYSTEM'S MOTION SMOOTHNESS CHOOSES
@@ -316,7 +400,8 @@ struct GuiSettingsEditor {
 
     // THE ONE OPEN (the head, architect 2026-10-28; the value alone,
     // architect 2026-11-19): the editor on `key`, an editable row's key that
-    // opens no value list (GuiInputHandler::settings_page_commit, its one
+    // opens no value list and carries no slider
+    // (GuiInputHandler::settings_page_commit, its one
     // caller, after the page's close; asserted), its entry prefilled with
     // THE VALUE THE KEY HOLDS (setting_value, the writer's spelling), landed
     // through text_editor::replace_selection, the one incoming filter — then
@@ -358,12 +443,14 @@ struct GuiSettingsEditor {
     std::vector<std::string> value_choices(const std::string& key) const;
     void exit_no_commit();
     void commit();
-    // THE DEVICE KEYS' COMMIT — ONE BODY, TWO DOORS (architect 2026-10-25,
-    // 2026-10-28 for the value lists' keys): the line editor's commit
+    // THE DEVICE KEYS' COMMIT — ONE BODY, THREE DOORS (architect 2026-10-25,
+    // 2026-10-28 for the value lists' keys, 2026-12-29 for the slider's):
+    // the line editor's commit
     // (commit_device_setting, below, the editor's door) for `projects_repo`
-    // and `projects_path`, and a VALUE LIST's pick
-    // (GuiInputHandler::value_list_commit) for `frame_beat`, each key
-    // reaching it by
+    // and `projects_path`, a VALUE LIST's pick
+    // (GuiInputHandler::value_list_commit) for `frame_beat`, and A SLIDER'S
+    // LIFT (GuiInputHandler::settings_page_slide) for `playback_trim`, each
+    // key reaching it by
     // its one door since the line's key is its row's (architect 2026-11-19)
     // — one body per key (the head's one body). The key's grammar decides, a
     // refusal printed and carded ("Settings edit rejected: <reason>"); a
@@ -373,10 +460,11 @@ struct GuiSettingsEditor {
     // device config is written (persist_device_config: a failure cards, the
     // live value standing for the session), with a card on success for
     // `projects_path` alone. THE EDITOR IS NOT TOUCHED HERE: the line's door
-    // refuses or closes its field on the outcome, and the list's door
-    // returns to the settings page whatever the outcome. `key` is one of
-    // kSettingsEditorKeys by both doors (asserted): every editable row's key
-    // is a device key (2026-12-09).
+    // refuses or closes its field on the outcome, the list's door returns
+    // to the settings page whatever the outcome, and the slider's door
+    // lets its handle go and spells its row's line anew. `key` is one of
+    // kSettingsEditorKeys by all three doors (asserted): every editable
+    // row's key is a device key (2026-12-09).
     enum class DeviceSettingOutcome { Refused, Unchanged, Applied };
     DeviceSettingOutcome apply_device_setting(const std::string& key,
                                               const std::string& value);

@@ -583,6 +583,7 @@ void GuiRenderPlayer::open_row(int index, bool tapped) {
         }
         case Row::Kind::Plain:
         case Row::Kind::Disabled:
+        case Row::Kind::Slider:
             return;   // the pickers' kinds; no player listing carries them
     }
 }
@@ -698,6 +699,7 @@ int render_player_highlight_act_row(const AppState& a) {
             return r.path == a.render_player.item ? -1 : row;
         case Row::Kind::Plain:
         case Row::Kind::Disabled:
+        case Row::Kind::Slider:
             return -1;   // the pickers' kinds; no player listing carries them
     }
     return -1;

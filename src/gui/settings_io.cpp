@@ -372,6 +372,10 @@ std::optional<std::string> recall_gui_setting_value(const AppState& app,
     // THE BEAT (2026-12-04): its word (format_frame_beat, device_config.h).
     if (key == "frame_beat" && app.device_config != nullptr)
         return std::string(format_frame_beat(app.device_config->frame_beat));
+    // THE PLAYBACK TRIM (2026-12-29): its word (format_playback_trim,
+    // device_config.h).
+    if (key == "playback_trim" && app.device_config != nullptr)
+        return format_playback_trim(app.device_config->playback_trim_tenths);
 
     // Every other key — the piece's engine keys (`scale` and `bpm`, the
     // page's two disabled rows), a key none of these files writes — recalls

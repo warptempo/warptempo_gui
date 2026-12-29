@@ -323,7 +323,7 @@ struct GuiPlaybackLifecycle {
 
     // THE MODAL-OPEN PLAYBACK STOP, ONE OWNER (architect 2026-07-28). Called
     // at the moment a modal surface ACTUALLY opens. THE CALLER INVENTORY —
-    // TWENTY-ONE sites: THE LANE
+    // TWENTY sites: THE LANE
     // EDITORS' TWO OPENS (flag_editor.cpp: GuiFlagEditor::enter_text_edit,
     // the flag editor's one open chokepoint, and enter_iter_bound_edit, the
     // iteration bound editor's; architect 2026-11-20); in
@@ -340,9 +340,7 @@ struct GuiPlaybackLifecycle {
     // (history_load_in_place), THE BPM FORM (open_bpm_form,
     // the Ctrl+B arm's tail and its line editor's return, whose open rides
     // the stop already taken), the OPEN PROJECT PICKER
-    // (open_project_picker), THE SETTINGS PAGE (open_settings_page, the
-    // picker's second content, whose rows for the listed keys swap a value
-    // list in under the stop already taken), THE PROJECTS PAGE'S RENAME
+    // (open_project_picker), THE PROJECTS PAGE'S RENAME
     // EDITOR (open_project_rename_editor, opened as the page closes, the
     // stop a no-op after the page's own), THE DROPS' THREE (the zip's
     // project list, open_add_score_list; the WAV's name editor,
@@ -362,9 +360,10 @@ struct GuiPlaybackLifecycle {
     // THE SETTINGS EDITOR'S STOP IS INSIDE GuiSettingsEditor::open, one owner
     // for whatever doors reach it, refusable or not: a caller-side stop
     // ahead of a refusable open would kill an audition and open nothing (the
-    // refusal-gating rule below). Its one door is the settings page's rows,
-    // the page's own open a caller of its own, so a row's editor open finds
-    // playback already stopped.
+    // refusal-gating rule below). Its one door is the settings page's typed
+    // rows, and the page's own open stops nothing (the table's third
+    // entry), so a row's editor open is where a play found sounding under
+    // the page ends.
     // THREE MODAL OPENS ARE NOT CALLERS, and each is a recorded exception
     // rather than a gap: the PASTE_CONFIRM prompt is built outside prompt.cpp
     // (PhaseResetPropagate::open_paste_confirmation, its one opener) and
@@ -384,11 +383,11 @@ struct GuiPlaybackLifecycle {
     // THE DECISION TABLE lives here, so a new modal surface inherits an ANSWER
     // instead of an absence:
     //   * THE MODAL FAMILY'S SURFACES — the one dialog editor, the prompts
-    //     and the progress modal — and THE TWO OVERLAYS, the picker (all
-    //     five of its contents, the project picker, the settings page and
-    //     the value list it swaps in, the trim presets list, whose name
-    //     editor's open finds playback already stopped, and the BPM form,
-    //     whose line editor's likewise) and the
+    //     and the progress modal — and THE TWO OVERLAYS, the picker (the
+    //     project picker, the trim presets list, whose name editor's open
+    //     finds playback already stopped, the BPM form, whose line editor's
+    //     likewise, and the add score list; the settings page and its value
+    //     list are the third entry's) and the
     //     render player (whose own transport begins where the project's
     //     audition ends), and THE SCORE VIEWER (whose own soundtrack
     //     likewise begins where the project's audition ends), all standing
@@ -408,6 +407,34 @@ struct GuiPlaybackLifecycle {
     //     paste, opens no editor and stops only on a changed write, the
     //     keyboard stop rule above (GuiFlagEditor::paste_payload_onto_
     //     selection).
+    //   * THE SETTINGS PAGE'S OPEN DOES NOT STOP, THE ONE OVERLAY WHOSE OPEN
+    //     DOES NOT (architect 2026-12-29: he plays on the main page, opens
+    //     Settings, and hears the playback trim as its slider's handle
+    //     moves). The reason is the slider's own rule and the trim's use:
+    //     Material's Sliders guidelines (read), "Changes made with sliders
+    //     must take effect immediately, so people can understand the
+    //     effects of their selection as they're moving the slider", and the
+    //     trim is set by ear. EVERY ROAD ONTO THE PAGE IS THE SAME: its opener
+    //     (GuiInputHandler::open_settings_page), the line editor's return
+    //     through that opener and the value list's return
+    //     (return_to_settings_page) stop nothing; nor does THE VALUE LIST
+    //     the page swaps in for a listed key, the page's own sub-page and no
+    //     editor. A TYPED ROW'S DIALOG STILL STOPS, as every editor's open
+    //     does (GuiSettingsEditor::open, above). WHAT A PLAY FOUND SOUNDING
+    //     MEETS UNDER THE PAGE: it is the play it was — the tick's playing
+    //     branch runs it as on the main page (the scanner's advance and its
+    //     paint under the page's own window, FOLLOW's scroll, RESTRICT's
+    //     stop, a loop's wrap) and its natural end takes the one stop body.
+    //     NO KEY STARTS OR STOPS ONE THERE: the roster answers only the
+    //     page's opener (overlay_admits_button), the picker's router
+    //     consumes every chord but that opener's, and the car's console is
+    //     dropped under the page as under every overlay
+    //     (GuiCarTransport::admits), so the sound ends at its window's end
+    //     (the car's loop of the trim has none), at a typed row's dialog or
+    //     another modal's open, or on the main page once the page is left. NO A/B AUDITION REACHES THE PAGE: its opener's key is a
+    //     bound chord, which ends a standing act ahead of every gate
+    //     (GuiInputHandler::on_key's hands-off rule), and the editor's
+    //     return finds none.
     // REFUSAL-GATED (the standing rule): the stop is the price of an OPEN, so
     // each site calls this only once its own guards have passed — a refused open
     // must leave a listening session untouched. Do NOT hoist a call above a

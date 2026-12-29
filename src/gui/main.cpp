@@ -1138,6 +1138,23 @@ void refresh_lit_lamps(AppState& app, GuiSettingsEditor& settings_editor,
     (void)settings_editor.persist_device_config();
 }
 
+// THE SOUNDING TRIM'S ONE WRITER (architect 2026-12-29; the device's
+// `playback_trim`, device_config.h's head): ON EVERY TICK, beside the sticky
+// lamps' writer and for its reason — it reads the value, not the acts, so
+// every road that moves what should sound is caught with no call threaded
+// through any of them — the engine is handed THE SOUNDING TRIM
+// (sounding_playback_trim_tenths, settings_editor.h: the value under the
+// settings page's held handle, else the config's). So a value the handle
+// comes to sounds within a tick, its lift's commit changes nothing heard,
+// and a hold that ends any other way — the page closed under the pen — is
+// the config's value again at the next tick. THE SEAT COMPARES
+// (GuiPlayback::set_trim: a value already seated stores nothing), so a still
+// tick costs the derivation and one compare. The launch's seat is
+// gui_main's, before any engine exists.
+void refresh_playback_trim(const AppState& app) {
+    GuiPlayback::set_trim(sounding_playback_trim_tenths(app));
+}
+
 // ONE SESSION: the whole object set built, run and torn down. `project` IS
 // THE PROJECT IT IS BUILT AROUND, OR NONE — A SESSION WITH NO PROJECT
 // (architect 2026-12-09: "It should allow no loaded project as a valid
@@ -1945,6 +1962,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // tick.
         input_handler.settle_device_release_lamp();
         refresh_lit_lamps(app, settings_editor, playback);
+        // THE SOUNDING TRIM the same way (architect 2026-12-29;
+        // refresh_playback_trim): the settings page's held handle's value,
+        // else the config's, handed to the engine; one compare at rest.
+        refresh_playback_trim(app);
         // THE WAVEFORM'S FLING AND STRETCH the same way (architect
         // 2026-11-29; GuiInputHandler::tick_canvas_scroll, canvas_scroll.h):
         // on every tick, ahead of the returns below, because a page that
@@ -3411,6 +3432,12 @@ int gui_main() {
     // before the loop runs, its one seat; the settings editor's commit
     // writes the file for the next launch and seats nothing.
     GuiPlatform::set_frame_beat(device_config.frame_beat);
+    // THE PLAYBACK TRIM, SEATED AT THE LAUNCH (the `playback_trim` device
+    // key, architect 2026-12-29; GuiPlayback::set_trim, the gain the
+    // process's own): the config's value, before the first project builds
+    // its engine, so no stream exists yet and the first callback of any
+    // reads it. Every change after is the tick's (refresh_playback_trim).
+    GuiPlayback::set_trim(device_config.playback_trim_tenths);
     // THE PALETTE, ONCE PER PROCESS (architect 2026-11-29: the canvas
     // wears the theme's color roles, sent by the activity before this
     // thread existed; gui_theme.h): the row made and every member installed

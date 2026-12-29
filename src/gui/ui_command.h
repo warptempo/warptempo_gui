@@ -25,9 +25,9 @@
 // a question's and the progress page's `session`, an overlay's `session` and
 // its `listing`, an editor's `session`, the notices' `epoch`, the scrub's
 // `session`. THE PICKER'S CONTENTS SHARE ONE SESSION (a value list and the
-// settings page it returns to among them), so a row's tap names its
-// `listing` and a button's act its word (OverlayAct's code,
-// ui_snapshot.cpp's overlay_button_id). A KEY TAP carries none: the main
+// settings page it returns to among them), so a row's tap and a row's
+// slider name their `listing` and a button's act its word (OverlayAct's
+// code, ui_snapshot.cpp's overlay_button_id). A KEY TAP carries none: the main
 // page is no session, and its
 // door reads the key's bits as last published instead, and the face it was
 // tapped on, its glyph (GuiInputHandler::ui_key_tap); it carries what the
@@ -90,6 +90,18 @@ struct GuiUiCommand {
         // tapped, and it is no act, so it opens no camera act and asks no
         // seat (main.cpp's hook; GuiTargetRender's THE HELD KEY'S RUN).
         KeyRunEnd = 9,
+        // A LIST ROW'S SLIDER (architect 2026-12-29; the settings page's
+        // slider row, settings_editor.h's THE SLIDER KEYS). `session` the
+        // listing's id (the OVERLAY section's `listing`, RowTap's own), `a`
+        // the row's index, `b` the stop the handle stands on (an index into
+        // the row's stops, the OVERLAY section's per-row `stop`), `flags`
+        // the phase (kSlide*): Move at each stop the held handle comes to,
+        // End at its lift with the stop it is lifted on. A MOVE IS IN FORCE
+        // AT ONCE AND WRITES NOTHING; THE END COMMITS (a tap on the track
+        // is a Move and an End). NO BEGIN: the handle's taking changes
+        // nothing — nothing pauses under it, as a scrub's sound does — so
+        // it sends nothing.
+        RowSlide = 10,
     };
     Kind        kind    = Kind::KeyTap;
     uint64_t    session = 0;
@@ -106,8 +118,11 @@ struct GuiUiCommand {
     static constexpr uint32_t kScrubBegin  = 0;
     static constexpr uint32_t kScrubMove   = 1;
     static constexpr uint32_t kScrubEnd    = 2;
+    // RowSlide's `flags`: the handle moved while held, the handle lifted.
+    static constexpr uint32_t kSlideMove   = 0;
+    static constexpr uint32_t kSlideEnd    = 1;
 };
-inline constexpr int32_t kGuiUiCommandKindCount = 10;
+inline constexpr int32_t kGuiUiCommandKindCount = 11;
 
 class GuiPlatform;
 // THE DELIVERY, on the loop thread, of one command taken off the ordered

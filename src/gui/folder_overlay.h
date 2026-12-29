@@ -3,8 +3,9 @@
 // THE FOLDER OVERLAY — THE LIST'S MODEL (architect design 2026-08-28). ONE
 // LIST, SEVEN CONTENTS: the RENDER PLAYER's output folders and their wavs, the
 // OPEN PROJECT PICKER's valid project folders, THE SETTINGS PAGE's keys as
-// `key=value` lines (architect 2026-10-28; the three editable keys of
-// kSettingsEditorKeys and, among the piece's lines, `scale` and `bpm` as
+// `key=value` lines (architect 2026-10-28; the four editable keys of
+// kSettingsEditorKeys, one of them a slider's row, architect 2026-12-29,
+// and, among the piece's lines, `scale` and `bpm` as
 // disabled rows, architect 2026-10-29), THE VALUE LIST, one listed key's
 // values (architect 2026-10-25), a SUB-PAGE of the settings page whose
 // Cancel and commit return to the page on that key's row (architect
@@ -115,7 +116,9 @@
 // text the key's value alone (architect 2026-11-19), whose commit and
 // cancel reopen the page on that row (architect 2026-10-28 night,
 // GuiInputHandler::handle_settings_editor_key), or on the row of a key with
-// a value list swaps that list in (settings_page_commit); under the VALUE
+// a value list swaps that list in (settings_page_commit), a slider's row
+// having no open at all (an inert row, its slider its one act: the
+// RowSlide command, GuiInputHandler::settings_page_slide); under the VALUE
 // LIST it commits the row's value to the listed key and returns to the
 // settings page on that key's row (value_list_commit,
 // return_to_settings_page); under the TRIM PRESETS LIST the row's tap
@@ -135,9 +138,11 @@
 namespace folder_overlay {
 
 // IS A ROW OF THIS KIND INERT (the walk's row_is_inert below asks it of an
-// index): a Disabled row.
+// index): a Disabled row, and a Slider row (architect 2026-12-29: the row
+// takes no tap and opens nothing, its slider alone acting).
 inline bool row_kind_is_inert(AppState::FolderOverlayRow::Kind kind) {
-    return kind == AppState::FolderOverlayRow::Kind::Disabled;
+    return kind == AppState::FolderOverlayRow::Kind::Disabled ||
+           kind == AppState::FolderOverlayRow::Kind::Slider;
 }
 
 // DOES THE LIST STAND? THE OWNER TAG DECIDES and this is the list's own
@@ -155,7 +160,8 @@ inline bool stands(const AppState& a) {
 // is the owner's, where it can sit is here.
 
 // IS ROW `index` INERT? (architect 2026-10-29, the settings page's disabled
-// `scale` and `bpm` lines) — a Disabled row, THE ONE PREDICATE every refusal
+// `scale` and `bpm` lines; 2026-12-29, its slider row) — a Disabled or a
+// Slider row, THE ONE PREDICATE every refusal
 // of the highlight and the open asks: set_highlight below will not seat
 // one, the walk steps over them (move_highlight_target), and a tap on one is
 // a consumed nothing (the RowTap door). False outside the listing.
