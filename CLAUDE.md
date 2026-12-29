@@ -35,7 +35,7 @@ The APK's native half: every library static from the gitignored `deps/prebuilt/`
 ## Testing / Verification
 
 There is NO automated test suite: a constraint. Do not propose automated tests, regression harnesses or commercial-tool comparisons (the engine is frozen).
-THERE IS NO LAPTOP EYEBALL ROAD: every GUI check is adb on the tablet — `input tap` + `screencap` (two builds through the same states, byte for byte, the status row excepted, prove a change left the picture alone); `adb logcat -s warptempo:I` when the screen dozes (a dozing tablet caps black); `dumpsys SurfaceFlinger --timestats` is the cadence proof (`android_notes.md` §18). A reboot kills wireless adb: re-arm over USB with `adb tcpip 5555`. The tablet's config: `adb shell run-as com.warptempo.gui`.
+THERE IS NO LAPTOP EYEBALL ROAD: every GUI check is adb on the tablet: `input tap` + `screencap` (two builds through the same states, byte for byte, the status row excepted, prove a change left the picture alone); `adb logcat -s warptempo:I` when the screen dozes (a dozing tablet caps black); `dumpsys SurfaceFlinger --timestats` is the cadence proof (`android_notes.md` §18). A reboot kills wireless adb: re-arm over USB with `adb tcpip 5555`. The tablet's config: `adb shell run-as com.warptempo.gui`.
 
 THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.py`): THE iCCP TAG SAYS WHAT THE BYTES ARE (tagged: Display-P3 coordinates; untagged: sRGB). A TABLET SCREENCAP IS sRGB BYTES UNDER AN sRGB TAG: `road.py check` says which, `road.py srgb` gives the authored hex.
 
@@ -199,8 +199,8 @@ THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.
 
 ### The device config
 
-- SIX REQUIRED KEYS, no optional one: `projects_repo`, `projects_path`, `last_project`, `frame_beat`, `playback_trim`, `lit_lamps`; a missing or unknown key or a word outside a key's grammar refuses the start (`kDeviceConfigKeys`, `load_device_config`). THE MAIN-PAGE RULE: a key edited on the main page gets no Settings row; A SETTING THAT EXISTS HAS ITS ROW, never hidden to spare a field (`kSettingsEditorKeys`). `frame_beat` is the one key under tuning.
-- THE WINDOW IS AN ORDINARY sRGB LAYER AND NOTHING CONVERTS (`platform_android.cpp`'s head). NO BACKGROUND SOUND: THE KEEP-ALIVE IS THE STREAM ITSELF (playback_aaudio.cpp's head). THE VOICE IS 0 dB PLUS THE PLAYBACK TRIM (playback_common.h's head).
+- SIX REQUIRED KEYS, no optional one: `projects_repo`, `projects_path`, `last_project`, `frame_beat`, `playback_trims`, `lit_lamps`; a missing or unknown key or a word outside a key's grammar refuses the start (`kDeviceConfigKeys`, `load_device_config`). THE MAIN-PAGE RULE: a key edited on the main page gets no Settings row; A SETTING THAT EXISTS HAS ITS ROW, never hidden to spare a field (`kSettingsEditorKeys`). `frame_beat` is the one key under tuning.
+- THE WINDOW IS AN ORDINARY sRGB LAYER AND NOTHING CONVERTS (`platform_android.cpp`'s head). NO BACKGROUND SOUND: THE KEEP-ALIVE IS THE STREAM ITSELF (playback_aaudio.cpp's head). THE VOICE IS 0 dB PLUS ITS BLUETOOTH OUTPUT'S TRIM (playback.h's head).
 
 ### Doctrine
 
