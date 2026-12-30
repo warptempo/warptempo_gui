@@ -275,8 +275,9 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     // in the helper don't double-paint with the ones above.
     const int64_t sample = source_frame_to_active_domain(app, audio, drop_frame);
     // The seat is a movement owner, and the drop then lands as Tab does —
-    // centered at the working zoom, arming the hold (architect 2026-10-29);
-    // off it a standing hold is inherited (Viewport::seat_playhead_on_drop).
+    // centered at every zoom (architect 2026-12-29), arming the hold at the
+    // working zoom (architect 2026-10-29); off it a standing hold is
+    // inherited (Viewport::seat_playhead_on_drop).
     viewport.seat_playhead_on_drop(sample);
     // A DROP IS A POINT COMMAND (architect 2026-07-29): it seats the playhead
     // on the marker it creates and single-selects it, the seat above being a
@@ -990,7 +991,8 @@ void GuiWarpMarkersOps::flatten_tempo_deviations() {
 // it stays. (The value drag in target view has towed the cursor onto the
 // image at each write and put the bit out at the first tow that moved it,
 // ValueDragOps::apply_tempo_motion; this re-land then finds the cursor
-// standing and its keep-visible is the page at the lift.) The target-view nudge is the hold's own case: its re-land keeps
+// standing and its keep-visible is the page at the lift, a flag that rode off
+// screen centered.) The target-view nudge is the hold's own case: its re-land keeps
 // the bit, the cursor changing columns with its marker.
 //
 // NO REGION WORK AT ALL, and none is owed: the region is the trim, whose

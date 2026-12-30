@@ -197,7 +197,7 @@
      they are, replace ones that need to be replaced"): each of the view's
      six stand-ins is laid directly after the key whose seat it takes in the
      view — Revert Selection after Undo, Load in Place after Redo,
-     Session History after Restrict, Cumulative after Trim, Older after
+     Cumulative after Restrict, Session History after Trim, Older after
      Left, Newer after Right — and of each such pair exactly one is shown,
      so a seat is one 40 dp cell in either view and NEITHER ROW CHANGES
      WIDTH OR MOVES A KEY at the view's edges. The stand-ins start gone, the
@@ -463,13 +463,13 @@
             app:toggleCheckedStateOnClick="false" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/key_session"
+            android:id="@+id/key_cumulative"
             style="@style/Widget.Warptempo.Key"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:checkable="true"
             android:visibility="gone"
-            app:icon="@drawable/ic_cloud_off_toggle"
+            app:icon="@drawable/ic_functions_toggle"
             app:toggleCheckedStateOnClick="false" />
 
         <com.google.android.material.button.MaterialButton
@@ -482,13 +482,13 @@
             app:toggleCheckedStateOnClick="false" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/key_cumulative"
+            android:id="@+id/key_session"
             style="@style/Widget.Warptempo.Key"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:checkable="true"
             android:visibility="gone"
-            app:icon="@drawable/ic_functions_toggle"
+            app:icon="@drawable/ic_cloud_off_toggle"
             app:toggleCheckedStateOnClick="false" />
 
         <com.google.android.material.button.MaterialButton

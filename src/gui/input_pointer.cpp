@@ -135,7 +135,7 @@ constexpr ToolbarChord kToolbarChords[] = {
     // next single-contact drag on the waveform is the trim sweep. Live on a
     // locked tab and under the grid-iterations lock (trim is band,
     // read_only_key_blocked), DEAD in the `h` view,
-    // whose allowlist does not name it, its seat Cumulative's there
+    // whose allowlist does not name it, its seat Session History's there
     // (kIconRowHistoryStandIns). No modifier, no long-press act.
     {RedesignButton::IconTrimArm, GuiKeys::W, false, false, false},    // bare w
     // THE PRESETS KEY (architect 2026-10-28 night; 2026-11-07),
@@ -3989,7 +3989,7 @@ void GuiInputHandler::place_playhead_at_click_column(double click_rel_x,
     // 2026-11-16, the beats): a click is discrete and takes the owner's
     // placement entry and its whole-area damage (Viewport::place_playhead_to:
     // move_playhead_to's act, its landing a place the pen touched and so
-    // never paged as one found off screen); THE BAR'S
+    // never centered as one found off screen); THE BAR'S
     // DRAG runs this act at
     // every motion (`head_drag`; ScrollDragState::head_drag) and takes the
     // owner's drag entry — the same movement, the playhead's own narrow

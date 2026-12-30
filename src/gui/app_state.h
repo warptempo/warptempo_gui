@@ -144,12 +144,12 @@ inline int64_t working_column_frames(int sample_rate, int display_width_px) {
 // THE EDGE MARGIN (architect 2026-09-22 — "leave it tunable"; 2026-11-21,
 // "it really should just be a 5% maximum on either side"): THE MOST EMPTY
 // SPACE A FRAMED SPAN SHOWS ON EITHER SIDE, this fraction of the visible
-// window: 5 % — AND HOW FAR IN FROM AN EDGE A PAGED SUBJECT STANDS (architect
-// 2026-12-25, ONE METHOD OF PAGING, viewport.cpp: the framer's own margin on
-// a subject of one place). A retune is this one number.
+// window: 5 %. THE FRAMER'S MARGIN ALONE (architect 2026-12-29: "the only
+// things that would use the 5% would be group actions that need the zoom or
+// need to be brought onto screen"). A retune is this one number.
 // ITS READERS — the one inventory of the class, in doubles against the
-// painted span (W·q). THROUGH edge_margined_window_frames below, the window a
-// span fills with its margins:
+// painted span (W·q), all THROUGH edge_margined_window_frames below, the
+// window a span fills with its margins:
 //   * Viewport::land_subject — THE LANDING OWNER (the Tab walk in both
 //     audio views and the marker drop's landing, the undo/redo restore, the
 //     phase-reset pastes' landing): its fit test
@@ -161,13 +161,10 @@ inline int64_t working_column_frames(int sample_rate, int display_width_px) {
 //     framer fits the span's MARGINED WINDOW: at most this fraction OF THE
 //     WINDOW of empty space on either side, a walled side handing nothing
 //     to the other.
-// AND DIRECTLY, the start that stands a subject this fraction of the window
-// in from the edge it is past (edge_margined_viewport_start, viewport.cpp,
-// the placement's one body), for its one caller:
-//   * the movement owners' keep-visible (Viewport::reseat_playhead), where
-//     an act FOUND its subject off screen.
 // NOT READERS, by ruling: the cameras that center, in their placement (WHO
 // CENTERS, the rule at Viewport::land_subject: the walk's landing, the
+// keep-visible's where an act FOUND its subject off screen
+// (Viewport::reseat_playhead), the
 // restore, the centering acts, playback's cameras); the nudge's held column
 // under the hold posture
 // (Viewport::hold_subject_column_after_nudge), which brings an offscreen
@@ -1751,10 +1748,8 @@ enum class RedesignButton {
     // the window. A LONE LAMP, in no radio (architect 2026-12-29).
     // It wears a lamp, reading the live bit its own chord flips; it is
     // DEAD IN THE `h` VIEW, whose allowlist does not name `r`, ITS
-    // SEAT SESSION HISTORY'S there (kIconRowHistoryStandIns, architect
-    // 2026-12-07: "restrict is like session, it's restricting
-    // connectivity"), and stays live on a locked tab and under the
-    // grid-iterations lock, bare `r` being navigation.
+    // SEAT CUMULATIVE'S there (kIconRowHistoryStandIns), and stays live on a
+    // locked tab and under the grid-iterations lock, bare `r` being navigation.
     IconRestrict,
     // THE TRIM ARM (architect 2026-11-07, his "agree" per item), ahead of
     // the presets key: BARE `w`, wearing the scissors (Icon::EditCut), A
@@ -1772,7 +1767,7 @@ enum class RedesignButton {
     // allowlist, which the iteration gate inherits), greying with no piece
     // on the roster's head term; it is DEAD IN THE `h` VIEW
     // (the derived partition), bare `w` being on no allowlist of that mode
-    // ("history cannot edit trim"), ITS SEAT CUMULATIVE'S there
+    // ("history cannot edit trim"), ITS SEAT SESSION HISTORY'S there
     // (kIconRowHistoryStandIns). Its hover name is "Toggle Trim Sweep", the
     // lamp rule's name. No modifier, no repeat, no long-press act.
     IconTrimArm,
@@ -2038,7 +2033,7 @@ enum class RedesignButton {
     // sitting right next to the Bluetooth icon, the release"): the six
     // behind it stand only in the view, each in a seat of a key the view
     // stands down — Revert Selection in Undo's and Load in Place in Redo's,
-    // the walk lamp in Restrict's and Cumulative in Trim's
+    // Cumulative in Restrict's and the walk lamp in Trim's
     // (kIconRowHistoryStandIns), Older and Newer in the bottom row's Left /
     // Right seats (kTransportHistoryStandIns), each table its swap's one
     // owner. This enum keeps the keys' order; where they stand is the
@@ -2517,9 +2512,8 @@ enum class RedesignButton {
     // where the forward step would land nothing (marker_walk_landing, the
     // `h` view's diff-flag cycle in there — redesign_button_enabled). Its
     // landing's camera is the landing owner's walk (Viewport::land_subject,
-    // LandingKind::Walk): centred at the working zoom, on screen or not; at
-    // every other zoom, finer or coarser, nothing on screen and centered off
-    // screen (architect 2026-12-08).
+    // LandingKind::Walk): centered, on screen or not, at every zoom
+    // (architect 2026-12-29).
     //
     // The `h` view's DERIVED partition needs no hand entry for it: its bare
     // chord is the mode's own vocabulary in there (history_mode_owns_key), so
@@ -3746,9 +3740,9 @@ struct AppState {
     //     arms the hold from dark as a Tab step does, and THE SKIPS, Go to
     //     Start and Go to End, tap and hold, live and in the `h` view, which
     //     land as Tab does too — architect 2026-12-18,
-    //     Viewport::seat_playhead_on_skip; its centering of an
-    //     off-screen landing at every other zoom arms nothing, architect
-    //     2026-12-08). A
+    //     Viewport::seat_playhead_on_skip; its centering
+    //     at every other zoom arms nothing, architect
+    //     2026-12-08, kept 2026-12-29). A
     //     centring act that cannot centre (a wall) still arms: the bit means
     //     "hold the column the subject is in", not "the subject is at the
     //     centre". EVERY ARM IS AT THE WORKING ZOOM (architect 2026-09-28):
@@ -3803,9 +3797,11 @@ struct AppState {
     //     a click, an S/T flip — the 2026-09-24 reason above stands
     //     for every road but the tab switch), by THE UNDO / REDO RESTORE from a dark bit in any
     //     arm (its singleton's centering of an off-screen marker included: the
-    //     landing owner's LandingKind::Restore never arms), by the walk's
-    //     no-move answer and its centering off the working zoom (architect
-    //     2026-12-08), or by a launch's own camera. The undo / redo singleton's re-arm
+    //     landing owner's LandingKind::Restore never arms), by THE
+    //     KEEP-VISIBLE'S CENTERING of what an edit or the playhead's own step
+    //     found off screen (Viewport::reseat_playhead, architect 2026-12-29),
+    //     by the walk's centering off the working zoom (architect
+    //     2026-12-08, kept 2026-12-29), or by a launch's own camera. The undo / redo singleton's re-arm
     //     under the hold (below) keeps a bit that already stood; it never
     //     arms one from dark — though a tab switch the restore runs derives
     //     the bit on arrival as every tab switch does, and a restore that
@@ -3866,9 +3862,10 @@ struct AppState {
     //     center becomes the held column and the walk arms the bit, so the
     //     exemption covers what the walk leaves — off the working zoom the
     //     hold stands only on a file too short for it (`c`'s clamped level,
-    //     above), where the seat ordinarily paints on screen, the walk moves
-    //     nothing and the exemption is unchanged; where the walk does center
-    //     an off-screen seat under the bit, the held column is the last word
+    //     above), where the whole song is on screen, so the walk's centering
+    //     moves nothing; where a lengthened domain lets it move under the
+    //     bit, the held column is the last word for a seat that moved the
+    //     cursor, and the center is what a seat that moved none re-arms on
     //     (architect 2026-12-08; the meeting at the seat's definition). A
     //     dark bit there is not re-armed.
     //   * CLEARED BY AN UNDO OR A REDO THAT LANDS ON ANOTHER MARKER THAN THE
@@ -3968,7 +3965,7 @@ struct AppState {
     //     stop, no launch, no pan, no tab switch, no placement click, no load
     //     in place, no overlay, no programmatic landing, no entry to or exit
     //     from the `h` view. Refused in the `h`
-    //     view (off that mode's allowlist, its seat Session History's there), where a
+    //     view (off that mode's allowlist, its seat Cumulative's there), where a
     //     lit lamp stays lit and does nothing, the view having no playback,
     //     and acts again on leaving; admitted under both locks
     //     (navigation).
@@ -4003,7 +4000,7 @@ struct AppState {
     // SEL out inside it; the sweep-armed query
     // answers for either lamp). DARK IN THE `h` VIEW, the entry putting
     // it out and its key dead there (bare `w` on no allowlist of the
-    // view), its seat Cumulative's (kIconRowHistoryStandIns). DARK IN SOURCE VIEW (architect 2026-12-03, the trim being
+    // view), its seat Session History's (kIconRowHistoryStandIns). DARK IN SOURCE VIEW (architect 2026-12-03, the trim being
     // target view's, whole: trim_stands_in_view): every switch into source
     // view puts it out (GuiInputHandler::switch_active_audio_view_to) and its
     // key is greyed there (redesign_button_enabled). LIVE on a locked tab and under the grid-iterations lock (TRIM IS
@@ -12845,11 +12842,10 @@ inline char march_refusing_tab(const AppState& a, const GuiAudio& audio,
 //     step of each paired march (the main page's alone), which runs `c`'s
 //     own act behind it (2026-09-26);
 //   * `Land` hands the landing to THE LANDING OWNER'S WALK
-//     (Viewport::land_subject, LandingKind::Walk, architect 2026-09-24): at
-//     the working zoom, as painted, the landing is centred, on screen or not,
-//     arming the hold posture; at every other zoom, finer or coarser, an
-//     on-screen landing moves nothing and an off-screen one is centered,
-//     arming nothing (architect 2026-12-08);
+//     (Viewport::land_subject, LandingKind::Walk, architect 2026-09-24): the
+//     landing is centered, on screen or not, at every zoom (architect
+//     2026-12-29), arming the hold posture at the working zoom as painted
+//     alone (architect 2026-12-08);
 //     the zoom never written — THE TAB WALK'S IN BOTH AUDIO VIEWS, live and
 //     in the `h` view.
 // (The cameras ruled out for the walk are recorded at the owner's definition,
@@ -12917,10 +12913,10 @@ bool hold_derived_on_arrival(const AppState& a, const GuiAudio& audio);
 // 2026-09-23): nothing painted may change with the level beyond the scale
 // itself — a zoom-derived magnification pops during zoom gestures. A
 // LANDING MAY READ THE ZOOM AT A DISCRETE ACT (architect 2026-09-23): a zoom
-// read at a keystroke does not pop, and his hand expected the walk to answer
-// the level he works at, so the landing owner's walk (Viewport::land_subject,
-// LandingKind::Walk) centers at the working zoom and centers an off-screen
-// landing alone at every other zoom, finer or coarser. The nudge
+// read at a keystroke does not pop, so the landing owner
+// (Viewport::land_subject) reads it, for the hold its walk arms at the
+// working zoom alone (the walk's centering is one answer at every zoom,
+// architect 2026-12-29) and for a range's fit. The nudge
 // reads no zoom (nudge_camera above).
 
 // THE SELECTION HAS BEEN SPENT (architect 2026-09-12, the lamps resolved by use
@@ -14109,12 +14105,12 @@ bool history_mode_disables_button(const AppState& app, RedesignButton b);
 // one struct and one rule, each row's table its one owner:
 //   kIconRowHistoryStandIns — THE TOP ROW'S (architect 2026-12-07): Revert
 //     Selection in Undo's seat and Load in Place in Redo's, the view's acts
-//     where the main page's history acts stand; SESSION HISTORY IN
-//     RESTRICT'S, his reason: "restrict is like session, it's restricting
-//     connectivity. So they're actually logical replacements."; and
-//     CUMULATIVE IN TRIM'S, the next seat (2026-12-29, the planner's pick,
-//     the architect's to correct): the view refuses Trim, and the two
-//     stand-ins stay neighbors.
+//     where the main page's history acts stand; then, in the view's own
+//     order, CUMULATIVE IN RESTRICT'S AND SESSION HISTORY IN TRIM'S
+//     (architect 2026-12-29: "go ahead and swap. We can break the old
+//     one-to-one relationship"): the view refuses both seats' keys, the
+//     seats are neighbors, and the order alone says which stand-in takes
+//     which.
 //   kTransportHistoryStandIns — THE BOTTOM ROW'S (architect 2026-10-11:
 //     "Older / Newer in the arrows' seat"): in the view Older stands in
 //     Left's seat and Newer in Right's — the row's most-used seats, stepping
@@ -14133,8 +14129,8 @@ struct HistoryStandIn {
 inline constexpr HistoryStandIn kIconRowHistoryStandIns[] = {
     {RedesignButton::Undo,         RedesignButton::HistoryRevert},
     {RedesignButton::Redo,         RedesignButton::IconLoadInPlace},
-    {RedesignButton::IconRestrict, RedesignButton::SessionHistory},
-    {RedesignButton::IconTrimArm,  RedesignButton::HistoryCumulative},
+    {RedesignButton::IconRestrict, RedesignButton::HistoryCumulative},
+    {RedesignButton::IconTrimArm,  RedesignButton::SessionHistory},
 };
 inline constexpr HistoryStandIn kTransportHistoryStandIns[] = {
     {RedesignButton::TransportLeft,  RedesignButton::HistoryOlder},
@@ -15706,8 +15702,8 @@ inline bool redesign_button_enabled(const AppState& a,
         // which is why those side acts are terms of the owner: a greyed skip
         // forgoes nothing of the jump. ITS CAMERA, THE WALK'S (architect
         // 2026-12-18, at run_playhead_end_jump), IS NO TERM: a playhead
-        // already on its landing with the landing off screen, or off the
-        // centre at the working zoom, greys the skip all the same, the
+        // already on its landing with the landing off the center, on screen
+        // or off it, greys the skip all the same, the
         // Center key beside it being the road to a centred camera. A live whole-piece jump keeps the face lit
         // with the long press reachable. NEITHER LOCK GREYS THEM (navigation:
         // read_only_key_blocked admits both forms, the iteration gate

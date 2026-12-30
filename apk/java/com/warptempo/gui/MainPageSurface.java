@@ -162,7 +162,7 @@ import java.util.Set;
  * to be replaced"): a key stands on its row exactly while the KEYS section
  * says it is seated in the view that stands. Six seats swap their key for
  * a stand-in in the view — Revert Selection in Undo's, Load in Place in
- * Redo's, Session History in Restrict's, Cumulative in Trim's, Older in
+ * Redo's, Cumulative in Restrict's, Session History in Trim's, Older in
  * Left's and Newer in Right's (each laid directly after its seat's key,
  * main.xml's head, THE HISTORY VIEW'S SEATS) — and every other key keeps
  * its seat, live or greyed as the KEYS section publishes it. A seat shows
@@ -252,8 +252,8 @@ final class MainPageSurface implements UiSurface {
     private static final int[] KEY_VIEWS = {
         R.id.key_open, R.id.key_save, R.id.key_undo, R.id.key_revert,
         R.id.key_redo, R.id.key_load_in_place, R.id.key_render,
-        R.id.key_magnify, R.id.key_restrict, R.id.key_session,
-        R.id.key_trim, R.id.key_cumulative, R.id.key_presets,
+        R.id.key_magnify, R.id.key_restrict, R.id.key_cumulative,
+        R.id.key_trim, R.id.key_session, R.id.key_presets,
         R.id.key_player, R.id.key_read_only, R.id.key_score,
         R.id.key_settings, R.id.key_release, R.id.key_history,
         R.id.key_source, R.id.key_target, R.id.key_warp,
@@ -268,8 +268,8 @@ final class MainPageSurface implements UiSurface {
     private static final String[] KEY_NAMES = {
         "OpenProject", "Save", "Undo", "HistoryRevert",
         "Redo", "IconLoadInPlace", "Render",
-        "IconWaveformMagnification", "IconRestrict", "SessionHistory",
-        "IconTrimArm", "HistoryCumulative", "IconTrimPresets",
+        "IconWaveformMagnification", "IconRestrict", "HistoryCumulative",
+        "IconTrimArm", "SessionHistory", "IconTrimPresets",
         "IconListen", "IconReadOnly", "IconScore",
         "IconSettings", "IconRelease", "IconHistory",
         "ViewSource", "ViewTarget", "ViewWarp",

@@ -338,7 +338,7 @@ int64_t position_nudge_landing(const AppState& app, const GuiAudio& audio,
 //     posture dark) adds nothing to (e)'s keep-visible edge-align, so the
 //     camera holds while the marker stays on screen and walks with it at the
 //     edge once it would leave, and a marker the press finds off screen is
-//     brought 5 % of the window in from its edge (architect 2026-12-25,
+//     centered (architect 2026-12-29,
 //     Viewport's ONE METHOD OF PAGING, viewport.cpp); HoldColumn (the posture an explicit centring
 //     armed) runs
 //     Viewport::hold_subject_column_after_nudge, which places the viewport so

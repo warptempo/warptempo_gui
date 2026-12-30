@@ -1343,7 +1343,7 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
     // the flight's spring never touched — and nothing is re-based. THE LINE
     // ALONE IS JUDGED AGAIN (judge_map_blend_line, while no blend stands):
     // it is the playhead's and the lane's, and such an act may have moved
-    // the one (a walk onto a flag on screen that moves no camera) or
+    // the one (a walk onto a flag whose centering the walls refuse) or
     // switched the other's column, so flag, stem and line stay one thing on
     // the flag the playhead rests on now.
     if (a.flying && !moved && b.seated_flown && now == a.picture &&
@@ -1406,7 +1406,7 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
     // THE LONG WAY IN (canvas_scroll.h's THE PACED SHARE, THE LONG WAY IN,
     // the rule), where the act is a step of a held key's run whose own
     // paced blend has just started:
-    //   * `long_way`: the step FOUND its subject off screen and paged it.
+    //   * `long_way`: the step FOUND its subject off screen and centered it.
     //     Its camera is a tap's flight on the spring, the blend's share in
     //     the flight's leg (fly_camera's `leg_blend`) — or, with the
     //     system's animations off, no flight at all: the camera stands at
@@ -1474,7 +1474,7 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
     // A RUN'S STEP PACES ITS CAMERA (canvas_scroll.h's THE CAMERA IN FLIGHT,
     // A RUN'S STEP PACES ITS CAMERA): the act is a step of a held key's run
     // that flies by its marks, and it did not find its subject off screen
-    // (that page is a tap's flight). THE HAND'S OWN MOTION ANSWERS TO NO
+    // (that centering is a tap's flight). THE HAND'S OWN MOTION ANSWERS TO NO
     // "Remove animations" (THE PACED SHARE): the paced flight starts, and
     // one in the air goes on, with the system's animations off.
     const bool run_paces = step_paces && by_marks && !f.found_write;

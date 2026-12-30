@@ -190,8 +190,8 @@ constexpr HorizontalArrowStep horizontal_arrow_step(int direction,
 //   * FollowEdge — the posture dark: the camera holds while the subject is
 //     on screen, and a step that would carry it off the window scrolls the
 //     viewport so it stands at the edge column and walks there (a subject
-//     the step finds already off screen is brought 5 % of the window in
-//     from its edge first, architect 2026-12-25) — the
+//     the step finds already off screen is centered first, architect
+//     2026-12-29) — the
 //     movement owner's own keep-visible edge-align (Viewport::move_playhead_to
 //     / reseat_playhead_to; ONE METHOD OF PAGING, viewport.cpp), nothing
 //     called beyond it;
@@ -453,7 +453,7 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // THE LETTER CARRIES THREE ACTS: bare `r` is the RESTRICT LAMP in the
         // main window (architect 2026-10-29, GuiPlaybackLifecycle::
         // toggle_restrict; the `h` view's allowlist refuses it there, its
-        // seat Session History's there), and Ctrl+Alt+R / Ctrl+Alt+Shift+R are the render
+        // seat Cumulative's there), and Ctrl+Alt+R / Ctrl+Alt+Shift+R are the render
         // pair, the Render key's tap and hold (the table at
         // handle_render_dispatch_keys' head). Shift+R and Ctrl+R bind
         // nothing.

@@ -99,8 +99,9 @@ void GuiPhaseResetMarkersOps::drop_phase_reset_at_position(double time_frame) {
     // reset is created for the playhead), not a selection sync.
     const int64_t sample = source_frame_to_active_domain(app, audio, drop_frame);
     // The seat is a movement owner, and the drop then lands as Tab does over
-    // the reset the playhead is seated back onto — centered at the working
-    // zoom, arming the hold (architect 2026-10-29); off it a standing hold is
+    // the reset the playhead is seated back onto — centered at every zoom
+    // (architect 2026-12-29), arming the hold at the working zoom (architect
+    // 2026-10-29); off it a standing hold is
     // inherited, and as the lead-in drop's seat moves the cursor the helper
     // holds the painted column (Viewport::seat_playhead_on_drop).
     viewport.seat_playhead_on_drop(sample);

@@ -491,7 +491,7 @@ void ValueDragOps::commit() {
     // marker's image (the tow's) and writes it the value it holds, so the
     // hold's test there is the motion's, made at the tow; and ITS
     // KEEP-VISIBLE IS THE PAGE AT THE LIFT — where the flag rode the
-    // picture off the window under the pen, the camera comes to it now, and
+    // picture off the window under the pen, the camera centers it now, and
     // rides the lift's blend (GuiInputHandler::lift_value_drag). THE
     // PREVIEW'S TRIGGER IS HERE AND ONCE A DRAG, never a motion's: in
     // target view a trigger kills the running preview and dispatches

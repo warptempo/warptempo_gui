@@ -524,7 +524,7 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // move during the last moment of a contact; nothing is armed after that
 // tap, so nothing can be mis-aimed."; his word: "Number 3, I agree."), in
 // both audio views: its camera is the drop's seat's, the walk's centering
-// of the new marker at the working zoom (Viewport::seat_playhead_on_drop,
+// of the new marker, at every zoom (Viewport::seat_playhead_on_drop,
 // land_subject), an animated writer. THE DROP'S FLIGHT IS THE ONE CAMERA
 // THAT MOVES UNDER A CONTACT, and the rule it departs from (WHAT ENDS A
 // FLING, at this file's head: the camera never moves under a contact; 5,
@@ -612,8 +612,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // VALUE DRAG'S LIFT), a
 // camera the act moved BY ANY WRITER, the two marks unread — an animated
 // one (a restore's centering of a marker off screen, its framing of a group
-// and the zoom-out among it, the drop's centering at the
-// working zoom, the keep-visible page of a delete's or a tempo step's
+// and the zoom-out among it, the drop's centering,
+// the keep-visible page of a delete's or a tempo step's
 // re-land: Viewport's ONE METHOD OF PAGING, viewport.cpp), THE HELD
 // COLUMN'S AT-ONCE WRITE (the drop's seat and a singleton restore under the
 // hold posture, which holds the column only for the marker the playhead
@@ -781,10 +781,10 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // under it at the pace) and THE KEEP-VISIBLE'S EDGE FOLLOW (a nudged marker
 // or the stepped playhead carried past an edge: Viewport's ONE METHOD OF
 // PAGING, the carried placement). NOT PACED: a step that FOUND its subject
-// off screen (GuiCameraFlight::found_write: its page, 5 % in, is a tap's
+// off screen (GuiCameraFlight::found_write: its centering is a tap's
 // flight on the spring); the playhead's held column, an at-once write
 // (WHICH MOVES); and a period never sent (act_is_paced_run_step). OVER A
-// SPRING'S FLIGHT IN THE AIR (a found step's page, a tap's tail the run
+// SPRING'S FLIGHT IN THE AIR (a found step's centering, a tap's tail the run
 // begins inside) NO STEP TOUCHES THE SPRING: a step that moves its camera
 // re-bases the landing at the pace, its travel added to the spring's path
 // (THE PACED SHARE's THE LONG WAY IN, the rule, for both audio views), and
@@ -1133,11 +1133,11 @@ struct GuiCameraFlight {
     bool          at_once_write  = false;
     // THE ACT'S THIRD MARK: ITS KEEP-VISIBLE FOUND ITS SUBJECT OFF SCREEN
     // (Viewport::reseat_playhead's found branch, ONE METHOD OF PAGING,
-    // viewport.cpp) and paged it 5 % in. Lowered with the two above, and by
-    // the held column's write, the last word over that page
+    // viewport.cpp) and centered it. Lowered with the two above, and by
+    // the held column's write, the last word over that centering
     // (Viewport::hold_subject_column_after_nudge); read at the act's end,
     // where a run's step that found its subject does not pace its camera (A
-    // RUN'S STEP PACES ITS CAMERA, above: that page is a tap's flight).
+    // RUN'S STEP PACES ITS CAMERA, above: that centering is a tap's flight).
     bool          found_write    = false;
     // THIS ACT IS A STEP OF A HELD KEY'S RUN (THE MAP'S BLEND's THE PACED
     // SHARE, the rule): raised by the commands' door on a KeyTap that
@@ -1890,8 +1890,8 @@ void land_canvas_fade(Viewport& viewport);
 // camera, its landing, stand on the live map from the act's instant, AND THE
 // PICTURE RUNS FROM THE MAP AS PAINTED TO THE LIVE MAP — under the camera
 // standing where the act moved none, and from the camera shown to that
-// landing on the one share where it moved one (the drop's centering at the
-// working zoom, its held column under the hold posture, the keep-visible
+// landing on the one share where it moved one (the drop's centering,
+// its held column under the hold posture, the keep-visible
 // page of a delete's or a tempo step's re-land, the kick's reclamp of a
 // shortened song, a restore's centering of a marker off screen, its framing
 // of a group, the zoom-out among it, its singleton's held column, a flight
@@ -1904,7 +1904,7 @@ void land_canvas_fade(Viewport& viewport);
 // or stretching beside it, and a focus whose image moved (a definition
 // re-timing an earlier reference, a cut piece, a nudged marker) arrives in
 // the column the act's camera chose for it — the center, the held column,
-// the page's place (the edge column where the act carried it out, 5 % in
+// the page's place (the edge column where the act carried it out, the center
 // where it found it out) — from where it stood on the glass, off screen where that
 // is, its flag, laid through the shown map (a new or restored one entering
 // in unison), and the playhead's line on it (the blend's `line`) one thing;
@@ -2160,7 +2160,7 @@ void land_canvas_fade(Viewport& viewport);
 //       - THE LONG WAY IS ONE FLIGHT ON THE SPRING, A TAP'S, STARTED ONCE.
 //         What tells it is a fact of the act and no number: the step FOUND
 //         its subject off screen (GuiCameraFlight::found_write, Viewport's
-//         ONE METHOD OF PAGING) and its keep-visible paged it 5 % in. That
+//         ONE METHOD OF PAGING) and its keep-visible centered it. That
 //         step starts the flight as a tap starts it — from rest, or as a
 //         tap retargets one in the air —, its at-rest test the camera's
 //         own. Where the step's map moves the picture the flight still

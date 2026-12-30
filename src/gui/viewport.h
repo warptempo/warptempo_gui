@@ -18,10 +18,9 @@ class GuiPlayback;
 //   * `Walk` — the Tab walk in both audio views, live and `h`, the
 //     marker drop's landing (architect 2026-10-29) and the skips' (Go to
 //     Start and Go to End, tap and hold, live and `h`; architect
-//     2026-12-18): centered at
-//     the working zoom, as painted, whether on screen or not; at every other
-//     zoom, finer or coarser, nothing on screen and centered off screen,
-//     arming no hold (architect 2026-12-08) (the
+//     2026-12-18): centered, on screen or not, at every zoom (architect
+//     2026-12-29), arming the hold at the working zoom as painted alone
+//     (architect 2026-12-08) (the
 //     paired marches do not come
 //     here: each of their steps centres through bare `c`'s own act, 2026-09-26);
 //   * `Restore` — the undo / redo restore, a Load in Place's landing
@@ -494,10 +493,10 @@ struct Viewport {
     // the pen touched, which the keep-visible never reads as found off
     // screen (the definition, viewport.cpp). Not an entry of its own.
     // THE OWNER OF THE KEEP-VISIBLE'S PAGE AND ITS TEST (architect
-    // 2026-12-25, ONE METHOD OF PAGING, viewport.cpp): a cursor left off
+    // 2026-12-25 and 2026-12-29, ONE METHOD OF PAGING, viewport.cpp): a
+    // cursor left off
     // screen is followed in the edge column where the act carried it there,
-    // and brought 5 % of the window in from its edge where the act found it
-    // off screen.
+    // and centered, at every zoom, where the act found it off screen.
     void reseat_playhead(int64_t new_sample, bool own_columns, bool placed);
     // THE TRANSLATION — the reseat's cursor write with NO keep-visible scroll
     // either (architect 2026-09-22): the cursor follows its own musical
@@ -599,10 +598,9 @@ struct Viewport {
     // THE LANDING OWNER (architect 2026-09-24): the one camera that brings a
     // walked or restored subject — the active-domain range [lo, hi], lo == hi
     // for a single marker — on screen, READING THE ZOOM at the discrete act,
-    // its answers chosen by `kind`. WALK: at the working zoom, as painted,
-    // the subject is CENTRED, on screen or not; at every other zoom, finer or
-    // coarser, an on-screen subject moves nothing and an off-screen one is
-    // CENTERED (architect 2026-12-08). RESTORE: a subject WHOLLY ON SCREEN moves
+    // its answers chosen by `kind`. WALK: the subject is CENTERED, on screen
+    // or not, at every zoom (architect 2026-12-29). RESTORE: a subject WHOLLY
+    // ON SCREEN moves
     // nothing at every zoom; one not wholly on screen that fits is CENTERED
     // on its midpoint, at every zoom (architect 2026-12-28); a range that
     // CANNOT FIT (its margined window,

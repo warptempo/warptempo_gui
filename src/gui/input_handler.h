@@ -1486,7 +1486,7 @@ struct GuiInputHandler {
     // entry (open_history_mode_fresh). RESTRICT IS NOT TOUCHED:
     // a lit one stays lit through the view and does nothing there (its
     // chord off the view's allowlist, its seat holding
-    // Session History, kIconRowHistoryStandIns; the view has no playback),
+    // Cumulative, kIconRowHistoryStandIns; the view has no playback),
     // and acts again
     // on leaving, its bit never moved. A ZOOM PUTS
     // OUT NO LAMP (architect 2026-11-25: "keep all of the lit during zoom,
@@ -2591,9 +2591,8 @@ private:
     // about the camera beyond what `frame` states and reads no preference of
     // its own. The two Tab arms pass
     // MarkerLandingFrame::Land, the landing owner's walk
-    // (Viewport::land_subject, LandingKind::Walk): centred at the working
-    // zoom, as painted, on screen or not; at every other zoom, finer or
-    // coarser, nothing on screen and centered off screen; the zoom never
+    // (Viewport::land_subject, LandingKind::Walk): centered, on screen or
+    // not, at every zoom (architect 2026-12-29); the zoom never
     // written. The two steps of each
     // paired march (Ctrl+Tab, Ctrl+Shift+Tab) pass MarkerLandingFrame::Center, `c`'s own
     // statement, each running bare `c`'s act behind it (2026-09-26: the
@@ -2743,8 +2742,9 @@ private:
     // 2026-12-04) — and land through
     // Viewport::seat_playhead_on_skip, the skip's seat: a movement with no
     // viewport write, then THE CAMERA IS THE WALK'S, the landing owner's
-    // walk over the landing (land_subject, LandingKind::Walk: centered at the
-    // working zoom, arming the hold; elsewhere centered only off screen; the
+    // walk over the landing (land_subject, LandingKind::Walk: centered, on
+    // screen or not, at every zoom, architect 2026-12-29, arming the hold at
+    // the working zoom alone; the
     // zoom never written; architect 2026-12-18, the rule at the definition).
     // `forward` picks End over
     // Home; `whole_piece` asks the landing owner for the piece's own ends
