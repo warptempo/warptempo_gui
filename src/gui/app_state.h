@@ -381,10 +381,8 @@ struct UndoEntry {
     // sides as one-for-one pairs where both are filled), filled
     // ONLY by producers whose touched rows the diff reconstruction cannot
     // recover — because a moved row can land field-identical on an
-    // untouched one, because a row added or removed inside a COINCIDENT
-    // GROUP is indistinguishable to a by-frame match, or because THE MARKER
-    // THE GESTURE HELD IS NOT THE ROW IT WROTE (target view's two sideways
-    // gestures, which write the held marker's governor). THE PRODUCER ENUMERATION
+    // untouched one, or because a row added or removed inside a COINCIDENT
+    // GROUP is indistinguishable to a by-frame match. THE PRODUCER ENUMERATION
     // LIVES AT ONE SITE, restore_touched_indices below, which is where the arms
     // that consume the hints are ranked; nothing restates it here. A hint may
     // name ONE row or MANY (the group tempo step, the deletes and
@@ -751,8 +749,7 @@ struct TempoDragState {
     std::vector<std::size_t>     carriers;
     // The undo payload, captured at the begin and pushed by the lift iff the
     // governor's tempo_inherits / tempo_cents PAIR moved (the value drag's
-    // commit, one body: warp_tempo_drag_commit, warpmarkers_ops.h), its
-    // identity hint the grabbed marker, `marker`.
+    // commit, one body: warp_tempo_drag_commit, warpmarkers_ops.h).
     std::vector<GuiWarpMarker> pre_drag_snapshot;
 };
 
@@ -3830,15 +3827,11 @@ struct AppState {
     //     it out (restore_history_entry's visual tail, undo.cpp) — so the hold
     //     survives an undo of a tempo step or a position nudge of the held
     //     marker with the cursor on its column. A restore that moved no
-    //     cursor moves no camera and keeps the bit. THE ONE SUCH SINGLETON
-    //     THAT PINS NO COLUMN
-    //     (architect 2026-12-24; Undo::RestoreHead::held_unwritten,
-    //     restore_visual_tail's THE HOLD POSTURE): an undo or a redo of a
-    //     target-view nudge or of a tempo drag, whose entry names the marker
-    //     the hand held and wrote its governor — the bit stays lit, the
-    //     camera is the dark hold's (standing while the marker's restored
-    //     place is on screen, centered where it is not) and THE CURSOR
-    //     CHANGES COLUMNS with its marker. A WALK TO A HISTORY'S END IS ONE
+    //     cursor moves no camera and keeps the bit. AN UNDO OR A REDO OF A
+    //     TARGET-VIEW NUDGE OR A TEMPO DRAG LANDS ON THE GOVERNOR (architect
+    //     2026-12-30; restore_touched_indices), another marker than the one
+    //     held, so the hold on the nudged marker goes out by the rule
+    //     above, (a). A WALK TO A HISTORY'S END IS ONE
     //     RESTORE (Undo::walk_history, architect 2026-12-30) and holds as
     //     one: the column held where the one marker that differs across the
     //     whole hold is the marker the playhead stood on before it, the bit
@@ -13225,8 +13218,8 @@ std::optional<std::pair<int, int>> one_rewritten_row(
 //     (defensive) does the diff reconstruction run.
 //
 //     THE HINT PRODUCERS, THE ONE ENUMERATION (every other producer pushes
-//     none and takes the reconstruction below). THREE REASONS, and a producer
-//     owes a hint under any:
+//     none and takes the reconstruction below). TWO REASONS, and a producer
+//     owes a hint under either:
 //       (a) A MOVED ROW CAN LAND FIELD-IDENTICAL ON AN UNTOUCHED ROW (a
 //           column-snapped move onto a row-identical marker), which the
 //           difference below cannot tell apart: the reposition drag
@@ -13262,23 +13255,6 @@ std::optional<std::pair<int, int>> one_rewritten_row(
 //           rows on the LIVE side. Shift+S's lead-in drop and the `s` drop are
 //           not separate producers: every drop road funnels through the drop
 //           bodies named.
-//       (c) THE MARKER THE GESTURE HELD IS NOT THE ROW IT WROTE (2026-12-24):
-//           target view's two sideways gestures on a warp flag move the held
-//           marker's IMAGE by writing the tempo of its GOVERNOR, the marker
-//           before it, so the one row the diff finds changed is a marker the
-//           hand never held, and a restore that selected it would hand the
-//           next press of the gesture to another marker (its Left / Right
-//           would then step the governor's own governor). AN UNDO OR A REDO
-//           OF ONE SELECTS THE MARKER THE GESTURE HELD, the playhead on its
-//           image, exactly as an undo of Up / Down leaves the stepped marker
-//           selected. The two producers: THE TARGET-VIEW NUDGE
-//           (GuiWarpMarkersOps::nudge_governor_tempo: the nudged focus, hinted
-//           by the burst's opener and standing through every merged press)
-//           and THE TEMPO DRAG's commit (warp_tempo_drag_commit: the grabbed
-//           flag), each filling BOTH coordinate spaces with the one index,
-//           which no write of theirs moves (no frame is written, so nothing
-//           reorders). The governor's own row, rewritten in place, is
-//           selected by neither direction.
 //   * WITH NO HINT, THE DIFFERENCE OF THE TWO STORES, ONE ARM WHATEVER THE
 //     COUNTS (architect 2026-12-30, ONE LANDING for a single undo or redo, a
 //     held one, Revert Selection and Load in Place: "a held, undo, redo,
@@ -13299,6 +13275,19 @@ std::optional<std::pair<int, int>> one_rewritten_row(
 //     a permutation plus one changed row, and comparing before[i] vs
 //     after[i] would flag every passed-over marker.
 //
+//     AN UNDO OR A REDO OF A TARGET-VIEW NUDGE OR A TEMPO DRAG SELECTS THE
+//     MARKER WHOSE TEMPO IT CHANGED, by this arm (architect 2026-12-30:
+//     "all cases of a horizontal drag on, or a horizontal nudge on target
+//     warp should really select the marker whose tempo changed, not the one
+//     that was selected and grabbed. It's a little awkward, but I think it's
+//     the more truthful way"): the two gestures move the held marker's IMAGE
+//     by writing the tempo of its GOVERNOR, the surviving marker before it,
+//     so the one row that differs is the governor's, a single step as a held
+//     one (Undo::walk_history). The gestures themselves
+//     (GuiWarpMarkersOps::nudge_governor_tempo, TempoDragOps) leave the
+//     marker he holds selected. THE COST: the next Left / Right after the
+//     undo steps the governor's own governor.
+//
 //     Plain O(n^2) consume (a used[] flag over `before`, inner scan with
 //     !fields_differ) rather than a std::multiset: marker lists are small, and
 //     this avoids inventing a strict ordering over the mixed field tuple (label
@@ -13315,7 +13304,7 @@ std::optional<std::pair<int, int>> one_rewritten_row(
 //     above.
 //
 // THE DIFFERENCE IS THE FALLBACK, AND IT HAS PRODUCERS: every edit that
-// rewrites rows in place and owes no hint under (a) to (c), and THE
+// rewrites rows in place and owes no hint under (a) or (b), and THE
 // WHOLE-STORE ROADS, whose two ends are no one
 // gesture's and carry no hint by construction: the `h` view's REVERT
 // (GuiInputHandler::run_history_revert), which inserts and removes wholesale;
@@ -13326,9 +13315,7 @@ std::optional<std::pair<int, int>> one_rewritten_row(
 // per-block clear destroyed and which the act does not enumerate; and A HELD
 // UNDO OR REDO OF SEVERAL STEPS (Undo::walk_history), ONE RESTORE OVER THE
 // DIFFERENCE OF THE STORES BEFORE AND AFTER THE HOLD. THE HINTS ARE A SINGLE
-// STEP'S ALONE: a walk's two ends carry none, so a hold over target-view
-// nudges or tempo drags selects the marker whose row differs, the governor,
-// where a single step selects the marker the hand held (reason (c)).
+// STEP'S ALONE: a walk's two ends carry none.
 //
 // AN EMPTY ANSWER MEANS "NOTHING TOUCHED" and the applier must not fall through
 // to whatever the user had (the rule's argument is at the applier, undo.cpp).
@@ -18321,17 +18308,16 @@ inline void hold_flag_move(AppState& app, const CueKey& key) {
 //           exits or enters is the row the restore selects, a coincident
 //           stack's included;
 //       (a) THE HINTS, where both sides are filled and pair one for one (the
-//           drag and the two nudges, one row; the group tempo step, every
+//           drag and the two position nudges, one row; the group tempo step, every
 //           member it stepped): a pair whose frames differ is A MOVE, a pair on one
-//           frame a rewrite (its label's change the pass's resize). THE HELD
-//           MARKER OF A TARGET-VIEW NUDGE OR A TEMPO DRAG (the hints' reason
-//           (c), restore_touched_indices) is a pair on one frame whose row
-//           did not change at all: it asks NO MOVE and no resize, and its
+//           frame a rewrite (its label's change the pass's resize);
+//       (b) THE UNTOUCHED: rows equal in every field, frame by frame. THE
+//           MARKER A TARGET-VIEW NUDGE OR A TEMPO DRAG HELD is one: it asks
+//           NO MOVE, and its
 //           flag goes to its restored place with the map's blend, which lays
 //           it as it lays every flag past the governor (canvas_scroll.h's
-//           THE MAP'S BLEND) — one motion, never a Move beside the blend.
-//           The governor's row, unhinted, is (d)'s rewrite in place;
-//       (b) THE UNTOUCHED: rows equal in every field, frame by frame;
+//           THE MAP'S BLEND) — one motion, never a Move beside the blend —,
+//           while the governor's row is (d)'s rewrite in place;
 //       (c) A HINT-LESS MOVE, on an entry that carries no hint on either side
 //           (an edit's commit that types a position, a held undo's or
 //           redo's one restore, an undo or a redo of a Revert Selection's

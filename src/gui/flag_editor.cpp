@@ -188,7 +188,7 @@ void GuiFlagEditor::enter_text_edit(int idx,
     // a route that hands the lane a new focus. This brings the one
     // set_single_selection caller that had opted out back onto the pointer
     // clicks' adjacency convention (selection then land, on the next line).
-    // Reached in the WARP column alone — all three open routes gate the marker
+    // Reached in the WARP column alone — both open routes gate the marker
     // view to it — so `idx` resolves against the warp store this helper reads.
     // BOTH AUDIO VIEWS (2026-08-24), so the domain is not
     // always the identity one: land_playhead_on_marker translates through the

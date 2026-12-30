@@ -246,14 +246,7 @@ struct Undo {
     // the item basis as painted (the singleton's held column), and the
     // playhead's own musical instant in SOURCE frames (THE MAP-CHANGE
     // RE-LAND's subject, restore_history_entry, which re-reads it after its
-    // tab switch). Read by read_restore_head. AND ONE TERM THE STEP ITSELF
-    // WRITES, after its stores' swap (`held_unwritten`; architect
-    // 2026-12-24): the entry's identity hint names ONE marker and the step
-    // left that marker's row exactly as it was — the entry of a target-view
-    // nudge or of a tempo drag, whose hand held one marker and wrote its
-    // governor (the hints' reason (c), restore_touched_indices,
-    // app_state.h). Under the hold posture such a step does not pin the
-    // held marker's column (restore_visual_tail's THE HOLD POSTURE).
+    // tab switch). Read by read_restore_head.
     // AND THE MARKER THE PLAYHEAD STOOD ON (architect 2026-12-25; the rule
     // at AppState::camera_hold, THE HOLD BELONGS TO THE HELD MARKER'S PLACE
     // ON SCREEN; the predicate's one statement at restored_focus_stood):
@@ -284,7 +277,6 @@ struct Undo {
         int64_t           cursor     = 0;
         ItemViewportBasis painted{};
         int64_t           instant    = 0;
-        bool              held_unwritten = false;
         std::vector<int64_t> stood_frames;
         bool              focus_stood = false;
         std::vector<int64_t> emptied_frames;
@@ -313,11 +305,11 @@ struct Undo {
     // writes). THE ROW BEFORE is found as the restore's own pairing finds it
     // (restore_touched_indices, app_state.h): by the entry's identity
     // hints where both sides pair one for one (the drag, the two position
-    // nudges, the target-view nudge and the tempo drag, whose hint names
-    // the marker the hand held); with no hint and the same count, the one
+    // nudges); with no hint and the same count, the one
     // before-row no after-row equals (one_rewritten_row, app_state.h, the
     // pairing's one statement, the landing's and the flags' motion's too: a
-    // rewrite in place — a tempo step,
+    // rewrite in place — a tempo step, the governor's row of a target-view
+    // nudge or a tempo drag,
     // Disable, Toggle Inherit, a label —, a typed position, or a held undo's
     // net move and rewrite of one marker), or among
     // several the one on the selected marker's frame; and NO ROW where the
@@ -331,9 +323,7 @@ struct Undo {
     // is the restore's own head's (RestoreHead::stood_frames).
     // ITS ONE READER is the visual tail's singleton arm (restore_visual_tail's
     // `held_marker`, which also asks a standing hold and no view crossed).
-    // Where that holds: the column is held and the bit re-armed — BUT a step
-    // that left the held marker's row as it was (`held_unwritten`) pins no
-    // column, takes the landing owner's Restore and re-arms the bit. Where
+    // Where that holds: the column is held and the bit re-armed. Where
     // it does not: the camera is the dark hold's, the landing owner's
     // Restore, and the bit is the land's — out only where the land moves the
     // cursor.

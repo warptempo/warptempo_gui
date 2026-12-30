@@ -295,10 +295,7 @@ void Viewport::invalidate_standing_scanner() {
 // marker takes no exemption: its land puts the bit out where it moves the
 // cursor and keeps it where it moves none, a deleted marker restored under
 // the playhead's own sample — architect 2026-12-25,
-// AppState::camera_hold's (a); but
-// the restore of a target-view nudge's or a tempo drag's
-// entry, which
-// re-arms the bit and pins no column: Undo::restore_visual_tail's THE HOLD
+// AppState::camera_hold's (a); Undo::restore_visual_tail's THE HOLD
 // POSTURE),
 // and the marker drop where the walk it lands by does not arm
 // (seat_playhead_on_drop, below, this owner's act with no keep-visible

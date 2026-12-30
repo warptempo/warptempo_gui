@@ -2337,9 +2337,7 @@ struct FlagCornerMorphs {
 //     the nudge and for the singleton restore of the held marker whose
 //     focus the step moves (a restore that lands on another marker holds no
 //     column, AppState::camera_hold),
-//     hold_flag_move seating the record; a restore whose entry left its
-//     held marker's row as it was, a target-view nudge's or a tempo drag's,
-//     pins no column at all and its flag goes with the map's blend,
+//     hold_flag_move seating the record,
 //     Undo::restore_visual_tail's THE HOLD POSTURE; AND AN ACT THAT CHANGED
 //     THE MAP FLIES ITS CAMERA ON ITS BLEND'S SHARE, the same flight for
 //     this rule, A MOVE UNDER A MAP CHANGE below), and while THE ACT'S OWN
