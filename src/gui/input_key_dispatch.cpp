@@ -2436,10 +2436,10 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
     // (a painted column on W, a hop on P), the camera the hold posture's
     // (nudge_camera — `c` and the diff-flag walk at the working zoom arm it in
     // here), the hold kept across the step.
-    // That body's live-selection clear is skipped in the view: the live
-    // selection is the live world's and the view writes none of it, and the
+    // That body's live-selection clear is skipped in the view (the live
+    // selection is the live world's and the view writes none of it), and the
     // mode's own pair is empty by this very branch, so the step clears
-    // nothing.
+    // neither; A TRIM FLAG'S SELECTION IT ENDS, as on the main page.
     // With a diff flag focused the press is the MARKER LANE's, and the view
     // authors nothing, so it refuses on a card and stops
     // nothing. The Left / Right keys grey on the same term
@@ -9977,9 +9977,13 @@ void GuiInputHandler::run_waveform_lane_playhead_step(
     }
     // Navigation playhead step, through the MOVEMENT OWNER
     // (move_playhead_by_arrow_step -> move_playhead_to). AT THE WALL the
-    // landing is the cursor itself (playhead_arrow_step_landing, the owner the
-    // Left button's face reads): the key still runs
-    // the stop and the clear, the greyed button neither of them. THE
+    // landing is the cursor itself (playhead_arrow_step_landing) and the Left /
+    // Right key is GREYED, its face comparing that landing alone
+    // (horizontal_arrow_step_actionable): no tap of the greyed key reaches
+    // this body, so a trim flag selected at the wall keeps its selection.
+    // The stop and the clear above run at a wall only for a step that an
+    // earlier face admitted, the cursor having come to the wall since it was
+    // published. THE
     // WALL IS THE SAME WALL IN BOTH UNITS — the landing owner clamps into the
     // live domain, so a hop near the end lands exactly ON the end and one
     // already resting there moves nothing; the buttons' face asks the same

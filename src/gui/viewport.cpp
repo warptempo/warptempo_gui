@@ -1310,9 +1310,9 @@ void Viewport::move_playhead_by_arrow_step(HorizontalArrowStep step) {
     // keep-visible edge-align, which pages the view exactly where a step
     // leaves the cursor off screen (reseat_playhead: followed at the edge
     // where the step carried it there, centered where the step found
-    // it off screen, ONE METHOD OF PAGING); a step at a wall
-    // still reaches move_playhead_to, whose unconditional audition end is the
-    // KEY's to keep (the greyed button forgoes it, the skips' own shape).
+    // it off screen, ONE METHOD OF PAGING). A step at a wall moves nothing;
+    // its key is greyed there, so one arrives here only where an earlier
+    // face admitted it (GuiInputHandler::run_waveform_lane_playhead_step).
     move_playhead_to(playhead_arrow_step_landing(app, audio, step));
 }
 

@@ -1992,8 +1992,12 @@ struct FlagCornerMorphs {
 //     undo or redo of one of them, the bound cells a lamp shows or hides. A
 //     CHANGE OF THE CROWDING ALONE IS NO RESIZE (a zoom, a pan, a neighbor
 //     that moved or left change the room and the cut at once: the full
-//     advance did not change), and a marker whose frame changed has another
-//     key (no resize: the drag is at once, the nudge A MOVE, below). It is a
+//     advance did not change). A marker whose FRAME changed has another key,
+//     so a drag's and a nudge's start none (the drag is at once, the nudge A
+//     MOVE, below) — BUT A RESTORE'S ONE ROW BOTH MOVED AND REWRITTEN
+//     RESIZES AS IT SLIDES (one_rewritten_row, app_state.h): its Move names
+//     the key the flag was painted under, and the first pass that lays it
+//     reads the width painted there (Move's `rewritten`, below). A resize is a
 //     record keyed by the
 //     flag's CueKey holding THE WIDTH AS LAST PAINTED (the pass before's,
 //     in-place repaints included), its spring THE SHARE OF THE CHANGE from 0
@@ -2218,9 +2222,11 @@ struct FlagCornerMorphs {
 //     app_state.h): the nudge's one tail (finish_position_nudge,
 //     ask_flag_move) and the restore's (ask_flag_restore), each recording
 //     the stores' generations as every ask does. A row whose two places
-//     paint alike asks none. A MOVE THAT ALSO REWRITES ITS LABEL slides with
-//     its label's width at once: its key moved, so the pass finds no flag of
-//     that key before it and starts no resize. ITS AT-REST TEST is the trim's: a quarter of a device px at
+//     paint alike asks none. A MOVE SLIDES WITH ITS LABEL'S WIDTH AT ONCE, its
+//     key moved, so the pass finds no flag of that key before it and starts
+//     no resize, EXCEPT THE RESTORE'S ONE ROW BOTH MOVED AND REWRITTEN
+//     (`rewritten`), whose label resizes on the sliding box (A RESIZE,
+//     above). ITS AT-REST TEST is the trim's: a quarter of a device px at
 //     the zoom standing, re-read every frame (spp / 4 displayed frames, the
 //     displayed-domain form of trim_scrim_min_visible_change), so a nudge too
 //     small to see at that zoom rests on its first frame.
