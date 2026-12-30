@@ -955,11 +955,14 @@ double painted_x_of_source_frame_on_basis(
 // ordinary case; a file short enough that the whole-song fit saturates at
 // the floor occupies less than the window, so its last frame paints inside and
 // is correctly not refused).
-// Mid-song the same rounding is ordinary culling — the camera pages one
-// column and the item is in view — so the test is asked of THE RIGHT-WALL
-// VIEWPORT, max_viewport_start_grid (main.cpp, the one right-wall owner), the
-// rightmost start any camera can rest at and so the one that paints a late
-// frame furthest left: true iff the frame's painted column there, through
+// Mid-song the same rounding is ordinary culling — the camera takes the item
+// into view (with the hold dark, a nudged marker carried out by that column
+// is followed at the edge and one already off screen is centered where there
+// is room, ONE METHOD OF PAGING, viewport.cpp; a drop centers its marker) —
+// so the test is asked of THE RIGHT-WALL VIEWPORT, max_viewport_start_grid
+// (main.cpp, the one right-wall owner), the rightmost start any camera can
+// rest at and so the one that paints a late frame furthest left: true iff the
+// frame's painted column there, through
 // the painters' own placement (painted_column_of_source_frame_on_basis, the
 // displayed map, the live grid step q) is >= the waveform's width. It reads
 // the zoom and the frame, never the camera's current place — nor its lattice:

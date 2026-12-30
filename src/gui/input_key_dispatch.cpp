@@ -9843,10 +9843,12 @@ void GuiInputHandler::run_waveform_lane_playhead_step(
     // already resting there moves nothing; the buttons' face asks the same
     // step the press takes (horizontal_arrow_step_actionable).
     // THE CAMERA, AT EVERY ZOOM, IS THE HOLD POSTURE'S (architect
-    // 2026-09-23): dark, the step follows
-    // the edge — the landing's own keep-visible edge-align and nothing more,
+    // 2026-09-23): dark, the step's camera
+    // is the landing's own keep-visible edge-align and nothing more,
     // so the camera holds while the cursor stays on screen and walks with it
-    // at the edge once it would leave. Standing, the step HOLDS THE COLUMN
+    // at the edge once it would leave, and a cursor the step finds off screen
+    // is centered (architect 2026-12-29, ONE METHOD OF PAGING,
+    // viewport.cpp). Standing, the step HOLDS THE COLUMN
     // (the rule at Viewport::hold_subject_column_after_nudge):
     // the subject's place is captured BEFORE the step — the cursor's COLUMN
     // AS PAINTED, the landing's edge-align being free to scroll the live

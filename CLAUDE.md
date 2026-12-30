@@ -133,7 +133,7 @@ THE COLOR ROAD for a capture or mock he judges (`tools/mockup/README.md`, `road.
 - THE SCRIM'S EDGES RIDE THE THEME'S DEFAULT SPATIAL SPRING, FLAG, STEM AND EDGE ONE THING (`AppState::TrimScrimMotion`; `step_trim_scrim`, `trim_flag_places`).
 - NO SNAP TO THE SONG'S END (`trim_bound_frame_at_x`).
 - THE TRIM ARM LAMP: lit, the next waveform drag is the sweep, in target view; THE SWEEP HIGHLIGHT is the pressed state layer (`AppState::trim_armed`, `touch_sweep_armed`, `paint_sweep_highlight`).
-- THE FRAMER SHOWS AT MOST 5 % OF THE WINDOW EMPTY ON A SIDE (`edge_margined_window_frames`; `run_span_framing_command`). ONE METHOD OF PAGING: an edit's find off screen comes that 5 % in, carried past an edge is followed, walk and restore center (`reseat_playhead`, `land_subject`).
+- THE FRAMER SHOWS AT MOST 5 % OF THE WINDOW EMPTY ON A SIDE (`edge_margined_window_frames`; `run_span_framing_command`). ONE METHOD OF PAGING: a find off screen is centered, carried past an edge is followed, the walk centers on screen too (`reseat_playhead`, `land_subject`).
 
 ### Markers, the playhead, the scanner
 

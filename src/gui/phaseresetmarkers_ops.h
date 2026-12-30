@@ -54,7 +54,8 @@ struct GuiPhaseResetMarkersOps {
     // (architect 2026-09-21 — THE P COLUMN'S ARROW UNIT IS A HOP, the recorded
     // exception between columns). `camera` is the press's (NudgeCamera,
     // gui_input.h — the hold posture's answer, nudge_camera: dark follows
-    // the edge, standing holds the column), forwarded to the shared tail
+    // at the edge a marker the press carries past it and centers one it finds
+    // off screen, standing holds the column), forwarded to the shared tail
     // untouched.
     GuiOpRefusal nudge_selected_phase_resets(HorizontalArrowStep step,
                                              NudgeCamera camera);

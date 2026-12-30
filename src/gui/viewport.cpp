@@ -1475,12 +1475,14 @@ void Viewport::invalidate_all() {
 // landing exact — its x, displayed_x_at, not the column that x rounds to),
 // held between the waveform's first and last columns' left edges. THE CAMERA IS THE POSTURE'S (nudge_camera, app_state.h, reading
 // AppState::camera_hold, which an explicit centring arms): with it dark the
-// step never calls this and follows the edge through the movement owner's own
-// keep-visible edge-align. So an onscreen subject keeps its exact screen
-// place and the waveform slides under it by the nudge's own delta, and a
-// subject that was offscreen lands on the edge column on its side and stays
-// there on later nudges, the window walking with it. NOTHING CENTRES: `c` is
-// the centring act, this only keeps the place the centring left.
+// step never calls this, and the movement owner's own keep-visible edge-align
+// follows at the edge what the step carries past it and centers what it finds
+// off screen (ONE METHOD OF PAGING, above). So an onscreen subject keeps its
+// exact screen place and the waveform slides under it by the nudge's own
+// delta, and a subject that was offscreen lands on the edge column on its side
+// and stays there on later nudges, the window walking with it. NOTHING
+// CENTRES: `c` is the centring act, this only keeps the place the centring
+// left.
 //
 // THE PRIOR PLACE IS A PARAMETER because the landing has already run: the
 // movement owner's keep-visible edge-align (reseat_playhead_to) may have

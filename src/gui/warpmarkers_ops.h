@@ -264,7 +264,8 @@ struct GuiWarpMarkersOps {
     // ladder, the vertical one above standing), which the shared
     // road reads as a plain signed count the whole way down. `camera` is the
     // press's (NudgeCamera, gui_input.h — the hold posture's answer,
-    // nudge_camera: dark follows the edge, standing holds the column),
+    // nudge_camera: dark follows at the edge a marker the press carries past
+    // it and centers one it finds off screen, standing holds the column),
     // forwarded to the shared tail untouched.
     GuiOpRefusal nudge_selected_markers(HorizontalArrowStep step,
                                         NudgeCamera camera);

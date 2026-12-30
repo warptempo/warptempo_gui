@@ -374,8 +374,10 @@ void finish_position_nudge(
     // (f) THE CAMERA IS THE PRESS'S (NudgeCamera, gui_input.h — at every zoom
     // and on every column; the hold posture's answer (2026-09-23),
     // nudge_camera, read at the dispatch before this act and kept across it):
-    // with the posture dark the press follows the edge and needs nothing
-    // beyond (e)'s own keep-visible edge-align; with it standing the press
+    // with the posture dark the press needs nothing beyond (e)'s own
+    // keep-visible edge-align, which follows at the edge a marker the press
+    // carries past it and centers one it finds off screen (Viewport's ONE
+    // METHOD OF PAGING, viewport.cpp); with it standing the press
     // holds the column — the viewport is placed so the playhead (e)
     // just landed on the nudged marker paints in the column the marker
     // painted in before the nudge, clamped to the waveform's edge columns — at

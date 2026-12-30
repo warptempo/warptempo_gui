@@ -3679,8 +3679,10 @@ struct AppState {
     // HOLD — THE NUDGE CAMERA. While it stands, bare Left / Right (and the
     // arrow keys, which dispatch those chords) HOLD THE
     // SUBJECT'S COLUMN (Viewport::hold_subject_column_after_nudge) in
-    // whichever column the subject is; dark, the nudge follows the edge
-    // through the movement owner's own keep-visible edge-align. ITS ONE READER
+    // whichever column the subject is; dark, the movement owner's own
+    // keep-visible edge-align follows at the edge what the nudge carries past
+    // it and centers what it finds off screen (ONE METHOD OF PAGING,
+    // viewport.cpp). ITS ONE READER
     // is nudge_camera (below), asked by the two nudge dispatch sites and by
     // the undo / redo singleton restore (restore_history_entry, undo.cpp).
     // WHY: an explicit centring means "I want to stay right here", so the
