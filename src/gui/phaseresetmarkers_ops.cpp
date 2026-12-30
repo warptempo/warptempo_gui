@@ -582,7 +582,9 @@ GuiOpRefusal GuiPhaseResetMarkersOps::nudge_selected_phase_resets(
 // KEEP-VISIBLE ALONE (architect 2026-12-29, the warp twin's own; the rule,
 // the held run and the cost, the whole waveform area damaged at each step on
 // screen, at that head): on screen nothing moves, and a reset the step found
-// off screen is centered, flying inside the tap's act.
+// off screen is centered, flying inside the tap's act. THE STOP OF A LIVE
+// PLAY IS NO PART OF THE TAIL (architect 2026-12-30, the warp twin's own, its
+// reason at that head): it stands ahead of the write.
 
 GuiOpRefusal GuiPhaseResetMarkersOps::adjust_iter_bound_hops(
         MarkerCell side, int delta_hops) {
@@ -628,6 +630,12 @@ GuiOpRefusal GuiPhaseResetMarkersOps::adjust_iter_bound_hops(
     if (m.iter_start_hops == pv_const[static_cast<size_t>(f)].iter_start_hops &&
         m.iter_end_hops   == pv_const[static_cast<size_t>(f)].iter_end_hops)
         return std::nullopt;
+    // THE STEP STOPS A LIVE PLAY (architect 2026-12-30: "we make the bound
+    // step stop a live play for symmetry"), the warp twin's clause: past every
+    // exit above — the refusal block, the tie's card, the wall's silent no-op
+    // and the two belts — and ahead of the write, so a press that writes
+    // nothing stops nothing.
+    playback_lifecycle.stop_playback_if_playing();
     app.phaseresetmarkers.markers_mut() = std::move(proposed);
     // The marker lane repaints its cells — the store's generation moved, so
     // the flag cache rebuilds under the top strip's damage. The bound itself

@@ -1881,12 +1881,17 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
 // a tie follower's refusal) re-lands nothing.
 //
 // AND NOTHING IS RECORDED (architect 2026-09-10: "They just don't go in the
-// undo stack at all; they're considered transient by design"). The step writes
+// undo stack at all; they're considered transient by design"). The step stops
+// a live play, writes
 // the store, damages the marker lane and asks the re-land above; there is no
 // snapshot, no undo entry,
 // no coalesce verdict, no gesture stamp and no dirty re-derive — the bracket
 // is outside the undo domain whole, and the mode it lives in freezes the
-// history while it stands (authoring_locked, app_state.h).
+// history while it stands (authoring_locked, app_state.h). THE STOP IS NO
+// READING OF THAT DOMAIN, nor of what plays, the bracket changing neither: it
+// is the symmetry of the key edits on the selected marker (architect
+// 2026-12-30; the keyboard stop rule, playback_lifecycle.h). It moves no
+// cursor, so the re-land behind it writes the value the cursor holds.
 //
 // IT HAS A TWIN (2026-09-09), GuiPhaseResetMarkersOps::adjust_iter_bound_
 // hops, which is this body clause for clause in the HOP domain over the
@@ -1998,6 +2003,13 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_iter_bound_cents(
     if (m.iter_start_cents == mv_const[static_cast<size_t>(f)].iter_start_cents &&
         m.iter_end_cents   == mv_const[static_cast<size_t>(f)].iter_end_cents)
         return std::nullopt;
+    // THE STEP STOPS A LIVE PLAY (architect 2026-12-30: "we make the bound
+    // step stop a live play for symmetry"; the keyboard stop rule at
+    // stop_playback_if_playing's declaration). Past every exit above — the
+    // refusal block, the tie's card, the wall's silent no-op and the two
+    // belts — and ahead of the write, so a press that writes nothing stops
+    // nothing.
+    playback_lifecycle.stop_playback_if_playing();
     app.warpmarkers.markers_mut() = std::move(proposed);
     // The marker lane repaints its cells — the store's generation moved, so
     // the flag cache rebuilds under the top strip's damage. The bound itself

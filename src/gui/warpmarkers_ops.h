@@ -255,11 +255,10 @@ struct GuiWarpMarkersOps {
     // target-view refusal — a bracket is target-legal. A step that changed
     // the bound re-lands its focus for the keep-visible alone: on screen
     // nothing moves, a focus found off screen is centered (architect
-    // 2026-12-29; the definition's head). Never stops playback:
-    // a bracket is session-only iteration state, no map or render input, so
-    // the step changes nothing that plays and stands outside the marker
-    // mutations the keyboard stop rule stops on (stop_playback_if_playing's
-    // declaration, architect 2026-10-14).
+    // 2026-12-29; the definition's head). IT STOPS A LIVE PLAY on a press
+    // that writes, past its refusals and ahead of the write (architect
+    // 2026-12-30: "we make the bound step stop a live play for symmetry"; the
+    // keyboard stop rule at stop_playback_if_playing's declaration).
     GuiOpRefusal adjust_iter_bound_cents(MarkerCell side, int64_t delta_cents);
     // THE POSITION NUDGE, the Left / Right nudge of SOURCE view (the
     // dispatch picks it where horizontal_gesture_warps, app_state.h, is

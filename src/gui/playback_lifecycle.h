@@ -271,19 +271,32 @@ struct GuiPlaybackLifecycle {
     //     ahead of its first store write; where an earlier stop already
     //     stands on the road (the marker press's click act ahead of either
     //     flag drag, the paste confirmation's open, the restore body, the
-    //     load in place's self-guard) that stop is the act's. NOT in the
-    //     class: the SESSION-ONLY ITERATION STATE — the bound cells' step, drag
-    //     and typed commit, the tie toggle, the mode's wipe — and the BPM
-    //     form's owner fields. None of them is a map input or a render
-    //     input, so none changes what plays (the bracket feeds the grid
-    //     iterations' own sidecars alone, AppState::iteration_mode_enabled),
-    //     and they stand outside the undo domain for that same reason.
+    //     load in place's self-guard) that stop is the act's. OUTSIDE THE
+    //     CLASS stand the SESSION-ONLY ITERATION STATE (the brackets and the
+    //     ties) and the BPM form's owner fields. None of them is a map input
+    //     or a render input, so none changes what plays (the bracket feeds the
+    //     grid iterations' own sidecars alone,
+    //     AppState::iteration_mode_enabled), and they stand outside the undo
+    //     domain for that same reason: the tie toggle and the mode's wipe
+    //     carry no stop of their own. THE BOUND CELLS' STEP STOPS ALL THE
+    //     SAME (architect 2026-12-30: "we make the bound step stop a live
+    //     play for symmetry"): its reason is neither the undo domain nor what
+    //     plays, a bracket changing neither, but the symmetry of the key edits
+    //     on the selected marker, whose tempo step, nudge and toggles stop.
+    //     Its two bodies pay it as the class does, past their refusals and
+    //     ahead of the write (GuiWarpMarkersOps::adjust_iter_bound_cents,
+    //     GuiPhaseResetMarkersOps::adjust_iter_bound_hops). THE BOUND'S OTHER
+    //     TWO HANDS need none of their own, an earlier stop standing on each
+    //     road: the value drag's is its arming press's (the marker press's
+    //     click act), the typed commit's its cell editor's open (the
+    //     modal-open stop, below).
     //   * VALUE STEPS STOP (architect 2026-10-14): the Up/Down tempo step on
     //     the addressed cell writes the warp store, so it is a marker mutation
     //     and stops, its group arm as well as its singleton — the
     //     group-preserving shape of the tempo arm buys no play-on. The step is
-    //     bare Up / Down alone, one cent a press. The BOUND arm stops
-    //     nothing, being iteration state (the bullet above).
+    //     bare Up / Down alone, one cent a press. The BOUND arm, the
+    //     same keys on an addressed bound cell, stops too, by its own ruling
+    //     (architect 2026-12-30, the bullet above).
     //   * PURE VIEWPORT MOVES DO NOT STOP: PageUp/PageDown and the zoom
     //     gestures — they move the window onto the audio, not the audio.
     //   * TRIM MUTATIONS STOP, IN BOTH VIEWS: the sweep (at its first accepted
