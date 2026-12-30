@@ -218,6 +218,8 @@ struct GuiInputHandler;
 // asked here, before the first `c` and the switch, so a refused act moves
 // nothing, and an admitted act plays unless a render fails (the failure is
 // carded on the preview's own road, and the launch it refuses ends the act).
+// A REFUSED PRESS STOPS A LIVE PLAY, ahead of its card (architect
+// 2026-12-30; at start's refusing arms).
 // The `h` view consumes the chord at its allowlist
 // (playback is removed from the view whole); loading-or-absent audio consumes
 // it at on_key's head. A read-only tab admits it (it authors nothing). The

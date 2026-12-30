@@ -4761,7 +4761,8 @@ bool GuiInputHandler::key_door_veiled(int index) const {
 //     toggle (GuiPlaybackLifecycle::toggle_playback), which a stop ahead of
 //     it would turn into a relaunch; its hold starts the A/B audition or
 //     ends a standing one, and a hold the audition's preflight refuses
-//     leaves a play it found running (GuiAbAudition::start).
+//     stops a live play in that body, where the refusal is known
+//     (GuiAbAudition::start).
 //   * THE OPENER'S UNDER ITS OVERLAY, the one tap an overlay admits, the
 //     page's leave: nothing of the project's plays under an overlay (every
 //     overlay's open stops, the modal-open stop's table), and under the

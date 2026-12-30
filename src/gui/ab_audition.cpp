@@ -169,7 +169,14 @@ void GuiAbAudition::start() {
     // once at playback_lifecycle.h; this arm returns, so the belt down there
     // never adds a second card to the press (its reopen finds the stream this
     // one opened).
+    //
+    // A REFUSED PRESS IS THE STOP OF A LIVE PLAY, in this arm as in the tabs'
+    // below (architect 2026-12-30: "Agree."; the stop rule's PLAY'S OWN ACTS,
+    // playback_lifecycle.h): the key's door leaves Play's hold alone, so the
+    // stop is made here, where the refusal is known, ahead of the card,
+    // through the one stop body. At rest it does nothing.
     if (!playback.ensure_device_available_for_play()) {
+        playback_lifecycle.stop_playback_if_playing();
         notifications.notify(AppState::NotificationClass::Normal,
                              kPlaybackDeviceUnavailableCard);
         return;
@@ -187,7 +194,8 @@ void GuiAbAudition::start() {
     // domain ITS trim's preview will have (2026-10-18; the asymmetry and why
     // the answer is the launch's are at other_tab_launch_ready_impl above;
     // the playhead is the switch's own clamp, other_tab_playhead). SO THE
-    // PROMISE IS: a refused act moves nothing, and an admitted act plays
+    // PROMISE IS: a refused act moves nothing (no tab, no camera, no
+    // playhead; a live play it stops), and an admitted act plays
     // unless a render fails (the wait for an asynchronous preview is
     // fire_if_due's; a failed render is non-silent on its own road and ends
     // the act at its next launch).
@@ -199,6 +207,7 @@ void GuiAbAudition::start() {
     // target view the readiness gate is the preview's, and a Space pressed
     // for itself already says that in its own words.)
     if (!active_tab_launch_ready() || !other_tab_launch_ready()) {
+        playback_lifecycle.stop_playback_if_playing();
         notifications.notify(
             AppState::NotificationClass::Normal,
             "One of the two tabs has nothing to play from here");

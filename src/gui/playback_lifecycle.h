@@ -262,7 +262,10 @@ struct GuiPlaybackLifecycle {
     //         would turn into a relaunch, and its hold the A/B audition's
     //         start and stop (GuiAbAudition::start; the hands-off rule at
     //         GuiInputHandler::end_audition_for_press owns what ends a
-    //         standing audition). The door runs no stop ahead of either.
+    //         standing audition). The door runs no stop ahead of either. A
+    //         HOLD THE AUDITION REFUSES IS THE STOP, as every key's press
+    //         whose act then refuses (architect 2026-12-30): the audition's
+    //         refusing arms make it, ahead of their card.
     //       - A REFUSED TAP. A tap the door refuses stops nothing: a key
     //         published greyed or absent, a face the key no longer wears, a
     //         contact on the canvas, a veil (a question, an editor, an
@@ -342,7 +345,8 @@ struct GuiPlaybackLifecycle {
     //     flag's drags behind its press, the trim sweep, the double tap's
     //     drop); PLAY'S HOLD, the one key road the door leaves alone, whose
     //     audition stops a play it found at its first centering
-    //     (run_center_command) and at each tab switch of its own; the car at
+    //     (run_center_command) and at each tab switch of its own, or,
+    //     refused, at its refusing arms (GuiAbAudition::start); the car at
     //     rest, whose Previous and Next are undo and redo (the restore
     //     body); an editor's commit and a page's command, each behind its
     //     surface's open (the modal-open stop, below); and a road added
@@ -351,7 +355,8 @@ struct GuiPlaybackLifecycle {
     //     DOOR'S: a canvas contact that writes nothing stops nothing, and a
     //     refused open leaves a play running where no key's press made it (a
     //     dropped file, the platform's close); a key's press has stopped at
-    //     its door whatever its act then answers.
+    //     its door whatever its act then answers, and Play's refused hold
+    //     stops in its body.
     //   * NOT THIS RULE'S, each at its own owner: THE CAR'S KEYS (Pause and
     //     Stop stop, Previous and Next seek a live play: car_toggle_playback
     //     and seek_live_session_by, below; GuiCarTransport); THE APP LEAVING
