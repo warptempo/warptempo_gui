@@ -193,11 +193,12 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     // arm exists iff a producer exists, so this breach wall is silent.
     if (drop_frame > audio.total_frames() - 1)
         return;
-    // A DROP IS A MARKER MUTATION AND STOPS (architect 2026-10-14, the keyboard
-    // stop rule at stop_playback_if_playing's declaration): past both refusals
-    // above and ahead of the insert, so a refused drop leaves a play running.
-    // Every drop road (bare `s`, the Drop key, the empty-lane double tap)
-    // reaches this body.
+    // A DROP IS A MARKER MUTATION AND STOPS (architect 2026-10-14, the stop
+    // rule at stop_playback_if_playing's declaration): the body's own stop,
+    // past both refusals above and ahead of the insert. Both drop roads reach
+    // this body behind an earlier stop: the Drop key's tap behind its door's,
+    // the empty-lane double tap's second press behind its first tap's
+    // placement.
     playback_lifecycle.stop_playback_if_playing();
     // THE DROP SPENDS THE SELECTION POSTURE (architect 2026-11-11, "single
     // drop should also, for symmetry"): the Add to Selection lamp goes out HERE, on the
@@ -502,7 +503,7 @@ void GuiWarpMarkersOps::delete_selected_body(bool with_references) {
     // "only on real change" shape of the sibling group verbs.
     if (live_idx.empty()) return;
     // A DELETE IS A MARKER MUTATION AND STOPS (architect 2026-10-14, the
-    // keyboard stop rule at stop_playback_if_playing's declaration), past the
+    // stop rule at stop_playback_if_playing's declaration), past the
     // two returns above and ahead of the first removal.
     playback_lifecycle.stop_playback_if_playing();
 
@@ -711,7 +712,7 @@ void GuiWarpMarkersOps::toggle_inherits() {
     // keeps them live) falls here.
     if (!changed) return;
     // A PASS/OWNER CONVERSION IS A MARKER MUTATION AND STOPS (architect
-    // 2026-10-14, the keyboard stop rule at stop_playback_if_playing's
+    // 2026-10-14, the stop rule at stop_playback_if_playing's
     // declaration), past the refusal and the no-change return and ahead of
     // the store write — toggle_disabled_body's seat, this act's first write
     // being the store's.
@@ -840,7 +841,7 @@ void GuiWarpMarkersOps::toggle_disabled_body(bool with_references) {
     }
     if (!changed) return;
     // A STATUS TOGGLE IS A MARKER MUTATION AND STOPS (architect 2026-10-14, the
-    // keyboard stop rule at stop_playback_if_playing's declaration), past the
+    // stop rule at stop_playback_if_playing's declaration), past the
     // refusal and the no-change return and ahead of the store write.
     playback_lifecycle.stop_playback_if_playing();
     std::vector<GuiWarpMarker> pre_state = mv_const;
@@ -931,7 +932,7 @@ void GuiWarpMarkersOps::flatten_tempo_deviations() {
     // already flat pushes no undo entry and leaves no dirty mark.
     if (!changed) return;
     // A FLATTEN IS A MARKER MUTATION AND STOPS (architect 2026-10-14, the
-    // keyboard stop rule at stop_playback_if_playing's declaration) — though it
+    // stop rule at stop_playback_if_playing's declaration) — though it
     // changes nothing that plays, the deviation chain being spelling: the class
     // is every write inside the undo domain, and this one pushes an entry.
     // Past the refusal and the no-change return, ahead of the store write.
@@ -1395,10 +1396,10 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
     if (!changed) return std::nullopt;
     // THE STEP STOPS A LIVE PLAY (architect 2026-10-14: a tempo step is a
     // marker mutation —
-    // the keyboard stop rule at stop_playback_if_playing's declaration). Past
+    // the stop rule at stop_playback_if_playing's declaration). Past
     // every exit above — the refusals, the wall's accepted no-op, which writes
-    // no store, and the belt — and ahead of the write, so a press that lands
-    // where it stands stops nothing.
+    // no store, and the belt — and ahead of the write: the body's own stop,
+    // the key's press having stopped at its door.
     playback_lifecycle.stop_playback_if_playing();
     // THE ACCEPTED SINGLETON PATH SPENDS THE SELECTION, and it says so HERE,
     // past the belt above, so that nothing reaches this line but a step that
@@ -1714,7 +1715,7 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
     if (!tempo_cent_step_group_actionable(app, delta_cents))
         return "One of the selected markers cannot take this tempo change";
     // THE GROUP STEP STOPS A LIVE PLAY, the singleton's clause (architect
-    // 2026-10-14; the keyboard stop rule at stop_playback_if_playing's
+    // 2026-10-14; the stop rule at stop_playback_if_playing's
     // declaration): past the arm's one refusal every member steps by the whole
     // delta, so every accepted press writes, and the stop stands ahead of
     // every write the press makes.
@@ -1889,7 +1890,7 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
 // history while it stands (authoring_locked, app_state.h). THE STOP IS NO
 // READING OF THAT DOMAIN, nor of what plays, the bracket changing neither: it
 // is the symmetry of the key edits on the selected marker (architect
-// 2026-12-30; the keyboard stop rule, playback_lifecycle.h). It moves no
+// 2026-12-30; the stop rule, playback_lifecycle.h). It moves no
 // cursor, so the re-land behind it writes the value the cursor holds.
 //
 // IT HAS A TWIN (2026-09-09), GuiPhaseResetMarkersOps::adjust_iter_bound_
@@ -2003,11 +2004,11 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_iter_bound_cents(
         m.iter_end_cents   == mv_const[static_cast<size_t>(f)].iter_end_cents)
         return std::nullopt;
     // THE STEP STOPS A LIVE PLAY (architect 2026-12-30: "we make the bound
-    // step stop a live play for symmetry"; the keyboard stop rule at
+    // step stop a live play for symmetry"; the stop rule at
     // stop_playback_if_playing's declaration). Past every exit above — the
     // refusal block, the tie's card, the wall's silent no-op and the two
-    // belts — and ahead of the write, so a press that writes nothing stops
-    // nothing.
+    // belts — and ahead of the write: the body's own stop, the key's press
+    // having stopped at its door.
     playback_lifecycle.stop_playback_if_playing();
     app.warpmarkers.markers_mut() = std::move(proposed);
     // The marker lane repaints its cells — the store's generation moved, so
@@ -2253,8 +2254,8 @@ GuiOpRefusal GuiWarpMarkersOps::nudge_selected_markers(
         position_nudge_landing(app, audio, orig_f, step);
     // POST-CLAMP IDENTITY IS A SILENT NO-OP: a press already resting on its wall
     // (or one whose step resolved to the same frame) writes NOTHING — no
-    // undo push, no damage, no playback stop. This is what makes the keyboard stop
-    // rule's refusal gating exact for the nudges.
+    // undo push, no damage (the key's press has stopped a live play at its
+    // door, the stop rule at stop_playback_if_playing's declaration).
     // AND IT IS SILENT (architect 2026-08-31: no card for the wall): a benign
     // one-dimensional refusal already at its state says nothing — the marker
     // is one flag in one place, and the glance that asks whether it moved is

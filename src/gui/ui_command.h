@@ -33,7 +33,9 @@
 // tapped on, its glyph (GuiInputHandler::ui_key_tap); it carries what the
 // chrome is doing, the hold or a step of a held key's run, in its flags. THE
 // END OF A HELD KEY'S RUN carries none either: it judges no key and taps
-// nothing (GuiTargetRender's THE HELD KEY'S RUN). THE ONE EXCEPTION to a
+// nothing (GuiTargetRender's THE HELD KEY'S RUN). NOR DOES A MENU'S OPEN, the
+// main page's too: it judges no key and stops a live play alone
+// (GuiInputHandler::ui_menu_open). THE ONE EXCEPTION to a
 // page's session is the leave of the render player and of the score viewer:
 // it is the opener's own key tap, an ordinary KeyTap with no session
 // (architect 2026-12-07; PageShell.tapOpener owns it and its reason).
@@ -101,13 +103,25 @@ struct GuiUiCommand {
         // stop, End at the end of its touch with the stop it is lifted on.
         // A MOVE WRITES NOTHING AND ITS VALUE IS IN FORCE FROM THE NEXT
         // TICK, which reads the newest alone (several Moves between two
-        // ticks show and sound as the last); THE END COMMITS, and writes
+        // ticks show, and seat the gain, as the last; nothing of the
+        // project's sounds under the page); THE END COMMITS, and writes
         // only a changed value. A tap on the track at another stop is a
         // Move and an End, a tap on the stop the handle stands on the End
         // alone; a change with no touch is the End alone. NO BEGIN: the
         // handle's taking changes nothing — nothing pauses under it, as a
         // scrub's sound does — so it sends nothing.
         RowSlide = 10,
+        // A MENU'S OPEN (architect 2026-12-30): one of the main page's two
+        // menus' keys clicked, sent once at the click as its popup opens
+        // (MainPageSurface.java's THE TWO MENUS). No session (the main page
+        // is none, as KeyTap and KeyRunEnd) and no field: a menu's key is no
+        // roster key, the door judges none and asks which menu of nobody. Its
+        // press stops a live play as every key's does, and nothing else
+        // (GuiInputHandler::ui_menu_open, the door and its refusals); being
+        // no act, it opens no camera act and asks no seat (main.cpp's hook).
+        // The popup's dismissal with no row taken sends nothing; a row's tap
+        // is its roster key's KeyTap.
+        MenuOpen = 11,
     };
     Kind        kind    = Kind::KeyTap;
     uint64_t    session = 0;
@@ -128,7 +142,7 @@ struct GuiUiCommand {
     static constexpr uint32_t kSlideMove   = 0;
     static constexpr uint32_t kSlideEnd    = 1;
 };
-inline constexpr int32_t kGuiUiCommandKindCount = 11;
+inline constexpr int32_t kGuiUiCommandKindCount = 12;
 
 class GuiPlatform;
 // THE DELIVERY, on the loop thread, of one command taken off the ordered

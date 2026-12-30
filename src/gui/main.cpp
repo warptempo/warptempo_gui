@@ -1145,9 +1145,11 @@ void refresh_lit_lamps(AppState& app, GuiSettingsEditor& settings_editor,
 // (sounding_playback_trim_tenths, settings_editor.h: the value under the
 // settings page's held handle, else the config's for the output the stream
 // stands on). So a value the handle
-// comes to sounds within a tick, its lift's commit changes nothing heard,
-// and a hold that ends any other way — the page closed under the pen — is
-// the config's value again at the next tick. THE SEAT COMPARES
+// comes to is the engine's gain within a tick, its lift's commit changes no
+// gain, and a hold that ends any other way — the page closed under the pen —
+// is the config's value again at the next tick. (Nothing of the project's
+// sounds while the page stands, its open having stopped, architect
+// 2026-12-30: the gain is heard at the next play.) THE SEAT COMPARES
 // (GuiPlayback::set_trim: a value already seated stores nothing), so a still
 // tick costs the derivation and one compare. A NEW OUTPUT'S FIRST GAIN IS NOT
 // THIS TICK'S BUT THE OPEN'S (playback.h's THE OUTPUT AND ITS TRIM), which
@@ -1702,9 +1704,18 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // RUN), and it arrives up to one repeat period after the run's last
     // step, inside that step's flight and blend, so it takes no bracket and
     // no seat (the open's hold still drops it first).
+    // AND A MENU'S OPEN (MenuOpen, architect 2026-12-30), WHICH IS NO ACT
+    // EITHER, takes the same road: its door stops a live play and does
+    // nothing else (GuiInputHandler::ui_menu_open). The stop body reads no
+    // camera and writes none, changes neither the lane shown nor the
+    // picture and selects nothing, as the tick's own stop at a play's
+    // natural end, which runs in no bracket; a bracket here would only seat
+    // the landing of a flight in the air and a blend's, to put both back at
+    // its end, and the seat has nothing to judge.
     gui.set_on_ui_command([&](const GuiUiCommand& cmd) {
         if (open_unseen()) return;
-        if (cmd.kind == GuiUiCommand::Kind::KeyRunEnd) {
+        if (cmd.kind == GuiUiCommand::Kind::KeyRunEnd ||
+            cmd.kind == GuiUiCommand::Kind::MenuOpen) {
             input_handler.on_ui_command(cmd);
             return;
         }

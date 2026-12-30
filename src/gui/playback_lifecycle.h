@@ -239,102 +239,131 @@ struct GuiPlaybackLifecycle {
           notifications(notifications_) {}
 
     // THE GESTURE STOP (teardown contract at the definition).
-    // THE KEYBOARD STOP RULE (architect 2026-07-30) — the authoritative statement
-    // of WHICH keyboard commands stop a live audition. Other sites state their own
-    // class plus a pointer here; no site re-enumerates the commands.
-    //   * COLLAPSE-TO-POINT COMMANDS STOP: a command whose act collapses the
-    //     selection to its point form takes the playhead with it, so it stops —
-    //     both position nudges (the collapse to point form IS the reason they
-    //     stop; both pay it once, in the shared prologue past its refusal
-    //     verdict — the singleton's wall included — and ahead of the first
-    //     write). The S/T switch `t` stops on its own standing ruling, the audio
-    //     domain flipping under the running session.
-    //   * THE CENTRE COMMAND STOPS, ALWAYS (architect 2026-09-29): `c` and every
-    //     road that runs its body (the Center button, the paired marches' steps,
-    //     Ctrl+J, the A/B audition's opening of each half) stop before they
-    //     centre, a focus standing or not, at the command's one owner
-    //     (run_center_command), so the centring is on the resting playhead and
-    //     the hold the key and the audition arm stands on it.
-    //   * MARKER MUTATIONS STOP, IN BOTH VIEWS (architect 2026-10-14, "we
-    //     want to aggressively stop audio"): every act that writes either
-    //     marker store — the warp or the phase-reset one — inside the undo
-    //     domain stops a live play. The classes: the drops; the deletes; the
-    //     status toggles (Ctrl+D, Ctrl+N's pass/owner conversion); the flatten;
-    //     the Up/Down tempo step, singleton and group, and its two pointer
-    //     hands, the value drag and the tempo drag; the marker drag; the flag
-    //     editor's payload commit;
-    //     both phase-reset pastes (the placement paste and the state paste,
-    //     which flips disabled flags); the position nudges; undo and redo; and
-    //     the whole-store rewrites (the history revert, load in place). Each
-    //     pays once, at the act's own body — the one place every road onto that
-    //     act passes, key, button and pointer alike — past its refusals and
-    //     ahead of its first store write; where an earlier stop already
-    //     stands on the road (the marker press's click act ahead of either
-    //     flag drag, the paste confirmation's open, the restore body, the
-    //     load in place's self-guard) that stop is the act's. OUTSIDE THE
-    //     CLASS stand the SESSION-ONLY ITERATION STATE (the brackets and the
-    //     ties) and the BPM form's owner fields. None of them is a map input
-    //     or a render input, so none changes what plays (the bracket feeds the
-    //     grid iterations' own sidecars alone,
-    //     AppState::iteration_mode_enabled), and they stand outside the undo
-    //     domain for that same reason: the tie toggle and the mode's wipe
-    //     carry no stop of their own. THE BOUND CELLS' STEP STOPS ALL THE
-    //     SAME (architect 2026-12-30: "we make the bound step stop a live
-    //     play for symmetry"): its reason is neither the undo domain nor what
-    //     plays, a bracket changing neither, but the symmetry of the key edits
-    //     on the selected marker, whose tempo step, nudge and toggles stop.
-    //     Its two bodies pay it as the class does, past their refusals and
-    //     ahead of the write (GuiWarpMarkersOps::adjust_iter_bound_cents,
-    //     GuiPhaseResetMarkersOps::adjust_iter_bound_hops). THE BOUND'S OTHER
-    //     TWO HANDS need none of their own, an earlier stop standing on each
-    //     road: the value drag's is its arming press's (the marker press's
-    //     click act), the typed commit's its cell editor's open (the
-    //     modal-open stop, below).
-    //   * VALUE STEPS STOP (architect 2026-10-14): the Up/Down tempo step on
-    //     the addressed cell writes the warp store, so it is a marker mutation
-    //     and stops, its group arm as well as its singleton — the
-    //     group-preserving shape of the tempo arm buys no play-on. The step is
-    //     bare Up / Down alone, one cent a press. The BOUND arm, the
-    //     same keys on an addressed bound cell, stops too, by its own ruling
-    //     (architect 2026-12-30, the bullet above).
-    //   * PURE VIEWPORT MOVES DO NOT STOP: PageUp/PageDown and the zoom
-    //     gestures — they move the window onto the audio, not the audio.
-    //   * TRIM MUTATIONS STOP, IN BOTH VIEWS: the sweep (at its first accepted
-    //     write) and Reset Trim. BOTH views: a TARGET audition is
-    //     playing out the very window the mutation replaces; a SOURCE one runs
-    //     to the song's end and never ran against the bounds being moved, and
-    //     stops on the rule's own both-views symmetry (no trim write moves the
-    //     playhead, architect 2026-11-07, input_trim.cpp's head).
-    //   * A POINTER OR TOUCH PLAYHEAD PLACEMENT STOPS (architect 2026-10-06):
-    //     a press, click or drag on the main view that places the
-    //     playhead (the waveform's upper-half click act, the ruler's and the
-    //     marker lane's empty-stretch placement clicks) is the one way to stop
-    //     a play without the Stop button, since no other waveform-area act
-    //     stops it. It pays once, at the placement body
-    //     (place_playhead_at_click_column), past the gutter refusal and ahead
-    //     of the first write. The armed trim sweep's begin is not in the
-    //     class (architect 2026-11-07: it seats no playhead); the sweep stops a
-    //     play as a TRIM MUTATION, at its first accepted write (the bullet
-    //     above). NOT in the class: the
-    //     audition scrub (the lower half's click act and the render player's
-    //     scrub — "play from here" restarts the audio itself), pans and zooms
-    //     (they move no playhead), and the car transport.
-    // Every stop in the rule is REFUSAL-GATED (the standing 2026-07-28 rule): it
-    // sits past its route's refusals and immediately ahead of that route's first
-    // write, so a press that writes nothing stops nothing.
+    // THE STOP RULE, A RULE OF DOORS (architect 2026-12-30: "Any interactive
+    // part of the GUI stops live play. So only the pan and zoom don't stop
+    // live play. That's my normal use case. If I'm panning or zooming, I'm
+    // expecting to continue audio. If I'm pressing buttons, I'm expecting
+    // audio to stop. It seems like a simpler rule.") — the authoritative
+    // statement of WHAT STOPS A LIVE PLAY OF THE PROJECT'S: the user's play,
+    // the car's loop of the trim and the A/B audition, which this one stop
+    // body takes alike. Other sites state their own stop and point here; no
+    // site re-enumerates.
+    //   * EVERY KEY'S PRESS STOPS: tap, hold and each step of a held key's
+    //     run, a menu's row among the taps, AT THE ONE DOOR EVERY ADMITTED
+    //     KEY TAP PASSES (GuiInputHandler::ui_key_tap, its stop
+    //     stop_play_at_key_door), ahead of the key's act, so a key added to
+    //     the roster inherits the stop; and a menu's own key, which is no
+    //     roster key, at its door (GuiInputHandler::ui_menu_open, the
+    //     MenuOpen command). THE PRESS IS THE STOP: a key shown live whose
+    //     act then refuses inside its body, a card or a silent return, has
+    //     stopped the play all the same. ITS TWO EXCEPTIONS:
+    //       - PLAY'S OWN ACTS. The play is that key's act: its tap is the
+    //         toggle (toggle_playback, below), which a stop ahead of it
+    //         would turn into a relaunch, and its hold the A/B audition's
+    //         start and stop (GuiAbAudition::start; the hands-off rule at
+    //         GuiInputHandler::end_audition_for_press owns what ends a
+    //         standing audition). The door runs no stop ahead of either.
+    //       - A REFUSED TAP. A tap the door refuses stops nothing: a key
+    //         published greyed or absent, a face the key no longer wears, a
+    //         contact on the canvas, a veil (a question, an editor, an
+    //         overlay, the progress page), a pair's lit member. A GREYED KEY
+    //         STAYS GREYED AND DOES NOTHING, a play live or not: no key is
+    //         lit by this rule because its press would stop.
+    //     Under an overlay the one tap the door admits is the opener's, the
+    //     page's leave, and no stop runs for it: nothing of the project's
+    //     plays under an overlay, and the page's own sound is the page's
+    //     (stop_play_at_key_door; the pages' buttons, rows and scrubs are
+    //     their page's commands and no key taps).
+    //   * ON THE CANVAS ONLY THE PAN, THE ZOOM AND THE FLING LEAVE A PLAY
+    //     RUNNING: the one-pointer pan, its fling and the contact that
+    //     catches one, the pen's barrel zoom and the two-finger zoom — they
+    //     move the window onto the audio, not the audio. THE CANVAS'S OTHER
+    //     CONTACTS, each stopping at its own body, past that body's refusals
+    //     and ahead of its first write (a contact that does nothing stops
+    //     nothing):
+    //       - A FLAG'S PRESS, plain, by the barrel or under Add to Selection
+    //         (GuiInputHandler::run_marker_click_act,
+    //         run_marker_plain_select), at the press; so every drag of a
+    //         flag, the marker's, the value's and the tempo's, and the
+    //         double tap's editor begin stopped.
+    //       - A TRIM FLAG'S PRESS (run_trim_flag_press), at the press, and
+    //         so its drag.
+    //       - THE UPPER-HALF TAP and the other placements of the playhead
+    //         (architect 2026-10-06: the waveform's upper half, the ruler's
+    //         and the empty lane's placement, the playhead bar's drag), at
+    //         the one placement body (place_playhead_at_click_column), past
+    //         the gutter refusal.
+    //       - THE LOWER-HALF TAP STOPS AND LAUNCHES FROM THERE
+    //         (scrub_act_at): the play's own act on the canvas, as Play's is
+    //         among the keys.
+    //       - THE TWO SWEEPS: the trim sweep at its first accepted write
+    //         (write_trim_from_sweep; in both views, a target play sounding
+    //         the very window the write replaces and a source one stopping
+    //         on the symmetry; no trim write moves the playhead, architect
+    //         2026-11-07, input_trim.cpp's head), the sweep select at its
+    //         lift where it added a member (commit_region_sweep). Neither
+    //         stops at its begin: each begins only behind its lamp's key,
+    //         whose press has stopped (architect 2026-12-30: "how can they
+    //         begin with audio playing if I have to tap their button, which
+    //         causes the audio to stop?"), so these stops answer a play
+    //         started after the lamp was lit.
+    //       - THE EMPTY LANE'S DOUBLE TAP: its first tap is a placement and
+    //         its second the drop, each stopping by its own body.
+    //       - THE NON-EVENTS STOP NOTHING: hover; a tap on a gutter column,
+    //         in either half; a barrel press on the empty lane or the
+    //         waveform; a barrel or Add-to-Selection press on a bound cell;
+    //         a press on the ruler or the empty lane that crosses the slop.
+    //     THE A/B AUDITION ALONE ENDS AT MORE: any press on the canvas and
+    //     the first frame of a pan or a pinch end a standing one, hover
+    //     alone leaving it (the hands-off rule,
+    //     GuiInputHandler::end_audition_for_press).
+    //   * THE BODIES KEEP THEIR OWN STOPS, each at the one place every road
+    //     onto its act passes, past its refusals and ahead of its first
+    //     write. Their classes: the writers of either marker store
+    //     (architect 2026-10-14,
+    //     "we want to aggressively stop audio": the drops, the deletes, the
+    //     status toggles, the flatten, the tempo step and its two pointer
+    //     hands, the marker drag, the flag editor's payload commit, both
+    //     phase-reset pastes, the position nudges, undo and redo, the
+    //     whole-store rewrites), the bound cells' step (architect
+    //     2026-12-30: "we make the bound step stop a live play for
+    //     symmetry"), the trim's writers, the walk's landing and the center
+    //     command (jump_playhead_to_focused_marker; run_center_command,
+    //     architect 2026-09-29: on the main page it stops with a focus
+    //     standing or not, so its centering is on the resting playhead; the
+    //     history view, where nothing plays, spells its own arm), the two
+    //     switches that change what sounds or whose playhead it is (Source /
+    //     Target, the tab), the skips, the playhead's step, the history view's entry and
+    //     Release. BEHIND THE KEY'S DOOR THEY FIND NOTHING PLAYING. THE ROADS
+    //     THAT ARE NO KEY'S TAP, WHICH THEY SERVE: the canvas's, above (a
+    //     flag's drags behind its press, the trim sweep, the double tap's
+    //     drop); PLAY'S HOLD, the one key road the door leaves alone, whose
+    //     audition stops a play it found at its first centering
+    //     (run_center_command) and at each tab switch of its own; the car at
+    //     rest, whose Previous and Next are undo and redo (the restore
+    //     body); an editor's commit and a page's command, each behind its
+    //     surface's open (the modal-open stop, below); and a road added
+    //     later.
+    //   * THE REFUSAL-GATING IS THE BODIES' AND THE OPENS', NOT THE KEY'S
+    //     DOOR'S: a canvas contact that writes nothing stops nothing, and a
+    //     refused open leaves a play running where no key's press made it (a
+    //     dropped file, the platform's close); a key's press has stopped at
+    //     its door whatever its act then answers.
+    //   * NOT THIS RULE'S, each at its own owner: THE CAR'S KEYS (Pause and
+    //     Stop stop, Previous and Next seek a live play: car_toggle_playback
+    //     and seek_live_session_by, below; GuiCarTransport); THE APP LEAVING
+    //     THE FRONT, which stops no sound (platform_android.cpp's
+    //     APP_CMD_PAUSE); a surface's open (the modal-open stop, below); and
+    //     the program's own stops, a play's natural end and RESTRICT's edge
+    //     (main.cpp's tick and pre-paint).
     // THE ARCHITECT'S CONTEXT, recorded because it is what makes the rule cheap:
     // "not stopping audio is not a big priority; audio is constantly being
     // relaunched to audition the impact of decisions."
-    // The rule classifies the commands it names and claims nothing about the ones
-    // it does not. The cursor-moving NAVIGATION stops (the arrows in every
-    // magnitude, Home/End,
-    // the Tab family) are broader than the rule — they hold under the
-    // definition's own contract, a handler about to commit a new cursor position.
     void stop_playback_if_playing();
 
     // THE MODAL-OPEN PLAYBACK STOP, ONE OWNER (architect 2026-07-28). Called
     // at the moment a modal surface ACTUALLY opens. THE CALLER INVENTORY —
-    // TWENTY sites: THE LANE
+    // TWENTY-ONE sites: THE LANE
     // EDITORS' TWO OPENS (flag_editor.cpp: GuiFlagEditor::enter_text_edit,
     // the flag editor's one open chokepoint, and enter_iter_bound_edit, the
     // iteration bound editor's; architect 2026-11-20); in
@@ -351,7 +380,9 @@ struct GuiPlaybackLifecycle {
     // (history_load_in_place), THE BPM FORM (open_bpm_form,
     // the Ctrl+B arm's tail and its line editor's return, whose open rides
     // the stop already taken), the OPEN PROJECT PICKER
-    // (open_project_picker), THE PROJECTS PAGE'S RENAME
+    // (open_project_picker), THE SETTINGS PAGE (open_settings_page,
+    // architect 2026-12-30: the Settings key's tap and its line editor's
+    // return, whose open rides the stop already taken), THE PROJECTS PAGE'S RENAME
     // EDITOR (open_project_rename_editor, opened as the page closes, the
     // stop a no-op after the page's own), THE DROPS' THREE (the zip's
     // project list, open_add_score_list; the WAV's name editor,
@@ -372,9 +403,8 @@ struct GuiPlaybackLifecycle {
     // for whatever doors reach it, refusable or not: a caller-side stop
     // ahead of a refusable open would kill an audition and open nothing (the
     // refusal-gating rule below). Its one door is the settings page's typed
-    // rows, and the page's own open stops nothing (the table's third
-    // entry), so a row's editor open is where a play found sounding under
-    // the page ends.
+    // rows, behind the page's own open, which has stopped, so it finds
+    // nothing playing.
     // THREE MODAL OPENS ARE NOT CALLERS, and each is a recorded exception
     // rather than a gap: the PASTE_CONFIRM prompt is built outside prompt.cpp
     // (PhaseResetPropagate::open_paste_confirmation, its one opener) and
@@ -395,10 +425,12 @@ struct GuiPlaybackLifecycle {
     // instead of an absence:
     //   * THE MODAL FAMILY'S SURFACES — the one dialog editor, the prompts
     //     and the progress modal — and THE TWO OVERLAYS, the picker (the
-    //     project picker, the trim presets list, whose name editor's open
+    //     project picker, the settings page, whose line editor's open finds
+    //     playback already stopped and whose value list, its own sub-page
+    //     swapped in under the same session, opens over nothing playing,
+    //     the trim presets list, whose name editor's open
     //     finds playback already stopped, the BPM form, whose line editor's
-    //     likewise, and the add score list; the settings page and its value
-    //     list are the third entry's) and the
+    //     likewise, and the add score list) and the
     //     render player (whose own transport begins where the project's
     //     audition ends), and THE SCORE VIEWER (whose own soundtrack
     //     likewise begins where the project's audition ends), all standing
@@ -415,48 +447,29 @@ struct GuiPlaybackLifecycle {
     //     (GuiFlagEditor::enter_text_edit, enter_iter_bound_edit) sit past
     //     their opens' guards and the re-open on the live session's own
     //     target, ahead of the select and the land. EDIT's hold, the label
-    //     paste, opens no editor and stops only on a changed write, the
-    //     keyboard stop rule above (GuiFlagEditor::paste_payload_onto_
-    //     selection).
-    //   * THE SETTINGS PAGE'S OPEN DOES NOT STOP, THE ONE OVERLAY WHOSE OPEN
-    //     DOES NOT (architect 2026-12-29: he plays on the main page, opens
-    //     Settings, and hears the playback trim as its slider's handle
-    //     moves). The reason is the slider's own rule and the trim's use:
-    //     Material's Sliders guidelines (read), "Changes made with sliders
-    //     must take effect immediately, so people can understand the
-    //     effects of their selection as they're moving the slider", and the
-    //     trim is set by ear. EVERY ROAD ONTO THE PAGE IS THE SAME: its opener
-    //     (GuiInputHandler::open_settings_page), the line editor's return
-    //     through that opener and the value list's return
-    //     (return_to_settings_page) stop nothing; nor does THE VALUE LIST
-    //     the page swaps in for a listed key, the page's own sub-page and no
-    //     editor. A TYPED ROW'S DIALOG STILL STOPS, as every editor's open
-    //     does (GuiSettingsEditor::open, above). WHAT A PLAY FOUND SOUNDING
-    //     MEETS UNDER THE PAGE: it is the play it was — the tick's playing
-    //     branch runs it as on the main page (the scanner's advance and its
-    //     paint under the page's own window, RESTRICT's
-    //     stop, a loop's wrap) and its natural end takes the one stop body.
-    //     NO KEY STARTS OR STOPS ONE THERE: the roster answers only the
-    //     page's opener (overlay_admits_button), the picker's router
-    //     consumes every chord but that opener's, and the car's console is
-    //     dropped under the page as under every overlay
-    //     (GuiCarTransport::admits) but for its Play, which is answered
-    //     ahead of that gate, reopens a dead stream SILENT and starts and
-    //     stops nothing (GuiCarTransport::on_media_command), so the sound
-    //     ends at its window's end
-    //     (the car's loop of the trim has none), at a typed row's dialog or
-    //     another modal's open, AT A LOSS OF THE AUDIO FOCUS (Android's
-    //     imposed interrupt, no key: the one arm of the console's that
-    //     passes its gate under the page and the value list,
-    //     GuiCarTransport::on_media_command), or on the main page once the
-    //     page is left. NO A/B AUDITION REACHES THE PAGE: its opener's key
-    //     is a bound chord, which ends a standing act ahead of every gate
-    //     (GuiInputHandler::on_key's hands-off rule), and the editor's
-    //     return finds none.
+    //     paste, opens no editor: its press has stopped at the key's door
+    //     (the stop rule above), and its body's own stop sits on a changed
+    //     write (GuiFlagEditor::paste_payload_onto_selection).
+    //   * THE SETTINGS PAGE IS NO EXCEPTION (architect 2026-12-30: "I
+    //     already have to effectively go back and forth. So I prefer not to
+    //     break the rule just for a use case that I'm not going to really
+    //     benefit from, because I still have to go back and forth to adjust
+    //     the playback, because I need to keep playing back from the same
+    //     spot to judge it against itself in volume."): an ordinary member
+    //     of the overlays above, its open stops, and the playback trim its
+    //     slider sets is set at rest and heard at the next play. So NOTHING
+    //     OF THE PROJECT'S PLAYS UNDER ANY SURFACE OF THIS TABLE, and no key
+    //     starts a play under one (the roster answers an overlay's opener
+    //     alone, overlay_admits_button; the car's console is dropped,
+    //     GuiCarTransport::admits, but for its Play, which reopens a dead
+    //     stream silent and starts nothing).
     // REFUSAL-GATED (the standing rule): the stop is the price of an OPEN, so
     // each site calls this only once its own guards have passed — a refused open
-    // must leave a listening session untouched. Do NOT hoist a call above a
-    // guard ladder.
+    // must leave a listening session untouched, where no key's press made
+    // it (a dropped file, the platform's close); an open a
+    // key's tap asks for stands behind that key's door, which has stopped
+    // whatever the open then answers (the stop rule above). Do NOT hoist a
+    // call above a guard ladder.
     // Mechanically this IS stop_playback_if_playing (a modal open needs no
     // teardown the gesture stop does not already do); the separate name is what
     // gives the rule a greppable home. The NON-modal stops
@@ -644,10 +657,10 @@ struct GuiPlaybackLifecycle {
     // 2026-11-24: lit from the device key `lit_lamps` at rest, before the
     // first tick) — the lamp
     // AppState::restrict's one writer. It
-    // flips the lamp and writes nothing else. Lit
-    // during a restrictable play whose scanner already stands past the
-    // window's right edge, the next pre-paint stops it — the lamp says the
-    // play stays in the window, and the stop is the tick's alone. The key's
+    // flips the lamp and writes nothing else. THE KEY'S PRESS HAS STOPPED A
+    // LIVE PLAY AT ITS DOOR (the stop rule, above), so the lamp is flipped at
+    // rest and governs the next play: the lamp says a play stays in the
+    // window, and the stop at the window's edge is the tick's alone. The key's
     // face is republished by the tick's KEYS section (ui_snapshot.cpp), so
     // this mutator owes no
     // damage. Refused in the `h` view by the dispatch (bare `r` is off that

@@ -103,9 +103,10 @@ struct GuiTargetRender;
 //     group-rigidity justification at its site.
 // POST-CLAMP IDENTITY IS A SILENT NO-OP in both position twins: the clamped
 // target is compared against the current frame and an equal result writes
-// NOTHING — no undo push, no damage, no playback stop. That check is what makes
-// the keyboard stop rule's refusal gating (playback_lifecycle.h) EXACT for the
-// nudges, with no recorded deviation.
+// NOTHING — no undo push, no damage, and no stop of the body's own, which
+// sits past this check (the stop rule's THE BODIES KEEP THEIR OWN STOPS,
+// playback_lifecycle.h). The key's press has stopped a live play at its door
+// whatever this check answers (the same rule's EVERY KEY'S PRESS STOPS).
 //
 // This file is the type-free flesh SHARED BY THE TWO POSITION NUDGE TWINS, all of
 // it singleton-scoped: an identical guard prologue (which owns the collapse,
@@ -194,10 +195,11 @@ struct PositionNudgePrologue {
 // SINGLETON op on `focused`, bit-for-bit a singleton selection's.
 // THE PROLOGUE OWNS THE PRESS'S ONE PLAYBACK STOP, immediately ahead of the
 // collapse: past (1) every press acts — a 2+ press collapses and lands, a
-// singleton is past its wall and its step moves the marker — so the keyboard
-// stop rule (playback_lifecycle.h) demands the stop there for both shapes, and
-// the rule's refusal gating stays exact (a press that writes nothing refused
-// at (1) and stopped nothing).
+// singleton is past its wall and its step moves the marker — so the body's
+// own stop (the stop rule's THE BODIES KEEP THEIR OWN STOPS,
+// playback_lifecycle.h) stands there for both shapes, past the refusal at
+// (1). It finds nothing playing behind the key's door, where the press
+// stopped ahead of (1) (the same rule's EVERY KEY'S PRESS STOPS).
 // A 2+ press that then refuses at its wall in the twin keeps the collapse, the
 // land and the stop — the collapse is the press's own committed act,
 // not a prelude to the step (its damage is collapse_to_focused's own, so a

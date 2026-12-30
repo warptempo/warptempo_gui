@@ -48,11 +48,12 @@ struct GuiFlagEditor {
     // should stop on editor open. i don't use that workflow and never have";
     // enter_text_edit and enter_iter_bound_edit, the decision table at
     // stop_playback_for_modal_open's declaration); a write that changes a
-    // marker is a marker mutation and stops a live play (architect
-    // 2026-10-14, the keyboard stop rule at stop_playback_if_playing's
+    // marker is a marker mutation and keeps a stop of its own (architect
+    // 2026-10-14, the stop rule at stop_playback_if_playing's
     // declaration: commit_top_flag_edit and the label paste,
-    // paste_payload_onto_selection). The bound commit and the BPM form's
-    // field commit write session-only state outside the class.
+    // paste_payload_onto_selection, each behind an earlier stop, the
+    // editor's open's and the key's door's). The bound commit and the BPM
+    // form's field commit write session-only state and spell none.
     GuiPlaybackLifecycle& playback_lifecycle;
 
     GuiFlagEditor(AppState&             app_,

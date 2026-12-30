@@ -671,7 +671,7 @@ bool authoring_lock_drops_chord(const AppState& app, GuiKey key,
 // the LIVE tab's trim window and claims a window — TWO routes:
 //   * THE SWEEP (write_trim_from_sweep), whose PLAYBACK STOP fires at its
 //     first accepted write, idempotently across the gesture's later events
-//     (2026-07-30; the keyboard stop rule is at stop_playback_if_playing's
+//     (2026-07-30; the stop rule is at stop_playback_if_playing's
 //     declaration, playback_lifecycle.h), and whose release runs the shared
 //     commit tail (commit_trim_mutation);
 //   * the trim presets list's apply (trim_presets_apply,
@@ -942,10 +942,12 @@ struct GuiInputHandler {
     //     guard (on_key's play/pause arm) is a launch gate and yields to a
     //     standing act, and Shift+Space meets no gate ahead of start's stop.
     //     The roster's
-    //     synthesized chords (a key's tap) pass here too — BUT A PAIR
-    //     MEMBER'S TAP THAT IS NO ACT (architect 2026-12-01): one shown lit
-    //     is dropped at the tap's gate (ui_key_tap) and one whose value
-    //     stands returns at on_key's head, ahead of this call, so the
+    //     synthesized chords (a key's tap) pass here too, BEHIND THE KEY
+    //     TAP'S DOOR, WHICH HAS ENDED THE ACT ALREADY for every key but
+    //     Play (architect 2026-12-30, every key's press stops a live play:
+    //     ui_key_tap's stop, the one stop body); Play's two chords are the
+    //     excepted ones above. A PAIR MEMBER'S TAP SHOWN LIT (architect
+    //     2026-12-01) is dropped at that door and ends nothing, so the
     //     audition goes on.
     //   * on_button_press, above every claim (the caught fling's swallow,
     //     the veils, the lanes') — every press on the canvas surface. The PLAY
@@ -1895,14 +1897,41 @@ struct GuiInputHandler {
     // glyph index the key wore. Its refusals and its road are at the
     // definition.
     void ui_key_tap(int index, bool held, int glyph);
+    // A MENU'S OPEN'S DOOR (GuiUiCommand::Kind::MenuOpen; input_pointer.cpp,
+    // beside the key tap's): one of the main page's two menus' keys clicked,
+    // its popup opening. Its refusals and its one act, the stop of a live
+    // play, are at the definition.
+    void ui_menu_open();
     // THE ROSTER KEY'S ACT (input_pointer.cpp), what the tap runs once its
     // refusals have passed: `index` names the key, `glyph` is the glyph the
     // key wore at the tap, `held` the chrome's hold verdict.
     void run_roster_key(int index, int glyph, bool held);
+    // NO ROSTER KEY: the index the two veils below take for a menu's key,
+    // which is no roster key and which no overlay admits.
+    static constexpr int kNoRosterKey = -1;
     // THE ROSTER KEY'S VEIL (the terms at the definition): true while an
     // editor, an overlay that does not admit the key, or the progress page
-    // stands.
+    // stands. `index` a roster key's, or kNoRosterKey.
     bool roster_arm_veiled(int index) const;
+    // THE PAGE'S TERMS OF THE TWO DOORS, a key's tap's and a menu's open's,
+    // stated once (the definition): a contact on the canvas, a question, and
+    // the veil above. `index` a roster key's, or kNoRosterKey.
+    bool key_door_veiled(int index) const;
+    // THE DOOR'S STOP (the definition; the rule at GuiPlaybackLifecycle::
+    // stop_playback_if_playing's declaration, EVERY KEY'S PRESS STOPS): the
+    // one stop body run for an admitted tap of `b`, Play's own and an
+    // overlay's opener's left out. True where it met the user's play or the
+    // car's loop (the definition says why a standing A/B audition is not
+    // counted).
+    bool stop_play_at_key_door(RedesignButton b);
+    // THE DOOR'S STOP MET A PLAY (ui_key_tap, its one writer: raised around
+    // the one act the tap runs, lowered behind it): the admitted tap in hand
+    // found the user's play or the car's loop running and the door ended it
+    // ahead of the key's act. ONE READER, the skips' body
+    // (run_playhead_end_jump), whose refusal of a form that would change
+    // nothing counts the stop among the form's writes: the stop having run
+    // at the door, the body reads it here.
+    bool key_door_stopped_play_ = false;
     // A MATERIAL SCRUB'S GESTURE AS IT STANDS (on_ui_command's Scrub door,
     // its one writer and reader): the scrub's session, whether the knob's
     // taking paused a sounding transport, whether the knob has moved, and
@@ -3052,10 +3081,10 @@ private:
     //   allowlist admits `;` and the iteration lock inherits it; the `h`
     //   view refuses it.
     //     open_settings_page: the opener, open_project_picker's own guards
-    //       (a prompt, a standing picker, a load) and NO STOP OF A PLAY
-    //       (architect 2026-12-29: the one overlay whose open does not
-    //       stop, GuiPlaybackLifecycle::stop_playback_for_modal_open's
-    //       table), A DROPPED STREAM BROUGHT BACK FIRST (architect
+    //       (a prompt, a standing picker, a load) and ITS OWN SHARED MODAL
+    //       STOP past them (architect 2026-12-30, SETTINGS IS NO
+    //       EXCEPTION: GuiPlaybackLifecycle::stop_playback_for_modal_open's
+    //       table), A DROPPED STREAM BROUGHT BACK NEXT (architect
     //       2026-12-29, GuiPlayback::reopen_dropped_stream: the slider row is
     //       the connected output's, and the page's open is the press that
     //       may reopen), seated
@@ -3099,7 +3128,8 @@ private:
     //       its one road: row `index`'s handle on `stop` of the key's stops
     //       (settings_slider_stops), held or lifted. Held, the overlay's
     //       hold takes the value and nothing is written: the row shows it
-    //       and the device sounds it from the next tick. Lifted, the hold
+    //       and it is the engine's gain from the next tick (nothing of the
+    //       project's sounds under the page). Lifted, the hold
     //       ends and the value is committed through GuiSettingsEditor::
     //       apply_device_setting, the config's one write, made only for a
     //       changed value, and the row's
@@ -3157,8 +3187,8 @@ private:
     //       the same.
     //     return_to_settings_page: THE LIST'S RETURN, one body for its two
     //       roads — Cancel and the commit's tail: the page's rows
-    //       rebuilt under the SAME picker session (no new session, no stop
-    //       of a play), seated on the listed key's row (build_settings_page_rows),
+    //       rebuilt under the SAME picker session (no new session, and no
+    //       stop to spell: nothing plays under the page), seated on the listed key's row (build_settings_page_rows),
     //       its line the key's value as it now stands. A no-op unless a
     //       value list stands.
     //

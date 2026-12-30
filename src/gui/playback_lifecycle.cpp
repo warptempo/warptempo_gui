@@ -15,12 +15,11 @@ using RenderPlayerTransport = AppState::RenderPlayer::Transport;
 // DEVICE refusal has its card: a dead device is the one fact the screen
 // cannot show.
 
-// Gesture-stop: called by any handler that will move the
-// cursor (keys, button press, undo/redo, tab switch) — and by the two
-// keyboard TRIM MUTATIONS (2026-07-30), which stop without touching the
-// cursor at all.
-// WHICH KEYBOARD COMMANDS STOP is a ruling, stated once at the declaration (the
-// keyboard stop rule, playback_lifecycle.h); this comment owns only the teardown.
+// Gesture-stop: called by the key tap's door for every admitted press, by a
+// menu's open's, and by the bodies and the opens that keep a stop of their
+// own (the canvas's contacts, the modal opens, the car's, the tick's).
+// WHAT STOPS A LIVE PLAY is a ruling, stated once at the declaration (the
+// stop rule, playback_lifecycle.h); this comment owns only the teardown.
 // Stops the audio thread and DEACTIVATES the scanner. Once inactive the
 // scanner's value fields are stale by contract — no consumer reads them — so
 // nothing is snapped back.
@@ -31,7 +30,8 @@ using RenderPlayerTransport = AppState::RenderPlayer::Transport;
 // function is responsible for tearing down.
 void GuiPlaybackLifecycle::stop_playback_if_playing() {
     // THE A/B AUDITION SEQUENCE ENDS HERE, AHEAD OF THE GUARD (architect
-    // 2026-08-26): every caller of this body — a keyboard stop, a modal open,
+    // 2026-08-26): every caller of this body — a key's press at its door, a
+    // menu's open, a modal open,
     // a tab switch, the `h` entry, the S/T flip, a trim write, the scrub's stop
     // half, Space's stop edge, the tick's natural end — is an interrupt of the
     // four-play act by construction, so the clear lives INSIDE the one stop
@@ -60,7 +60,10 @@ void GuiPlaybackLifecycle::stop_playback_if_playing() {
     // proves it out of the source's. Every player stop — the pause, the
     // natural end, the Up act's unload, the close, the rebind ahead of the
     // next item — comes here and nowhere else, which is what keeps the
-    // keyboard stop rule and the fence-before-rebind ordering one body.
+    // stop rule and the fence-before-rebind ordering one body. (The key
+    // tap's door runs no stop under the player: the one tap it admits there
+    // is the opener's, the page's leave, GuiInputHandler::
+    // stop_play_at_key_door.)
     if (app.render_player.active) {
         if (!playback.is_playing() &&
             app.render_player.transport != RenderPlayerTransport::Live)
@@ -121,8 +124,9 @@ void GuiPlaybackLifecycle::stop_playback_if_playing() {
     // car's pause and Stop, and its Next past a once-through play's end,
     // seek_live_session_by), the waveform's placement and marker clicks, the
     // scrub's stop half ahead of its relaunch, the natural end and
-    // RESTRICT's edge (the tick's two), a modal open and every authoring
-    // stop of the keyboard stop rule above — and a stop of a play the user
+    // RESTRICT's edge (the tick's two), a modal open, a key's press at its
+    // door and every body's own stop of the stop rule (the declaration) —
+    // and a stop of a play the user
     // launched within kDisplayKeepAliveFastStopMs opens the brief window
     // past it, whatever stopped it: the panel drops the same after any
     // stop. The render player's and the score viewer's stops returned at
@@ -158,9 +162,8 @@ void GuiPlaybackLifecycle::stop_playback_if_playing() {
 
 // The one owner of the modal-open stop. See the declaration for the decision
 // table (every modal surface's open stops, the lane editors' included,
-// architect 2026-11-20, but the settings page's and its value list's,
-// architect 2026-12-29, which do not call this) and for the refusal-gating
-// rule every caller observes. Pure delegation by design:
+// architect 2026-11-20, and the settings page's, architect 2026-12-30) and
+// for the refusal-gating rule every caller observes. Pure delegation by design:
 // a modal open needs exactly the gesture stop's teardown and nothing more, so
 // this stays a name for a rule rather than a second mechanism.
 void GuiPlaybackLifecycle::stop_playback_for_modal_open() {

@@ -76,9 +76,9 @@ struct GuiPhaseResetMarkersOps {
     // to the blank bracket. It changes no map and no position: no render
     // trigger. A step that changed the bound re-lands its focus for the
     // keep-visible alone, the warp twin's own: on screen nothing moves, a
-    // reset found off screen is centered (architect 2026-12-29). IT STOPS A
-    // LIVE PLAY on a press that writes, the warp twin's own (architect
-    // 2026-12-30; the keyboard stop rule at stop_playback_if_playing's
-    // declaration).
+    // reset found off screen is centered (architect 2026-12-29). IT KEEPS A
+    // STOP OF ITS OWN ahead of the write, the warp twin's (architect
+    // 2026-12-30; the stop rule at stop_playback_if_playing's
+    // declaration), behind the key's door, where the press has stopped.
     GuiOpRefusal adjust_iter_bound_hops(MarkerCell side, int delta_hops);
 };

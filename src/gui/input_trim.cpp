@@ -320,8 +320,10 @@ void GuiInputHandler::commit_trim_mutation() {
 // from undo/redo history.
 //
 // THE ALREADY-FULL IDENTITY GUARD: a
-// Reset Trim over an already-maximized window stops nothing, repaints nothing and
-// triggers nothing, which keeps the refusal-gated stop rule.
+// Reset Trim over an already-maximized window repaints nothing and
+// triggers nothing, and the body's own stop sits inside the guard. (Its key's
+// hold has stopped a live play at its door either way: the stop rule at
+// GuiPlaybackLifecycle::stop_playback_if_playing's declaration.)
 // IT IS SILENT (architect 2026-08-31: no card): a benign one-dimensional
 // refusal already at
 // its state says nothing — in target view no scrim stands, so one glance
@@ -331,12 +333,12 @@ void GuiInputHandler::handle_trim_clear_both() {
     if (trim_is_full_window(app.trim, audio.total_frames())) {
         // Nothing to recover, nothing to say (the rule above).
     } else {
-        // A TRIM MUTATION STOPS A LIVE AUDITION, IN BOTH VIEWS — the keyboard stop
-        // rule at stop_playback_if_playing's declaration (playback_lifecycle.h).
-        // Inside the identity guard, so an already-full Reset Trim stops nothing
-        // (refusal-gated, like every claim's stop). Reset Trim is in the
-        // trim-mutation class by the same 2026-07-30 ruling that made it the
-        // maximizer.
+        // A TRIM MUTATION STOPS A LIVE AUDITION, IN BOTH VIEWS — the stop
+        // rule at stop_playback_if_playing's declaration (playback_lifecycle.h),
+        // its trim writers' own stop. Inside the identity guard, past the
+        // body's one refusal; behind the key's door it finds nothing playing.
+        // Reset Trim is a trim writer by the same 2026-07-30 ruling that made
+        // it the maximizer.
         playback_lifecycle.stop_playback_if_playing();
         reset_trim_to_full_window();
         viewport.invalidate_waveform_area();
@@ -422,7 +424,7 @@ bool GuiInputHandler::write_trim_from_sweep(int64_t anchor_source,
     if (app.trim.begin_frame == begin && app.trim.end_frame == end)
         return false;   // same pair: nothing to write, nothing to repaint
 
-    // A TRIM MUTATION STOPS A LIVE AUDITION, IN BOTH VIEWS (the keyboard stop
+    // A TRIM MUTATION STOPS A LIVE AUDITION, IN BOTH VIEWS (the stop
     // rule at stop_playback_if_playing's declaration, playback_lifecycle.h) —
     // past the refusals and immediately ahead of the first write, and
     // idempotent across the gesture's later events.

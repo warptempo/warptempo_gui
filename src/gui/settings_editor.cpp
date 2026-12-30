@@ -92,11 +92,10 @@ void GuiSettingsEditor::open(const std::string& key) {
     // `h` view's own load raise takes the same shape ("playback halts only
     // when the modal actually opens, so a refused open leaves a listening
     // session undisturbed"): a caller-side stop would make a refused open
-    // kill a live audition and open nothing. IT IS A REAL STOP: the
-    // settings page's own open stops nothing (architect 2026-12-29;
-    // GuiPlaybackLifecycle::stop_playback_for_modal_open's table), so a
-    // play found sounding under the page ends here, at the typed row's
-    // dialog, as at every editor's open.
+    // kill a live audition and open nothing. BEHIND ITS ONE CALLER IT FINDS
+    // NOTHING PLAYING: the settings page's own open has stopped (architect
+    // 2026-12-30; GuiPlaybackLifecycle::stop_playback_for_modal_open's
+    // table); it stays for the opener's shape, as at every editor's open.
     playback_lifecycle.stop_playback_for_modal_open();
     text_editor::enter(app.settings_editor,
                        /*target=*/0,

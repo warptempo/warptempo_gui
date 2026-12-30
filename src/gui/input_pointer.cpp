@@ -4709,17 +4709,72 @@ void GuiInputHandler::tick_face_fades() {
     paint_handler.damage_lane_hovers();
 }
 
+// DOES AN OVERLAY STAND OVER THE ROWS (the render player, the picker in any
+// of its contents, the score viewer)? The veil's term below and the door's
+// stop's (stop_play_at_key_door).
+static bool roster_overlay_stands(const AppState& app) {
+    return app.render_player.active || app.picker.active ||
+           score_viewer_stands(app);
+}
+
 // THE ROSTER KEY'S VEIL (the declaration): a tap is dropped under an editor,
 // under an overlay that does not admit the key (overlay_admits_button: its
-// lit opener alone) and under the progress page. The
-// question's veil is ui_key_tap's own term beside it.
+// lit opener alone; a menu's key, kNoRosterKey, is no opener and none admits
+// it) and under the progress page. The
+// question's veil is key_door_veiled's own term beside it.
 bool GuiInputHandler::roster_arm_veiled(int index) const {
     const bool overlay_refuses =
-        (app.render_player.active || app.picker.active ||
-         score_viewer_stands(app)) &&
-        !overlay_admits_button(app, static_cast<RedesignButton>(index));
+        roster_overlay_stands(app) &&
+        (index == kNoRosterKey ||
+         !overlay_admits_button(app, static_cast<RedesignButton>(index)));
     return keyboard_modal_editor_active() || overlay_refuses ||
            app.batch_progress.active;
+}
+
+// THE PAGE'S TERMS OF THE TWO DOORS (the declaration), a key's tap's
+// (ui_key_tap) and a menu's open's (ui_menu_open), the one statement: A
+// CONTACT ON THE CANVAS (no key arrives while a touch is down — the touch
+// window has one owner, GuiInputCore::touch_down — which the chrome's layout
+// keeps by sending every further pointer of a gesture to the canvas,
+// motion-event splitting off on its root, and this keeps at the door), A
+// QUESTION, and THE KEY'S VEIL (roster_arm_veiled: an editor, an overlay,
+// the progress page) — a surface raised while the tap was in flight.
+bool GuiInputHandler::key_door_veiled(int index) const {
+    if (gui.touch_contact_active()) return true;
+    return app.prompt.active || roster_arm_veiled(index);
+}
+
+// THE DOOR'S STOP (the declaration; EVERY KEY'S PRESS STOPS A LIVE PLAY,
+// architect 2026-12-30, the rule and his words at GuiPlaybackLifecycle::
+// stop_playback_if_playing's declaration): the one stop body, which takes
+// the user's play, the car's loop and the A/B audition alike, run by
+// ui_key_tap for every tap it admits, ahead of the key's act, so a tap, a
+// hold, each step of a held key's run and a menu's row stop alike, and a key
+// added to the roster inherits it. TWO TAPS IT LEAVES ALONE:
+//   * PLAY'S, tap and hold: the play is that key's own act. Its tap is the
+//     toggle (GuiPlaybackLifecycle::toggle_playback), which a stop ahead of
+//     it would turn into a relaunch; its hold starts the A/B audition or
+//     ends a standing one, and a hold the audition's preflight refuses
+//     leaves a play it found running (GuiAbAudition::start).
+//   * THE OPENER'S UNDER ITS OVERLAY, the one tap an overlay admits, the
+//     page's leave: nothing of the project's plays under an overlay (every
+//     overlay's open stops, the modal-open stop's table), and under the
+//     render player and the score viewer the stop body is the page's own
+//     transport's pause (its forks), a sound that is the page's and whose
+//     end the leave decides itself.
+// THE ANSWER, the tap's key_door_stopped_play_, IS THE PLAY THE KEY'S OWN
+// BODY WOULD HAVE READ LIVE: the scanner running with no A/B audition
+// standing, the user's play or the car's loop. A standing audition is not in
+// it: the hands-off rule ends one ahead of every key's body (on_key's head,
+// end_audition_for_press), so no body reads one live, and the skips'
+// actionability, the answer's one reader, never counted it.
+bool GuiInputHandler::stop_play_at_key_door(RedesignButton b) {
+    if (b == RedesignButton::TransportPlayStop) return false;
+    if (roster_overlay_stands(app)) return false;
+    const bool met = app.playhead_scanner_active &&
+                     !audition_sequence_standing(app);
+    playback_lifecycle.stop_playback_if_playing();
+    return met;
 }
 
 // THE ROSTER KEY'S ACT (the declaration names the arguments), what
@@ -4841,13 +4896,10 @@ void GuiInputHandler::run_roster_key(int index, int glyph, bool held) {
 //     runs, so a tap on a face the key has since left asks for an act that
 //     has already happened or no longer exists — the Stop of an audition
 //     that ended by itself, Save's Pull or Check once the status has moved;
-//   * A CONTACT ON THE CANVAS: no key arrives while a touch is down — the
-//     touch window has one owner (GuiInputCore::touch_down) — which the
-//     chrome's layout keeps by sending every further pointer of a gesture to
-//     the canvas (motion-event splitting off on its root), and this keeps at
-//     the door;
-//   * THE VEILS: a question, and the key's veil (roster_arm_veiled) — a
-//     surface raised while the tap was in flight;
+//   * THE PAGE'S TERMS (key_door_veiled, their one statement, shared with a
+//     menu's open): a contact on the canvas, a question, and the key's veil
+//     (an editor, an overlay that does not admit the key, the progress
+//     page);
 //   * A PAIR MEMBER SHOWN LIT (architect 2026-12-01; the pairs' one
 //     statement at redesign_button_enabled's view-pair arm): this seat
 //     answers the member the user saw checked, whatever stands now — the
@@ -4865,17 +4917,45 @@ void GuiInputHandler::run_roster_key(int index, int glyph, bool held) {
 // (KeyRunEnd) are told to the target render by the command door ahead of
 // this one, whatever this door decides (on_ui_command; GuiTargetRender's
 // THE HELD KEY'S RUN: the preview's render waits for the release).
+// AN ADMITTED TAP STOPS A LIVE PLAY, HERE, AHEAD OF ITS ACT (architect
+// 2026-12-30: "If I'm pressing buttons, I'm expecting audio to stop";
+// stop_play_at_key_door, with the two taps it leaves alone). THE PRESS IS
+// THE STOP: past this line the key's act answers for itself, and one that
+// then refuses inside its body, a card or a silent return, has stopped the
+// play all the same. A TAP THIS DOOR REFUSES STOPS NOTHING: a greyed key
+// stays greyed and does nothing, a pair's lit member likewise.
 void GuiInputHandler::ui_key_tap(int index, bool held, int glyph) {
     if (index < 0 || index >= kRedesignButtonCount) return;
     if (!ui_snapshot_key_published_live(index)) return;
     if (glyph != redesign_button_glyph(app, static_cast<RedesignButton>(index)))
         return;
-    if (gui.touch_contact_active()) return;
-    if (app.prompt.active || roster_arm_veiled(index)) return;
+    if (key_door_veiled(index)) return;
     if (roster_key_is_pair_member(static_cast<RedesignButton>(index)) &&
         ui_snapshot_key_published_lit(index))
         return;
+    key_door_stopped_play_ =
+        stop_play_at_key_door(static_cast<RedesignButton>(index));
     run_roster_key(index, glyph, held);
+    key_door_stopped_play_ = false;
+}
+
+// A MENU'S OPEN (architect 2026-12-30; GuiUiCommand::Kind::MenuOpen,
+// ui_command.h): one of the main page's two menus' keys was clicked and its
+// popup is opening (MainPageSurface.java's THE TWO MENUS). A menu's key is
+// no roster key, so no tap of it passes ui_key_tap; ITS PRESS STOPS A LIVE
+// PLAY AS EVERY KEY'S DOES, and that is all this door does: no act, no
+// camera, no selection. ITS REFUSALS ARE THE PAGE'S TERMS OF A KEY'S TAP
+// (key_door_veiled, asked for no roster key: a contact on the canvas, a
+// question, an editor, any overlay, the progress page), where it stops
+// nothing. It carries no key's bits to judge: the chrome enables a menu's
+// key exactly where a row of it is live, and Android delivers no click to
+// a disabled button. PLAY'S OWN EXCEPTION HAS NO PART HERE (no menu holds
+// Play), so the stop is the one stop body whole. A row then tapped is its
+// roster key's tap, through ui_key_tap; the popup's dismissal with no row
+// taken sends nothing.
+void GuiInputHandler::ui_menu_open() {
+    if (key_door_veiled(kNoRosterKey)) return;
+    playback_lifecycle.stop_playback_if_playing();
 }
 
 // N2, THE STOP THAT PLAYS (architect 2026-11-17: "add the two lines - i

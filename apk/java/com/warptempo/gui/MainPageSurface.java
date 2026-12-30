@@ -93,8 +93,14 @@ import java.util.Set;
  * default icon button and wears its glyph's filled face alone. A ROW IS ITS
  * ROSTER KEY'S TAP (UiCommands.keyTap with the glyph the key wears), enabled
  * where the key is live and checked where it is lit, as the KEYS model stood
- * when the menu opened; the native side learns nothing of a menu, and its
- * door judges the tap as any key's (GuiInputHandler::ui_key_tap). A KEY'S
+ * when the menu opened, and the native door judges the tap as any key's
+ * (GuiInputHandler::ui_key_tap). THE MENU'S OWN KEY TELLS THE NATIVE SIDE ONE
+ * THING, ITS PRESS (architect 2026-12-30: "If I'm pressing buttons, I'm
+ * expecting audio to stop"): UiCommands.menuOpen, sent once at the click as
+ * the popup opens (Family.show), which stops a live play as every key's
+ * press does and does nothing else (GuiInputHandler::ui_menu_open); the
+ * native side learns nothing more of a menu, neither which one opened nor
+ * its dismissal with no row taken. A KEY'S
  * TWIN LIVES ON ITS HOLD ALONE (architect 2026-11-29), so only a twin whose
  * key is itself a menu's row is a row, sent held and enabled where the key's
  * hold line stands: Paste State. A menu's key is live where any of its rows
@@ -622,6 +628,10 @@ final class MainPageSurface implements UiSurface {
         void show() {
             final UiModels.Keys keys = hub.latest(UiModels.Keys.class);
             if (keys == null || roster == null) return;
+            // THE KEY'S PRESS IS TOLD, once, as the popup opens (the class
+            // comment's THE TWO MENUS: it stops a live play, as every key's
+            // press does); the dismissal with no row taken tells nothing.
+            UiCommands.menuOpen();
             // THE MENU IS APPCOMPAT'S PopupMenu AS IT COMPOSES ITSELF (its
             // two-argument constructor: a MenuBuilder shown by a
             // MenuPopupHelper on the anchor under the theme's popupMenuStyle,

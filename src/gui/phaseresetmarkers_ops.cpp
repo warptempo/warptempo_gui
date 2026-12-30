@@ -484,8 +484,8 @@ GuiOpRefusal GuiPhaseResetMarkersOps::nudge_selected_phase_resets(
         position_nudge_landing(app, audio, orig_f, step);
     // POST-CLAMP IDENTITY IS A SILENT NO-OP: a press already resting on its wall
     // (or one whose step resolved to the same frame) writes NOTHING — no
-    // undo push, no damage, no playback stop. This is what makes the keyboard stop
-    // rule's refusal gating exact for the nudges.
+    // undo push, no damage (the key's press has stopped a live play at its
+    // door, the stop rule at stop_playback_if_playing's declaration).
     // AND IT IS SILENT (2026-08-31), the warp twin's rule verbatim —
     // a benign one-dimensional refusal already at its state says nothing, the
     // unmoved flag being its own answer.
@@ -632,8 +632,9 @@ GuiOpRefusal GuiPhaseResetMarkersOps::adjust_iter_bound_hops(
     // THE STEP STOPS A LIVE PLAY (architect 2026-12-30: "we make the bound
     // step stop a live play for symmetry"), the warp twin's clause: past every
     // exit above — the refusal block, the tie's card, the wall's silent no-op
-    // and the two belts — and ahead of the write, so a press that writes
-    // nothing stops nothing.
+    // and the two belts — and ahead of the write: the body's own stop, the
+    // key's press having stopped at its door (the stop rule at
+    // stop_playback_if_playing's declaration).
     playback_lifecycle.stop_playback_if_playing();
     app.phaseresetmarkers.markers_mut() = std::move(proposed);
     // The marker lane repaints its cells — the store's generation moved, so

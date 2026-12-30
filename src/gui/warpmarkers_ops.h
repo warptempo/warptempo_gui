@@ -229,11 +229,11 @@ struct GuiWarpMarkersOps {
     // by direction of travel — ONE cent per bare keypress (no modifier is a
     // magnitude, 2026-11-08; gui_input.h's THE ARROW STEP). With a 2+
     // selection it dispatches to the all-or-nothing group step below.
-    // BOTH ARMS STOP A LIVE PLAY on a press that writes (architect
+    // BOTH ARMS KEEP A STOP OF THEIR OWN (architect
     // 2026-10-14): the cent step is a marker mutation
-    // (the keyboard stop rule, at stop_playback_if_playing's declaration in
-    // playback_lifecycle.h), each arm stopping past its refusals and ahead of
-    // its first write.
+    // (the stop rule, at stop_playback_if_playing's declaration in
+    // playback_lifecycle.h), each arm's past its refusals and ahead of
+    // its first write, behind the key's door, where the press has stopped.
     GuiOpRefusal adjust_tempo_cents(int64_t delta_cents);
     // THE VERTICAL ARROWS' SECOND STEP BODY (architect 2026-09-04): steps one
     // bound of the focused marker's iteration bracket — `side` Lower or Upper,
@@ -255,10 +255,11 @@ struct GuiWarpMarkersOps {
     // target-view refusal — a bracket is target-legal. A step that changed
     // the bound re-lands its focus for the keep-visible alone: on screen
     // nothing moves, a focus found off screen is centered (architect
-    // 2026-12-29; the definition's head). IT STOPS A LIVE PLAY on a press
-    // that writes, past its refusals and ahead of the write (architect
+    // 2026-12-29; the definition's head). IT KEEPS A STOP OF ITS OWN, past
+    // its refusals and ahead of the write (architect
     // 2026-12-30: "we make the bound step stop a live play for symmetry"; the
-    // keyboard stop rule at stop_playback_if_playing's declaration).
+    // stop rule at stop_playback_if_playing's declaration), behind the key's
+    // door, where the press has stopped.
     GuiOpRefusal adjust_iter_bound_cents(MarkerCell side, int64_t delta_cents);
     // THE POSITION NUDGE, the Left / Right nudge of SOURCE view (the
     // dispatch picks it where horizontal_gesture_warps, app_state.h, is

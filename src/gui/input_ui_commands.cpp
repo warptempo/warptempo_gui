@@ -27,7 +27,9 @@
 // (GuiCameraFlight::run_step), which paces what the step moves on the
 // canvas in place of a spring: the map's blend's share, the camera, a
 // flag's Move (canvas_scroll.h's THE PACED SHARE); the run's end tells
-// them nothing.
+// them nothing. A MENU'S OPEN IS THE THIRD WITH NO SESSION (MenuOpen: the
+// main page's two menus' keys, no roster keys): its door, ui_menu_open
+// beside the key tap's, stops a live play and acts on nothing else.
 
 #include "input_handler.h"
 
@@ -92,6 +94,14 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
     // run: `a` names the key and is not read.
     case Kind::KeyRunEnd:
         target_render.key_run_ended();
+        return;
+
+    // A MENU'S OPEN: its door (ui_menu_open, input_pointer.cpp, beside the
+    // key tap's, whose page terms it shares), which stops a live play and
+    // does nothing else. Like the run's end it reaches here with no camera
+    // act around it (main.cpp's hook says why).
+    case Kind::MenuOpen:
+        ui_menu_open();
         return;
 
     // A QUESTION'S ANSWER: the live question's session, and Cancel's '\x1b'
@@ -173,7 +183,7 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
     // QUESTION OR THE PROGRESS PAGE THE PAGE TAKES NO ACT, as a row's tap
     // takes none, AND THE END STILL LETS THE HANDLE GO, committing nothing:
     // the hold never outlives its drag (AppState::FolderOverlay::
-    // slider_hold), so the row and the sound are the config's value again.
+    // slider_hold), so the row and the gain are the config's value again.
     case Kind::RowSlide: {
         if (!folder_overlay::stands(app) ||
             app.folder_overlay.listing != cmd.session)

@@ -105,9 +105,11 @@ PositionNudgePrologue position_nudge_prologue(
     // land sitting at the CALLER of collapse_to_focused because the site that
     // hands the marker lane a focus is the site that owes it a land.
     // The step every caller runs after this is therefore always the singleton op.
-    // THE PRESS'S STOP — the collapse-to-point class of the keyboard stop rule
-    // (architect 2026-07-30, stated at stop_playback_if_playing's declaration,
-    // playback_lifecycle.h), placed by that rule's refusal gating: past
+    // THE BODY'S OWN STOP (architect 2026-07-30: a command that collapses
+    // the selection to its point form takes the playhead with it; the stop
+    // rule's THE BODIES KEEP THEIR OWN STOPS, at stop_playback_if_playing's
+    // declaration, playback_lifecycle.h; the key's press has stopped at its
+    // door ahead of this body), placed past the body's refusals: past
     // marker_nudge_actionable EVERY PRESS ACTS — a 2+ press collapses and lands
     // below, and a singleton's wall was the predicate's last term, so its step
     // moves the marker (a landing equals its origin only at the wall the step

@@ -916,12 +916,12 @@ void GuiFlagEditor::commit_top_flag_edit() {
     const bool canonical_changed = commit->canonical_changed;
 
     // A COMMIT THAT CHANGES THE MARKER IS A MARKER MUTATION AND STOPS (architect
-    // 2026-10-14, the keyboard stop rule at stop_playback_if_playing's
+    // 2026-10-14, the stop rule at stop_playback_if_playing's
     // declaration): past the refusal above and ahead of the write, and only on
     // a changed commit. The open already stopped play (architect 2026-11-20;
     // stop_playback_for_modal_open's decision table) and nothing
     // starts one under the editor, so this finds nothing to stop; it stays as
-    // the keyboard stop rule's site on the changed write, the shape the label
+    // the body's own stop on the changed write, the shape the label
     // paste's stop shares (paste_payload_onto_selection).
     if (canonical_changed) playback_lifecycle.stop_playback_if_playing();
     // Capture pre-state for undo BEFORE mutating.
@@ -965,9 +965,11 @@ void GuiFlagEditor::commit_top_flag_edit() {
 // over-capacity card, or the commit's "Edit rejected: …" — and the store
 // stands untouched. A marker whose line already says the pasted one moves
 // no serialized field, and A PASTE THAT CHANGES NO MARKER writes nothing: no
-// undo entry, no stop, no damage. Otherwise ONE UNDO ENTRY covers the whole
-// act, a marker mutation that stops a live play as the editor's changed
-// commit does, with that commit's tail (payload_commit_tail: the dirty
+// undo entry, no damage. Otherwise ONE UNDO ENTRY covers the whole
+// act, a marker mutation with a stop of its own as the editor's changed
+// commit has (the key's hold has stopped a live play at its door either
+// way, the stop rule at GuiPlaybackLifecycle::stop_playback_if_playing's
+// declaration), with that commit's tail (payload_commit_tail: the dirty
 // mark, the lanes' repaint, the target-view re-warp and the focus's
 // re-land, the render trigger). THE SELECTION, THE FOCUS AND THE PLAYHEAD
 // STAND: nothing here selects or moves (the re-land is a translation onto
@@ -1016,7 +1018,8 @@ void GuiFlagEditor::paste_payload_onto_selection(
     if (!changed) return;
 
     // A PASTE THAT CHANGES A MARKER IS A MARKER MUTATION AND STOPS, the
-    // editor's changed commit's own rule (above), ahead of the write.
+    // editor's changed commit's own rule (above), ahead of the write: the
+    // body's own stop, behind the key's door's.
     playback_lifecycle.stop_playback_if_playing();
     std::vector<GuiWarpMarker> pre_state = mv_const;
     app.warpmarkers.markers_mut() = std::move(proposed);

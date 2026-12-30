@@ -3355,8 +3355,9 @@ inline constexpr int kAuditionSwitchGapMs = 650;
 //         edge (2026-08-31 — a press that finds the act standing routes into
 //         this body from GuiAbAudition::start, so the chord that starts the
 //         act is the chord that ends it, and the press is a CALLER here rather
-//         than a new owner), every keyboard stop under
-//         the keyboard stop rule, the modal-open stop (every editor and
+//         than a new owner), every stop under
+//         the stop rule (a key's press at its door, a menu's open, the
+//         bodies' own), the modal-open stop (every editor and
 //         question), the A/B tab switch by any route (the tab pair and the
 //         acts that run it, undo/redo's tab restore), the `h`
 //         view's entry, the S/T flip, every trim write, the scrub's stop half,
@@ -7965,8 +7966,9 @@ struct AppState {
         // and cleared at its lift, which commits that value
         // (GuiInputHandler::settings_page_slide, the RowSlide door's body,
         // its one writer). WHILE IT STANDS the row shows this value in the
-        // place of the config's (write_overlay) and the device sounds it
-        // (sounding_playback_trim_tenths, settings_editor.h); THE CONFIG
+        // place of the config's (write_overlay) and the engine's gain is it
+        // (sounding_playback_trim_tenths, settings_editor.h; nothing of the
+        // project's sounds under the page, whose open stopped); THE CONFIG
         // KEEPS ITS OWN VALUE UNTIL THE LIFT. IT CANNOT OUTLIVE ITS DRAG:
         // the surface sends ONE END A TRACKED TOUCH ON AN ENABLED SLIDER
         // WHOSE HOLDER IS BOUND TO A ROW, at its lift or its cancel,
@@ -7981,7 +7983,7 @@ struct AppState {
         // already lost it with the overlay that held it, and so has one
         // whose OUTPUT WENT AWAY under the pen (`trim_output` below, whose
         // follow ends the hold and mints the listing, so the greyed row
-        // needs no End). Either way the row and the sound are the config's
+        // needs no End). Either way the row and the gain are the config's
         // value again.
         struct SliderHold {
             int         row = -1;
@@ -11798,7 +11800,10 @@ GuiTrimFlag playhead_skip_trim_flag(const AppState& a, const GuiAudio& audio,
 // 2026-08-30, the twin rule) — the jump acts' one refusal owner and the two
 // SKIP buttons' face term,
 // defined in viewport.cpp beside the landing arithmetic it composes. TRUE iff the press would do something: a live
-// transport session (the press stops it — transport_session_live), a
+// transport session (the press stops it — transport_session_live; AT THE
+// KEY'S DOOR, ahead of the body, architect 2026-12-30, so the main page's
+// body reads this term as the door met it, GuiInputHandler::
+// key_door_stopped_play_, and the face reads it live), a
 // selection other than the one the act leaves — a trim flag's selection
 // (AppState::trim_flag_selected) other than the flag the act selects
 // (playhead_skip_trim_flag, None where it selects none; architect
@@ -15455,12 +15460,14 @@ inline bool redesign_button_enabled(const AppState& a,
         // pairs pop, let's follow the spec"). Source / Target, Warp / Phase
         // Reset and A / B are each a single-selection group whose selection
         // is required, and a press on its checked member DOES NOTHING: no
-        // switch, no stop of play, a standing A/B audition goes on. TWO SEATS
-        // answer it: the tap's gate drops a tap on a member LAST PUBLISHED
-        // LIT (GuiInputHandler::ui_key_tap, ON SCREEN IS AS PUBLISHED), and
-        // on_key's head returns on a member shown unlit whose value has come
-        // to stand meanwhile (selector_names_standing_value,
-        // input_handler.cpp). By
+        // switch, no stop of play, a standing A/B audition goes on: the
+        // tap's gate drops a tap on a member LAST PUBLISHED
+        // LIT (GuiInputHandler::ui_key_tap, ON SCREEN IS AS PUBLISHED). A
+        // SECOND SEAT answers a member shown unlit whose value has come
+        // to stand meanwhile: on_key's head returns on it, switching nothing
+        // (selector_names_standing_value, input_handler.cpp), behind the
+        // door's stop, which that tap, admitted on the face it was shown,
+        // has run (architect 2026-12-30, the press is the stop). By
         // the truthful rule a key whose press is a no-op greys; Material's
         // selected segment is enabled and checked, its press inert (Material
         // Components 1.14.0, MaterialButtonToggleGroup.checkInternal: with

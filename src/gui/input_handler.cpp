@@ -64,7 +64,11 @@ static void card_op_refusal(GuiNotifications& notifications,
 // lit. The bare selector whose value already stands —
 // 1 / 2 the audio view, 3 / 4 the markers view, 5 / 6 the tab — is no act at
 // all, so on_key returns on it AHEAD OF EVERYTHING: no switch, no stop of
-// play, a standing A/B audition goes on and a double-tap candidate stays.
+// this body's and a double-tap candidate stays. (The tap that reaches here
+// was admitted at its door on a face shown unlit, so the door has stopped a
+// live play, a standing A/B audition with it: the press is the stop,
+// GuiInputHandler::ui_key_tap; a member shown lit is refused there and stops
+// nothing.)
 // Its one road is the pairs' tap (run_roster_key), and every state where a
 // gate below would answer the chord otherwise drops that tap first at
 // ui_key_tap: a veil, a modal page, an editor, and the grid iterations lamp,
@@ -1556,8 +1560,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // `key=value` rows in the folder overlay, a row's tap opening its value's
     // sub-page or value list, a slider key's row taking no tap and its
     // slider acting in place (open_settings_page, the contract at the
-    // declaration). The page's open stops no play (architect 2026-12-29;
-    // the decision table at GuiPlaybackLifecycle::
+    // declaration). The page's open stops a live play as every overlay's
+    // does (architect 2026-12-30; the decision table at GuiPlaybackLifecycle::
     // stop_playback_for_modal_open). THE KEY REACHES THE OPENER ON A LOCKED TAB
     // AND UNDER GRID ITERATIONS (read_only_key_blocked's is_settings_page,
     // which the iteration gate inherits): the lock governs the keys, not the

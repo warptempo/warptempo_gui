@@ -105,7 +105,7 @@
 //    always (READ AT THE LAUNCH, at kSettingsEditorKeys); playback_trims at
 //    once, no card: the tick hands the engine the struct's value at its
 //    next pass (main.cpp's refresh_playback_trim), the value a held handle
-//    was sounding already where a tick fell inside its hold (THE SLIDER
+//    had seated already where a tick fell inside its hold (THE SLIDER
 //    KEYS, below).
 // NO LOCK REFUSES A COMMIT HERE (architect 2026-09-04: the lock governs the
 // keys, not the surface): read-only protects the piece's authored content,
@@ -261,17 +261,21 @@ inline bool settings_key_has_value_list(std::string_view key) {
 // slider alone acts, by the RowSlide command
 // (GuiInputHandler::settings_page_slide). LIVE, AND WRITTEN AT THE LIFT:
 // the value the held handle stands on is in force from the next tick — the
-// row's value line shows it and the device sounds it, both off the handle's
+// row's value line shows it and the engine's gain is it, both off the handle's
 // hold (AppState::FolderOverlay::slider_hold, where the rule that it cannot
 // outlive its drag is stated; the tick reads the hold as it stands, so of
 // several values taken between two ticks the last alone is shown and
-// sounded) — and THE DEVICE CONFIG IS WRITTEN AT THE LIFT ALONE, ONCE, AND
+// seated) — and THE DEVICE CONFIG IS WRITTEN AT THE LIFT ALONE, ONCE, AND
 // ONLY FOR A CHANGED VALUE (a handle lifted on the value the key holds
 // writes nothing), through apply_device_setting, the device keys' one body,
 // no card on success. Material's own rule for the component (Sliders,
 // Guidelines, read): "Changes made with sliders must take effect
 // immediately, so people can understand the effects of their selection as
-// they're moving the slider". THE ROW IS THE CONNECTED OUTPUT'S (architect
+// they're moving the slider". THE GAIN IS SET AT REST AND HEARD AT THE NEXT
+// PLAY (architect 2026-12-30, SETTINGS IS NO EXCEPTION: the page's open
+// stops a live play as every key's press and every overlay's open do, and
+// nothing of the project's sounds under it; his words at
+// GuiPlaybackLifecycle::stop_playback_for_modal_open's table). THE ROW IS THE CONNECTED OUTPUT'S (architect
 // 2026-12-29: "So this is a per device key. I'm only interested in Bluetooth
 // devices"): `playback_trims` holds one trim per Bluetooth output, and the
 // row, its value and its handle are the trim of THE OUTPUT THE STREAM STANDS

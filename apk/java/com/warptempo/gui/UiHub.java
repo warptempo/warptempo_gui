@@ -59,7 +59,7 @@ import java.util.List;
  * </ul>
  *
  * <p>THE WAY BACK is UiCommands, one static typed method per command, called
- * on the UI thread: keyTap, answer, overlayAct, rowTap, rowSlideMove /
+ * on the UI thread: keyTap, menuOpen, answer, overlayAct, rowTap, rowSlideMove /
  * rowSlideEnd, cardDismiss, progressCancel, editorCommit, editorCancel,
  * scrubBegin / scrubMove / scrubEnd. EVERY COMMAND OF A PAGE CARRIES THE
  * SESSION OF THE MODEL THE VIEW WAS BUILT FROM (UiCommands' class comment

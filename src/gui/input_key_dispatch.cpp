@@ -1377,9 +1377,11 @@ void GuiInputHandler::open_history_mode_fresh() {
     // from inside — it would play on under a view that offers no transport at
     // all. THE OWNER IS THIS ENTRY OWNER rather than the toggle's arm, for the
     // reason everything else about a visit lives here: a future second entry
-    // inherits the whole shape. It is REFUSAL-GATED like every other stop in the
-    // product (the rule at stop_playback_if_playing) — below init()'s
-    // UNAVAILABLE return, so a mode that does not open silences nothing.
+    // inherits the whole shape. It sits past the body's refusal, as every
+    // body's own stop does (the stop rule at stop_playback_if_playing's
+    // declaration) — below init()'s UNAVAILABLE return. The History key's
+    // press has stopped at its door either way, so this finds nothing
+    // playing on that road.
     playback_lifecycle.stop_playback_if_playing();
     // THE ENTRY PUTS OUT TRIM AND ADD SEL (architect 2026-11-25;
     // GuiInputHandler::darken_sweep_lamps): the view arrives with no sweep
@@ -2209,11 +2211,11 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
     // for Left / Right). Each is the live arm's gesture read against the
     // mode's own data — the diff-flag list and the mode's own focus — never the
     // live-marker machinery, which navigates by markers the lane is not showing.
-    // THEY KEEP THE LIVE ARMS' PLAYBACK REGIME: a keyboard command that
-    // commits a new cursor position stops a live audition (the keyboard stop
-    // rule at stop_playback_if_playing, whose cursor-moving navigation class
-    // names Home/End and the Tab family) and writes through the movement
-    // owners. That is where they part from the mode's diff-flag CLICK on the
+    // THEY KEEP THE LIVE ARMS' PLAYBACK REGIME: a body that
+    // commits a new cursor position keeps a stop of its own (the stop
+    // rule at stop_playback_if_playing's declaration, THE BODIES KEEP THEIR
+    // OWN STOPS: the skips, the walk, the center command) and writes through
+    // the movement owners. That is where they part from the mode's diff-flag CLICK on the
     // STOP alone — the click lands through the same owner, and it is the stop
     // it deliberately omits.
     // THE STOP HALF HAS NO REACHABLE PRODUCER IN HERE, and is kept anyway:
@@ -6419,13 +6421,14 @@ void GuiInputHandler::cancel_reopen_close() {
 // project picker's own guards, for its reasons: a prompt veils everything, a
 // standing picker is what is already on screen (its router answers `;` with
 // the close before this body is reached), and a load has no window to paint
-// a page into. THE OPEN STOPS NO PLAY (architect 2026-12-29: he plays on the
-// main page, opens Settings, and hears the playback trim as the handle
-// moves; the one overlay whose open does not stop, the decision table at
-// GuiPlaybackLifecycle::stop_playback_for_modal_open, where the reason and
-// what a play found sounding meets under the page are stated). Every return
-// to the page is this same open or the value list's rebuild, and neither
-// stops. A DROPPED STREAM IS BROUGHT BACK HERE, ahead of the rows (architect
+// a page into. THE OPEN STOPS A LIVE PLAY, AS EVERY OVERLAY'S DOES
+// (architect 2026-12-30, SETTINGS IS NO EXCEPTION: the shared modal stop,
+// past the guards, the decision table and his words at
+// GuiPlaybackLifecycle::stop_playback_for_modal_open), so the playback trim
+// its slider sets is set at rest. Behind the Settings key's door the stop
+// finds nothing playing, and on the line editor's return it rides the stop
+// the editor's open took; the value list's return is a rebuild under the
+// page's standing session and spells none. A DROPPED STREAM IS BROUGHT BACK HERE, ahead of the rows (architect
 // 2026-12-29; GuiPlayback::reopen_dropped_stream, the rule: a stream that
 // stands is left alone, a released one stays closed), so the slider's row
 // meets the output connected now. A
@@ -6437,6 +6440,7 @@ void GuiInputHandler::open_settings_page(std::string_view seat_key) {
     if (picker_active()) return;
     if (app.loading) return;
 
+    playback_lifecycle.stop_playback_for_modal_open();
     playback.reopen_dropped_stream();
     app.picker.active  = true;
     app.picker.session = text_editor::next_session_id();
@@ -6511,8 +6515,9 @@ void GuiInputHandler::build_settings_page_rows(std::string_view seat_key) {
 // page"): the list is a SUB-PAGE of the settings page. Its two roads —
 // Cancel (the OverlayAct door, run_overlay_button) and a value's commit
 // (value_list_commit's tail) — both land here: THE PAGE'S
-// ROWS ARE REBUILT under the SAME picker session (no new session, no
-// stop of a play, the Settings key lit throughout), SEATED ON `seat_key`'s ROW,
+// ROWS ARE REBUILT under the SAME picker session (no new session, the
+// Settings key lit throughout; nothing plays under the page, whose open
+// stopped), SEATED ON `seat_key`'s ROW,
 // the key the list was showing, whose text is its line as it now stands.
 // The way out of the whole panel is the opener's, bare `;` and the Settings
 // key's tap (route_picker_key). The key is taken by value: the rebuild
@@ -6534,8 +6539,8 @@ void GuiInputHandler::return_to_settings_page(std::string seat_key) {
 // LIST IS SWAPPED IN,
 // in place, under this same picker session (build_value_list_rows), a
 // sub-page whose commit and Cancel return to this page
-// (return_to_settings_page); the list's swap-in stops no play either,
-// being the page's own sub-page and no editor (the decision table at
+// (return_to_settings_page); the list's swap-in spells no stop, being the
+// page's own sub-page over nothing playing (the decision table at
 // GuiPlaybackLifecycle::stop_playback_for_modal_open). On every other row
 // THE PAGE
 // CLOSES (close_picker — an overlay and an editor never both stand, and the
@@ -6580,8 +6585,10 @@ void GuiInputHandler::settings_page_commit(int index) {
 // word (AppState::FolderOverlay::slider_hold) and NOTHING IS WRITTEN — the
 // row's value line shows the word at the next publish and the tick hands the
 // engine its gain (sounding_playback_trim_tenths), so the value the handle
-// stands on sounds from the next tick (of several taken between two ticks,
-// the last). LIFTED: the hold ends and the word is committed
+// stands on is in force from the next tick (of several taken between two
+// ticks, the last); NOTHING OF THE PROJECT'S SOUNDS UNDER THE PAGE (its open
+// stopped, architect 2026-12-30), so the gain is set at rest and heard at
+// the next play. LIFTED: the hold ends and the word is committed
 // through the device keys' one body (GuiSettingsEditor::
 // apply_device_setting: the live struct, THE CONFIG FILE'S ONE WRITE and
 // only for a changed value, a
@@ -8697,8 +8704,10 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
         // open_bpm_form). Position is load-bearing: every refusal in the
         // guard ladder above — the column, the span's contiguity /
         // label_ref / eligibility tests, and enter_bpm_mode's own bail —
-        // returns before reaching here, so a refused Ctrl+B leaves a
-        // listening session running. Space is the picker router's consumed
+        // returns before reaching here, the open's own gating; the menu
+        // row's tap has stopped a live play at the key's door whatever the
+        // ladder answers (the stop rule at GuiPlaybackLifecycle::
+        // stop_playback_if_playing's declaration). Space is the picker router's consumed
         // nothing and the line editor's typed character, so playback cannot
         // restart until the form closes.
         open_bpm_form(std::nullopt);
@@ -8755,8 +8764,11 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
     // arm from in there too and the lamp lights the same bit for the mode's
     // DIFF flags: a plain diff-flag press then runs the mode's ctrl body and
     // a waveform drag its sweep (architect 2026-11-27), a finger's roads onto
-    // that multi-selection. It stops no playback: turning the mode on IS NOT a selection act — the
-    // click that follows is, and that click runs the marker act's own stop.
+    // that multi-selection. It spells no stop of its own: its key's press has
+    // stopped a live play at the door, as every key's does (architect
+    // 2026-12-30; the stop rule at GuiPlaybackLifecycle::
+    // stop_playback_if_playing's declaration), and the click that follows
+    // runs the marker act's own stop.
     //
     // NO DAMAGE: nothing on the canvas reads the bit, and the key's lit
     // state is the chrome's, the KEYS section following the bit at the
@@ -8798,7 +8810,9 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
     // IT CHANGES NOTHING AND CARDS WHY (architect 2026-10-11, "it has
     // no meaning there"): no flag there is a target, the button greys unlit
     // (value_drag_armed), and the stored bit is left as it was —
-    // kValueDragPhaseResetViewCard. It stops no playback and
+    // kValueDragPhaseResetViewCard. It spells no stop of its own (its key's
+    // press has stopped a live play at the door, as every key's does,
+    // architect 2026-12-30) and
     // writes no store, no undo entry and no dirty mark. THE REPAINT IS THE
     // BOTTOM LANE'S, `k`'s reason: the lamp must light in the frame it was
     // asked for.
@@ -9601,7 +9615,8 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
     // predicate whose answer for each tab is that tab's own step right
     // after its entry, by construction (the argument is there). Where either
     // tab has none THE MARCH DOES NOTHING — no tab switch, no step, no
-    // centring, no zoom write, no playback stop, the selection untouched —
+    // centring, no zoom write, the selection untouched; its key's hold has
+    // stopped a live play at the door, as every key's press does —
     // and says so on ONE timed card naming the tab that has none, "Tab B
     // has no next marker" / "Tab A has no previous marker" (the tab on
     // screen named where both have none; one clause, no key named,
@@ -9752,8 +9767,18 @@ void GuiInputHandler::run_playhead_end_jump(bool forward, bool whole_piece) {
     // answers it; the greyed skip button is the standing cue. The owner's
     // terms are exactly this body's writes — the stop, the clear and the
     // landing — so past this return at least one act
-    // below does real work or the jump moves.
-    if (!playhead_end_jump_actionable(app, audio, forward, whole_piece)) {
+    // below does real work or the jump moves. THE STOP'S TERM IS THE PLAY AS
+    // THE PRESS MET IT (architect 2026-12-30, EVERY KEY'S PRESS STOPS A LIVE
+    // PLAY): the key's tap has stopped at its door, ahead of this body
+    // (GuiInputHandler::ui_key_tap), so the owner's own term reads nothing
+    // live here and the door's answer stands in for it
+    // (key_door_stopped_play_): a skip pressed over the user's play or the
+    // car's loop with nothing else to change still runs whole, its seat and
+    // its walk's camera with it, as the lit key says it will. (Over a
+    // standing A/B audition the press ends the act and this body reads
+    // nothing live, the hands-off rule's order: on_key's head.)
+    if (!key_door_stopped_play_ &&
+        !playhead_end_jump_actionable(app, audio, forward, whole_piece)) {
         return;
     }
     playback_lifecycle.stop_playback_if_playing();
@@ -10060,8 +10085,8 @@ bool GuiInputHandler::handle_top_flag_editor_key(GuiKey key,
 // controls (architect 2026-11-20) — so an
 // editor standing before the key and gone after it is Enter applied, Enter
 // unchanged or Esc, and the page reopens through its own open road
-// (open_settings_page: its guards, a fresh session, no stop of its own,
-// playback already stopped at the editor's open), seated on the row the
+// (open_settings_page: its guards, a fresh session, its modal-open stop a
+// no-op, playback already stopped at the editor's open), seated on the row the
 // editor was opened from (GuiSettingsEditor::page_key — the open's key, the
 // one the commit wrote, nothing typed naming another; architect 2026-11-19).
 // A REFUSED commit leaves the editor standing and reopens nothing. THE EXIT

@@ -32,8 +32,8 @@ import java.nio.charset.StandardCharsets;
  * the session of the model it showed. keyTap carries no session: its door
  * judges the key as last published and the glyph it was tapped on
  * (src/gui/ui_command.h's head); keyRunStep is keyTap with the run bit, and
- * keyRunEnd carries none either, judging no key. THE ONE EXCEPTION to a
- * page's session is the leave of the render player and of the score viewer:
+ * keyRunEnd and menuOpen carry none either, judging no key. THE ONE
+ * EXCEPTION to a page's session is the leave of the render player and of the score viewer:
  * the opener's own keyTap, with no session (architect 2026-12-07;
  * PageShell.tapOpener owns it and its reason).
  */
@@ -54,6 +54,7 @@ final class UiCommands {
     private static final int KIND_SCRUB           = 8;
     private static final int KIND_KEY_RUN_END     = 9;
     private static final int KIND_ROW_SLIDE       = 10;
+    private static final int KIND_MENU_OPEN       = 11;
 
     // GuiUiCommand's flag bits and values.
     private static final int FLAG_HELD    = 1;
@@ -105,6 +106,17 @@ final class UiCommands {
      */
     static void keyRunEnd(int key) {
         nativeCommand(KIND_KEY_RUN_END, 0L, key, 0L, 0, null);
+    }
+
+    /**
+     * A MENU'S OPEN: one of the main page's two menus' keys clicked, sent
+     * once at the click as its popup opens (MainPageSurface's THE TWO
+     * MENUS). No session and no field. The native side stops a live play,
+     * as at every key's press, and does nothing else; a row then tapped is
+     * its roster key's keyTap, and the popup's dismissal sends nothing.
+     */
+    static void menuOpen() {
+        nativeCommand(KIND_MENU_OPEN, 0L, 0L, 0L, 0, null);
     }
 
     /** A QUESTION'S ANSWER: UiModels.Modal.session and the Answer's key. */
