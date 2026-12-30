@@ -31,7 +31,7 @@ class GuiPlayback;
 //     (land_and_frame_active_markers), and, by the group's camera
 //     (show_subject_places, input_handler.h; architect 2026-12-30), an edit
 //     over a group, a delete's emptied places and a restore's step's that
-//     selects none, and Edit's and BPM Iterations' opens by their keys:
+//     selects none, and BPM Iterations' open:
 //     nothing wholly on screen, and a
 //     subject not wholly on screen that fits centered on its midpoint, at
 //     every zoom (architect 2026-12-28).

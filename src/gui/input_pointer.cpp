@@ -1001,10 +1001,10 @@ bool no_project_admits_chord(GuiKey key, GuiInputState mods) {
 //     cancel;
 //   * EVERY MARKER-LANE EDITOR OPEN — flag_editor.cpp's enter_text_edit and
 //     enter_iter_bound_edit — and the BPM form's open, which focuses its
-//     span's owner (handle_mode_keys, input_key_dispatch.cpp); THE CAMERA
-//     BEHIND THESE LANDS IS THE OPEN'S OWN (architect 2026-12-30: by its
-//     key each centers the marker it finds off screen, at once, the landing
-//     owner's Restore; FlagEditorOpen, flag_editor.h, and the BPM arm);
+//     span's owner (handle_mode_keys, input_key_dispatch.cpp). NO CAMERA
+//     FOLLOWS THE EDITORS' LANDS (GuiFlagEditor::enter_text_edit); behind
+//     the BPM form's its arm centers an owner found off screen (architect
+//     2026-12-30, both);
 //   * THE RESTORES, which hand the lane a focus it did not have: BOTH undo/redo
 //     marker arms (undo.cpp's visual tail — the singleton lands on its touched
 //     marker, the group on its focus, which IS the earliest touched member,
@@ -2867,7 +2867,7 @@ void GuiInputHandler::run_marker_click_act(int hit, const GuiPointerPlace& at,
             // column's payload is no double-tap cell (marker_cell_double_taps,
             // asked above): a Payload seed is the W column's here. (The
             // bare-Return arm makes the same fork, carding.)
-            flag_editor.enter_top_flag_edit(hit, FlagEditorOpen::UnderThePen);
+            flag_editor.enter_top_flag_edit(hit);
             return;
         case MarkerCell::Lower:
         case MarkerCell::Upper:
@@ -2876,8 +2876,7 @@ void GuiInputHandler::run_marker_click_act(int hit, const GuiPointerPlace& at,
             // bracket), so the open takes the ACTIVE column and its own belts
             // re-ask the eligibility.
             flag_editor.enter_iter_bound_edit(app.active_markers_view, hit,
-                                              dc_at_press.cell,
-                                              FlagEditorOpen::UnderThePen);
+                                              dc_at_press.cell);
             return;
         }
     }

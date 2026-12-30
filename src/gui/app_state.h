@@ -17741,7 +17741,7 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
     // second read of the audition bit, so the WORDS and the GLYPH can never
     // disagree about which half the button currently is. THE SHIFT LINE
     // STAYS ON THE LIVE FORM OVER A PLAIN AUDITION (2026-08-26): the long
-    // press's act is the A/B audition there — its first tab switch stops
+    // press's act is the A/B audition there — its first centering stops
     // that audition and the sequence begins — so the modified press does
     // something DIFFERENT and the line is owed. OVER A STANDING SEQUENCE IT
     // DROPS (2026-09-01): there the long press stops the act exactly as the

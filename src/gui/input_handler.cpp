@@ -996,7 +996,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
             // THE PAYLOAD AXIS OPENS THE WARP column's line editor
             // (flag_editor_open_actionable refuses P, which authors no payload
             // line at all).
-            flag_editor.enter_top_flag_edit(focus, FlagEditorOpen::ByKey);
+            flag_editor.enter_top_flag_edit(focus);
             return;
         case MarkerCell::Lower:
         case MarkerCell::Upper:
@@ -1006,8 +1006,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
             // Ctrl+D included. This arm opens the addressed cell's editor on
             // either column.
             flag_editor.enter_iter_bound_edit(app.active_markers_view, focus,
-                                              app.addressed_cell,
-                                              FlagEditorOpen::ByKey);
+                                              app.addressed_cell);
             return;
         }
         return;
