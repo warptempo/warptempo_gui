@@ -955,17 +955,19 @@ bool no_project_admits_chord(GuiKey key, GuiInputState mods) {
 // there is no such thing as a focus set whose land went somewhere
 // else: the "towed" category is empty, and the nudge/drag follow tows nothing.
 // The landing sites are enumerated below (they are this function's callers, plus
-// the image-moving gestures that re-land through move_playhead_to at their own
-// commits: the two position nudges, and both arms of the Up/Down cent step in
-// their target-view re-warp tails).
+// the gestures that land at their own commits: the two position nudges,
+// through move_playhead_to, the marker drag's end, through its own seat with
+// no scroll (seat_playhead_on_drag_end), and the edits on the focus that
+// re-land through the reseat, NOT CALLERS below).
 //
 // THE LAND IS A MOVEMENT OWNER: it ENDS THE A/B AUDITION, and that is the
 // land's own act rather than every caller's. The act ends when the playhead's
 // position in the music changes — so the functions that change it are the
 // ones that end it: this one and Viewport::move_playhead_to with its act's
-// other entries (place_playhead_to, drag_playhead_to, and the drop's and
-// the skips' seats,
-// seat_playhead_on_drop and seat_playhead_on_skip, which scroll nothing
+// other entries (place_playhead_to, drag_playhead_to, and the drop's,
+// the skips' and the marker drag's end's seats,
+// seat_playhead_on_drop, seat_playhead_on_skip and
+// seat_playhead_on_drag_end, which scroll nothing
 // either; the complete inventory at GuiAuditionSequence, app_state.h, and the
 // rule and its exemptions at Viewport::move_playhead_to's definition,
 // viewport.cpp; the RESEAT entry points serve the callers whose write is not

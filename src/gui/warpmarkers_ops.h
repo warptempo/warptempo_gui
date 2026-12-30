@@ -23,8 +23,10 @@ int find_immediate_prior(const std::vector<GuiWarpMarker>& mv,
                           double time_frame);
 
 // EVERYTHING A WARP-COLUMN TEMPO WRITE OWES AFTER ITS OWN DAMAGE (2026-09-10):
-// in TARGET view, the synchronous re-warp and the focused marker's re-land on its
-// post-write image, then — in every view — the preview trigger, at every
+// in TARGET view, the synchronous re-warp, then — in both views — the focused
+// marker's re-land on its post-write image (in source view, where no image
+// moves, for the reseat's keep-visible alone: a marker found off screen is
+// centered, architect 2026-12-29) and the preview trigger, at every
 // step (its dispatch waits under a held key's run: GuiTargetRender's THE
 // HELD KEY'S RUN). FOUR
 // CALLERS, and they are four because the SUBJECT is one: the singleton cent

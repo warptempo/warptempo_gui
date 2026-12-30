@@ -1260,7 +1260,8 @@ bool GuiPaintHandler::live_plate_published() const {
 // drag's tempo arm in target view kicks under the pen and is NO MEMBER, its
 // pending cleared at the crossing that began it), the value drag clears
 // itself before its commit's kick, the
-// marker drag clears itself before its commit's land, a touch pinch begins
+// marker drag's commit kicks nothing (its seat of the playhead scrolls
+// nothing, Viewport::seat_playhead_on_drag_end), a touch pinch begins
 // only from the pan zone's window (nothing delivered) or a single-finger nav
 // (no press), so no pending press stands beside its first zoom, and the marker press's acts — the select and the land, a direct
 // cursor write that scrolls nothing — run before its pending arms. THE
@@ -1268,7 +1269,7 @@ bool GuiPaintHandler::live_plate_published() const {
 // (architect 2026-09-24), which scrolls nothing — reseat_playhead_to's
 // keep-visible edge-align would scroll the viewport on a grab whose stem
 // stood left of it and kick this render mid-drag — so the playhead
-// rides offscreen until the release and the displayed basis holds. THE
+// rides offscreen with its marker and the displayed basis holds. THE
 // MAGNIFICATION'S SPRING, whose frame step kicks on its own clock while a
 // press can arm (architect 2026-12-02), answers at its site: its step kicks
 // nothing while the basis is frozen (GuiInputHandler::step_magnify_spring).

@@ -126,7 +126,9 @@ struct Viewport {
     //  - GENERIC viewport / view jumps: the plate CONTENT is unchanged but the
     //    viewport, zoom, or displayed DOMAIN moved. Viewport's own mutators
     //    (the offscreen-follow shift inside reseat_playhead_to, which
-    //    move_playhead_to and the cent steps' re-land both reach,
+    //    move_playhead_to and the re-land of an edit on its marker both reach,
+    //    the latter in both audio views (reseat_playhead_on_written_focus,
+    //    architect 2026-12-29),
     //    apply_zoom_change,
     //    apply_zoom_to_start, center_viewport_on_playhead, the discrete move's
     //    other three callers (hold_subject_column_after_nudge,
@@ -207,7 +209,9 @@ struct Viewport {
     //  - TARGET-WARP-MAP mutations: a build_warp_frame_map INPUT changed, so the
     //    target-view plate itself re-warps. The members: THE TEMPO WRITES,
     //    through their one shared tail
-    //    (warp_tempo_write_tail, warpmarkers_ops.cpp) — the bare Up/Down tempo
+    //    (warp_tempo_write_tail, warpmarkers_ops.cpp, whose kick is target
+    //    view's alone; in source view the tail's re-land can still page, the
+    //    generic class above) — the bare Up/Down tempo
     //    step (adjust_tempo_cents, singleton AND group), the bare Left/Right
     //    nudge of target view (nudge_governor_tempo, the same step on the
     //    focus's governor; architect 2026-12-24) and the VALUE
@@ -468,7 +472,14 @@ struct Viewport {
     // landing owner's walk over the seated playhead, the skips landing as
     // Tab does (the rule and body at the definition, viewport.cpp).
     void seat_playhead_on_skip(int64_t new_sample);
-    // The two seats' core: the cursor on the live-domain clamp and the
+    // A marker drag's end's seat of the playhead (MarkerDragOps::commit_drag,
+    // the release and a force-end alike; architect 2026-12-29): the
+    // movement's act with no keep-visible scroll — the audition's end and the
+    // hold put out, at every call — and NO landing owner after it: a marker
+    // drag's release moves no camera (the rule and body at the definition,
+    // viewport.cpp).
+    void seat_playhead_on_drag_end(int64_t new_sample);
+    // The three seats' core: the cursor on the live-domain clamp and the
     // whole waveform area's damage, no viewport write and no audition or
     // hold term (the definition, viewport.cpp). Not an entry of its own.
     void seat_playhead_unscrolled(int64_t new_sample);
@@ -479,12 +490,14 @@ struct Viewport {
     // definition; do not add one without an argument for why the cursor is not
     // moving in the music.
     void reseat_playhead_to(int64_t new_sample);
-    // THE RESEAT ON THE FOCUS A MAP WRITE WAS MADE ON, AND THE HOLD OUT WHERE
+    // THE RESEAT ON THE FOCUS A WRITE WAS MADE ON, AND THE HOLD OUT WHERE
     // THAT MARKER'S OWN PLACE MOVED (architect 2026-12-25; the rule at
     // AppState::camera_hold, THE HOLD BELONGS TO THE HELD MARKER'S PLACE ON
     // SCREEN): reseat_playhead_to(`image`), the focus's image under the map
     // as written, and, where that moved the cursor, the hold posture put
-    // out. Its callers and the reason are at the definition (viewport.cpp).
+    // out. ASKED IN BOTH AUDIO VIEWS (architect 2026-12-29): where no image
+    // moves its keep-visible alone acts, a focus found off screen centered.
+    // Its callers and the reason are at the definition (viewport.cpp).
     void reseat_playhead_on_written_focus(int64_t image);
     // The reseat's one body for its three entries (reseat_playhead_to,
     // place_playhead_to and drag_playhead_to): `own_columns` chooses the

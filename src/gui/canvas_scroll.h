@@ -464,7 +464,9 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //     landing, the skips' (Go to Start and Go to End, whose camera is the
 //     walk's, architect 2026-12-18) —, center_viewport_on_playhead — `c` —,
 //     the reseat's keep-visible
-//     edge-align — a step that pages —, apply_zoom_change — `c` —,
+//     edge-align — a step that pages, an edit that finds its marker off
+//     screen, in either audio view (architect 2026-12-29) —,
+//     apply_zoom_change — `c` —,
 //     apply_zoom_to_start — the span framer: a
 //     preset's apply, a group restore's zoom-out — and A MOVING FLAG'S
 //     HELD COLUMN, Viewport::hold_subject_column_after_nudge asked to fly by
@@ -516,7 +518,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // pointer's hooks carrying none): THE VALUE DRAG'S LIFT
 // (GuiInputHandler::lift_value_drag; his word 2026-12-25, of its re-land
 // paging: "that is a real use case, so good that it's fixed") — its commit's
-// tail is the tempo step's with the other hand, and the contact has left —,
+// tail is the tempo step's with the other hand, in both audio views, and the
+// contact has left —,
 // and THE EMPTY STRIP'S DOUBLE-TAP DROP
 // (GuiInputHandler::create_marker_at_empty_lane, at the second tap's
 // press; put to him: "The double tap's drop jumps the picture under the
@@ -541,8 +544,9 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // second finger landing beside the pen is no first contact — a pinch it
 // makes writes the camera, and the flight ends where that writer left it
 // (camera_flight_overtaken). The first tap of the pair and every other
-// press of the pointer fly nothing: a tap's placement moves no camera, and
-// a marker drag's commit and the tempo drag's lift stand at once.
+// press of the pointer fly nothing: a tap's placement and a marker drag's
+// release move no camera (Viewport::seat_playhead_on_drag_end, architect
+// 2026-12-29), and the tempo drag's lift stands at once.
 //
 // THE LADDER — WHERE TWO MOTIONS OF ONE ACT MEET: A SLIDE OF THE CANVAS
 // COLUMN IS OVER EVERYTHING, AND EVERY OTHER MOTION OF THE ACT RUNS, COMBINED
@@ -1957,7 +1961,9 @@ void land_canvas_fade(Viewport& viewport);
 // at most where the last motion's mix was painted. A lift that wrote no
 // map and held no mix (a bound's drag, a drag in source view, a hold an
 // act's entry landed while the pen rested) finds the two maps' words equal
-// and starts nothing; where the hold was let go and a term refuses the
+// and starts nothing, a camera its tail moved (the reseat's centering, in
+// source view too) flying by its own mark; where the hold was let go and a
+// term refuses the
 // start, the live map is painted at once.
 //   WHAT RUNS WHERE A DROP CHANGES NO PICTURE (the usual copy, the new
 // breakpoint on the line that was there; the Drop key's and the double

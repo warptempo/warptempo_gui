@@ -376,11 +376,12 @@ void MarkerDragOps::apply_drag_motion(double raw_delta) {
     // motion-clamped proposal stays inside the visible strip EXCEPT on a grab
     // whose stem stood LEFT of the viewport (the clamp's widen-to-zero admits
     // it, begin_drag): until the proposal crosses the viewport start the
-    // playhead now rides offscreen with it, and the viewport holds, so the
+    // playhead rides offscreen with it, and the viewport holds, so the
     // displayed basis cannot move under the held hand and no synchronous
     // plate render runs inside the freeze (displayed_basis_frozen). The
-    // playhead's picture catches up at the release, where commit_drag's land
-    // may scroll: the freeze has lifted by then. It takes the ACTIVE-domain
+    // release moves no camera either (architect 2026-12-29, commit_drag's
+    // land): a proposal let go still off screen rests there, the playhead's
+    // line with it. The tow takes the ACTIVE-domain
     // sample the lockstep above computed on the displayed map, which is why
     // it is not the marker land's source-frame seat (that maps through the
     // LIVE map, and a map job in flight at the press would put the cursor a
@@ -388,8 +389,9 @@ void MarkerDragOps::apply_drag_motion(double raw_delta) {
     // audition's end and the hold's — ran at the press, on the click act's
     // land_playhead_on_marker (only a plain press arms the drag), the hold's
     // only if that land moved the cursor: a press on the marker under the
-    // playhead keeps it until the release, where commit_drag's
-    // move_playhead_to clears it at every call. Nothing can re-arm either
+    // playhead keeps it until the release, where commit_drag's seat
+    // (Viewport::seat_playhead_on_drag_end) clears it at every call. Nothing
+    // can re-arm either
     // under the drag-modal gate, so the translation's want of them changes
     // nothing; no predictor resync is owed with no play in flight.
     const bool source_domain = active_display_context(app, audio).domain ==
@@ -431,8 +433,14 @@ void MarkerDragOps::apply_drag_motion(double raw_delta) {
 // workflow (parking the playhead upstream) is supplied by the audition
 // scrub instead.
 //
-// No drag moves the viewport (the held column is a nudge's alone, under the
-// hold posture — Viewport::hold_subject_column_after_nudge).
+// THE DRAG MOVES NO VIEWPORT, ITS RELEASE INCLUDED (architect 2026-12-29:
+// "The alternative would be to not centrate it at all because the marker is
+// still reachable, it's grabbable, as evidenced by the fact that the user
+// placed it there."; Viewport's ONE METHOD OF PAGING, A MARKER DRAG'S RELEASE
+// MOVES NO CAMERA): a flag let go with its place still off screen rests there,
+// and the next key act on it finds it off screen and centers it. (The held
+// column is a nudge's alone, under the hold posture —
+// Viewport::hold_subject_column_after_nudge.)
 //
 // Write-back step: the live store was untouched throughout motion (the
 // proposed position lived in app.drag.moveable_times and paint read
@@ -603,9 +611,11 @@ void MarkerDragOps::commit_drag() {
     // (post-commit truth). A warp marker drag authors in source view alone,
     // where that call is identity, so
     // the playhead lands on the committed frame directly; a phase reset drag
-    // in T+P maps through the post-commit map (identity in S+P).
+    // in T+P maps through the post-commit map (identity in S+P). THE SEAT IS
+    // THE DRAG'S END'S OWN (Viewport::seat_playhead_on_drag_end): the
+    // movement's two clears and the cursor, with no keep-visible scroll.
     if (land_playhead) {
-        viewport.move_playhead_to(
+        viewport.seat_playhead_on_drag_end(
             source_frame_to_active_domain(app, audio, ridden_final_frame));
     }
     // The dragged marker's STEM, the playhead's line where it rests on the

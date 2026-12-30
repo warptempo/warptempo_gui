@@ -284,7 +284,8 @@ void Viewport::invalidate_standing_scanner() {
 //
 // A PLAYHEAD MOVEMENT ALSO PUTS OUT THE HOLD POSTURE (architect 2026-09-23):
 // the column an explicit centring asked to keep belonged to the subject where
-// it stood, so a movement puts it out — this owner at every call, the lands
+// it stood, so a movement puts it out — this owner at every call, as the
+// marker drag's end's seat (seat_playhead_on_drag_end, below) does, the lands
 // and the skips' seat (seat_playhead_on_skip, below) only when they change the
 // cursor (architect 2026-09-26: a land onto the sample already held is no
 // movement of the posture's subject; the skip's seat clears as the lands do).
@@ -333,8 +334,9 @@ void Viewport::move_playhead_to(int64_t new_sample) {
 // whole waveform area. A second entry rather than a flag on the mover, the
 // movement owners' convention; every other caller keeps move_playhead_to
 // and the whole area, being discrete (a tap's placement through its own
-// entry, place_playhead_to, below; the drop's seat and the skips' seat,
-// below, each its own entry with no keep-visible scroll).
+// entry, place_playhead_to, below; the drop's seat, the skips' seat and the
+// marker drag's end's, below, each its own entry with no keep-visible
+// scroll).
 void Viewport::drag_playhead_to(int64_t new_sample) {
     clear_audition_sequence(app);
     app.camera_hold = false;
@@ -376,7 +378,7 @@ void Viewport::place_playhead_to(int64_t new_sample) {
 // (move_playhead_to above) — the A/B audition's end and the hold put out, at
 // every call — then the cursor on the live-domain clamp with the reseat's
 // no-scroll damage, the whole waveform area (seat_playhead_unscrolled, below,
-// the core it shares with the skip's seat), and NO keep-visible edge-align
+// the seats' shared core), and NO keep-visible edge-align
 // (ONE METHOD OF PAGING, below: the edits' camera, not the walk's), a camera
 // the walk below, which centers wherever the seat stands, would only write
 // over; so THE LANDING OWNER DECIDES THE CAMERA, as
@@ -488,13 +490,45 @@ void Viewport::seat_playhead_on_skip(int64_t new_sample) {
                        LandingKind::Walk);
 }
 
-// THE UNSCROLLED SEAT, the core of the two seats above (the drop's and the
-// skip's), each owning its own audition end and hold posture: the cursor on
+// THE MARKER DRAG'S END'S SEAT, WITH NO CAMERA AT ALL (architect 2026-12-29:
+// "The alternative would be to not centrate it at all because the marker is
+// still reachable, it's grabbable, as evidenced by the fact that the user
+// placed it there."; WHY IT FINDS NOTHING: ONE METHOD OF PAGING, below, A
+// MARKER DRAG'S RELEASE MOVES NO CAMERA). ONE CALLER,
+// MarkerDragOps::commit_drag (marker_drag.cpp), at every end of that drag,
+// the release and a force-end alike, on both columns and in both audio views.
+// THE SEAT IS A MOVEMENT WITH NO VIEWPORT WRITE, the drop's shape
+// (seat_playhead_on_drop above): the movement owner's two clears
+// (move_playhead_to above) — the A/B audition's end and the hold put out, at
+// every call —, then the cursor on the live-domain clamp with the whole
+// waveform area's damage (seat_playhead_unscrolled, below). AND NO LANDING
+// OWNER IS ASKED AFTER IT, where the drop's and the skip's seats ask the
+// walk: nothing decides a camera and the camera stands, the playhead's line
+// off screen with its marker's place where the pen left it there. The next
+// key act on that marker (a nudge, a tempo step) finds it off screen at its
+// entry and centers it, flying. A second entry rather than a flag on the
+// mover, the movement owners' convention.
+// NO RE-VALIDATION OF THE CAMERA AND NO PREDICTOR RESYNC, the reseat's other
+// two acts: the drag writes no domain — its store write is a warp marker's
+// frame in source view, the identity domain, or a phase reset's, no input of
+// the time map — and a resize, which moves the walls, ends the drag first and
+// clamps after; and the drag runs under no play (its arming press's stop,
+// with every launch swallowed until the release).
+void Viewport::seat_playhead_on_drag_end(int64_t new_sample) {
+    clear_audition_sequence(app);
+    app.camera_hold = false;
+    seat_playhead_unscrolled(new_sample);
+}
+
+// THE UNSCROLLED SEAT, the core of the three seats above (the drop's, the
+// skip's and the marker drag's end's), each owning its own audition end and
+// hold posture: the cursor on
 // the live-domain clamp (clamp_playhead_to_live_domain, idempotent on a
 // landing that comes pre-clamped) and the reseat's no-scroll damage, the
 // whole waveform area (the cursor's pixels are plate-registered; the rule at
-// playhead_pixel_x), with NO viewport write — the landing owner asked next
-// decides the camera. Nothing with no audio loaded.
+// playhead_pixel_x), with NO viewport write — for the drop and the skip the
+// landing owner asked next decides the camera, and for the drag's end none is
+// asked and the camera stands. Nothing with no audio loaded.
 void Viewport::seat_playhead_unscrolled(int64_t new_sample) {
     if (audio.total_frames() <= 0) return;
     app.playhead_cursor_sample =
@@ -550,6 +584,24 @@ int64_t centred_viewport_start(int64_t target, int64_t visible) {
 //     in the window's last half column (place_playhead_to, above). The
 //     carried subject is not centered: that would throw the picture half a
 //     window inside a run of nudges (architect 2026-12-29).
+//   * A MARKER DRAG'S RELEASE MOVES NO CAMERA, its place off screen or not
+//     (architect 2026-12-29, of a flag grabbed by its label while its place
+//     stands off the left edge and let go there: "The alternative would be to
+//     not centrate it at all because the marker is still reachable, it's
+//     grabbable, as evidenced by the fact that the user placed it there."):
+//     it takes no keep-visible (seat_playhead_on_drag_end, above). THREE
+//     REASONS: the drag's bounds let a marker grabbed half off screen rest
+//     where it is and move inward, never further out
+//     (MarkerDragOps::begin_drag); a place the pen touched is never found
+//     (above); and the target-view tempo drag ends with no keep-visible
+//     either (TempoDragOps). THE VALUE DRAG'S LIFT IS NO SUCH END: the pen
+//     sets a number there and the flag leaves the window as a side effect,
+//     so its lift finds that flag and centers it (reseat_playhead, below, A
+//     DRAG'S END).
+//   * ONE RULE IN BOTH AUDIO VIEWS (architect 2026-12-29: "number 2 agree"):
+//     an edit on the selected marker centers it where it found it off screen
+//     in source view as in target view, though no image moves there (the
+//     head of warpmarkers_ops.cpp).
 //   * WHO CENTERS is stated once at land_subject, below (WHO CENTERS): this
 //     rule's found case beside the walk's landing, the restore, the
 //     centering acts and playback's camera, the launch's.
@@ -639,14 +691,14 @@ int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
 //
 // THE WRITE ALONE, WITH NO AUDITION END IN IT, and the callers who want it
 // that way are the ones whose write is NOT a movement (2026-08-19) —
-// NINE ROUTES (counted by route; the four tempo routes
-// share one call site, warp_tempo_write_tail, so the direct call sites are
-// six):
-//   * THE MAP-CHANGE RE-LANDS, all in a target-view re-warp tail: both arms of
+// TEN ROUTES (counted by route; the four tempo routes
+// share one body, warp_tempo_write_tail, so the bodies that call are
+// seven):
+//   * NINE MAP-CHANGE RE-LANDS, each in its edit's own tail: both arms of
 //     the Up/Down tempo cent step, the Left/Right nudge of target view
 //     (warpmarkers_ops.cpp) and the tempo Value
 //     Drag (value_drag.cpp), all four through warp_tempo_write_tail, and
-//     the warp store's other target-view edits that re-land — Ctrl+D,
+//     the warp store's other edits that re-land — Ctrl+D,
 //     Ctrl+N and Delete (warpmarkers_ops.cpp) and the flag editor's payload
 //     commit (flag_editor.cpp), whose shared contract is stated at the head of
 //     warpmarkers_ops.cpp (the drop, that contract's fifth member, seats the
@@ -659,16 +711,24 @@ int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
 //     ITSELF — the tempo step, the value drag, Ctrl+D, Ctrl+N and the
 //     editor's commit — come through reseat_playhead_on_written_focus,
 //     below, this write and the hold posture's answer to an image that
-//     moved. In seven of the nine the focus
+//     moved, AND COME IN BOTH AUDIO VIEWS (architect 2026-12-29): in source
+//     view no image moves, the write is the value the cursor holds and only
+//     the keep-visible acts. In seven of the nine the focus
 //     does not change and the
-//     playhead does not leave it — the marker's IMAGE moved out from under the
+//     playhead does not leave it — in target view the marker's IMAGE moved
+//     out from under the
 //     cursor and the cursor follows it into the new domain. That is the `t`
 //     flip's translation in another spelling, and a translation is not a
-//     movement. THE OTHER TWO ARE THE WHOLE-STORE ACTS AND THEIR SUBJECT
+//     movement. THE OTHER TWO ARE THE WHOLE-STORE ACTS, TARGET VIEW'S ALONE,
+//     AND THEIR SUBJECT
 //     DIFFERS: the delete and the revert clear the
 //     selection outright and so leave no focus at all, and what they follow
 //     into the new domain is the playhead's own musical instant, inverted to a
 //     source frame before the write.
+//   * AND ONE THAT CHANGES NO MAP: Ctrl+D on the phase-reset column
+//     (toggle_phase_reset_disabled, phaseresetmarkers_ops.cpp), through
+//     reseat_playhead_on_written_focus too, in both audio views — no input
+//     of the time map, so the image stands and only the keep-visible acts.
 //   * THE UNDO/REDO RESTORE'S RE-LAND is NOT here: it takes
 //     translate_playhead_to below, because the keep-visible edge-align here
 //     would scroll the camera to an offscreen playhead's old instant, and the
@@ -680,9 +740,10 @@ int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
 // EVERY OTHER CALLER GOES THROUGH move_playhead_to — or, a tap's placement
 // and the bar's drag, its twins place_playhead_to and drag_playhead_to — and
 // inherits the audition end; THE MARKER
-// DROP'S SEAT and THE SKIP'S SEAT take neither (seat_playhead_on_drop and
-// seat_playhead_on_skip above: the movement's act, its camera the landing
-// owner's walk).
+// DROP'S SEAT, THE SKIP'S SEAT and THE MARKER DRAG'S END'S take neither
+// (seat_playhead_on_drop, seat_playhead_on_skip and
+// seat_playhead_on_drag_end above: the movement's act, its camera the landing
+// owner's walk for the first two and none for the third).
 //
 // The [0, total - 1] live-domain clamp is the shared ruling spelled at
 // clamp_playhead_to_live_domain (app_state.h) — this gesture route funnels
@@ -711,11 +772,20 @@ void Viewport::reseat_playhead_to(int64_t new_sample) {
 // glides to its new place with the picture. THE TEST IS THE CURSOR'S OWN
 // MOVE ACROSS THE RESEAT, so a playhead that did not rest on the focus and
 // is brought to it puts the bit out too, as a movement does.
-// ITS CALLERS, THE ONE ENUMERATION — the map writes made on the marker
-// itself: the tempo step, Up and Down, singleton and group, and the value
+// ITS CALLERS, THE ONE ENUMERATION — the writes made on the marker
+// itself, EACH ASKING IT IN BOTH AUDIO VIEWS (architect 2026-12-29): the
+// tempo step, Up and Down, singleton and group, and the value
 // drag's lift (warp_tempo_write_tail's OutWhereTheImageMoves), Disable and
-// Toggle Inherit (warpmarkers_ops.cpp) and the flag editor's commit, the
-// label paste among it (flag_editor.cpp). NOT THE HOLD'S OWN CASES, which
+// Toggle Inherit (warpmarkers_ops.cpp), the flag editor's commit, the
+// label paste among it (flag_editor.cpp), and THE PHASE RESET'S DISABLE
+// (toggle_phase_reset_disabled, phaseresetmarkers_ops.cpp), no map write.
+// WHERE NO IMAGE CAN MOVE — source view, the identity domain, for every one
+// of them, and a phase reset's in either view, being no input of the time
+// map — the cursor is written the value it holds, so the test never puts
+// the bit out and THE KEEP-VISIBLE IS THE WHOLE OF THE ACT: a focus on
+// screen moves nothing, one found off screen is centered (ONE METHOD OF
+// PAGING, above), a camera change that clears the bit at the chokepoint as
+// any does. NOT THE HOLD'S OWN CASES, which
 // keep the plain reseat or the tow and the bit lit, the cursor changing
 // columns with its marker: the target-view nudge (warp_tempo_write_tail's
 // GoesWithTheMarker) and the tempo drag (tow_playhead_to). THE VALUE DRAG'S
@@ -733,8 +803,9 @@ void Viewport::reseat_playhead_on_written_focus(int64_t image) {
 
 // THE RESEAT'S ONE BODY (the contract above), for its three entries:
 // reseat_playhead_to, every reseat and — through move_playhead_to — every
-// discrete movement but the drop's and the skip's seats
-// (seat_playhead_on_drop, seat_playhead_on_skip, which scroll nothing) and
+// discrete movement but the drop's, the skip's and the marker drag's end's
+// seats (seat_playhead_on_drop, seat_playhead_on_skip,
+// seat_playhead_on_drag_end, which scroll nothing) and
 // the taps' placements; place_playhead_to, those placements; and
 // drag_playhead_to, the bar's drag.
 // `own_columns` chooses THE NO-SCROLL BRANCH'S DAMAGE and nothing else: the
@@ -745,7 +816,7 @@ void Viewport::reseat_playhead_on_written_focus(int64_t image) {
 // off screen on the camera standing, WHERE THE SUBJECT STOOD BEFORE THE ACT.
 // INSIDE AN ACT (GuiCameraFlight::in_act: the chrome's commands, the car's
 // and the close's, and the pen's two ends that are acts, the value drag's
-// lift and the double tap's drop — every one of the nine reseats, the
+// lift and the double tap's drop — every one of the ten reseats, the
 // arrow's playhead step and the position nudge's follow; the double tap's
 // placement too, which is `placed` and never asks)
 // that is THE CURSOR AND THE CAMERA THE ACT'S ENTRY KEPT
@@ -754,17 +825,18 @@ void Viewport::reseat_playhead_on_written_focus(int64_t image) {
 // writes have since made of the fields — the kick ahead of a re-land
 // reclamps both into a song the edit shortened, and read after it a focus
 // that stood off screen could test on screen and be followed at the edge.
-// OUTSIDE ANY ACT (a marker drag's commit, at the pointer's release or at
-// the motion that finds the button up; a tap's placement and the bar's
+// OUTSIDE ANY ACT (the value drag's commit on a force-end, next; a tap's
+// placement and the bar's
 // drag, which are `placed` and never ask) it is the cursor before this
 // body's write on the camera this body finds: nothing has written either
-// since the picture was decided on. THE TWO DRAG COMMITS THAT RESEAT (a
-// marker drag's, through move_playhead_to; the value drag's, through its
-// tempo arm's tail) ALSO RUN ON A FORCE-END (finalize_active_drags), each
+// since the picture was decided on. THE ONE DRAG COMMIT THAT RESEATS (the
+// value drag's, through its tempo arm's tail, in both audio views) ALSO RUNS
+// ON A FORCE-END (finalize_active_drags),
 // on the side its caller stands: inside the close's act, outside any act
 // from a resize, the history view's asynchronous close and a file drop's
-// take; either way the drag's tow has already brought the subject along,
-// so it is read as the side it runs on says. THE CURSOR
+// take; either way the cursor already stands on the subject's place (the
+// drag's tow in target view, the arming press's land in source view, where no
+// image moves), so it is read as the side it runs on says. THE CURSOR
 // BEFORE IS THE SUBJECT'S PLACE BEFORE IN EVERY ROUTE BUT THE PEN'S
 // PLACEMENTS, EACH BY ITS OWN REASON, THE ONE ENUMERATION:
 //   * THE ARROW'S PLAYHEAD STEP (move_playhead_to): the subject is the
@@ -779,8 +851,9 @@ void Viewport::reseat_playhead_on_written_focus(int64_t image) {
 //     the subject is the playhead's own instant, whose image under the map
 //     as it stood is the cursor;
 //   * THE RESEATS ONTO A FOCUS'S IMAGE (the tempo step, singleton and
-//     group, the target-view nudge, Disable, Toggle Inherit, the flag
-//     editor's commit and the label paste; the value drag's lift is the
+//     group, Disable on either column, Toggle Inherit, the flag
+//     editor's commit and the label paste, in both audio views, and the
+//     target-view nudge; the value drag's lift is the
 //     drag's end, next) AND THE POSITION NUDGE'S FOLLOW
 //     (finish_position_nudge, through move_playhead_to): the subject is the
 //     focus, AND THE PLAYHEAD RESTS ON IT — the main page holds no
@@ -790,11 +863,14 @@ void Viewport::reseat_playhead_on_written_focus(int64_t image) {
 //     GuiInputHandler::close_history_mode, playhead_coincides_with_focus;
 //     a 2+ nudge collapses and lands first), so the cursor before the write
 //     is the focus's own image under the map as it stood, to the frame;
-//   * A DRAG'S END (the value drag's lift, a marker drag's commit): its
-//     tows already stand the cursor on the dragged flag's place
-//     (tow_playhead_to), so before and after are one place and a flag
-//     released off screen (a stem that stood left of the window; a flag
-//     the pen's own tempo rode off it) is FOUND there, and centered.
+//   * A DRAG'S END (the value drag's lift alone; a marker drag's end takes
+//     no reseat, seat_playhead_on_drag_end): the cursor already stands on
+//     the pressed flag's place — towed there in target view
+//     (tow_playhead_to), landed there by the press in source view, where no
+//     image moves —, so before and after are one place and a flag
+//     let go off screen (a stem that stood left of the window; in target
+//     view a flag the pen's own tempo rode off it) is FOUND there, and
+//     centered.
 void Viewport::reseat_playhead(int64_t new_sample, bool own_columns,
                                bool placed) {
     if (audio.total_frames() <= 0) return;
@@ -884,7 +960,8 @@ void Viewport::reseat_playhead(int64_t new_sample, bool own_columns,
 
     if (viewport_changed) {
         // One-shot discrete viewport shift (navigate-to-marker, or
-        // an arrow nudge that pushed the playhead past the edge). Render the
+        // an arrow nudge that pushed the playhead past the edge, or an edit
+        // that found its marker off screen). Render the
         // plate synchronously so the playhead / marker overlays do not land a
         // frame ahead of the new viewport window. Click-drop callers land their
         // target inside the visible strip and so never reach this branch; the
@@ -978,12 +1055,13 @@ void Viewport::translate_playhead_to(int64_t new_sample) {
 // there scrolled the viewport under the held hand on a grab whose stem stood
 // left of the viewport — a synchronous plate render inside the
 // displayed-basis freeze, the basis the gesture reads moving mid-drag. Here
-// the playhead may ride offscreen for the drag's life and catches up at the
-// release (commit_drag's land, after the freeze lifts). The tow is the ride
+// the playhead may ride offscreen for the drag's life, and the release leaves
+// it there with the marker, moving no camera (commit_drag's
+// seat_playhead_on_drag_end, architect 2026-12-29). The tow is the ride
 // of a movement already taken, not a movement of its own: the press's click
 // act landed the playhead (land_playhead_on_marker, the audition's end, and
 // the hold's when the press moved the cursor; a press on the marker under
-// the playhead leaves the hold to commit_drag's move_playhead_to, which
+// the playhead leaves the hold to that seat, which
 // clears it at every release) and nothing can re-arm either mid-drag
 // (on_key's drag-modal statement: no key arrives mid-gesture). The
 // viewport's clamp is the translation's own re-validation and a no-op under

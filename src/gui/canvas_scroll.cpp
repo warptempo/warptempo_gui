@@ -1939,8 +1939,9 @@ bool GuiInputHandler::stop_camera_flight() {
 // and ended at its end, the pen's two ends that are acts among them (the
 // value drag's lift, the double-tap drop); the pointer's other writers —
 // the tempo drag's motions and its commit, the value drag's motions where
-// its tempo arm rides the picture, a marker drag's — each
-// follow a contact's down, which stopped the flight (catch_canvas_scroll);
+// its tempo arm rides the picture — each
+// follow a contact's down, which stopped the flight (catch_canvas_scroll),
+// and a marker drag writes neither camera nor map;
 // a second contact's pinch beside the pen of a double-tap drop is the one
 // writer that can meet a flight, and ends it here;
 // the A/B audition's tick-driven legs land it first
@@ -2835,9 +2836,14 @@ void GuiInputHandler::lift_tempo_drag() {
 // only STAGE a basis, which a frame promotes; the travel is read at the
 // live zoom, which no drag writes. WHAT THE ACT'S END READS: the gesture
 // has ended — the commit clears app.value_drag ahead of its tail —, so no
-// freeze stands and no hand holds the share. A lift that wrote no map (a
-// bound's drag, a drag in source view) finds the two maps' words equal,
-// starts nothing and moves no camera; a riding drag brought back to the
+// freeze stands and no hand holds the share. A lift that moved no map the
+// picture reads starts no blend: a bound's drag, which moves no camera
+// either, and a drag in source view, WHERE THE COMMIT'S TAIL MAY STILL
+// CENTER THE FLAG (architect 2026-12-29: its place found off screen, a stem
+// left of the window grabbed by its label): the picture is the one the act
+// began on, so that camera flies by its own mark (end_camera_act's
+// `by_marks`), the flight the playhead's own step off screen takes there. A
+// riding drag brought back to the
 // begin's cent still glides the fraction of a cent the pen held. WHERE THE HOLD WAS LET
 // GO AND NO BLEND STARTED (a term refuses: the system's animations off, a
 // page over the lanes), the live map is painted at once, the tempo drag's

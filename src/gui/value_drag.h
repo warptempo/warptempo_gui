@@ -161,7 +161,11 @@ struct GuiTargetRender;
 //     hold at once.
 // IN SOURCE VIEW NO PICTURE READS THE TEMPO, AND A BOUND MOVES NO MAP IN
 // EITHER VIEW: those arms' motions damage the cues their step changed and
-// nothing else, under the displayed-basis freeze (apply_motion's tail).
+// nothing else, under the displayed-basis freeze (apply_motion's tail). THE
+// TEMPO ARM'S LIFT ASKS THE PAGE IN SOURCE VIEW TOO (architect 2026-12-29):
+// a pressed flag whose place stands off screen at the lift of a drag that
+// changed its tempo is centered there, flying, as in target view (the
+// commit's tail, warp_tempo_write_tail).
 //
 // WHAT THE TWO TEMPO GESTURES OF THE POINTER SHARE (the tempo drag,
 // tempo_drag.h, writes the tempo of the marker BEFORE the pressed one, its

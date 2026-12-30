@@ -501,7 +501,9 @@ struct DragState {
     // the playhead upstream to audition the approach) is the audition
     // scrub's. Only the RESTING
     // cursor playhead moves — the tow (Viewport::tow_playhead_to, no
-    // scroll, architect 2026-09-24) and the commit's move_playhead_to write
+    // scroll, architect 2026-09-24) and the commit's seat
+    // (Viewport::seat_playhead_on_drag_end, no scroll either, architect
+    // 2026-12-29) write
     // the cursor field only, so a live scanner is left untouched; it stays
     // the audio thread's to own.
     // (No `moved` latch and no `hit_marker`: the drag's
@@ -3416,11 +3418,12 @@ inline constexpr int kAuditionSwitchGapMs = 650;
 //         own conditional stops because the S/T flip has already taken the stop
 //         body ahead of them and no other caller reaches them with an act
 //         standing (the reachability argument is written out at both sites).
-//     (4) THE MOVEMENT OWNERS (architect 2026-08-26) — seven call sites,
+//     (4) THE MOVEMENT OWNERS (architect 2026-08-26) — eight call sites,
 //         each unconditional at its entry: Viewport::move_playhead_to, its
 //         placement twin place_playhead_to (a tap's placement), its
 //         drag-cadence twin drag_playhead_to, the marker drop's seat
-//         seat_playhead_on_drop and the skips' seat seat_playhead_on_skip,
+//         seat_playhead_on_drop, the skips' seat seat_playhead_on_skip and
+//         the marker drag's end's seat seat_playhead_on_drag_end,
 //         each its act with no keep-visible scroll (viewport.cpp), and the two land
 //         entry points
 //         land_playhead_on_marker / land_playhead_on_domain_frame
@@ -3902,7 +3905,8 @@ struct AppState {
     //     the pastes' one-member landing included, architect 2026-11-17),
     //     and by the playhead MOVEMENT OWNERS (inventory at
     //     GuiAuditionSequence: Viewport::move_playhead_to and its
-    //     placement, drag and drop entries, land_playhead_on_marker,
+    //     placement, drag, drop and marker-drag-end entries,
+    //     land_playhead_on_marker,
     //     land_playhead_on_domain_frame, and seat_playhead_on_skip) —
     //     play-then-stop leaves the hold
     //     standing, a moved playhead does not. THE TWO LANDS CLEAR ONLY WHEN
@@ -3915,9 +3919,10 @@ struct AppState {
     //     the marker under the playhead (Enter, the flag double-click, a
     //     bound cell, `m`) keeps the hold, and so do a marker click, a Tab
     //     step or a collapse landing on that marker; move_playhead_to clears
-    //     at every call, and so does the drop's seat, its act with no
+    //     at every call, and so do the drop's seat, its act with no
     //     keep-visible scroll (seat_playhead_on_drop, then arming through its
-    //     walk or re-arming by the third exemption). THE
+    //     walk or re-arming by the third exemption), and the marker drag's
+    //     end's, the same act arming nothing (seat_playhead_on_drag_end). THE
     //     SELECTION DOES NOT ENTER INTO IT (architect
     //     2026-09-26): the hold is a camera posture on the playhead's column,
     //     so no selection write sets or clears the bit — a click that forms a
@@ -11113,7 +11118,7 @@ inline bool marker_selection_holds_label_definition(const AppState& app) {
 // from), acts on the whole selection and so needs one standing — a group
 // verb (2026-11-19), each selected marker flipping its own
 // tempo source, so it asks no focus: the act reads the focus only in its
-// target-view re-land, which skips where none stands — and asks no audio
+// tail's re-land, which skips where none stands — and asks no audio
 // view. In the W column it is the batch verbs' refusal
 // (marker_selection_verb_actionable, above), so the Toggle inherit key greys
 // exactly where DISABLE does there.
@@ -11528,8 +11533,10 @@ bool zoom_to_start_would_move(const AppState& a, const GuiAudio& audio,
 //    under move_playhead_to and reseat_playhead_to (the bar's drag
 //    takes the narrow shape there, above),
 //    the undo / redo restore's re-land (Viewport::translate_playhead_to;
-//    a Load in Place's among it), the marker drop's and the skips' seats
-//    (Viewport::seat_playhead_on_drop, seat_playhead_on_skip, through their
+//    a Load in Place's among it), the marker drop's, the skips' and the
+//    marker drag's end's seats
+//    (Viewport::seat_playhead_on_drop, seat_playhead_on_skip,
+//    seat_playhead_on_drag_end, through their
 //    core seat_playhead_unscrolled),
 //    and the live-domain cursor repair (clamp_display_state_to_live_domain). A
 //    full-area invalidate is ownership-window-proof by construction — it cannot

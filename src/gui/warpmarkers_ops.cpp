@@ -64,9 +64,21 @@
 //      (Viewport::seat_playhead_on_drop), and in target view the seat is the
 //      new marker's image under the map as it stands AFTER the insert, taken
 //      past the kick.
-//   3. target_render.trigger(), unchanged and view-independent.
-// SOURCE VIEW NEEDS NOTHING: it is the identity domain, where no image moves
-// at all — exactly the cent step's own split, and the TEMPO WRITE'S TAIL
+//   3. target_render.trigger(), view-independent.
+// SOURCE VIEW OWES NO KICK, AND THE FOCUS'S RE-LAND IS ASKED THERE TOO, FOR
+// ITS KEEP-VISIBLE ALONE (architect 2026-12-29, of the tempo step on a marker
+// off screen, one rule in both views: "number 2 agree"; and of the other
+// edits on the selected marker: "Change the others so that they also work
+// like the tempo step, so that it's not asymmetrical."). It is the identity
+// domain: no plate there reads the map and no image moves, so the re-land
+// writes the cursor the value it holds, and what is left to act is the
+// reseat's keep-visible — a focus on screen moves nothing, one the act found
+// off screen is centered (Viewport's ONE METHOD OF PAGING, viewport.cpp). SO
+// OF THE CONTRACT ABOVE SOURCE VIEW SHARES item 3 and, of item 2, THE THREE
+// SITES THAT KEEP A FOCUS, through
+// Viewport::reseat_playhead_on_written_focus; the delete, which keeps none,
+// re-lands nothing there, and the drop's movement is both views' already. It
+// is the cent step's own split, and the TEMPO WRITE'S TAIL
 // (warp_tempo_write_tail, below) argues the re-land in full as the precedent
 // these take. That body is not theirs to call: it is the TEMPO
 // sites' shared tail (the two cent-step arms, the target-view nudge and the
@@ -619,9 +631,10 @@ void GuiWarpMarkersOps::toggle_inherits() {
     // leave a live selection standing under the view, end it at the view's
     // exit where they left its focus (close_history_mode; architect
     // 2026-12-07). So this verb, like DISABLE, leaves the playhead where it
-    // stands in source view (architect 2026-11-20: agreed). In
-    // target view the focus's IMAGE moves with the map, and the tail below
-    // re-lands it.
+    // stands in source view (architect 2026-11-20: agreed), the camera alone
+    // moving there, to center a focus the press found off screen (architect
+    // 2026-12-29). In target view the focus's IMAGE moves with the map. The
+    // tail below re-lands it in both.
     const auto& mv_const = app.warpmarkers.markers();
     std::vector<GuiWarpMarker> proposed = mv_const;
     // Resolve via marker_effective (slice once, from the PRE-PRESS store —
@@ -714,20 +727,19 @@ void GuiWarpMarkersOps::toggle_inherits() {
     // THE TARGET-VIEW TAIL, the family contract at the head of this file. A
     // pass/owner conversion changes the tempo that sounds from each member
     // on, so in W+target the plate re-warps and the FOCUS re-lands on its
-    // post-toggle image. The focus is a member of the toggled selection by
-    // the never-parked rule; a selection resting without one simply skips
+    // post-toggle image; in W+source nothing re-warps and the re-land is
+    // asked for its keep-visible alone, a focus found off screen centered
+    // (architect 2026-12-29). The focus is a member of the toggled selection
+    // by the never-parked rule; a selection resting without one simply skips
     // the re-land, the toggle having nothing to follow.
-    if (app.active_audio_view == 'T') {
-        viewport.kick_waveform_sync();
-        const auto& mv_post = app.warpmarkers.markers();
-        const int f = app.last_selected_marker;
-        if (f >= 0 && f < static_cast<int>(mv_post.size())) {
-            // The hold goes out where the write moved the focus's own image
-            // (Viewport::reseat_playhead_on_written_focus).
-            viewport.reseat_playhead_on_written_focus(
-                source_frame_to_active_domain(app, audio,
-                                              mv_post[f].time_frame));
-        }
+    if (app.active_audio_view == 'T') viewport.kick_waveform_sync();
+    const auto& mv_post = app.warpmarkers.markers();
+    const int f = app.last_selected_marker;
+    if (f >= 0 && f < static_cast<int>(mv_post.size())) {
+        // The hold goes out where the write moved the focus's own image
+        // (Viewport::reseat_playhead_on_written_focus).
+        viewport.reseat_playhead_on_written_focus(
+            source_frame_to_active_domain(app, audio, mv_post[f].time_frame));
     }
     target_render.trigger();
 }
@@ -839,22 +851,22 @@ void GuiWarpMarkersOps::toggle_disabled_body(bool with_references) {
     // disabled marker stops shaping its segment (and a disabled label_def
     // reprices every reference to it, including references EARLIER in the
     // timeline), so in W+target the plate re-warps and the FOCUS re-lands on
-    // its post-toggle image. The focus is a member of the toggled selection by
+    // its post-toggle image; in W+source nothing re-warps and the re-land is
+    // asked for its keep-visible alone, a focus found off screen centered
+    // (architect 2026-12-29). The focus is a member of the toggled selection by
     // the never-parked rule; a selection resting without one simply skips the
     // re-land, the toggle having nothing to follow.
-    // (The phase-reset sibling in phaseresetmarkers_ops.cpp never touched the
-    // warp map and takes no sync.)
-    if (app.active_audio_view == 'T') {
-        viewport.kick_waveform_sync();
-        const auto& mv_post = app.warpmarkers.markers();
-        const int f = app.last_selected_marker;
-        if (f >= 0 && f < static_cast<int>(mv_post.size())) {
-            // The hold goes out where the write moved the focus's own image
-            // (Viewport::reseat_playhead_on_written_focus).
-            viewport.reseat_playhead_on_written_focus(
-                source_frame_to_active_domain(app, audio,
-                                              mv_post[f].time_frame));
-        }
+    // (The phase-reset sibling, toggle_phase_reset_disabled in
+    // phaseresetmarkers_ops.cpp, touches no warp map and takes no kick; its
+    // focus re-lands for the same keep-visible, in both audio views.)
+    if (app.active_audio_view == 'T') viewport.kick_waveform_sync();
+    const auto& mv_post = app.warpmarkers.markers();
+    const int f = app.last_selected_marker;
+    if (f >= 0 && f < static_cast<int>(mv_post.size())) {
+        // The hold goes out where the write moved the focus's own image
+        // (Viewport::reseat_playhead_on_written_focus).
+        viewport.reseat_playhead_on_written_focus(
+            source_frame_to_active_domain(app, audio, mv_post[f].time_frame));
     }
     target_render.trigger();
 }
@@ -937,8 +949,8 @@ void GuiWarpMarkersOps::flatten_tempo_deviations() {
 // -- THE WARP TEMPO WRITE'S TAIL, ONE BODY (2026-09-10) ----------------------
 //
 // Everything a warp-column TEMPO write owes AFTER its own damage: in TARGET
-// view the synchronous re-warp and the focus's re-land on its post-write
-// image, and then, in every view, the preview trigger, at every step — under
+// view the synchronous re-warp, and then, in both views, the focus's re-land
+// on its post-write image and the preview trigger, at every step — under
 // a held key's run its dispatch alone waits for the release
 // (GuiTargetRender's THE HELD KEY'S RUN), the rest of it at once. It is
 // steps 1-3 of the family contract at the head of this file, spelled once
@@ -979,9 +991,21 @@ void GuiWarpMarkersOps::flatten_tempo_deviations() {
 // it already holds. UNDER THE TARGET-VIEW NUDGE THE IMAGE ALWAYS MOVES, and
 // that is the gesture: the write is on the focus's GOVERNOR, whose piece the
 // focus stands at the end of, so the focus's image moves by the cent and the
-// re-land carries the playhead with it. SOURCE VIEW NEEDS NOTHING — identity
-// domain, the frame
-// never moved — which is the same split every member of the family takes.
+// re-land carries the playhead with it.
+//
+// SOURCE VIEW OWES NO KICK AND ITS IMAGE NEVER MOVES (identity domain: no
+// plate there reads the map, and the focus's image is its own frame), AND THE
+// RE-LAND IS ASKED THERE ALL THE SAME, FOR ITS KEEP-VISIBLE ALONE (architect
+// 2026-12-29, one rule in both views; his words at the head of this file):
+// the cursor already rests on the focus and is written the value it holds, on
+// screen nothing moves, and a marker the step found off screen is centered,
+// flying inside the act as in target view (Viewport's ONE METHOD OF PAGING;
+// canvas_scroll.h's THE CAMERA IN FLIGHT). THE COST, ACCEPTED: where the
+// focus stands on screen the reseat's no-scroll branch damages the whole
+// waveform area at each step of a held Up / Down, the arrow's playhead step's
+// own cost at the same cadence. The split — the kick target view's, the
+// focus's re-land both views' — is the one every member of the family that
+// keeps a focus takes.
 //
 // THE HOLD POSTURE AT THE RE-LAND (`hold`; architect 2026-12-25, the rule at
 // AppState::camera_hold): the step and the value drag write the marker
@@ -1008,18 +1032,19 @@ void warp_tempo_write_tail(AppState& app, const GuiAudio& audio,
                            Viewport& viewport,
                            GuiTargetRender& target_render,
                            TempoTailHold hold) {
-    if (app.active_audio_view == 'T') {
-        viewport.kick_waveform_sync();
-        const std::vector<GuiWarpMarker>& mv_post = app.warpmarkers.markers();
-        const int f = app.last_selected_marker;
-        if (f >= 0 && f < static_cast<int>(mv_post.size())) {
-            const int64_t image = source_frame_to_active_domain(
-                app, audio, mv_post[f].time_frame);
-            if (hold == TempoTailHold::GoesWithTheMarker)
-                viewport.reseat_playhead_to(image);
-            else
-                viewport.reseat_playhead_on_written_focus(image);
-        }
+    if (app.active_audio_view == 'T') viewport.kick_waveform_sync();
+    const std::vector<GuiWarpMarker>& mv_post = app.warpmarkers.markers();
+    const int f = app.last_selected_marker;
+    if (f >= 0 && f < static_cast<int>(mv_post.size())) {
+        const int64_t image =
+            source_frame_to_active_domain(app, audio, mv_post[f].time_frame);
+        // GOES WITH THE MARKER is the target-view nudge's alone
+        // (nudge_governor_tempo) and never arrives in source view, where
+        // Left / Right is the position nudge, so this arm asks no view.
+        if (hold == TempoTailHold::GoesWithTheMarker)
+            viewport.reseat_playhead_to(image);
+        else
+            viewport.reseat_playhead_on_written_focus(image);
     }
     target_render.trigger();
 }
@@ -1401,8 +1426,10 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
     // re-warp sites, and the VALUE DRAG's commit writes this same field with a
     // pointer and calls this same body, which is what keeps the two hands from
     // drifting.
-    // In SOURCE view nothing moves at all, so the marker's flag needs no
-    // repaint there; in target view the tail's synchronous re-warp repaints
+    // In SOURCE view no image moves, so the marker's flag keeps its place in
+    // the music, and the tail's re-land moves the camera alone, where it
+    // found the marker off screen (architect 2026-12-29); in target view the
+    // tail's synchronous re-warp repaints
     // the waveform area and carries the flag to its new column with the
     // image, the playhead's line with it where it is that flag's stem.
     warp_tempo_write_tail(app, audio, viewport, target_render,
@@ -1762,7 +1789,7 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
     // generation damages every flag it changed, the struck label among them
     // (maybe_rebuild_flag_cache's tail), so the repaint is owed no damage
     // of its own here.)
-    // Target-view synchronous re-warp tail (the plate must re-warp when a
+    // Target view's synchronous re-warp (the plate must re-warp when a
     // tempo is authored there), THEN re-land the playhead on the FOCUSED marker's
     // post-step image: the marker lane owns the playhead (the rule is stated in
     // full at land_playhead_on_marker, input_pointer.cpp) applied to a value
@@ -1771,9 +1798,10 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
     // INCLUDING the focused member's; without this the coincident playhead (the
     // land put it on the focused marker) would strand off it after the re-warp.
     // The group's REACH is what differs from the singleton's, not the rule — the
-    // singleton runs the same target-view re-land, for the rarer label-definition
-    // repricing that can move even its own image. Source view needs nothing
-    // (identity domain — the frame never moved).
+    // singleton runs the same re-land, for the rarer label-definition
+    // repricing that can move even its own image. In source view (identity
+    // domain, no image moves) both ask it for its keep-visible alone: a focus
+    // the press found off screen is centered (architect 2026-12-29).
     // THE TAIL IS THE SINGLETON'S, THROUGH THE ONE BODY (warp_tempo_write_tail
     // above, which carries the re-land argument and the stem's silence). Only
     // the REACH differs from the singleton, never the rule.

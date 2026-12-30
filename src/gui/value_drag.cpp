@@ -481,7 +481,8 @@ void ValueDragOps::commit() {
     // its label's STRIKE, a cue of the flag cache's surface, and the step
     // that wrote it damaged that cue.
     viewport.invalidate_waveform_area();
-    // AND THE TEMPO WRITE'S SHARED TAIL — the target-view re-warp, the focus's
+    // AND THE TEMPO WRITE'S SHARED TAIL — the target-view re-warp and, in both
+    // views, the focus's
     // re-land on its post-write image and the preview trigger — through the
     // ONE body the two keyboard step arms call (warp_tempo_write_tail,
     // warpmarkers_ops.h). The step and the drag write the same field, so they
@@ -492,7 +493,12 @@ void ValueDragOps::commit() {
     // hold's test there is the motion's, made at the tow; and ITS
     // KEEP-VISIBLE IS THE PAGE AT THE LIFT — where the flag rode the
     // picture off the window under the pen, the camera centers it now, and
-    // rides the lift's blend (GuiInputHandler::lift_value_drag). THE
+    // rides the lift's blend (GuiInputHandler::lift_value_drag). IN SOURCE
+    // VIEW THAT KEEP-VISIBLE IS THE WHOLE OF THE RE-LAND (architect
+    // 2026-12-29): the cursor stands on the pressed marker, landed there by
+    // the press, no image moves, and a flag whose place stood off screen (a
+    // stem left of the window, grabbed by its label) is centered, flying
+    // inside the lift's act. THE
     // PREVIEW'S TRIGGER IS HERE AND ONCE A DRAG, never a motion's: in
     // target view a trigger kills the running preview and dispatches
     // another (GuiTargetRender::trigger).

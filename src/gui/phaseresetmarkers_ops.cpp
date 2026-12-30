@@ -358,6 +358,15 @@ void GuiPhaseResetMarkersOps::delete_selected_phase_reset() {
 // whereas the warp column's toggle_disabled builds a proposed vector and
 // swaps it in; for an unlabeled selection the two behave alike and the style
 // split is a cosmetic mirror divergence, accepted.
+//
+// ITS FOCUS RE-LANDS AS THE WARP COLUMN'S DOES, IN BOTH AUDIO VIEWS, FOR THE
+// KEEP-VISIBLE ALONE (architect 2026-12-29, of the edits on the selected
+// marker, "so that it's not asymmetrical": Disable is the one key on both
+// columns; the head of warpmarkers_ops.cpp). A reset is no input of the time
+// map, so its image stands under its own Disable in either view, nothing
+// re-warps and no kick is owed: the cursor is written the value it holds, and
+// a focus the act found off screen is centered (Viewport's ONE METHOD OF
+// PAGING, viewport.cpp).
 void GuiPhaseResetMarkersOps::toggle_phase_reset_disabled() {
     // The subject refusal reads its one owner (marker_selection_standing,
     // app_state.h) and is SILENT for the delete's reason: the Ctrl+D dispatch
@@ -384,6 +393,13 @@ void GuiPhaseResetMarkersOps::toggle_phase_reset_disabled() {
     undo.push_undo_phase_reset(std::move(pre_state));
     undo.recompute_dirty();
     viewport.invalidate_waveform_area();
+    // The focus's re-land (the head): the land's own image of it, a selection
+    // resting without a focus skipping it, as on the warp column.
+    const auto& tv_post = app.phaseresetmarkers.markers();
+    const int f = app.last_selected_marker;
+    if (f >= 0 && f < static_cast<int>(tv_post.size()))
+        viewport.reseat_playhead_on_written_focus(
+            source_frame_to_active_domain(app, audio, tv_post[f].time_frame));
     target_render.trigger();
 }
 

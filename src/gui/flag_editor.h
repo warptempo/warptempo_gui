@@ -191,8 +191,8 @@ struct GuiFlagEditor {
     // THE PAYLOAD WRITE'S TWO SHARED TAILS (2026-11-10, the editor's commit
     // and the label paste one road each): the refusal's one sentence on
     // stderr and the card, and the changed write's tail — the dirty mark,
-    // the lanes' repaint, the target-view re-warp and the re-land on
-    // `reland_idx`, the render trigger.
+    // the lanes' repaint, the target-view re-warp, the re-land on
+    // `reland_idx` in both audio views, the render trigger.
     void card_payload_refusal(const std::string& err);
     void payload_commit_tail(int reland_idx);
     // The phase-reset arm of commit_iter_bound_edit above, split out so the

@@ -1338,7 +1338,9 @@ struct GuiInputHandler {
     // canvas_scroll.h's THE PEN'S TWO ENDS THAT ARE ACTS): the picture
     // glides from the map as painted to the live map, the nearest cent's,
     // and a camera the commit's re-land moved rides that blend, as the
-    // tempo step's act's does. The force-end (finalize_active_drags: a
+    // tempo step's act's does; in source view, where no map moves the
+    // picture, that camera flies by its own mark (architect 2026-12-29: a
+    // flag found off screen at the lift is centered there too). The force-end (finalize_active_drags: a
     // resize, the close) commits alone, and the blend's step lands the hold
     // at once. Defined in canvas_scroll.cpp beside the tempo drag's lift.
     void lift_value_drag();

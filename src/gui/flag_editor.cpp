@@ -825,8 +825,8 @@ void GuiFlagEditor::card_payload_refusal(const std::string& err) {
 
 // THE CHANGED PAYLOAD WRITE'S TAIL, the editor's commit's and the label
 // paste's alike, run after a store write that moved a serialized field.
-// `reland_idx` is the marker the target-view re-land follows: the editor's
-// target, or the paste's focus.
+// `reland_idx` is the marker the re-land is asked of, in both audio views:
+// the editor's target, or the paste's focus.
 void GuiFlagEditor::payload_commit_tail(int reland_idx) {
     // Unconditional by ruling — rationale at GuiTargetRender::trigger. Any
     // store change repaints and triggers.
@@ -845,9 +845,11 @@ void GuiFlagEditor::payload_commit_tail(int reland_idx) {
     // edited marker's own image included — so the FOCUS (which is this
     // editor's target, single-selected at the open) re-lands on its post-commit
     // image through reseat_playhead_to, a TRANSLATION and no movement (the
-    // rule at Viewport::move_playhead_to, viewport.cpp). SOURCE VIEW NEEDS
-    // NOTHING: identity domain, no image
-    // moves.
+    // rule at Viewport::move_playhead_to, viewport.cpp). SOURCE VIEW OWES NO
+    // KICK, identity domain, no image moving there, AND THE RE-LAND IS ASKED
+    // IN IT TOO, FOR ITS KEEP-VISIBLE ALONE: a focus the act found off screen
+    // is centered, as under the tempo step (architect 2026-12-29; the
+    // contract's own paragraph, warpmarkers_ops.cpp's head).
     // AND canonical_changed IS THE SECOND TERM — the callers', who run this
     // tail on a changed write alone — which is exactly the map-input
     // set (tempo_inherits / tempo_cents / tempo_scale / label_def / label_ref /
@@ -858,17 +860,14 @@ void GuiFlagEditor::payload_commit_tail(int reland_idx) {
     // re-lands on ITS FOCUS (app.last_selected_marker, a member of the pasted
     // selection), the group verbs' own re-land (toggle_disabled_body and
     // toggle_inherits, warpmarkers_ops.cpp).
-    if (app.active_audio_view == 'T') {
-        viewport.kick_waveform_sync();
-        const auto& mv_post = app.warpmarkers.markers();
-        if (reland_idx >= 0 &&
-            reland_idx < static_cast<int>(mv_post.size())) {
-            // The hold goes out where the write moved the focus's own image
-            // (Viewport::reseat_playhead_on_written_focus).
-            viewport.reseat_playhead_on_written_focus(
-                source_frame_to_active_domain(
-                    app, audio, mv_post[reland_idx].time_frame));
-        }
+    if (app.active_audio_view == 'T') viewport.kick_waveform_sync();
+    const auto& mv_post = app.warpmarkers.markers();
+    if (reland_idx >= 0 && reland_idx < static_cast<int>(mv_post.size())) {
+        // The hold goes out where the write moved the focus's own image
+        // (Viewport::reseat_playhead_on_written_focus).
+        viewport.reseat_playhead_on_written_focus(
+            source_frame_to_active_domain(app, audio,
+                                          mv_post[reland_idx].time_frame));
     }
     target_render.trigger();
 }
@@ -954,9 +953,10 @@ void GuiFlagEditor::commit_top_flag_edit() {
 // commit does, with that commit's tail (payload_commit_tail: the dirty
 // mark, the lanes' repaint, the target-view re-warp and the focus's
 // re-land, the render trigger). THE SELECTION, THE FOCUS AND THE PLAYHEAD
-// STAND: nothing here selects or moves (the target-view re-land is a
-// translation onto the focus's own image, the family's contract at
-// warpmarkers_ops.cpp's head).
+// STAND: nothing here selects or moves (the re-land is a translation onto
+// the focus's own image, the family's contract at warpmarkers_ops.cpp's
+// head; the camera alone moves with it, to center a focus the paste found
+// off screen, in both audio views, architect 2026-12-29).
 void GuiFlagEditor::paste_payload_onto_selection(
         const std::string& clipboard_text) {
     // AN EMPTY CLIPBOARD PASTES NOTHING, silently.
