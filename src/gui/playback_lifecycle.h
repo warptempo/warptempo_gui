@@ -705,13 +705,17 @@ private:
     //     playback's cameras among WHO CENTERS, the rule at
     //     Viewport::land_subject). A launch position
     //     is ordinarily on screen, so this is a no-op on the ordinary press;
-    //     THE CENTERING ANSWERS EVERY CASE WHERE IT IS NOT, THREE: a cursor a
-    //     pan has carried out of view (Space), a focused phase reset's launch
-    //     (the cursor plus phase_reset_lead_in_launch_offset, which can lie
-    //     past a cursor resting near the right edge), and a lower-half tap in
-    //     the view's last half-column (the scrub's frame rounds to grid point
-    //     w, which the cameras' test counts off screen,
-    //     displayed_frame_on_screen).
+    //     THE CENTERING ANSWERS IT WHERE IT IS NOT, THE CASES: the resting
+    //     cursor itself standing off screen (Space) — the camera carried the
+    //     view off it (a pan, say), or an act seated it there with no camera
+    //     of its own (a marker's flag pressed, a tap included, or let go, by
+    //     its label while its place stands off the left edge;
+    //     Viewport::seat_playhead_on_drag_end is the release's seat) —; a
+    //     focused phase reset's launch (the cursor plus
+    //     phase_reset_lead_in_launch_offset, which can lie past a cursor
+    //     resting near the right edge); and a lower-half tap in the view's
+    //     last half-column (the scrub's frame rounds to grid point w, which
+    //     the cameras' test counts off screen, displayed_frame_on_screen).
     //     THE RESCUE IS THE UNRESTRICTED PLAY'S (architect 2026-10-29): under
     //     a lit RESTRICT the view-end entry refuses an offscreen launch
     //     position on a card before the body is reached, so no centering ever

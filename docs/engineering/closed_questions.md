@@ -218,14 +218,19 @@ Closed 2026-12-29 with Session 288 (the section "Session 288" below):
 Closed 2026-12-29 with Session 289 (the section "Session 289" below):
 
 - A sweep of the device-px figures in the comments and the docs to the tablet's density of 2.5.
-- Session History kept in Restrict's seat for its 2026-12-07 reason: the two stand-ins swap for the view's old order (built as CENTER 01, `079b2156`, session 290, not installed).
-- A page-in 5 % from an edge for what an edit or the playhead's step finds off screen, and a walk that leaves an on-screen landing where it stands off the working zoom: both ruled out for centering (built as CENTER 01, not installed).
+- Session History kept in Restrict's seat for its 2026-12-07 reason: the two stand-ins swap for the view's old order (built as CENTER 01, `079b2156`, session 290, installed and driven the same session).
+- A page-in 5 % from an edge for what an edit or the playhead's step finds off screen, and a walk that leaves an on-screen landing where it stands off the working zoom: both ruled out for centering (built as CENTER 01, installed and driven in session 290).
 - The hold armed by every move that centers: it is armed by the walk at the working zoom and the centering acts alone.
 - An ask, a save or a kept process at a change of the Screen zoom: it restarts the app, left as it is.
 
 Closed 2026-12-29 with Session 290 (the section "Session 290" below):
 
 - The hold armed, or asked about, at an undo or a redo that centers: a restore never arms it.
+
+Closed 2026-12-29 with Session 291 (the section "Session 291" below):
+
+- A camera at a marker drag's release, at once or flying: the release moves none, its place off screen or not (ruled in session 290, built as CENTER 02, `9bc1a12f`, installed and driven).
+- An edit on the selected marker that moves no camera in source view: it centers what it finds off screen there too (built as CENTER 02, installed and driven).
 
 Closed 2026-12-29 with Session 286 (the section "Session 286" below):
 
@@ -2362,7 +2367,7 @@ THE TWO ICON ROWS AT THE LARGEST SCREEN ZOOM (`rounds_log.md`'s SESSION 288 and 
 
 ## Session 289 (2026-12-29)
 
-AFTER ROWS 01'S DRIVE (`rounds_log.md`'s SESSION 289), his answers to the planner's two items and the paging discussion he opened. What is ruled here was built in session 290 as CENTER 01 (`079b2156`), not installed; his words in full stand in `design_as_it_stands.md`, The fling and the stretch, WHERE A LANDING STANDS.
+AFTER ROWS 01'S DRIVE (`rounds_log.md`'s SESSION 289), his answers to the planner's two items and the paging discussion he opened. What is ruled here was built in session 290 as CENTER 01 (`079b2156`), installed and driven the same session; his words in full stand in `design_as_it_stands.md`, The fling and the stretch, WHERE A LANDING STANDS.
 
 - **The device-px figures of density 2.0 retold at the tablet's 2.5** — left, architect 2026-12-29: "Number 2, leave." Comments 25 retold only the sentences that stated the tablet's density or a U's pixels as a standing fact; a figure stated "at density 2.0" is that density's. Owner: render.h's GUI scale block.
 - **Session History in Restrict's seat and Cumulative in Trim's (the planner's pick of Rows 01, keeping "restrict is like session", 2026-12-07)** — replaced by ruling, architect 2026-12-29, BUILT AS CENTER 01 (`079b2156`, 2026-12-29, session 290), installed and driven the same session: "Number 1, yeah, go ahead and swap. We can break the old one-to-one relationship." Cumulative in Restrict's seat, Session History in Trim's, the view's old order. Owner: `kIconRowHistoryStandIns` (app_state.h).
@@ -2376,4 +2381,10 @@ AFTER ROWS 01'S DRIVE (`rounds_log.md`'s SESSION 289), his answers to the planne
 HIS OPEN, which let Center 01 be built (`rounds_log.md`'s SESSION 290) and closed the one loose point of session 289's discussion.
 
 - **The hold at an undo or a redo that centers its marker** — closed, architect 2026-12-29. His remark of session 289, "When I undo or redo, I guess then the hold bit would come into play", was put back to him by the planner as thinking out loud; his answer: "yes you are right abiut me thinkung out loud". A restore never arms the hold, as built and as agreed; the bit it keeps where it acts on the marker the playhead stood on is the standing rule (THE HOLD BELONGS TO THE HELD MARKER'S PLACE ON SCREEN). Not to be raised again. Owner: `Viewport::land_subject`'s THE HOLD POSTURE; `AppState::camera_hold`.
-- **A marker drag's release flying to the center (the release made an act of the camera's), the planner's first recommendation for the one found centering that lands at once** — withdrawn by the planner for his alternative, ruled, architect 2026-12-29: "The alternative would be to not centrate it at all because the marker is still reachable, it's grabbable, as evidenced by the fact that the user placed it there."; then "Agreed." A marker drag's release moves no camera; the value drag's lift keeps its flight to the center. RULED, NOT BUILT (`ruled_not_built.md`, section 1). Owner: marker_drag.cpp's commit; `Viewport::reseat_playhead`'s A DRAG'S END.
+- **A marker drag's release flying to the center (the release made an act of the camera's), the planner's first recommendation for the one found centering that lands at once** — withdrawn by the planner for his alternative, ruled, architect 2026-12-29: "The alternative would be to not centrate it at all because the marker is still reachable, it's grabbable, as evidenced by the fact that the user placed it there."; then "Agreed." A marker drag's release moves no camera; the value drag's lift keeps its flight to the center. BUILT AS CENTER 02 (`9bc1a12f`, 2026-12-29, session 291), installed and driven the same session. NEVER RE-PROPOSE centering that release, at once or as an act of the camera's. Owner: `Viewport::seat_playhead_on_drag_end`, its one caller `MarkerDragOps::commit_drag`; viewport.cpp's ONE METHOD OF PAGING.
+
+## Session 291 (2026-12-29)
+
+HIS OPEN, "read the welcome back and proceed, OK to build, commit, install, drive the tablet, and run SOL. Yes on item 2. Change the others so that they also work like the tempo step, so that it's not asymmetrical.", let the two rulings of session 290 be built as CENTER 02 (`9bc1a12f`; `rounds_log.md`'s SESSION 291); the marker drag's release is session 290's last line, above. The rules in full stand in `design_as_it_stands.md`, The fling and the stretch, WHERE A LANDING STANDS, items 5 and 6.
+
+- **An edit on the selected marker moving no camera in source view (the tempo step, the value drag's lift, Disable, Toggle Inherit, the flag editor's commit, the label paste: re-landed in target view alone, no image moving in source view)** — REVERSED BY HIS WORD, architect 2026-12-29, BUILT AS CENTER 02 (`9bc1a12f`, 2026-12-29, session 291), installed and driven the same session: of the tempo step "number 2 agree" (session 290), of the others "so that it's not asymmetrical". One rule in both audio views: found off screen the marker is centered, on screen nothing moves. NEVER RE-PROPOSE A SOURCE VIEW THAT STANDS STILL FOR THEM. The phase reset's Disable, taken in by the planner's reading, and Grid Iterations' bounds, left out, are not closed: `ruled_not_built.md`, section 2. Owner: `warp_tempo_write_tail` and warpmarkers_ops.cpp's head.

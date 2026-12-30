@@ -1340,9 +1340,13 @@ struct GuiInputHandler {
     // and a camera the commit's re-land moved rides that blend, as the
     // tempo step's act's does; in source view, where no map moves the
     // picture, that camera flies by its own mark (architect 2026-12-29: a
-    // flag found off screen at the lift is centered there too). The force-end (finalize_active_drags: a
-    // resize, the close) commits alone, and the blend's step lands the hold
-    // at once. Defined in canvas_scroll.cpp beside the tempo drag's lift.
+    // flag found off screen at the lift of a drag that changed its tempo is
+    // centered there too). A bound's lift and an unchanged tempo run no tail.
+    // A force-end (finalize_active_drags) runs the commit alone, bypassing
+    // this wrapper — the let-go and the lift's own act —, and the blend's
+    // step lands the hold at once; the close's act still stands around that
+    // commit (the sides: Viewport::reseat_playhead, viewport.cpp).
+    // Defined in canvas_scroll.cpp beside the tempo drag's lift.
     void lift_value_drag();
     // THE TEMPO DRAG'S LIFT (on_button_release's and the lost button's arms;
     // TempoDragOps::commit the gesture's one end owner; architect
@@ -2049,16 +2053,17 @@ struct GuiInputHandler {
     // press, so only its drag and its release-side seed die here — stated at
     // the definition).
     // No-op when nothing is live. Definition beside
-    // on_button_release in input_pointer.cpp (same bodies, same order). THREE
-    // CALLERS: the window's close road (on_window_close — the platform's
-    // close, Back) and main.cpp's resize callback (close ends the gestures
-    // before raising the prompt, so none is
-    // left live under it; resize ends them before the geometry rebuild, whose
-    // new samples-per-pixel would otherwise make the next motion derive its
-    // delta across two coordinate systems), and
-    // on_history_prefetch_ready's FAILED-SCAN closer, the product's one
-    // asynchronous closer, which can land mid-gesture where no key can and so
-    // ends the gestures by hand (the reasoning is at that site).
+    // on_button_release in input_pointer.cpp (same end owners, same order).
+    // FOUR CALLERS, THE ONE ENUMERATION: the window's close road
+    // (on_window_close — the platform's close, Back), main.cpp's resize
+    // callback, on_history_prefetch_ready's FAILED-SCAN closer and
+    // tick_file_drop's take-up of an offered file. Close ends the gestures
+    // before raising the prompt, so none is left live under it; resize ends
+    // them before the geometry rebuild, whose new samples-per-pixel would
+    // otherwise make the next motion derive its delta across two coordinate
+    // systems; the last two arrive on their own clock (a poll, the tick), can
+    // land mid-gesture where no key can, and so end the gestures by hand (the
+    // reasoning is at each site).
     void finalize_active_drags();
 
     // Arm THE SWEEP at a press — THE ONE ARM, serving its one entry (the

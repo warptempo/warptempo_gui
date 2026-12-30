@@ -232,7 +232,8 @@ void ValueDragOps::apply_tempo_motion(double steps) {
                 // stands unless a reference before the marker takes its
                 // definition's duration, and where it moves the flag rides
                 // the picture, the line on it, and THE PAGE COMES AT THE
-                // LIFT (the commit's tail). THE HOLD POSTURE GOES OUT AT
+                // LIFT (the commit's tail, run where the drag changed the
+                // tempo). THE HOLD POSTURE GOES OUT AT
                 // THE FIRST TOW THAT MOVES THE CURSOR (architect
                 // 2026-12-25, the rule at AppState::camera_hold: the hold
                 // belongs to the held marker's place on screen, and this

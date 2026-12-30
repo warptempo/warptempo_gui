@@ -140,7 +140,8 @@ struct GuiTargetRender;
 //     playhead's line on it (the blend's `line`), THE HOLD POSTURE GOES OUT
 //     at the first tow that moves the cursor (AppState::camera_hold: the
 //     hold belongs to the held marker's place on screen), and THE PAGE
-//     COMES AT THE LIFT, the commit's tail's keep-visible;
+//     COMES AT THE LIFT of a drag that changed the tempo, the commit's tail's
+//     keep-visible;
 //   * AT AN ENVELOPE CROSSING (tempo_cents_placing_frame's declaration,
 //     warp_frame_map_view.h: a label reference this tempo prices rebinds in
 //     the live map at one cent and not in the candidates) the reference's
@@ -157,8 +158,8 @@ struct GuiTargetRender;
 //     AS PAINTED — the mix the last painted frame showed — to the live map,
 //     the nearest cent's, on its own spring, half a cent of travel at most
 //     where the last motion's mix was painted, a camera the tail moved
-//     riding it. A force-end commits alone and the blend's step lands the
-//     hold at once.
+//     riding it. A force-end runs the commit alone, outside the lift's
+//     wrapper, and the blend's step lands the hold at once.
 // IN SOURCE VIEW NO PICTURE READS THE TEMPO, AND A BOUND MOVES NO MAP IN
 // EITHER VIEW: those arms' motions damage the cues their step changed and
 // nothing else, under the displayed-basis freeze (apply_motion's tail). THE

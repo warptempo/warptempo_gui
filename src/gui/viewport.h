@@ -174,9 +174,9 @@ struct Viewport {
     //    and the new reset's flag land in one frame — its only kick, no
     //    audio switch running ahead of it. Also here:
     //    the nav drag's ZOOM-PHASE FORCE-END (finalize_active_drags,
-    //    input_pointer.cpp — the force-end finalizer, whose callers are the
-    //    window's close, resize and the history prefetch's failed-scan
-    //    closer; a moved zoom-phase drag owes one synchronous
+    //    input_pointer.cpp — the force-end finalizer, its callers enumerated
+    //    at its declaration, input_handler.h; a moved zoom-phase drag owes one
+    //    synchronous
     //    rebuild there, having no release coordinates for a final apply;
     //    pointer gestures have no cancel) — and main.cpp's tick backstop for
     //    an ASYNC
@@ -519,17 +519,18 @@ struct Viewport {
     // restore's map-change re-land (undo.cpp), with the whole waveform
     // area's damage; the contract is at the definition (viewport.cpp).
     void translate_playhead_to(int64_t new_sample);
-    // THE TOW — the translation's write for A FLAG DRAG'S PLAYHEAD (the
-    // marker drag's, marker_drag.cpp, architect 2026-09-24: no scroll under
-    // a held hand),
+    // THE TOW — the translation's write for A FLAG DRAG'S PLAYHEAD (no scroll
+    // under a held hand, architect 2026-09-24),
     // WITH THE PLAYHEAD'S OWN NARROW DAMAGE (architect 2026-11-16): the
     // cursor's old and new columns on the plate basis, nothing else. A
     // second entry rather than a flag on the
-    // translation, the movement owners' convention again; THREE CALLERS
-    // (grepped 2026-12-24), each a drag of a flag towing the playhead at its
-    // every motion: MarkerDragOps::apply_drag_motion, a trim flag's drag
-    // (GuiInputHandler::apply_trim_flag_drag, input_trim.cpp) and the tempo
-    // drag (TempoDragOps::apply_motion, tempo_drag.cpp). The contract is at
+    // translation, the movement owners' convention again; FOUR CALLERS, THE
+    // ONE ENUMERATION, each a drag of a flag towing the playhead as it
+    // writes: MarkerDragOps::apply_drag_motion (marker_drag.cpp), a trim
+    // flag's drag (GuiInputHandler::apply_trim_flag_drag, input_trim.cpp),
+    // the tempo drag (TempoDragOps::apply_motion, tempo_drag.cpp) and the
+    // value drag's tempo arm in target view
+    // (ValueDragOps::apply_tempo_motion, value_drag.cpp). The contract is at
     // the definition (viewport.cpp).
     void tow_playhead_to(int64_t new_sample);
     // The waveform lane's Left / Right step, in the step's own unit
@@ -676,7 +677,7 @@ struct Viewport {
     // narrow shape versus a full-area widening, live at playhead_pixel_x in
     // app_state.h). TWO CALLERS, the two
     // per-motion cursor writes, each reaching the plate's column through
-    // plate_playhead_column_: the marker drag's tow (tow_playhead_to above)
+    // plate_playhead_column_: the flag drags' tow (tow_playhead_to above)
     // and the bar's drag (drag_playhead_to, in reseat_playhead's
     // no-scroll branch); the
     // scanner's sites — the per-frame advance, the launch and the stop —

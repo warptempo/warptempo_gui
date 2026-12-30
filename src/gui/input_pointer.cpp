@@ -4232,15 +4232,16 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
     marker_drag.commit_drag();
 }
 
-// END every in-flight pointer gesture THROUGH ITS OWN RELEASE BODY. The one
-// force-end route in the product: the window's close road (on_window_close),
-// main.cpp's resize callback and the history prefetch's failed-scan closer
-// (the no-cancel rule is stated in full at on_key's drag-modal statement,
-// input_handler.cpp). POINTER GESTURES
+// END every in-flight pointer gesture THROUGH ITS OWN END OWNER. The one
+// force-end route in the product, its callers enumerated at its declaration
+// (input_handler.h; the no-cancel rule is stated in full at on_key's
+// drag-modal statement, input_handler.cpp). POINTER GESTURES
 // HAVE NO CANCEL (architect 2026-07-29), so there is nothing to restore anywhere
 // here: every live gesture COMMITS what stands, and undo is the mitigation.
-// Homed beside on_button_release deliberately — these are the same bodies in the
-// same order, each a call to the gesture's own end owner.
+// Homed beside on_button_release deliberately — the same end owners in the
+// same order. The release reaches the value drag's and the tempo drag's
+// through their lifts (lift_value_drag, lift_tempo_drag, canvas_scroll.cpp),
+// wrappers a force-end bypasses.
 // The gestures are mutually exclusive in practice, so this reads as a chain of
 // no-ops around the one that is live.
 // ITS MEMBERSHIP IS any_pointer_gesture_active's, EXACTLY: the two lists

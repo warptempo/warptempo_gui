@@ -3423,8 +3423,9 @@ inline constexpr int kAuditionSwitchGapMs = 650;
 //         placement twin place_playhead_to (a tap's placement), its
 //         drag-cadence twin drag_playhead_to, the marker drop's seat
 //         seat_playhead_on_drop, the skips' seat seat_playhead_on_skip and
-//         the marker drag's end's seat seat_playhead_on_drag_end,
-//         each its act with no keep-visible scroll (viewport.cpp), and the two land
+//         the marker drag's end's seat seat_playhead_on_drag_end (those
+//         three seats with no keep-visible scroll, where the first three
+//         entries can page: viewport.cpp), and the two land
 //         entry points
 //         land_playhead_on_marker / land_playhead_on_domain_frame
 //         (input_pointer.cpp), which do not wrap one another but share a seat
@@ -9756,9 +9757,9 @@ inline int64_t snap_authored_frame(double frame) {
 // THE FORCE-END FINALIZER IS NOT A CONSUMER EITHER — it asks this question
 // nowhere — but it is the one body whose MEMBERSHIP must equal this one:
 // finalize_active_drags (input_pointer.cpp) ends every member, because its
-// callers' whole promise is that a resize, the window close (Back) or the
-// failed-scan closer lands on a state this predicate calls free. The two
-// lists are grepped against each other whenever either grows.
+// callers' whole promise is that what each does next (the callers, at its
+// declaration, input_handler.h) lands on a state this predicate calls free.
+// The two lists are grepped against each other whenever either grows.
 // THE DISPLAYED-BASIS FREEZE IS NOT A CONSUMER AT ALL: displayed_basis_frozen
 // (beside the basis owners, below) tests a SUBSET of these members under its
 // own derivation — the absolute painted-subject drag, the pending that
@@ -11497,8 +11498,9 @@ bool zoom_to_start_would_move(const AppState& a, const GuiAudio& audio,
 //    CONSOLE'S SEEK (seek_live_session_by, architect 2026-11-20: a new
 //    publish over the live session, its old place then its new), through
 //    Viewport::invalidate_standing_scanner; and THE TWO CURSOR WRITES THAT
-//    RIDE A GESTURE'S EVERY MOTION (architect 2026-11-16, the beats): THE
-//    MARKER DRAG'S TOW (Viewport::tow_playhead_to) and THE BAR'S DRAG
+//    RIDE A GESTURE'S MOTIONS (architect 2026-11-16, the beats): THE
+//    FLAG DRAGS' TOW (Viewport::tow_playhead_to; its callers at its
+//    declaration, viewport.h) and THE BAR'S DRAG
 //    (Viewport::drag_playhead_to, the movement owner's act with the reseat's
 //    no-scroll branch narrowed). The per-frame scanner sites pass
 //    plate_viewport_basis() through the explicit-basis overloads and the three
@@ -11518,11 +11520,12 @@ bool zoom_to_start_would_move(const AppState& a, const GuiAudio& audio,
 //    the line, nothing of the rows above) at
 //    the cursor's old and new columns, each playhead_pixel_x on the plate
 //    basis, which Viewport reaches through a hook wired beside the paint
-//    handler (Viewport::plate_playhead_column_) — sound for the tow because
-//    the marker drag freezes the displayed basis for its life
-//    (displayed_basis_frozen), and for the head's drag, which does not,
-//    because a plate that publishes under it damages the whole area itself
-//    and each step derives its old column on the basis then standing; and
+//    handler (Viewport::plate_playhead_column_) — sound for both because a
+//    plate that publishes under them damages the whole area itself and each
+//    step derives its old column on the basis then standing (the marker
+//    drag's tow stands besides under a displayed basis frozen for its life,
+//    displayed_basis_frozen; the other drags' cases at the tow's definition);
+//    and
 //    whole-area where the hook is unwired or the camera moved (the head's
 //    drag at a keep-visible page: the reseat's own render).
 //  - FULL WAVEFORM-AREA DAMAGE for every other DISCRETE, human-paced

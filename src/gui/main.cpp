@@ -979,7 +979,7 @@ bool rects_intersect(GuiRect a, GuiRect b) {
 // which builds one per column (old and new), unions them when they are close
 // and invalidates what comes out — the narrow-on-plate shape of a playhead
 // move (the rule and the per-site table are at playhead_pixel_x,
-// app_state.h), WHICH TWO SITES TAKE: the marker drag's tow and the bar's
+// app_state.h), WHICH TWO SITES TAKE: the flag drags' tow and the bar's
 // drag (Viewport::tow_playhead_to, Viewport::drag_playhead_to;
 // architect 2026-11-16, the beats), the cursor writes that run at a
 // motion's cadence. Every other cursor write is
@@ -1478,7 +1478,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // declaration): the flag-only refresh.
     viewport.refresh_flag_cache_ =
         [&]() { paint_handler.maybe_rebuild_flag_cache(); };
-    // The marker drag's tow's seam (architect 2026-11-16, the beats; the
+    // The tow's seam (architect 2026-11-16, the beats; the
     // contract at its Viewport declaration and Viewport::tow_playhead_to):
     // the cursor's column on the PLATE basis, the basis paint_playheads and
     // the lane's bar draw it through — the same three fields, read the

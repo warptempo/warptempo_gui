@@ -65,17 +65,19 @@
 //      new marker's image under the map as it stands AFTER the insert, taken
 //      past the kick.
 //   3. target_render.trigger(), view-independent.
-// SOURCE VIEW OWES NO KICK, AND THE FOCUS'S RE-LAND IS ASKED THERE TOO, FOR
-// ITS KEEP-VISIBLE ALONE (architect 2026-12-29, of the tempo step on a marker
-// off screen, one rule in both views: "number 2 agree"; and of the other
-// edits on the selected marker: "Change the others so that they also work
-// like the tempo step, so that it's not asymmetrical."). It is the identity
-// domain: no plate there reads the map and no image moves, so the re-land
-// writes the cursor the value it holds, and what is left to act is the
-// reseat's keep-visible — a focus on screen moves nothing, one the act found
-// off screen is centered (Viewport's ONE METHOD OF PAGING, viewport.cpp). SO
-// OF THE CONTRACT ABOVE SOURCE VIEW SHARES item 3 and, of item 2, THE THREE
-// SITES THAT KEEP A FOCUS, through
+// SOURCE VIEW ASKS NO RE-WARP OF THE MAP, AND THE FOCUS'S RE-LAND IS ASKED
+// THERE TOO, FOR ITS KEEP-VISIBLE ALONE (architect 2026-12-29, of the tempo
+// step on a marker off screen, one rule in both views: "number 2 agree"; and
+// of the other edits on the selected marker: "Change the others so that they
+// also work like the tempo step, so that it's not asymmetrical."). It is the
+// identity domain: no plate there reads the map and no image moves in the
+// song, so the re-land writes the cursor the value it holds, and what is left
+// to act is the reseat's keep-visible — a focus on screen moves nothing, one
+// the act found off screen is centered (Viewport's ONE METHOD OF PAGING,
+// viewport.cpp). THAT PAGE IS THE RESEAT'S OWN: it kicks the plate as every
+// page does (Viewport::reseat_playhead's moved branch), and the images' screen
+// columns move with it. SO OF THE CONTRACT ABOVE SOURCE VIEW SHARES item 3
+// and, of item 2, THE THREE SITES THAT KEEP A FOCUS, through
 // Viewport::reseat_playhead_on_written_focus; the delete, which keeps none,
 // re-lands nothing there, and the drop's movement is both views' already. It
 // is the cent step's own split, and the TEMPO WRITE'S TAIL
@@ -857,8 +859,9 @@ void GuiWarpMarkersOps::toggle_disabled_body(bool with_references) {
     // the never-parked rule; a selection resting without one simply skips the
     // re-land, the toggle having nothing to follow.
     // (The phase-reset sibling, toggle_phase_reset_disabled in
-    // phaseresetmarkers_ops.cpp, touches no warp map and takes no kick; its
-    // focus re-lands for the same keep-visible, in both audio views.)
+    // phaseresetmarkers_ops.cpp, touches no warp map and asks no re-warp; its
+    // focus re-lands for the same keep-visible, in both audio views, a page of
+    // it kicking the plate as every page does.)
     if (app.active_audio_view == 'T') viewport.kick_waveform_sync();
     const auto& mv_post = app.warpmarkers.markers();
     const int f = app.last_selected_marker;
@@ -986,24 +989,27 @@ void GuiWarpMarkersOps::flatten_tempo_deviations() {
 // cannot move at all (a marker's own tempo shapes only the segment AFTER it),
 // but a LABEL DEFINITION reprices every reference to it, including references
 // EARLIER in the timeline, whose spans then change duration and shift
-// everything downstream — the stepped marker's own image included. Re-landing
-// costs nothing when the image did not move: the playhead is written the value
-// it already holds. UNDER THE TARGET-VIEW NUDGE THE IMAGE ALWAYS MOVES, and
+// everything downstream — the stepped marker's own image included. Where the
+// image did not move the playhead is written the value it already holds, and
+// a focus on screen moves no camera (what source view still pays for that
+// write is THE COST, next; in target view the kick has damaged the area
+// already). UNDER THE TARGET-VIEW NUDGE THE IMAGE ALWAYS MOVES, and
 // that is the gesture: the write is on the focus's GOVERNOR, whose piece the
 // focus stands at the end of, so the focus's image moves by the cent and the
 // re-land carries the playhead with it.
 //
-// SOURCE VIEW OWES NO KICK AND ITS IMAGE NEVER MOVES (identity domain: no
-// plate there reads the map, and the focus's image is its own frame), AND THE
-// RE-LAND IS ASKED THERE ALL THE SAME, FOR ITS KEEP-VISIBLE ALONE (architect
-// 2026-12-29, one rule in both views; his words at the head of this file):
-// the cursor already rests on the focus and is written the value it holds, on
-// screen nothing moves, and a marker the step found off screen is centered,
-// flying inside the act as in target view (Viewport's ONE METHOD OF PAGING;
+// SOURCE VIEW ASKS NO RE-WARP AND ITS IMAGE NEVER MOVES IN THE SONG (identity
+// domain: no plate there reads the map, and the focus's image is its own
+// frame), AND THE RE-LAND IS ASKED THERE ALL THE SAME, FOR ITS KEEP-VISIBLE
+// ALONE (architect 2026-12-29, one rule in both views; his words at the head
+// of this file): the cursor already rests on the focus and is written the
+// value it holds, on screen nothing moves, and a marker the step found off
+// screen is centered, flying inside the act as in target view, the page the
+// reseat's own, which kicks the plate (Viewport's ONE METHOD OF PAGING;
 // canvas_scroll.h's THE CAMERA IN FLIGHT). THE COST, ACCEPTED: where the
 // focus stands on screen the reseat's no-scroll branch damages the whole
 // waveform area at each step of a held Up / Down, the arrow's playhead step's
-// own cost at the same cadence. The split — the kick target view's, the
+// own cost at the same cadence. The split — the map's kick target view's, the
 // focus's re-land both views' — is the one every member of the family that
 // keeps a focus takes.
 //

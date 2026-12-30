@@ -441,7 +441,7 @@ bool GuiPlaybackLifecycle::launch_playback_from(int64_t launch_pos) {
         return false;
     }
     // THE CAMERA IS CenterOffScreen, which answers a launch position
-    // that paints off screen (the three cases at LaunchCamera,
+    // that paints off screen (the cases at LaunchCamera,
     // playback_lifecycle.h) for the unrestricted play (architect 2026-12-08;
     // the restricted one was refused above).
     // THIS ENTRY'S PLAY IS THE RESTRICTABLE ONE (restrictable_play, the
@@ -847,7 +847,7 @@ bool GuiPlaybackLifecycle::launch_playback_window(int64_t start, int64_t end,
     // 2026-12-08). EVERY GUI ROAD SAYS CenterOffScreen: the
     // A/B audition's plays start from a half its own `c` has centred, so the
     // centering there is a no-op, and the view-end entry's off-screen positions
-    // are the three cases at LaunchCamera (playback_lifecycle.h). THE
+    // are the cases at LaunchCamera (playback_lifecycle.h). THE
     // CAR'S PLAY IS THE ONE LAUNCH THAT STARTS OFF SCREEN BY DESIGN: its
     // position is the trim's BEGIN, a fixed point the worked passage sits
     // screens downstream of, so it says Leave,

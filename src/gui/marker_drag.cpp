@@ -437,8 +437,9 @@ void MarkerDragOps::apply_drag_motion(double raw_delta) {
 // "The alternative would be to not centrate it at all because the marker is
 // still reachable, it's grabbable, as evidenced by the fact that the user
 // placed it there."; Viewport's ONE METHOD OF PAGING, A MARKER DRAG'S RELEASE
-// MOVES NO CAMERA): a flag let go with its place still off screen rests there,
-// and the next key act on it finds it off screen and centers it. (The held
+// MOVES NO CAMERA): a flag let go with its place still off screen rests there
+// until a later act brings it in (which edits center it: ONE METHOD OF
+// PAGING's ONE RULE IN BOTH AUDIO VIEWS, viewport.cpp). (The held
 // column is a nudge's alone, under the hold posture —
 // Viewport::hold_subject_column_after_nudge.)
 //

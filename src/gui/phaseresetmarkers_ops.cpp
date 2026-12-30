@@ -363,10 +363,11 @@ void GuiPhaseResetMarkersOps::delete_selected_phase_reset() {
 // KEEP-VISIBLE ALONE (architect 2026-12-29, of the edits on the selected
 // marker, "so that it's not asymmetrical": Disable is the one key on both
 // columns; the head of warpmarkers_ops.cpp). A reset is no input of the time
-// map, so its image stands under its own Disable in either view, nothing
-// re-warps and no kick is owed: the cursor is written the value it holds, and
-// a focus the act found off screen is centered (Viewport's ONE METHOD OF
-// PAGING, viewport.cpp).
+// map, so its image stands in the song under its own Disable in either view
+// and nothing re-warps: this body kicks nothing, the cursor is written the
+// value it holds, and a focus the act found off screen is centered
+// (Viewport's ONE METHOD OF PAGING, viewport.cpp), that page the reseat's own,
+// which kicks the plate as every page does.
 void GuiPhaseResetMarkersOps::toggle_phase_reset_disabled() {
     // The subject refusal reads its one owner (marker_selection_standing,
     // app_state.h) and is SILENT for the delete's reason: the Ctrl+D dispatch

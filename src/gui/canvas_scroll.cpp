@@ -2847,8 +2847,9 @@ void GuiInputHandler::lift_tempo_drag() {
 // begin's cent still glides the fraction of a cent the pen held. WHERE THE HOLD WAS LET
 // GO AND NO BLEND STARTED (a term refuses: the system's animations off, a
 // page over the lanes), the live map is painted at once, the tempo drag's
-// lift's own answer. A force-end commits alone (finalize_active_drags) and
-// the blend's step lands the hold at once.
+// lift's own answer. A force-end (finalize_active_drags) runs the commit
+// alone, outside this wrapper (under the close, still inside the close's own
+// act), and the blend's step lands the hold at once.
 void GuiInputHandler::lift_value_drag() {
     GuiMapBlend& b = app.map_blend;
     const bool held = let_go_of_map_hold(b);

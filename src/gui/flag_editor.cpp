@@ -845,10 +845,11 @@ void GuiFlagEditor::payload_commit_tail(int reland_idx) {
     // edited marker's own image included — so the FOCUS (which is this
     // editor's target, single-selected at the open) re-lands on its post-commit
     // image through reseat_playhead_to, a TRANSLATION and no movement (the
-    // rule at Viewport::move_playhead_to, viewport.cpp). SOURCE VIEW OWES NO
-    // KICK, identity domain, no image moving there, AND THE RE-LAND IS ASKED
-    // IN IT TOO, FOR ITS KEEP-VISIBLE ALONE: a focus the act found off screen
-    // is centered, as under the tempo step (architect 2026-12-29; the
+    // rule at Viewport::move_playhead_to, viewport.cpp). SOURCE VIEW ASKS NO
+    // RE-WARP, identity domain, no image moving in the song there, AND THE
+    // RE-LAND IS ASKED IN IT TOO, FOR ITS KEEP-VISIBLE ALONE: a focus the act
+    // found off screen is centered, as under the tempo step, that page the
+    // reseat's own, which kicks the plate (architect 2026-12-29; the
     // contract's own paragraph, warpmarkers_ops.cpp's head).
     // AND canonical_changed IS THE SECOND TERM — the callers', who run this
     // tail on a changed write alone — which is exactly the map-input
