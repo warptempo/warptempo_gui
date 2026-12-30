@@ -239,6 +239,7 @@ Closed 2026-12-30 with Session 292 (the section "Session 292" below):
 - An exception to the play rule for a page or a key (the Settings page's open that stopped no play): reversed; every key press stops a live play (ruled, not built).
 - Every key lit under a live play because its press would stop it: not taken; a greyed key stays greyed.
 - The two sweeps stopping a play at their begin: withdrawn; the canvas stands as built.
+- The walk class centering an on-screen landing off the working zoom (Center 01's, 2026-12-29): reversed; it centers what stands on screen at the working zoom alone, the working zoom a category of its own (ruled, not built).
 
 Closed 2026-12-29 with Session 286 (the section "Session 286" below):
 
@@ -2405,4 +2406,4 @@ HIS OPEN, "read the welcome back and proceed, OK to build, commit, install, driv
 - THE TWO SWEEPS STOPPING A LIVE PLAY AT THEIR BEGIN (the selection sweep, the trim sweep): withdrawn by the planner on his point that a sweep begins only after its lamp's key, which stops the play under the rule ruled the same day ("Think about number 3 again. I think it doesn't make sense."): the canvas stands as built.
 - THE SETTINGS PAGE AS THE ONE OPEN THAT STOPS NO PLAY (the ruling of 2026-12-29): reversed by him; Settings stops as every key does (`ruled_not_built.md`, section 1's first item). Never re-propose an exception to the play rule for a page or a key.
 - EVERY KEY LIT UNDER A LIVE PLAY BECAUSE ITS PRESS WOULD STOP IT: not taken; a greyed key stays greyed and does nothing ("Number 2, agree").
-
+- THE WALK CLASS CENTERING AT EVERY ZOOM, ON SCREEN OR NOT (ruled 2026-12-29, built as CENTER 01): reversed by him the next day as over-tightened ("we got overzealous with these ... The rule that centering only applies at working zoom to these ... worked quite well"): Next and Previous Marker, the skips and the drop center an on-screen landing at the working zoom alone; off it they follow the one rule, on screen nothing moves, found off screen centered (`ruled_not_built.md`, section 1's first item, (3)). The line above of Session 290's digest that rules out "a walk that leaves an on-screen landing where it stands off the working zoom" no longer binds. Never re-propose centering what already stands on screen outside the working zoom; and never argue the working zoom's own rules away for simplicity: "giving it special rules is not antithetical to the overall goal of simplicity and parsimony. It simply means a different category."
