@@ -82,7 +82,9 @@
 //     (architect 2026-11-19);
 //   * the CROSSED / COINCIDENT RESETS (auto_clear_crossed_trim), a write to
 //     the full window;
-//   * Shift+T, PRESETS' hold, the maximizer (handle_trim_clear_both).
+//   * Shift+T, PRESETS' hold, the maximizer (handle_trim_clear_both), which
+//     then shows the whole song, the framer a full trim's preset runs
+//     (architect 2026-12-30).
 // The first three run the shared commit tail (commit_trim_mutation); the
 // maximizer is its one deliberate non-caller. Each route's EXISTING regime
 // stands — the trim-mutation playback stop (a stop moves no cursor) — AND
@@ -315,12 +317,15 @@ void GuiInputHandler::commit_trim_mutation() {
 
 // SHIFT+T IS THE MAXIMIZER, PRESETS' HOLD (architect 2026-07-30 for the act,
 // 2026-11-08 for the seat): it writes the
-// FULL window [0, total-1] as a real pair. The caller is
+// FULL window [0, total-1] as a real pair AND SHOWS THE WHOLE SONG (architect
+// 2026-12-30, as a full trim's preset apply does; the writing arm's last
+// line). The caller is
 // handle_trim_maximize. Trim is gesture-owned and excluded
 // from undo/redo history.
 //
 // THE ALREADY-FULL IDENTITY GUARD: a
-// Reset Trim over an already-maximized window repaints nothing and
+// Reset Trim over an already-maximized window repaints nothing, frames
+// nothing and
 // triggers nothing, and the body's own stop sits inside the guard. (Its key's
 // hold has stopped a live play at its door either way: the stop rule at
 // GuiPlaybackLifecycle::stop_playback_if_playing's declaration.)
@@ -350,6 +355,17 @@ void GuiInputHandler::handle_trim_clear_both() {
         // AND THE PLAYHEAD STAYS WHERE IT IS (architect 2026-11-07: no trim
         // write moves it, the rule at this file's head), and the selection
         // with it (no trim route touches it, architect 2026-12-17).
+        // THE RESET SHOWS THE WHOLE SONG (architect 2026-12-30, of this
+        // setter moving no camera where a preset's apply frames the trim it
+        // wrote: "Reset, trim. No, let's cure the asymmetry."): the span
+        // framer a full trim's preset runs (run_span_framing_command, whose
+        // span for a full window is the whole song, no margin), a camera
+        // act alone, idempotent where the whole song already shows. Its
+        // subject is the trim's two flags, which the reset has thrown to
+        // the song's two ends. On this writing arm alone, the guard's own:
+        // an already-full reset writes nothing and frames nothing. On the
+        // main page, so the camera flies (canvas_scroll.h's WHICH MOVES).
+        run_span_framing_command();
     }
 }
 
@@ -617,7 +633,8 @@ void GuiInputHandler::end_trim_flag_press() {
 // Delegates WHOLE to handle_trim_clear_both — whose already-full identity guard
 // makes a second Reset Trim a silent no-op (the ruling at that function) and whose
 // tail owns the repaint
-// (the waveform's) and the target_render trigger. IT TOUCHES NO REGION AND
+// (the waveform's), the target_render trigger and the camera that shows the
+// whole song (architect 2026-12-30). IT TOUCHES NO REGION AND
 // NO SELECTION: it is a trim MAXIMIZER, not a SETTER, no trim route touches
 // the selection (architect 2026-12-17), and no trim-window highlight stands
 // to re-sync (architect 2026-07-30). In target view the scrim slides off to the walls

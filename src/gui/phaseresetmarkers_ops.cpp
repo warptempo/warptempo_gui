@@ -344,9 +344,11 @@ void GuiPhaseResetMarkersOps::delete_selected_phase_reset() {
     // put back rather than the last row of each coincident group the diff
     // matcher's by-frame arm would name. The live side names nothing — the rows
     // are gone, and a redone delete selects none of its own, as the act does;
-    // where a marker still stands exactly on the playhead, the restore's empty
-    // arm selects it by coincidence (Undo::restore_visual_tail, the warp
-    // delete's twin).
+    // where a marker still stands exactly on the playhead, the act's end
+    // selects it by coincidence, as a view switch would (Undo::
+    // restore_visual_tail, NO MARKER; GuiInputHandler::
+    // settle_selection_on_playhead, architect 2026-12-17; the warp delete's
+    // twin).
     undo.push_undo_phase_reset(std::move(pre_state),
                                /*touched_snapshot=*/std::move(live_idx),
                                /*touched_live=*/{});

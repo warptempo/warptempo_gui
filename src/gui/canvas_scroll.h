@@ -471,7 +471,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //     screen, in either audio view (architect 2026-12-29) —,
 //     apply_zoom_change — `c` —,
 //     apply_zoom_to_start — the span framer: a
-//     preset's apply, the zoom-out of a group restored, written or deleted
+//     preset's apply, Reset Trim's whole song (architect 2026-12-30), the
+//     zoom-out of a group restored, written or deleted
 //     that cannot fit — and A MOVING FLAG'S
 //     HELD COLUMN, Viewport::hold_subject_column_after_nudge asked to fly by
 //     the marker nudge and by the undo / redo singleton restore of the

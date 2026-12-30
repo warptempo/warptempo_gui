@@ -1493,9 +1493,9 @@ void Viewport::apply_zoom_to_start(double new_zoom_level, int64_t new_start) {
 
     // Past the head's return either the level or the start really moved, so
     // this is a zoom, a pan, or both at once — the span framing
-    // (run_span_framing_command) and the zoom-out-to-fit arm of
-    // land_and_frame_active_markers
-    // (the group undo/redo restore and the phase-reset pastes' landing)
+    // (run_span_framing_command: a trim preset's apply and Reset Trim) and
+    // the zoom-out-to-fit arm of the group's camera (show_subject_places,
+    // input_handler.cpp, whose declaration enumerates its callers)
     // being what reach here.
 
     invalidate_waveform_area();
@@ -1923,7 +1923,9 @@ void Viewport::center_off_screen_launch() {
 // several, in both audio views and on both columns) and of AN UNDO'S OR A
 // REDO'S STEP THAT TAKES MARKERS OUT AND SELECTS NONE (the places they
 // left), each through the group's one camera body (show_subject_places,
-// input_handler.h, whose declaration enumerates its callers). An act whose
+// input_handler.h, whose declaration enumerates its callers); and of THE
+// TWO OPENS BY A KEY, Edit's and BPM Iterations', over the one marker each
+// lands the playhead on (ITS READERS, below). An act whose
 // subject is the whole window or the whole piece moves nothing: the three
 // switches, the Grid Iterations lamp, the history view's walk, Flatten, a
 // project's open.
@@ -2096,7 +2098,12 @@ void Viewport::center_off_screen_launch() {
 //     phase-reset pastes' changed set, one member included (architect
 //     2026-11-17; land_and_frame_active_markers), and, architect 2026-12-30,
 //     an edit over a group, a delete's emptied places and those of a
-//     restore's step that selects none.
+//     restore's step that selects none. AND THE TWO OPENS BY A KEY
+//     (architect 2026-12-30), each on the cursor its land has just seated,
+//     the verdict dropped: Edit's, of the flag's editor and of a bound
+//     cell's (GuiFlagEditor::center_opened_marker, flag_editor.cpp), and
+//     BPM Iterations' (handle_mode_keys' BPM arm, input_key_dispatch.cpp),
+//     both standing at once under the surface they open.
 // NOT READERS, by ruling: bare `c`, the paired marches (each step running
 // `c`'s act, 2026-09-26), Ctrl+J and the A/B audition (its three
 // centrings `c`'s act too, 2026-09-29), which

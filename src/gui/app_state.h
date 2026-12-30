@@ -8418,7 +8418,8 @@ struct AppState {
 //     and the console's seek walls;
 //   * THE KEYS: TRIM and PRESETS greyed in source view
 //     (redesign_button_enabled), so no preset's apply frames the trim there
-//     (run_span_framing_command, whose one caller is that apply);
+//     (run_span_framing_command, whose callers are that apply and Reset
+//     Trim, refused there itself, below);
 //   * THE TRIM LAMP OUT AT EVERY SWITCH INTO SOURCE VIEW
 //     (GuiInputHandler::switch_active_audio_view_to, the view's one switch),
 //     so no TRIM sweep arms there (touch_sweep_armed reads the lamp);

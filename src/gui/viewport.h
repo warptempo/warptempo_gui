@@ -31,7 +31,8 @@ class GuiPlayback;
 //     (land_and_frame_active_markers), and, by the group's camera
 //     (show_subject_places, input_handler.h; architect 2026-12-30), an edit
 //     over a group, a delete's emptied places and a restore's step's that
-//     selects none: nothing wholly on screen, and a
+//     selects none, and Edit's and BPM Iterations' opens by their keys:
+//     nothing wholly on screen, and a
 //     subject not wholly on screen that fits centered on its midpoint, at
 //     every zoom (architect 2026-12-28).
 // The full answers, the hold rule and the ruled-out cameras are at the
@@ -593,9 +594,9 @@ struct Viewport {
     // makes the target differ and this re-frames; the test is
     // zoom_to_start_would_move (app_state.h), asked at the head before any
     // write (2026-10-25). Its callers: the span
-    // framer frame_span_into_view (run_span_framing_command and the
-    // cannot-fit arm of land_and_frame_active_markers — the group undo/redo
-    // restore and the phase-reset pastes' landing).
+    // framer frame_span_into_view (run_span_framing_command, a trim
+    // preset's apply and Reset Trim, and the cannot-fit arm of the group's
+    // camera, show_subject_places, input_handler.h).
     void apply_zoom_to_start(double new_zoom_level, int64_t new_start);
     void center_viewport_on_playhead();
     // THE NUDGE HOLDS ITS SUBJECT'S COLUMN while the HOLD posture stands

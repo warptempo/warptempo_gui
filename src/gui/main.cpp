@@ -425,9 +425,10 @@ double samples_per_pixel_at(double zoom_level, int64_t column_frames) {
 // seconds at 1920 px). UNCLAMPED: the callers own their bounds. Two readers:
 // effective_max_zoom_level below (the whole song) and the span framer
 // frame_span_into_view (input_handler.cpp), whose own two callers are the
-// span framing (run_span_framing_command, input_handler.cpp) and the
-// cannot-fit arm of land_and_frame_active_markers (input_handler.cpp: the
-// group undo/redo restore and the phase-reset pastes' landing).
+// span framing (run_span_framing_command, input_handler.cpp: a trim
+// preset's apply and Reset Trim) and the cannot-fit arm of the group's
+// camera (show_subject_places, input_handler.cpp, whose declaration
+// enumerates its callers).
 double fit_zoom_level(double span_frames, int width_px, int64_t column_frames) {
     assert(column_frames > 0);
     const double sixteenths = std::ceil(

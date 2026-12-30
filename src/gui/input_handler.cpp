@@ -996,7 +996,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
             // THE PAYLOAD AXIS OPENS THE WARP column's line editor
             // (flag_editor_open_actionable refuses P, which authors no payload
             // line at all).
-            flag_editor.enter_top_flag_edit(focus);
+            flag_editor.enter_top_flag_edit(focus, FlagEditorOpen::ByKey);
             return;
         case MarkerCell::Lower:
         case MarkerCell::Upper:
@@ -1006,7 +1006,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
             // Ctrl+D included. This arm opens the addressed cell's editor on
             // either column.
             flag_editor.enter_iter_bound_edit(app.active_markers_view, focus,
-                                              app.addressed_cell);
+                                              app.addressed_cell,
+                                              FlagEditorOpen::ByKey);
             return;
         }
         return;
@@ -2301,13 +2302,14 @@ std::optional<SpanFramingLanding> span_framing_landing(const AppState& app,
     return SpanFramingLanding{target_level, target_start};
 }
 
-// THE SPAN A PRESET'S APPLY FRAMES — the target of
+// THE SPAN A PRESET'S APPLY AND RESET TRIM FRAME — the target of
 // run_span_framing_command as a pure question. ONE READER:
 // run_span_framing_command below. No span (nullopt) where the command has
 // nothing to dispatch on: no piece, a zero-width waveform, no sample rate, an
-// empty live domain — its head returns. Its one caller runs in target view
+// empty live domain — its head returns. Its callers run in target view
 // alone, where the trim is (trim_stands_in_view, app_state.h: the PRESETS
-// key greyed in source view and its list veiling the view pair).
+// key greyed in source view, its list veiling the view pair and its hold
+// refused there, handle_trim_maximize).
 struct TrimFramingSpan {
     int64_t lo     = 0;
     int64_t hi     = 0;
@@ -2469,8 +2471,11 @@ void reland_written_group(AppState& app, const GuiAudio& audio,
 }
 
 void GuiInputHandler::run_span_framing_command() {
-    // ONE CALLER: a trim preset's apply (no gesture on the canvas frames the
-    // trim, architect 2026-12-03; trim_presets_apply). It ZOOMS TO A SPAN,
+    // TWO CALLERS (no gesture on
+    // the canvas frames the trim, architect 2026-12-03): a trim preset's
+    // apply (trim_presets_apply), whichever arm its trim takes, and RESET
+    // TRIM (handle_trim_clear_both, architect 2026-12-30), whose full
+    // window is always the whole-song arm. It ZOOMS TO A SPAN,
     // its own route beside `c`'s marker-jump working zoom.
     // It only ever FRAMES a span,
     // never the fine working zoom. TWO ARMS: a proper trim

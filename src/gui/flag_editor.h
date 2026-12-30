@@ -13,6 +13,20 @@
 
 struct GuiTargetRender;
 
+// WHICH ROAD OPENS A MARKER LANE'S EDITOR, said by every caller (a required
+// argument, MarkerLandingFrame's discipline, app_state.h). THE CAMERA IS ITS
+// ONE READER (GuiFlagEditor::enter_text_edit, enter_iter_bound_edit):
+//   * `ByKey` — EDIT on the focused marker. THE OPEN CENTERS THE MARKER IT
+//     OPENS ON WHERE IT FINDS IT OFF SCREEN (architect 2026-12-30, every act
+//     that has a subject brings it on screen centered: Edit's open among
+//     what the rule changes); on screen, nothing moves.
+//   * `UnderThePen` — the double tap on the flag or on its bound cell. NO
+//     CAMERA: the flag was on the glass under the pen, and a place the pen
+//     touched is never found off screen (Viewport's ONE METHOD OF PAGING,
+//     viewport.cpp), a flag grabbed by its label while its place hangs past
+//     an edge included.
+enum class FlagEditorOpen { ByKey, UnderThePen };
+
 // Flag-editor cluster. Covers the marker lane's TWO editors — the flag's
 // canonical-line editor (the warp column's alone) and the
 // iteration bound editor (the warp and phase-reset columns') — the
@@ -76,8 +90,9 @@ struct GuiFlagEditor {
     void exit_top_flag_edit_no_commit();
     // THE FLAG EDITOR'S OPEN: the marker's plain canonical payload — tempo,
     // scale, labels, the disabled bit — fully selected. It carries no
-    // bracket: a bound is authored in its own cell's editor below.
-    void enter_top_flag_edit(int idx);
+    // bracket: a bound is authored in its own cell's editor below. `road`
+    // says which road opens it, the camera's term (FlagEditorOpen, above).
+    void enter_top_flag_edit(int idx, FlagEditorOpen road);
     void commit_top_flag_edit();
 
     // THE LABEL PASTE — THE EDIT KEY'S HOLD, Shift+Return (architect
@@ -119,8 +134,11 @@ struct GuiFlagEditor {
     // A modal (keyboard, pointer and touch, 2026-10-25) whose open stops
     // play past its guards, as every editor's open does (architect
     // 2026-11-20; stop_playback_for_modal_open). Read-only refuses
-    // at the callers, as the flag editor's open does.
-    void enter_iter_bound_edit(char column, int idx, MarkerCell side);
+    // at the callers, as the flag editor's open does. `road` is the payload
+    // editor's open's (FlagEditorOpen, above): by its key the marker found
+    // off screen is centered, under the pen no camera moves.
+    void enter_iter_bound_edit(char column, int idx, MarkerCell side,
+                               FlagEditorOpen road);
     // Commit the open bound session, ON THE LIVE COLUMN (which is the open's
     // column — the view cannot move under an open session): AN EMPTY BUFFER
     // IS THE NUMBER ZERO for its own bound, the other bound left as it
@@ -212,8 +230,13 @@ struct GuiFlagEditor {
     // public wrappers handle their kind-specific eligibility gates
     // and seed-text builders, then delegate here for the rest:
     // target-switching (selection + editor reseat), open-selected
-    // seeding, top-strip invalidate.
+    // seeding, top-strip invalidate, and the camera `road` asks.
     void enter_text_edit(int idx,
                          text_editor::Kind kind,
-                         std::string initial_pending);
+                         std::string initial_pending,
+                         FlagEditorOpen road);
+    // THE OPEN'S CAMERA (the definition; FlagEditorOpen, above): by the
+    // key, the landing owner's Restore over the marker the open has just
+    // landed the playhead on; under the pen, nothing.
+    void center_opened_marker(FlagEditorOpen road);
 };

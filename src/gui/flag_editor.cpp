@@ -139,9 +139,32 @@ void GuiFlagEditor::exit_top_flag_edit_no_commit() {
 // chrome's field's own (EditorSurface.java). A blank seed selects
 // nothing and rests at caret 0, the same rule degenerating for the
 // blank-seeded line editors.
+// THE OPEN'S CAMERA (the declaration; FlagEditorOpen, flag_editor.h, says
+// which road asks it). BY THE KEY, THE OPEN CENTERS THE MARKER IT OPENS ON
+// WHERE IT FINDS IT OFF SCREEN (architect 2026-12-30, every act that has a
+// subject brings it on screen centered), so the dialog does not stand over a
+// canvas that hides the marker it edits: the landing owner's Restore over the
+// cursor the open's land has just seated (Viewport::land_subject — on screen
+// nothing moves, off screen it is centered at the zoom standing, no hold
+// armed; one place always fits, so the verdict is dropped), the answer an
+// edit's commit gives a marker it finds off screen. IT STANDS AT ONCE, WITH
+// NO FLIGHT, a jump of the picture: the act ends with the editor standing,
+// and an editor over the lanes is one of the veils under which no camera
+// flies (canvas_scroll.h's WHICH MOVES, NO PAGE OF THE CHROME STANDS OVER THE
+// LANES; canvas_scroll_veiled's editor term, read at the act's end). UNDER
+// THE PEN NOTHING MOVES: the double tap's flag was on the glass. Called by
+// the two opens, each behind its land.
+void GuiFlagEditor::center_opened_marker(FlagEditorOpen road) {
+    if (road != FlagEditorOpen::ByKey) return;
+    (void)viewport.land_subject(app.playhead_cursor_sample,
+                                app.playhead_cursor_sample,
+                                LandingKind::Restore);
+}
+
 void GuiFlagEditor::enter_text_edit(int idx,
                                     text_editor::Kind kind,
-                                    std::string initial_pending) {
+                                    std::string initial_pending,
+                                    FlagEditorOpen road) {
     if (idx < 0) return;
     const auto& mv = app.warpmarkers.markers();
     if (idx >= static_cast<int>(mv.size())) return;
@@ -194,6 +217,7 @@ void GuiFlagEditor::enter_text_edit(int idx,
     // above and the discard below are belts for that.
     selection.set_single_selection(idx);
     land_playhead_on_marker(app, audio, viewport, idx);
+    center_opened_marker(road);
 
     // Discard any prior edit silently before switching targets.
     if (text_editor::is_active(app.top_flag_editor) &&
@@ -228,19 +252,20 @@ void GuiFlagEditor::enter_text_edit(int idx,
 // iteration bounds are the two cells' own, each with its own editor
 // (enter_iter_bound_edit), so this editor neither shows nor writes them; its
 // commit's one contact with the bracket is the carrier-loss clear.
-void GuiFlagEditor::enter_top_flag_edit(int idx) {
+void GuiFlagEditor::enter_top_flag_edit(int idx, FlagEditorOpen road) {
     if (idx < 0) return;
     const auto& mv = app.warpmarkers.markers();
     if (idx >= static_cast<int>(mv.size())) return;
     this->enter_text_edit(idx, text_editor::Kind::FlagPayload,
-                          flag_text(mv, idx));
+                          flag_text(mv, idx), road);
 }
 
 // The contract is at the declaration; this is the payload editor's open
 // mechanics (enter_top_flag_edit), over TWO STORES, with the cell's own
 // eligibility in front.
 void GuiFlagEditor::enter_iter_bound_edit(char column, int idx,
-                                          MarkerCell side) {
+                                          MarkerCell side,
+                                          FlagEditorOpen road) {
     if (idx < 0) return;
     // THE TWO-STORE FORK below is W's or P's; any other letter is no column.
     if (column != 'W' && column != 'P') return;
@@ -296,6 +321,7 @@ void GuiFlagEditor::enter_iter_bound_edit(char column, int idx,
     selection.repair_last_selected();
     selection.set_single_selection(idx);
     land_playhead_on_marker(app, audio, viewport, idx);
+    center_opened_marker(road);
     app.addressed_cell = side;
 
     if (text_editor::is_active(app.top_flag_editor)) {

@@ -8751,6 +8751,19 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
         // its line the owner's stem. No second land.
         selection.replace_selection(span_selection, owner);
         land_playhead_on_marker(app, audio, viewport, owner);
+        // THE OPEN CENTERS THE OWNER IT MOVES THE PLAYHEAD TO, WHERE IT FINDS
+        // IT OFF SCREEN (architect 2026-12-30, every act that has a subject
+        // brings it on screen centered: BPM Iterations' open among what the
+        // rule changes): the landing owner's Restore over the cursor just
+        // landed (Viewport::land_subject — on screen nothing moves, off
+        // screen centered at the zoom standing, no hold armed; one place
+        // always fits, so the verdict is dropped). AT ONCE: the form's page
+        // stands over the lanes at the act's end (canvas_scroll.h's WHICH
+        // MOVES), so the camera's answer is the picture the main page shows
+        // when the page leaves, the owner and the playhead on it in view.
+        (void)viewport.land_subject(app.playhead_cursor_sample,
+                                    app.playhead_cursor_sample,
+                                    LandingKind::Restore);
         return true;
     }
 

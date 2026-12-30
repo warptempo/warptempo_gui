@@ -3969,9 +3969,12 @@ private:
     // partner.
     void handle_trim_maximize();
 
-    // Write the FULL window [0, total-1]. Silent no-op when the window is
-    // ALREADY full (an identity guard — an already-maximized Reset Trim stops
-    // nothing, repaints nothing and triggers nothing). The caller is handle_trim_maximize.
+    // Write the FULL window [0, total-1] and show the whole song (architect
+    // 2026-12-30, the framer a full trim's preset apply runs,
+    // run_span_framing_command). Silent no-op when the window is
+    // ALREADY full (an identity guard — an already-maximized Reset Trim
+    // repaints nothing, frames nothing and triggers nothing; its body's own
+    // stop sits inside the guard). The caller is handle_trim_maximize.
     void handle_trim_clear_both();
 
     // Field-reset core shared by handle_trim_clear_both (the Shift+T maximizer)
