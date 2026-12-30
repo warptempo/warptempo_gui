@@ -191,12 +191,11 @@ void GuiTargetRender::trigger() {
     // between a bounded play's natural end and the tick that observes it is
     // exactly where a clear behind is_playing() misses — the audio thread has
     // already published false while the phase still stands. A target-view
-    // mutation landing in that window (the W+target cent step, the one mutator
-    // the keyboard stop rule lets through un-stopped) reaches
-    // dispatch_render_now, whose synchronous reuse rungs can rebind a cached
-    // preview before the tick runs; preview_ready() would then be true again and
-    // the tick would launch the act's NEXT play against the new preview, when
-    // the edit was required to end the act. Placing it here also makes the
+    // invalidation landing in that window reaches dispatch_render_now, whose
+    // synchronous reuse rungs can rebind a cached preview before the tick runs;
+    // preview_ready() would then be true again and the tick would launch the
+    // act's NEXT play against the new preview, when the edit is required to end
+    // the act. Placing it here also makes the
     // synchronous and asynchronous reuse paths take the same interruption
     // verdict, which is what the ruling means by "every interrupt ends the whole
     // sequence where it stands".
@@ -215,12 +214,11 @@ void GuiTargetRender::trigger() {
     if (playback.is_playing()) {
         playback.stop();
         app.playhead_scanner_active = false;
-        // The bottom left's timestamp flips from the scanner's time to the
-        // resting cursor's on this edge (a W+target cent step during a live
-        // audition — the one mutator the keyboard stop rule lets through
-        // un-stopped — is the reachable route): it is the TIMESTAMP
-        // section's, republished by the tick's publish where its words
-        // changed (ui_snapshot.cpp's write_timestamp), so it owes no damage.
+        // On a play found live here, whoever left it, the bottom left's
+        // timestamp flips from the scanner's time to the resting cursor's on
+        // this edge: it is the TIMESTAMP section's, republished by the tick's
+        // publish where its words changed (ui_snapshot.cpp's
+        // write_timestamp), so it owes no damage.
         // THE SCANNER'S TEARDOWN OWES ITS OWN DAMAGE (2026-11-04, session
         // 33; canvas_sink.h's damage contract: a change reaches the glass
         // only with a frame damage invites): the scanner's last line goes

@@ -24,15 +24,22 @@
      automatic limit, the stops' own count where that is no more than one
      every mtrl_slider_tick_min_spacing, 8 dp, of the track between its
      first and last stop (BaseSlider.updateTicksCoordinates,
-     getMaxTickCount; Material Components 1.14.0, read). The playback
-     trim's 31 stops lie 1088 dp apart end to end on the tablet (the
-     1104 dp column less the 8 dp from each end of the track to its
-     outermost stop), 36 dp a stop, where the limit would be 137: 31 dots
-     of 4 dp (trackStopIndicatorSize), about 32 dp of track between two.
-     The one the handle stands on is not drawn (a dot inside the handle's
-     gap is skipped, BaseSlider.drawTicks and isOverlappingThumb: 8 dp of
-     gap and half the handle, 10 dp, to each side), so its neighbors,
-     36 dp off, always are.
+     getMaxTickCount; Material Components 1.14.0, read). So the limit
+     passes every one of the playback trim's 31 stops while the track
+     between its first and last stop is at least 30 x 8 dp, 240 dp. The one
+     the handle stands on is not drawn (a dot inside the handle's gap is
+     skipped, BaseSlider.drawTicks and isOverlappingThumb: 8 dp of gap and
+     half the handle, 10 dp, to each side), so its neighbors are drawn while
+     a stop's spacing exceeds those 10 dp.
+
+     THE TRACK'S LENGTH FOLLOWS THE SCREEN ZOOM, the row's width in dp
+     being the zoom's: between its outermost stops it is that width less
+     64 dp (at each side the item's 8 dp, the card's 16 dp of content
+     padding and the 8 dp from the track's end to its outermost stop). At
+     the tablet's largest Screen zoom, for one (density 2.5, the row
+     921.6 dp wide), the 31 stops lie 857.6 dp apart end to end, about
+     28.6 dp a stop, where the limit would be 108: 31 dots of 4 dp
+     (trackStopIndicatorSize), about 24.6 dp of track between two.
 
      THE TRACK'S TWO ENDS STAND ON THE ROW'S TEXT COLUMN, left and right
      alike, so THE VIEW OVERHANGS THE COLUMN BY 14 dp AT EACH SIDE, a

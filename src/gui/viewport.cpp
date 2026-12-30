@@ -810,9 +810,9 @@ void Viewport::reseat_playhead_to(int64_t new_sample) {
 // (commit_iter_bound_edit, commit_phase_iter_bound_edit) and THE VALUE DRAG'S
 // LIFT ON A BOUND (ValueDragOps::commit).
 // WHERE NO IMAGE CAN MOVE — source view, the identity domain, for every one
-// made there, and in either view a phase reset's Disable and a bound's three
-// writes, being no input of the time
-// map — the cursor is written the value it holds, so the test never puts
+// made there, and, being no input of the time map, a phase reset's Disable in
+// either view and a bound's three writes in target view alone — the cursor is
+// written the value it holds, so the test never puts
 // the bit out and THE KEEP-VISIBLE IS THE WHOLE OF THE ACT: a focus on
 // screen moves nothing, one found off screen is centered (ONE METHOD OF
 // PAGING, above), a camera change that clears the bit at the chokepoint as

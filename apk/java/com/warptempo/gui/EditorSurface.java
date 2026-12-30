@@ -41,7 +41,8 @@ import com.google.android.material.textfield.TextInputLayout;
  * 2026-12-29: "The keyboard takes up a lot of that space. If we could make
  * the text box larger, I mean, I think that's the only option. We need to do
  * that."): the library reads the SCREEN's height, never the room the keyboard
- * leaves the window, and this dialog always stands over the keyboard, where
+ * leaves the window, and this dialog always stands over the keyboard, where,
+ * at the tablet's largest Screen zoom (the screen 576 dp tall, density 2.5),
  * the 80 dp squeeze the field until its text does not show
  * (@dimen/editor_dialog_inset_vertical, values/dialogs.xml, the number and
  * its source). The sides, the centering in the room above the keyboard and
