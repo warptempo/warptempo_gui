@@ -27,14 +27,25 @@ import com.google.android.material.textfield.TextInputLayout;
  * we see a little pop-up and the screen goes dark"; "make the flag editor a
  * regular osk like the settings osks and remove all autocomplete from text
  * input"): THE PLATFORM'S ONE-FIELD DIALOG (MaterialAlertDialogBuilder at its
- * defaults, its stock dim behind it, layout/editor_surface_dialog.xml), for
+ * defaults but for the space it keeps above and below itself, next; its
+ * stock dim behind it, layout/editor_surface_dialog.xml), for
  * a marker's flag, an iteration bound, a settings value, a trim preset's
  * name, a BPM form field and a dropped file's new project's name (architect
  * 2026-12-08: its field opens empty) alike, nothing of it branching on the kind but
  * what the model says (the label, the text, the cap). The platform's own
  * Cancel and OK; OK and the keyboard's Done the commit; Cancel, Back and a
  * tap outside the cancel. A dialog is a window of its own and seats itself
- * above the keyboard; its window asks for the keyboard at once. EVERY FIELD
+ * above the keyboard; its window asks for the keyboard at once. THE SPACE
+ * ABOVE AND BELOW IT IS THE LIBRARY'S FOR A SHORT SCREEN, 10 dp, in the place
+ * of the 80 dp the library gives a screen at least 480 dp tall (architect
+ * 2026-12-29: "The keyboard takes up a lot of that space. If we could make
+ * the text box larger, I mean, I think that's the only option. We need to do
+ * that."): the library reads the SCREEN's height, never the room the keyboard
+ * leaves the window, and this dialog always stands over the keyboard, where
+ * the 80 dp squeeze the field until its text does not show
+ * (@dimen/editor_dialog_inset_vertical, values/dialogs.xml, the number and
+ * its source). The sides, the centering in the room above the keyboard and
+ * the field's height stay the library's. EVERY FIELD
  * CARRIES MATERIAL'S LABEL (architect 2026-11-30: "no labels was due to lack
  * of design precedent/rule - now we have a rule. ok to add label"): the
  * TextInputLayout's hint at the library's defaults (hintEnabled true,
@@ -147,7 +158,13 @@ final class EditorSurface implements UiSurface {
         bindField();
         clearRefusalOnEdit(fieldLayout);
         final long shown = session;
+        // THE SPACE ABOVE AND BELOW (the class comment): the library's
+        // short-screen inset, the sides left as its style resolves them.
+        final int inset = hub.activity().getResources()
+                .getDimensionPixelSize(R.dimen.editor_dialog_inset_vertical);
         dialog = builder.setView(content)
+                .setBackgroundInsetTop(inset)
+                .setBackgroundInsetBottom(inset)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, null)
                 // THE SYSTEM'S DISMISSAL (Back, a tap outside) is the

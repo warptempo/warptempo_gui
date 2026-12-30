@@ -5,8 +5,11 @@
      agree"): where the library's defaults (Material Components 1.14.0 over
      AppCompat 1.7.0) give another number or role than the spec's, the spec's,
      set by the library's own means (a theme attribute, a style, a view
-     attribute), nothing restated but the one item. Every other item of the
-     dialogs stays the library's. -->
+     attribute), nothing restated but the one item. AND ONE ITEM ON WHICH THE
+     SPEC IS SILENT, the space above and below the editors' dialog, the
+     library's own number for a short screen (editor_dialog_inset_vertical,
+     the last below, architect 2026-12-29). Every other item of the dialogs
+     stays the library's. -->
 <resources>
 
     <!-- THE VALUE LIST'S OVERLAY (PickerSettingsSurface's value list, the
@@ -108,4 +111,25 @@
          difference (TextInputLayout.openCutout's offset) and nothing of the field's
          layout or padding (Material Components 1.14.0, read). -->
     <dimen name="text_field_focus_outline_width">3dp</dimen>
+
+    <!-- THE SPACE ABOVE AND BELOW THE EDITORS' DIALOG, 10 dp (architect
+         2026-12-29; EditorSurface.openDialog hands it to
+         MaterialAlertDialogBuilder.setBackgroundInsetTop and
+         setBackgroundInsetBottom): THE LIBRARY'S OWN NUMBER FOR A SCREEN
+         UNDER 480 dp TALL, its mtrl_alert_dialog_background_inset_top and
+         _bottom as values/ gives them (Material Components 1.14.0, read).
+         WRITTEN OUT and no reference to those two: the library's
+         values-h480dp gives them 80 dp, and on a screen at least 480 dp tall
+         a reference resolves there. WHY THE SHORT SCREEN'S HERE: the editors'
+         dialog always stands over the keyboard, its window keeping only the
+         room above it, and the qualifier reads the screen's height, which the
+         keyboard does not change. At the largest Screen zoom (the screen 576
+         dp tall, density 2.5) the keyboard leaves the window 283 dp: 80 dp
+         above and below leave the dialog 123 dp, less than its field and
+         buttons take, and 10 dp leave it 263 dp. Material's written spec
+         states no margin above or below a dialog (Dialogs, Specs and
+         Guidelines, read). THE EDITORS' ALONE: a question, a notice and a
+         value list stand over no keyboard and keep the library's; the sides
+         are the library's here too. -->
+    <dimen name="editor_dialog_inset_vertical">10dp</dimen>
 </resources>
