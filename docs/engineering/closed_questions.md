@@ -214,6 +214,13 @@ Closed 2026-12-29 with Session 288 (the section "Session 288" below):
 - Release on Settings' hold; Flatten on a hold of Grid Iterations; a second action on any lamp.
 - A pair collapsed to one key; A and B as wide as their letters.
 - A stack glyph (`layers` and its kind) for any key.
+
+Closed 2026-12-29 with Session 289 (the section "Session 289" below):
+
+- A sweep of the device-px figures in the comments and the docs to the tablet's density of 2.5.
+- Session History kept in Restrict's seat for its 2026-12-07 reason: the two stand-ins swap for the view's old order.
+- A page-in 5 % from an edge for what an edit or the playhead's step finds off screen, and a walk that leaves an on-screen landing where it stands off the working zoom: both ruled out for centering (RULED, NOT BUILT: until the build the code still does both).
+- The hold armed by every move that centers: it is armed by the walk at the working zoom and the centering acts alone.
 - An ask, a save or a kept process at a change of the Screen zoom: it restarts the app, left as it is.
 
 Closed 2026-12-29 with Session 286 (the section "Session 286" below):
@@ -2348,3 +2355,14 @@ THE TWO ICON ROWS AT THE LARGEST SCREEN ZOOM (`rounds_log.md`'s SESSION 288 and 
 - **Trim and Presets behind a menu** — no, architect 2026-12-29: "the scissors are something I grab all the time for speed. I don't want to put that behind a menu". Both stay keys of the top row. Owner: `MainPageSurface`'s class comment.
 - **The app kept running, or an ask before the loss, at a change of the Screen zoom** — left as it is, architect 2026-12-29: "The zoom restart, leave it as is. I won't be changing it." The change restarts the app and unsaved work is lost. Owner: `apk/AndroidManifest.xml`'s activity comment, `MainActivity.onCreate`'s note at `nativeDisplayDensity`.
 - **`layers` for the Iterations key (the pick of 2026-12-02), and any glyph of a stack** — out, architect 2026-12-29: "I try to avoid stacks. They don't read well. Plus this one reminds me of the shortcuts from Apple."; to him a stack with a down arrow says Flatten, as in Photoshop or GIMP. No stack glyph is offered again. His pick of eight stock candidates: `function`, "fx"; `laps`, `cycle`, `data_array`, `tune`, `experiment`, `functions` and `arrow_drop_down_circle` passed over. A later change of the icon alone stays his ("we can always change the icon itself later and leave everything else the same"), and a drawing of our own in the language of a stock one stays allowed by his word, not needed here ("we can take the language of one and then modify it to create our own icon"). Owner: `tools/icons/material_symbols.txt`.
+
+## Session 289 (2026-12-29)
+
+AFTER ROWS 01'S DRIVE (`rounds_log.md`'s SESSION 289), his answers to the planner's two items and the paging discussion he opened. What is ruled here and not built stands in `ruled_not_built.md`, section 1, with his words in full.
+
+- **The device-px figures of density 2.0 retold at the tablet's 2.5** — left, architect 2026-12-29: "Number 2, leave." Comments 25 retold only the sentences that stated the tablet's density or a U's pixels as a standing fact; a figure stated "at density 2.0" is that density's. Owner: render.h's GUI scale block.
+- **Session History in Restrict's seat and Cumulative in Trim's (the planner's pick of Rows 01, keeping "restrict is like session", 2026-12-07)** — replaced by ruling, architect 2026-12-29, NOT BUILT: "Number 1, yeah, go ahead and swap. We can break the old one-to-one relationship." Cumulative in Restrict's seat, Session History in Trim's, the view's old order. Owner: `kIconRowHistoryStandIns` (app_state.h).
+- **The 5 % page-in for what an edit or the playhead's own step finds off screen (2026-12-25; "Centering for every one of those other actions feels a little drastic")** — REVERSED BY HIS OWN WORD, architect 2026-12-29, NOT BUILT: "I press tempo up, for example. I'd expect it to be centered, actually."; the one subject found off screen is centered at every zoom. Kept of the 2026-12-25 rule: what an act carries past an edge is followed at that edge. Owner: viewport.cpp's ONE METHOD OF PAGING.
+- **The walk off the working zoom moving nothing for a landing already on screen (2026-12-08)** — REVERSED, architect 2026-12-29, NOT BUILT: "the prohibition on next and previous centering was more to do with the animation that was jarring, but now we do have a smooth glide, so maybe everything should center by default". Next / Previous Marker, the skips and the drop center their landing at every zoom. Owner: `Viewport::land_subject`'s WALK.
+- **The hold armed by any move that centers** — his first thought, not taken, architect 2026-12-29: "Usually to get the hold bit I deliberately press C ... Okay, I'm coming around to your view on number 4." The walk at the working zoom and the centering acts alone arm it; an edit's or a restore's centering arms nothing; the hold stands only at the working zoom. Owner: `AppState::camera_hold`, `land_subject`'s THE HOLD POSTURE.
+- **Another camera for a group** — none, architect 2026-12-29: "For groups, the center of the group is considered the center", the 5 % for "group actions that need the zoom or need to be brought onto screen": the restore's standing rule (on screen nothing, fits centered on the midpoint, cannot fit the framer's zoom-out). Owner: `land_subject`'s RESTORE, `land_and_frame_active_markers`.
