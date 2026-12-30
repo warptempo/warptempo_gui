@@ -4768,19 +4768,10 @@ bool GuiInputHandler::key_door_veiled(int index) const {
 //     render player and the score viewer the stop body is the page's own
 //     transport's pause (its forks), a sound that is the page's and whose
 //     end the leave decides itself.
-// THE ANSWER, the tap's key_door_stopped_play_, IS THE PLAY THE KEY'S OWN
-// BODY WOULD HAVE READ LIVE: the scanner running with no A/B audition
-// standing, the user's play or the car's loop. A standing audition is not in
-// it: the hands-off rule ends one ahead of every key's body (on_key's head,
-// end_audition_for_press), so no body reads one live, and the skips'
-// actionability, the answer's one reader, never counted it.
-bool GuiInputHandler::stop_play_at_key_door(RedesignButton b) {
-    if (b == RedesignButton::TransportPlayStop) return false;
-    if (roster_overlay_stands(app)) return false;
-    const bool met = app.playhead_scanner_active &&
-                     !audition_sequence_standing(app);
+void GuiInputHandler::stop_play_at_key_door(RedesignButton b) {
+    if (b == RedesignButton::TransportPlayStop) return;
+    if (roster_overlay_stands(app)) return;
     playback_lifecycle.stop_playback_if_playing();
-    return met;
 }
 
 // THE ROSTER KEY'S ACT (the declaration names the arguments), what
@@ -4939,10 +4930,8 @@ void GuiInputHandler::ui_key_tap(int index, bool held, int glyph) {
     if (roster_key_is_pair_member(static_cast<RedesignButton>(index)) &&
         ui_snapshot_key_published_lit(index))
         return;
-    key_door_stopped_play_ =
-        stop_play_at_key_door(static_cast<RedesignButton>(index));
+    stop_play_at_key_door(static_cast<RedesignButton>(index));
     run_roster_key(index, glyph, held);
-    key_door_stopped_play_ = false;
 }
 
 // A MENU'S OPEN (architect 2026-12-30; GuiUiCommand::Kind::MenuOpen,

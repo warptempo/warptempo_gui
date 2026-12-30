@@ -267,8 +267,11 @@ struct GuiPlaybackLifecycle {
     //         published greyed or absent, a face the key no longer wears, a
     //         contact on the canvas, a veil (a question, an editor, an
     //         overlay, the progress page), a pair's lit member. A GREYED KEY
-    //         STAYS GREYED AND DOES NOTHING, a play live or not: no key is
-    //         lit by this rule because its press would stop.
+    //         STAYS GREYED AND DOES NOTHING, a play live or not (architect
+    //         2026-12-30): no key is lit because its press would stop, a
+    //         skip on its landing and Left / Right at a wall greyed under a
+    //         play as at rest, and among the keys Play's face alone reads a
+    //         live play.
     //     Under an overlay the one tap the door admits is the opener's, the
     //     page's leave, and no stop runs for it: nothing of the project's
     //     plays under an overlay, and the page's own sound is the page's

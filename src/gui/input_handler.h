@@ -1983,18 +1983,8 @@ struct GuiInputHandler {
     // THE DOOR'S STOP (the definition; the rule at GuiPlaybackLifecycle::
     // stop_playback_if_playing's declaration, EVERY KEY'S PRESS STOPS): the
     // one stop body run for an admitted tap of `b`, Play's own and an
-    // overlay's opener's left out. True where it met the user's play or the
-    // car's loop (the definition says why a standing A/B audition is not
-    // counted).
-    bool stop_play_at_key_door(RedesignButton b);
-    // THE DOOR'S STOP MET A PLAY (ui_key_tap, its one writer: raised around
-    // the one act the tap runs, lowered behind it): the admitted tap in hand
-    // found the user's play or the car's loop running and the door ended it
-    // ahead of the key's act. ONE READER, the skips' body
-    // (run_playhead_end_jump), whose refusal of a form that would change
-    // nothing counts the stop among the form's writes: the stop having run
-    // at the door, the body reads it here.
-    bool key_door_stopped_play_ = false;
+    // overlay's opener's left out.
+    void stop_play_at_key_door(RedesignButton b);
     // A MATERIAL SCRUB'S GESTURE AS IT STANDS (on_ui_command's Scrub door,
     // its one writer and reader): the scrub's session, whether the knob's
     // taking paused a sounding transport, whether the knob has moved, and
@@ -2834,7 +2824,7 @@ private:
     void handle_plain_bare_keys(GuiKey key);
 
     // THE Home / End JUMP, one body for every live route that spells it. A
-    // form that would change NOTHING — no live transport to stop, the
+    // form that would change NOTHING — the
     // selection already the one it leaves, a landing the cursor already
     // rests on (playhead_end_jump_actionable, the acts' one owner) — refuses
     // silently at the head; past that, its three acts are deliberately not

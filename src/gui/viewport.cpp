@@ -140,7 +140,7 @@ GuiTrimFlag playhead_skip_trim_flag(const AppState& app, const GuiAudio& audio,
 
 // WOULD THIS FORM OF THE JUMP CHANGE ANYTHING — the contract and the reader
 // inventory are at the declaration (app_state.h). Each term is an act write
-// read from that write's own owner: the stop's (transport_session_live), the
+// read from that write's own owner: the
 // trim flag's selection the act leaves (playhead_skip_trim_flag), the
 // selection clear's (the live arms' marker selection-or-focus pair, or the
 // mode arm's diff-flag pair through history_mode_revert_subject_standing —
@@ -148,7 +148,6 @@ GuiTrimFlag playhead_skip_trim_flag(const AppState& app, const GuiAudio& audio,
 // compare against the resting cursor.
 bool playhead_end_jump_actionable(const AppState& app, const GuiAudio& audio,
                                   bool forward, bool whole_piece) {
-    if (transport_session_live(app)) return true;
     if (app.trim_flag_selected !=
         playhead_skip_trim_flag(app, audio, forward, whole_piece))
         return true;
@@ -478,8 +477,8 @@ void Viewport::seat_playhead_on_drop(int64_t new_sample) {
 // A single sample always fits, so the verdict is dropped.
 // THE HOLD POSTURE IS THE WALK'S SEAT'S (land_playhead_on_marker,
 // input_pointer.cpp): put out where the cursor moves, kept where it does not
-// — a skip already on its landing that only stops a play or changes the
-// selection moves no subject of the posture, so a column it held stays held
+// — a skip already on its landing, whose one change is the
+// selection, moves no subject of the posture, so a column it held stays held
 // (architect 2026-09-26, the land's rule); the walk re-arms it at the working
 // zoom. THE DROP'S HOLD EXEMPTION IS THE DROP'S ALONE: a skip has none. No
 // predictor resync: both bodies stop playback ahead of the seat.

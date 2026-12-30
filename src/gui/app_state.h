@@ -3906,8 +3906,8 @@ struct AppState {
     //     standing, a moved playhead does not. THE TWO LANDS CLEAR ONLY WHEN
     //     THEY MOVE THE CURSOR (architect 2026-09-26), and so does the skips'
     //     seat, the walk's own shape (Viewport::seat_playhead_on_skip: a
-    //     skip already on its landing that only stops a play or changes the
-    //     selection keeps the bit; its walk re-arms it at the working zoom
+    //     skip already on its landing, whose one change is the
+    //     selection, keeps the bit; its walk re-arms it at the working zoom
     //     all the same): a land onto the sample
     //     the playhead already holds keeps the bit, so an editor opened on
     //     the marker under the playhead (Enter, the flag double-click, a
@@ -10840,13 +10840,12 @@ inline bool audition_sequence_standing(const AppState& a) {
 // IS A TRANSPORT SESSION LIVE — the GUI-side statement, ONE owner (2026-08-30):
 // the playhead scanner is active, or the A/B audition sequence stands in any
 // phase (a REST between its plays is transport-live: the act is one session
-// from its first play to its last). FOUR READERS: the play/stop button's
-// GLYPH (redesign_button_glyph_swapped — Stop while this is true), and
-// PLAY'S and the LEFT / RIGHT pair's enabled arms plus the SKIPS'
-// actionability owner playhead_end_jump_actionable, which their face and the
-// jump acts' refusals read (a live session keeps all five buttons lit: a
-// press then stops, or stops and steps, never nothing). AND THE CAR'S THREE
-// (re-grepped 2026-11-20, GuiCarTransport): derive's one gate for the
+// from its first play to its last). FIVE READERS. TWO ARE THE PLAY / STOP
+// KEY'S: its GLYPH (redesign_button_glyph_swapped — Stop while this is true)
+// and its enabled arm (redesign_button_enabled). It is a term of no other
+// key's face: a live play lights no key (the stop rule's A GREYED KEY STAYS
+// GREYED, playback_lifecycle.h). THREE ARE THE CAR'S
+// (GuiCarTransport): derive's one gate for the
 // console's play bit and clock, the focus-loss arm, and car_skip's fork of
 // Previous / Next into the live seek and the resting undo / redo (architect
 // 2026-11-19). The play/stop
@@ -10981,11 +10980,10 @@ bool marker_nudge_actionable(const AppState& a, const GuiAudio& audio,
 // names exactly the two owners, in the lane
 // fork's own shape.
 //
-// WHILE A TRANSPORT SESSION IS LIVE THE PAIR STAYS LIT: the waveform-lane
-// arm STOPS playback and then steps the resting cursor (handle_plain_bare_
-// keys, input_key_dispatch.cpp), so a press then acts even at a wall — the
-// skips' own term, transport_session_live above, and it also keeps the face
-// from tracking the scanner, which never moves the resting cursor anyway.
+// A LIVE PLAY IS NO TERM IN EITHER LANE (architect 2026-12-30; the stop
+// rule's A GREYED KEY STAYS GREYED, playback_lifecycle.h): at its wall the
+// pair is greyed under a play as at rest, a standing A/B audition with it.
+// The face never tracks the scanner: the walls are the resting cursor's.
 //
 // THE WALL IS A TERM (architect 2026-08-30: "any time a button would be a
 // no-op, grey it"), read through the act's own landing owner. THE LOCK'S
@@ -11028,14 +11026,12 @@ inline bool horizontal_arrow_step_actionable(const AppState& app,
     // branch is skipped whole while the view stands.
     if (app.history_mode.active)
         return !history_mode_revert_subject_standing(app.history_mode) &&
-               (transport_session_live(app) ||
-                playhead_arrow_step_landing(app, audio, step) !=
-                    app.playhead_cursor_sample);
+               playhead_arrow_step_landing(app, audio, step) !=
+                   app.playhead_cursor_sample;
     if (marker_selection_standing(app))
         return marker_nudge_actionable(app, audio, step);
-    return transport_session_live(app) ||
-           playhead_arrow_step_landing(app, audio, step) !=
-               app.playhead_cursor_sample;
+    return playhead_arrow_step_landing(app, audio, step) !=
+           app.playhead_cursor_sample;
 }
 
 // THE LOCK'S ANSWER FOR THE HORIZONTAL ARROWS, one owner (the 2026-08-30
@@ -11732,8 +11728,8 @@ ZoomAnchorSeat zoom_anchor_seat_at(const AppState& app, const GuiAudio& audio,
 // reading it bare, and the two skip buttons' stateful tooltip
 // (redesign_button_tooltip's overload, which drops the shift line where the
 // two forms land on one frame).
-// A Home / End press is not a pure jump (it also stops a live audition and
-// clears the marker selection, even when the jump moves nothing), which is
+// A Home / End press is not a pure jump (it also writes the selection it
+// leaves, its trim flag or none, even when the jump moves nothing), which is
 // why the acts read the actionability owner and not this landing alone.
 // The header stays here, beside the predicate that reads it, rather than in
 // viewport.h.
@@ -11791,11 +11787,8 @@ GuiTrimFlag playhead_skip_trim_flag(const AppState& a, const GuiAudio& audio,
 // WOULD THIS FORM OF THE Home / End JUMP CHANGE ANYTHING (architect
 // 2026-08-30, the twin rule) — the jump acts' one refusal owner and the two
 // SKIP buttons' face term,
-// defined in viewport.cpp beside the landing arithmetic it composes. TRUE iff the press would do something: a live
-// transport session (the press stops it — transport_session_live; AT THE
-// KEY'S DOOR, ahead of the body, architect 2026-12-30, so the main page's
-// body reads this term as the door met it, GuiInputHandler::
-// key_door_stopped_play_, and the face reads it live), a
+// defined in viewport.cpp beside the landing arithmetic it composes. TRUE iff
+// the press would change the playhead or the selection: a
 // selection other than the one the act leaves — a trim flag's selection
 // (AppState::trim_flag_selected) other than the flag the act selects
 // (playhead_skip_trim_flag, None where it selects none; architect
@@ -11806,7 +11799,10 @@ GuiTrimFlag playhead_skip_trim_flag(const AppState& a, const GuiAudio& audio,
 // clear_history_mode_focus tests) — or a landing that differs from the
 // resting cursor. So a skip on its landing whose flag stands unselected is
 // live and selects it, and one on its landing with its flag selected and
-// nothing else is greyed and silent. Every term is an act write read from
+// nothing else is greyed and silent, A LIVE PLAY OR NOT (architect
+// 2026-12-30; the stop rule's A GREYED KEY STAYS GREYED,
+// playback_lifecycle.h): the stop is no term, the key's door making it for
+// every key shown live. Every term is an act write read from
 // the act's own owner, never a restatement. THREE READERS: run_playhead_end_jump and the `h` view's
 // own jump arm (each refusing SILENTLY when its form would change nothing — a
 // benign one-dimensional refusal already at its state, the 2026-08-31 ruling,
@@ -14720,10 +14716,6 @@ inline bool history_view_open_refused_by_publishing(const AppState& a) {
     return !a.history_mode.active && a.history_checkpoint_in_flight;
 }
 
-// (transport_session_live — the one owner of "a transport session is live" —
-// sits above with the arrow-step predicates, where the horizontal arrows'
-// waveform-lane wall term needs it too.)
-
 // WOULD EITHER PHASE-RESET PASTE ACT — the PASTE key's face term (architect
 // 2026-11-08): the two pastes' ONE cheap ladder
 // (phase_reset_paste_refusal, phase_reset_propagate.h — the warp column, a
@@ -15706,8 +15698,8 @@ inline bool redesign_button_enabled(const AppState& a,
         //     horizontal_arrow_step_actionable, which asks the nudge's own
         //     verdict); with no selection the waveform-lane step acts
         //     everywhere but AT THE WALLS, where the pair greys too (the
-        //     landing owner's compare, a live transport session keeping it
-        //     lit because the press then stops). THE MARKER LANE GREYS AT ITS
+        //     landing owner's compare, a live play no term of it). THE
+        //     MARKER LANE GREYS AT ITS
         //     WALLS TOO (2026-08-31), so the AUTHORING lane is as truthful
         //     about its walls as the navigating one: marker_nudge_actionable
         //     compares the nudge's own landing owner against the marker's
@@ -15742,8 +15734,8 @@ inline bool redesign_button_enabled(const AppState& a,
         // THE TWO SKIPS GREY WHERE NO FORM OF THE JUMP WOULD CHANGE ANYTHING
         // (2026-08-30; the bottom row, 2026-10-24): the one owner
         // playhead_end_jump_actionable (viewport.cpp, beside the landing
-        // arithmetic) answers "would this form change anything" — a live
-        // transport session (the press stops it), a selection other than
+        // arithmetic) answers "would this form change anything" — a
+        // selection other than
         // the one the act leaves (the trim flag it lands on selected, or
         // nothing, architect 2026-12-04, playhead_skip_trim_flag; the mode's
         // diff-flag focus inside the `h` view), or a landing that differs
@@ -15751,12 +15743,13 @@ inline bool redesign_button_enabled(const AppState& a,
         // it of the BARE form AND the WHOLE-PIECE form (the long press,
         // Shift+Home / Shift+End), greying only when both answer no
         // (the twin rule at the head of this body). A Home / End press is not
-        // a pure jump — either form also STOPS A LIVE AUDITION, CLEARS THE
+        // a pure jump — either form also CLEARS THE
         // MARKER SELECTION and SELECTS THE TRIM FLAG IT LANDS ON even when
         // the jump moves nothing
         // (run_playhead_end_jump and the `h` arm, input_key_dispatch.cpp) —
-        // which is why those side acts are terms of the owner: a greyed skip
-        // forgoes nothing of the jump. ITS CAMERA, THE WALK'S (architect
+        // which is why those two writes are terms of the owner: a greyed skip
+        // forgoes nothing of the jump. THE STOP OF A LIVE PLAY IS NO TERM
+        // (the owner's declaration). ITS CAMERA, THE WALK'S (architect
         // 2026-12-18, at run_playhead_end_jump), IS NO TERM: a playhead
         // already on its landing with the landing off screen, or off the
         // center at the working zoom, greys the skip all the same, the

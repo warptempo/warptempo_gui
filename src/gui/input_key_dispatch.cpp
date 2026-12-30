@@ -9848,11 +9848,11 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
 // on what the skip's seat (Viewport::seat_playhead_on_skip) clamps anyway.
 //
 // THE STEPS STILL RUN UNGATED past the head refusal: the audition stop and
-// the selection the skip leaves (its trim flag, or none) are written
-// wherever the body runs and would change something, and the head refusal
-// fires only when both WOULD do nothing and the jump would not move — the
-// actionability owner's terms are this body's own writes, so the two
-// cannot disagree: the side acts are folded into
+// the selection the skip leaves (its trim flag, or none) run
+// wherever the body does, and the head refusal
+// fires only when that selection already stands and the jump would not move —
+// the actionability owner's terms are this body's own writes of the
+// selection and the playhead, folded into
 // playhead_end_jump_actionable (the truthful-buttons ruling and the twin
 // rule, 2026-08-30), so the grey, this body's refusal and the body are one
 // decision — the rule is at the skips' case in redesign_button_enabled.
@@ -9875,30 +9875,23 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
 // and the camera flies once from the picture as shown (canvas_scroll.h's
 // THE CAMERA IN FLIGHT); near a wall the clamp stands it on the wall. The
 // greying and this body's refusal stay the jump's own terms: a skip whose
-// playhead already rests on its landing, nothing playing and the selection
+// playhead already rests on its landing, the selection
 // already the one it leaves (its flag alone, or nothing), is greyed and
-// silent though its landing may stand off screen, or off the center at the
-// working zoom — Center is the key beside it.
+// silent, a live play or not, though its landing may stand off screen, or
+// off the center at the working zoom — Center is the key beside it.
 void GuiInputHandler::run_playhead_end_jump(bool forward, bool whole_piece) {
     // A FORM THAT WOULD CHANGE NOTHING IS SILENT (architect 2026-08-31): a
     // benign one-dimensional refusal
     // already at its state says nothing — the playhead is one mark in one
     // place, and the glance that asks "did it move?" is the same glance that
     // answers it; the greyed skip button is the standing cue. The owner's
-    // terms are exactly this body's writes — the stop, the clear and the
-    // landing — so past this return at least one act
-    // below does real work or the jump moves. THE STOP'S TERM IS THE PLAY AS
-    // THE PRESS MET IT (architect 2026-12-30, EVERY KEY'S PRESS STOPS A LIVE
-    // PLAY): the key's tap has stopped at its door, ahead of this body
-    // (GuiInputHandler::ui_key_tap), so the owner's own term reads nothing
-    // live here and the door's answer stands in for it
-    // (key_door_stopped_play_): a skip pressed over the user's play or the
-    // car's loop with nothing else to change still runs whole, its seat and
-    // its walk's camera with it, as the lit key says it will. (Over a
-    // standing A/B audition the press ends the act and this body reads
-    // nothing live, the hands-off rule's order: on_key's head.)
-    if (!key_door_stopped_play_ &&
-        !playhead_end_jump_actionable(app, audio, forward, whole_piece)) {
+    // terms are exactly this body's writes of the selection and the
+    // playhead, so past this return the selection changes or the jump moves.
+    // THE STOP IS NO TERM: the key's tap has stopped at its door, ahead of
+    // this body (GuiInputHandler::stop_play_at_key_door), so a form refused
+    // here on a key lit for its other form has stopped a live play and does
+    // nothing more.
+    if (!playhead_end_jump_actionable(app, audio, forward, whole_piece)) {
         return;
     }
     playback_lifecycle.stop_playback_if_playing();
