@@ -140,9 +140,8 @@
 //     with no row lit, "No preset is selected" (architect 2026-11-27,
 //     trim_presets_button_enabled; Delete's stale face too, beside its
 //     "There is no preset to delete"); the `h` view's `'` and revert
-//     refusals (`Load in place refused: …`, `Revert Selection refused: …`,
-//     the duplicate-label grammar's `Revert Selection refused: label '<l>'
-//     is already defined at another marker`); the Open project picker's
+//     refusals (`Load in place refused: …`, and `Revert Selection refused:
+//     …`, which the past-EOF wall alone raises); the Open project picker's
 //     three refusals and Revert's three, the same words for the same
 //     reasons; the projects page's Delete on the open project's row, its
 //     kCheckpointPublishing at the press (architect 2026-12-08;

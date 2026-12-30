@@ -1916,11 +1916,26 @@ static void lay_flags(std::vector<CueDraw>& cues, int x0, int w,
                          hint);
         c.radii  = flag_radii(c);
         lay_flag_label(c, font, left + pad, right - pad);
-        const CueDraw* was =
-            widths != nullptr && !seated
-                ? previous_painted(c.key, g_cue_pass_scratch.previous,
-                                   width_hint)
+        // THE FLAG IT WAS: the pass before's of its own key — or, for a
+        // moved flag whose row was rewritten with its frame, at this first
+        // pass that lays it, the pass before's of the key it held before
+        // the act (FlagWidthMotions::Move's `rewritten`, spent here whether
+        // or not the lane is seated).
+        FlagWidthMotions::Move* moved =
+            widths != nullptr && !widths->moves.empty()
+                ? widths->find_move(c.key)
                 : nullptr;
+        const bool rewritten = moved != nullptr && moved->rewritten;
+        if (rewritten) moved->rewritten = false;
+        std::size_t was_hint = 0;
+        const CueDraw* was =
+            widths == nullptr || seated
+                ? nullptr
+                : rewritten
+                      ? previous_painted(moved->was,
+                                         g_cue_pass_scratch.previous, was_hint)
+                      : previous_painted(c.key, g_cue_pass_scratch.previous,
+                                         width_hint);
         seat_flag_width(c, widths, x0, w, was, under_hand);
     }
 }

@@ -332,11 +332,13 @@ std::string settings_slider_commit_value(const AppState& app,
                                          std::string_view key,
                                          std::string_view word);
 
-// THE SOUNDING TRIM, in whole tenths of a dB (architect 2026-12-29) — WHAT
-// THE DEVICE PLAYS AT NOW, ONE FUNCTION, the tick's (main.cpp's
+// THE SOUNDING TRIM, in whole tenths of a dB (architect 2026-12-29) — THE
+// GAIN THE ENGINE HOLDS NOW, ONE FUNCTION, the tick's (main.cpp's
 // refresh_playback_trim, which hands the engine its answer at every pass):
 // the value under the held handle of the settings page's `playback_trims`
-// row while one is held (AppState::FolderOverlay::slider_hold; the tick lets
+// row while one is held (no project sound under that page, whose open stops
+// play, architect 2026-12-30: the held value is set at rest, the
+// definition's note; AppState::FolderOverlay::slider_hold; the tick lets
 // a handle go whose output went away before it asks,
 // GuiInputHandler::follow_trim_output), else the device config's entry of
 // THE OUTPUT THE STREAM STANDS ON (GuiPlayback::output_key), 0 where that

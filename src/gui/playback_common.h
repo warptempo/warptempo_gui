@@ -501,8 +501,10 @@ void playback_level_trim(GuiPlaybackState& state);
 // RAMPS LINEARLY
 // from the applied gain to the published one across its frames, its last
 // frame standing at the new gain, which the next block goes on at — so a
-// trim moved while it sounds never steps the waveform (a tap on the slider's
-// track can move it 3 dB at once). A gain published between two plays of
+// gain that changes under a sounding block never steps the waveform. (The
+// Settings slider is no such change: its page's open stops play, so its
+// value, which a tap on the track can move 3 dB at once, reaches a silent
+// engine and is the next case.) A gain published between two plays of
 // one stream is met by the next play's first block, which ramps the same
 // way; a new stream starts leveled (playback_level_trim). It reads no
 // sample of the bound buffer (the block is the output's own), which is what

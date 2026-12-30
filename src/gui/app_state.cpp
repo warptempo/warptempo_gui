@@ -300,6 +300,10 @@ void ask_flag_moves(AppState& app, std::vector<FlagMoveRow> rows,
                                ? displayed_x_at(from, basis.vp_start,
                                                 basis.spp, basis.origin)
                                : 0.0);
+        // A REWRITTEN ROW'S LABEL (FlagWidthMotions::Move's `rewritten`):
+        // the key its flag was painted under before the act, for the pass.
+        mv.rewritten = r.rewritten;
+        mv.was       = CueKey{r.to.listing, r.from_frame, r.from_rank};
         m.moves.push_back(mv);
     }
 }

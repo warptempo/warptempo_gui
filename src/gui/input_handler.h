@@ -567,8 +567,11 @@ void show_subject_places(AppState& app, const GuiAudio& audio,
 // AN EDIT OVER A GROUP RE-LANDS (architect 2026-12-30, A GROUP IS ONE
 // SUBJECT: an edit that writes on two markers or more lands its camera as
 // the group's restore does). `rows` are the rows of the ACTIVE column's
-// store the edit wrote, two or more (a caller with one keeps the
-// singleton's re-land, Viewport::reseat_playhead_on_written_focus). THE
+// store the edit wrote, two or more (a caller whose one row is the focus
+// keeps the singleton's re-land,
+// Viewport::reseat_playhead_on_written_focus) — or ONE ROW THAT IS NOT THE
+// FOCUS, the tie toggle's alone, whose rows are the ones it wrote and not
+// the selection: that one place found off screen is centered. THE
 // PLAYHEAD, THE SELECTION, THE FOCUS AND THE HOLD ARE THE EDIT'S OWN, AS A
 // SINGLETON'S: the cursor is written the focus's image under the map as
 // written, the hold out where that image moved
@@ -585,7 +588,8 @@ void show_subject_places(AppState& app, const GuiAudio& audio,
 // (warp_tempo_write_tail), the phase reset's Disable
 // (GuiPhaseResetMarkersOps::toggle_phase_reset_disabled), the label paste
 // (GuiFlagEditor::payload_commit_tail) and the tie toggle
-// (GuiInputHandler::run_iter_tie_toggle). Definition in input_handler.cpp.
+// (GuiInputHandler::run_iter_tie_toggle, over every marker it tied or
+// untied). Definition in input_handler.cpp.
 void reland_written_group(AppState& app, const GuiAudio& audio,
                           Viewport& viewport, const std::vector<int>& rows);
 

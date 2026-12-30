@@ -89,10 +89,10 @@ void GuiSettingsEditor::open(const std::string& key) {
            "the line editor opens on an editable row's key");
     page_key_ = key;
     // THE MODAL PLAYBACK STOP IS THE OPENER'S, past the return above — the
-    // `h` view's own load raise takes the same shape ("playback halts only
-    // when the modal actually opens, so a refused open leaves a listening
-    // session undisturbed"): a caller-side stop would make a refused open
-    // kill a live audition and open nothing. BEHIND ITS ONE CALLER IT FINDS
+    // `h` view's own load raise takes the same shape (the body's own stop
+    // runs only when the modal actually opens): a caller-side stop would
+    // make a refused open stop a play and open nothing. BEHIND ITS ONE
+    // CALLER IT FINDS
     // NOTHING PLAYING: the settings page's own open has stopped (architect
     // 2026-12-30; GuiPlaybackLifecycle::stop_playback_for_modal_open's
     // table); it stays for the opener's shape, as at every editor's open.
@@ -210,7 +210,13 @@ std::string settings_slider_commit_value(const AppState& app,
 
 // THE SOUNDING TRIM (the rule at the declaration): the held handle's value
 // where the settings page's `playback_trims` row is held, else the config's
-// for the stream's output.
+// for the stream's output. WHAT THE HELD BRANCH SERVES: NO SOUND. Nothing
+// of the project's plays under the Settings page (its open stops play,
+// architect 2026-12-30; GuiInputHandler::open_settings_page), so a held
+// value reaches a silent engine, and by the next play the handle is lifted
+// (the config holds the value) or its page is gone (the config's own value
+// again). The branch keeps the engine's gain equal to the value the row
+// shows at every tick, held or not, and is harmless at rest.
 // A hold's value is a word of the key's stops (settings_page_slide, its one
 // writer), so the parse always admits it; the config is never null while
 // the GUI runs (AppState::device_config), the test the belt every pointer
@@ -382,12 +388,16 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
     // struct takes the list and the config is written, and the engine is
     // handed the output's value by the tick's next pass (main.cpp's
     // refresh_playback_trim, through sounding_playback_trim_tenths) — NO
-    // CARD, the row's own value line and the sound being the answer. Its
+    // CARD, the row's own value line being the answer; NOTHING OF THE
+    // PROJECT'S SOUNDS UNDER THE SETTINGS PAGE (its open stops play,
+    // architect 2026-12-30), so the value is first heard at the next play.
+    // Its
     // one door is its settings row's slider at the handle's lift
-    // (GuiInputHandler::settings_page_slide), under whose hold the value
-    // was sounding already where a tick fell inside the hold (a tap's Move
-    // and End can land inside one tick, and the value then first sounds
-    // from the struct); a lift on the value the config holds for that
+    // (GuiInputHandler::settings_page_slide), under whose hold the engine's
+    // gain was the handle's value already where a tick fell inside the hold
+    // (a tap's Move and End can land inside one tick, and the engine then
+    // first takes the value from the struct), at rest either way; a lift on
+    // the value the config holds for that
     // output composes the very list it holds, the unchanged no-op, and
     // writes nothing.
     if (key == "playback_trims") {

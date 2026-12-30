@@ -2407,7 +2407,8 @@ struct FlagCornerMorphs {
 //     a restore that changes the map the lane is painted through asks its
 //     Moves from the places painted on the map as painted (the blend's own
 //     start, act_painted_target_map) to the committed places on the live
-//     map (FlagMoveBasis::to_map; a walk's re-aimed at its last step), and
+//     map (FlagMoveBasis::to_map; a held undo's or redo's asked once, of
+//     its one restore, from the picture before the hold to its last map), and
 //     they run in unison with the map's blend, which
 //     lays every other flag — A MOVE is the blend's one-mark case, and the
 //     pass lays a moving flag at its Move's place alone, so none moves
@@ -2604,6 +2605,16 @@ struct FlagWidthMotions {
         bool      painted   = false;
         double    painted_x = 0.0;
         uint64_t  act       = 0;
+        // A MOVED FLAG WHOSE ROW WAS REWRITTEN WITH ITS FRAME (the restore's
+        // one rewritten marker, ask_flag_restore's (c), app_state.h): `was`
+        // its key before the act, and `rewritten` the ask, spent by the
+        // first pass that lays the flag (lay_flags), which takes the flag
+        // the pass before painted under `was` as the flag it was — so a
+        // label the restore changed resizes from the width painted, on the
+        // sliding box, as a row rewritten in place does. A Move of a row
+        // whose other fields stand (a nudge, a drag) asks nothing.
+        CueKey    was{};
+        bool      rewritten = false;
         // THE PLACE THE FLAG CACHE'S FINGERPRINT READS: the held x, else the
         // spring's displayed place.
         double place() const { return held ? shown_x : spring.value; }

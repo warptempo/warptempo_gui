@@ -312,9 +312,10 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
     // RESET TRIM (architect 2026-08-07; on its key 2026-11-08):
     // Shift+T, the PRESETS key's hold, maximizes the trim window back to the
     // full song. Trim is
-    // BAND, not content (the header), so it is admitted, and its internal
-    // behavior is untouched: the maximizer's identity guard and the
-    // trim-mutation playback stop are
+    // BAND, not content (the header), so it is admitted, and the lock
+    // changes nothing of it: the maximizer's identity guard, its
+    // trim-mutation playback stop and the framing of the whole song its
+    // write ends with (handle_trim_clear_both, architect 2026-12-30) are
     // the same code taking the same decisions. The term is named for the ACT
     // rather than a key, so a move of its key is a spelling change here.
     const bool is_trim_maximize = is_trim_reset_key(key, mods);
@@ -814,6 +815,28 @@ bool apply_iter_tie(std::vector<GuiM>& v, const std::set<int>& selected,
     return changed;
 }
 
+// THE ROWS A TIE ACT WROTE — THE SUBJECT OF ITS CAMERA (run_iter_tie_toggle;
+// architect 2026-12-25: "we must always show affected markers"): every row
+// whose tie the act changed, the store before it against the one it
+// proposes, row for row (apply_iter_tie writes fields in place and moves no
+// row). THEY ARE NOT THE SELECTION: an untie from the leader dissolves the
+// whole group, an untie that leaves one member behind unties that one too,
+// and a selected marker outside the tie is written nothing. THE TIE'S CHANGE
+// NAMES EVERY ROW WRITTEN: a bracket is written only by the untie's copy,
+// onto a row whose tie the same write clears. READ OFF THE TWO STORES and
+// not reported by the body, so the answer cannot drift from the writes: an
+// arm the body gains is covered with no line of its own.
+template <typename GuiM>
+std::vector<int> iter_tie_rows_written(const std::vector<GuiM>& before,
+                                       const std::vector<GuiM>& after) {
+    std::vector<int> rows;
+    const std::size_t n = std::min(before.size(), after.size());
+    for (std::size_t i = 0; i < n; ++i)
+        if (before[i].iter_tie_group != after[i].iter_tie_group)
+            rows.push_back(static_cast<int>(i));
+    return rows;
+}
+
 } // namespace
 
 // THE ACT. Its refusals, its direction and its card all come from the ONE
@@ -827,9 +850,9 @@ bool apply_iter_tie(std::vector<GuiM>& v, const std::set<int>& selected,
 //
 // THE DAMAGE IS THE TOP STRIP'S ALONE: the cells' numbers and their grey are
 // all that moved, the store's generation carrying the flag cache's rebuild. No
-// map input changed, so no image and no render. ITS CAMERA SHOWS THE
-// SELECTION IT TIED OR UNTIED (architect 2026-12-30; the body's tail), a
-// camera that moves paying its own damage and rebuild.
+// map input changed, so no image and no render. ITS CAMERA SHOWS EVERY
+// MARKER IT TIED OR UNTIED, AND ONLY THOSE (architect 2026-12-30; the body's
+// tail), a camera that moves paying its own damage and rebuild.
 void GuiInputHandler::run_iter_tie_toggle() {
     const IterTieVerdict verdict = iter_tie_toggle_verdict(app);
     if (verdict.refusal) {
@@ -843,41 +866,57 @@ void GuiInputHandler::run_iter_tie_toggle() {
     selection_consumed(app);
     const bool untie = verdict.act == IterTieAct::Untie;
     bool changed = false;
+    // THE ROWS THE ACT WROTE (iter_tie_rows_written), read ahead of the
+    // install, the store standing against the one proposed.
+    std::vector<int> written;
     // The column axis has two letters, so this fork is W or P.
     if (app.active_markers_view == 'P') {
         std::vector<GuiPhaseResetMarker> proposed =
             app.phaseresetmarkers.markers();
         changed = apply_iter_tie(proposed, app.selected_markers, untie);
-        if (changed)
+        if (changed) {
+            written = iter_tie_rows_written(app.phaseresetmarkers.markers(),
+                                            proposed);
             app.phaseresetmarkers.markers_mut() = std::move(proposed);
+        }
     } else {
         std::vector<GuiWarpMarker> proposed = app.warpmarkers.markers();
         changed = apply_iter_tie(proposed, app.selected_markers, untie);
-        if (changed) app.warpmarkers.markers_mut() = std::move(proposed);
+        if (changed) {
+            written = iter_tie_rows_written(app.warpmarkers.markers(),
+                                            proposed);
+            app.warpmarkers.markers_mut() = std::move(proposed);
+        }
     }
     if (!changed) return;
     viewport.invalidate_top_strip();
     // THE CAMERA SHOWS WHAT THE TIE WAS MADE ON (architect 2026-12-30, every
     // act that has a subject brings it on screen centered, the tie toggle
-    // as an edit over a group). The subject is the
-    // selection the press tied or untied. ONE MARKER re-lands as a bound's
+    // as an edit over a group). THE SUBJECT IS EVERY MARKER THE PRESS TIED
+    // OR UNTIED, AND ONLY THOSE (`written`: a leader's whole group, a member
+    // left alone, never a selected marker the press did not write). WHERE
+    // IT IS THE FOCUS ALONE it re-lands as a bound's
     // step does, for the keep-visible alone (Viewport::
     // reseat_playhead_on_written_focus: no image moves, a tie being no map
     // input, so the cursor is written the value it holds; on screen nothing
-    // moves, found off screen it is centered). TWO OR MORE take the group's
-    // camera, the restore's answer over their range (reland_written_group,
+    // moves, found off screen it is centered). EVERY OTHER SUBJECT — two
+    // markers or more, or one that is not the focus (a follower untied out
+    // of a selection whose focus stands outside the tie) — takes the group's
+    // camera, the restore's answer over the rows' range: on screen nothing
+    // moves, one place found off screen is centered, a range is centered or
+    // zoomed out for (reland_written_group,
     // input_handler.h, the rule). The selection, the focus and the playhead
-    // stand either way.
-    std::vector<int> tied;
+    // stand either way, the hold out only where the camera moves.
     const int n = active_marker_count(app);
-    for (const int idx : app.selected_markers)
-        if (idx >= 0 && idx < n) tied.push_back(idx);
     const int f = app.last_selected_marker;
-    if (tied.size() >= 2)
-        reland_written_group(app, audio, viewport, tied);
-    else if (f >= 0 && f < n)
-        viewport.reseat_playhead_on_written_focus(source_frame_to_active_domain(
-            app, audio, active_marker_time_frame(app, f)));
+    if (written.size() == 1 && written.front() == f) {
+        if (f >= 0 && f < n)
+            viewport.reseat_playhead_on_written_focus(
+                source_frame_to_active_domain(
+                    app, audio, active_marker_time_frame(app, f)));
+    } else if (!written.empty()) {
+        reland_written_group(app, audio, viewport, written);
+    }
 }
 
 // -- THE HISTORY MODE'S OWN KEYS AND ITS ONE KEYBOARD ALLOWLIST -------------
@@ -3728,13 +3767,13 @@ void apply_history_revert_column(GuiMarkerStore<GuiM>&               proposed,
 // rather than a hole in it. The mitigation is the one every authoring act has —
 // ONE undo entry for the whole act, so Ctrl+Z takes back the lot.
 //
-// THE ONE THING IT WILL NOT FORCE IS THE GRAMMAR (architect 2026-09-06): a
-// proposed store that defines one label at two rows would not LOAD, in either
-// binary, so the act refuses whole on a card and installs nothing. That is not
-// a coherence veto and does not narrow the ruling above by a word — the states
-// the always-forcing rule is about (walls, coincident frames, the red-flag
-// normalizations) all load and render. The check and the distinction are stated
-// once, at the check itself below.
+// ITS ONE REFUSAL IS THE PAST-EOF WALL, whole and ahead of everything (the
+// body's first block). IT ASKS NOTHING OF LABELS: one label defined at two
+// rows loads and renders, both definitions and every reference struck
+// (warpmarkers.h's label-definition note), so no store this act can build is
+// unloadable and nothing of it is vetoed — the states the always-forcing
+// rule is about (coincident frames, an ambiguous label, the red-flag
+// normalizations) all load and render.
 //
 // THE PER-CLASS INVERSE, read off the flag's own two bits, EACH HALF NAMING
 // ITS OWN ROW (2026-09-16 — the identity is (frame,
@@ -5920,8 +5959,11 @@ void GuiInputHandler::close_modal_editors_no_commit() {
 // highlight, the close and the key router.
 
 // The Open project picker's opener. Every guard returns without touching
-// playback (a refused open never interrupts a listening session); the shared
-// modal stop runs only once the picker is definitely opening. TWO ROADS
+// playback (a refused open makes no stop of this body's own); the shared
+// modal stop runs only once the picker is definitely opening. A KEY'S PRESS
+// HAS STOPPED AT THE KEY'S DOOR ALREADY, refused or not (the stop rule,
+// playback_lifecycle.h), so the body's gate is what a road that is no key's
+// press meets (the canvas's, the car's). TWO ROADS
 // REACH IT and both are the same chord: Ctrl+O's own dispatch arm in on_key
 // and the chrome's Open Project key, whose tap dispatches that
 // chord through on_key (its face at redesign_button_enabled). The guards
@@ -8086,9 +8128,11 @@ void GuiInputHandler::end_file_drop() {
 // against a walk with no member is the `'` admission's own term
 // (history_mode_key_blocked — the chord is refused and the Load in Place
 // key greys from the same line), restated below as a guard so the body is
-// correct from any caller. No-op with no source loaded. Stops playback only
-// when the prompt actually opens (after every guard), so a refused raise
-// leaves a listening session running.
+// correct from any caller. No-op with no source loaded. Its own stop runs
+// only when the prompt actually opens (after every guard), so a refused
+// raise makes none of this body's; its key's press has stopped at the key's
+// door already (the stop rule, playback_lifecycle.h), and the gate is what
+// a road that is no key's press would meet.
 void GuiInputHandler::history_load_in_place() {
     if (!app.history_mode.active) return;
     if (app.prompt.active || keyboard_modal_editor_active()) return;

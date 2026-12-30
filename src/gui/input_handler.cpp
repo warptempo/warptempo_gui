@@ -1604,9 +1604,13 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // dead outside the `h` view (the record is at its roster entry), so
     // outside the view the press does nothing; the PLAYER's pointer opener is
     // Play renders. THE LOCK BLOCKS IT (2026-09-01, read_only_key_blocked).
-    // The road is a modal surface and owns its own no-source guard AND the
-    // playback stop: playback halts only when the modal actually opens, so a
-    // refused raise leaves a listening session undisturbed.
+    // The road is a modal surface and owns its own no-source guard AND its
+    // own playback stop, which runs only when the modal actually opens: a
+    // refused raise stops nothing OF THE BODY'S OWN. A KEY'S PRESS HAS
+    // ALREADY STOPPED AT THE KEY'S DOOR (the stop rule, playback_lifecycle.h;
+    // GuiInputHandler::stop_play_at_key_door), refused or not, and this
+    // chord's one producer is a key; the body's gate is what a road that is
+    // no key's press would meet (the canvas's, the car's).
     if (key == GuiKeys::Apostrophe && !shift && !ctrl && !alt) {
         if (app.history_mode.active) history_load_in_place();
         return;
@@ -1638,7 +1642,11 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // position_nudge_prologue, past its refusal set, even when a 2+ press
     // later refuses at its focus's wall. Merging the regimes would give a
     // refused press a
-    // stop it does not have.
+    // stop its body does not make. (THE BODIES' OWN STOPS, these: a roster
+    // key's press has stopped at the key's door before either body runs,
+    // refused or not — the stop rule, playback_lifecycle.h — and the two
+    // regimes are what a road that is no key's press meets, the canvas's
+    // and the car's.)
     // Trim is not part of the selection system, so the nudge never acts on a
     // bound (trim's one gesture is the sweep; the membership at
     // input_trim.cpp's head).

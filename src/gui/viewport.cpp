@@ -615,7 +615,8 @@ int64_t centred_viewport_start(int64_t target, int64_t visible) {
 //     VIEW'S ALONE, the bounds being Grid Iterations'
 //     (AppState::iteration_mode_enabled), and no image moves under them there
 //     either (architect 2026-12-29, of a bound stepped on a marker panned off
-//     screen: "2 agree."), AND SO IS THE TIE TOGGLE'S, on one marker
+//     screen: "2 agree."), AND SO IS THE TIE TOGGLE'S, where the one marker
+//     it wrote is the selected one
 //     (architect 2026-12-30; GuiInputHandler::run_iter_tie_toggle). LEFT OUT
 //     is an edit that writes nothing (a
 //     wall, an unchanged commit): it runs no tail and the camera stands.
@@ -625,7 +626,11 @@ int64_t centred_viewport_start(int64_t target, int64_t visible) {
 //     translated onto the focus's image with no keep-visible
 //     (translate_playhead_on_written_focus) and the camera is the restore's
 //     over the range written (reland_written_group, input_handler.h; WHO
-//     CENTERS, at land_subject). NOR IS A DELETE'S CAMERA, which answers to
+//     CENTERS, at land_subject). THE RANGE IS THE ROWS WRITTEN, WHICH FOR
+//     THE TIE TOGGLE ARE NOT THE SELECTION (a leader's untie dissolves its
+//     whole group; a selected marker outside the tie is written nothing:
+//     run_iter_tie_toggle), so its one written row that is not the focus
+//     takes this camera too. NOR IS A DELETE'S CAMERA, which answers to
 //     the places it emptied (the same paragraph).
 //   * WHO CENTERS is stated once at land_subject, below (WHO CENTERS): this
 //     rule's found case beside the walk's landing, the restore, the
@@ -765,7 +770,8 @@ int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
 //     GuiPhaseResetMarkersOps::adjust_iter_bound_hops), its cell editor's
 //     commit (GuiFlagEditor::commit_iter_bound_edit,
 //     commit_phase_iter_bound_edit) and its value drag's lift
-//     (ValueDragOps::commit's bound arm), and THE TIE TOGGLE on one marker
+//     (ValueDragOps::commit's bound arm), and THE TIE TOGGLE that wrote the
+//     focus alone
 //     (GuiInputHandler::run_iter_tie_toggle, input_key_dispatch.cpp;
 //     architect 2026-12-30).
 //   * THE UNDO/REDO RESTORE'S RE-LAND is NOT here, nor a Load in Place's
@@ -828,8 +834,9 @@ void Viewport::reseat_playhead_to(int64_t new_sample) {
 // LIFT ON A BOUND (ValueDragOps::commit) and THE TIE TOGGLE
 // (GuiInputHandler::run_iter_tie_toggle, architect 2026-12-30).
 // WHERE ONE OF THEM WRITES TWO MARKERS OR MORE (the tempo step's group arm,
-// Disable, Toggle Inherit, the label paste and the tie toggle over a
-// selection of several, Disable's hold with the references it writes) IT
+// Disable, Toggle Inherit and the label paste over a
+// selection of several, Disable's hold with the references it writes, the
+// tie toggle wherever it wrote more than the focus alone) IT
 // TAKES THE TWIN BELOW INSTEAD, translate_playhead_on_written_focus, this
 // write and this test with no keep-visible, its camera the group's
 // (architect 2026-12-30, A GROUP IS ONE SUBJECT; reland_written_group,

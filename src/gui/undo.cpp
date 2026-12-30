@@ -617,6 +617,11 @@ int restored_row_before(const std::vector<int>& hint_before,
         return -1;
     }
     if (nb != na) return -1;
+    // ONE ROW A SIDE LEFT OVER IS ONE MARKER (one_rewritten_row, app_state.h,
+    // the pairing's one statement): its row before. Past it, several left
+    // over, the one on the restored marker's frame.
+    if (const auto one = one_rewritten_row(before, after, fields_differ))
+        return one->first;
     std::vector<char> used(after.size(), 0);
     std::vector<int> left;
     for (int b = 0; b < nb; ++b) {
@@ -632,7 +637,6 @@ int restored_row_before(const std::vector<int>& hint_before,
         }
         if (!matched) left.push_back(b);
     }
-    if (left.size() == 1) return left.front();
     for (const int b : left)
         if (before[static_cast<std::size_t>(b)].time_frame ==
             after[static_cast<std::size_t>(t)].time_frame)
@@ -669,11 +673,10 @@ std::vector<int64_t> frames_emptied(const std::vector<M>& before,
 
 // THE PLACES A RESTORE EMPTIED IN ONE STORE, AS ITS CAMERA ASKS THEM
 // (RestoreHead::emptied_frames; Undo::restore_visual_tail): frames_emptied,
-// BUT NONE WHERE THE TWO STORES DIFFER BY ONE ROW REWRITTEN — the counts
-// equal and exactly one before-row no after-row equals, which is the one
-// marker the restore moved or rewrote (restored_row_before's own pairing,
-// above, of that before-row with the one after-row left): it stands
-// selected, the frame it came from is no place a marker left, and the
+// BUT NONE WHERE THE TWO STORES DIFFER BY ONE ROW REWRITTEN
+// (one_rewritten_row, app_state.h, the pairing's one statement, which the
+// hold's predicate above and the flags' motion read too): that marker
+// stands selected, the frame it came from is no place a marker left, and the
 // restore stays a singleton's, its held column with it. Past that one case
 // a marker moved cannot be told from one removed and another added, and the
 // frame it left is among the places.
@@ -681,21 +684,7 @@ template <class M, class FieldsDiffer>
 std::vector<int64_t> places_emptied(const std::vector<M>& before,
                                     const std::vector<M>& after,
                                     FieldsDiffer fields_differ) {
-    if (before.size() == after.size()) {
-        std::vector<char> used(after.size(), 0);
-        int left = 0;
-        for (const M& b : before) {
-            bool matched = false;
-            for (std::size_t a = 0; a < after.size(); ++a) {
-                if (used[a] || fields_differ(after[a], b)) continue;
-                used[a] = 1;
-                matched = true;
-                break;
-            }
-            if (!matched) ++left;
-        }
-        if (left == 1) return {};
-    }
+    if (one_rewritten_row(before, after, fields_differ)) return {};
     return frames_emptied(before, after);
 }
 }  // namespace

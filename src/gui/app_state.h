@@ -12992,8 +12992,8 @@ bool hold_derived_on_arrival(const AppState& a, const GuiAudio& audio);
 //     addressable by pointer with the lamp left lit;
 //   * THE `h` VIEW'S REVERT, bare `v` (architect 2026-09-17, the day the
 //     sticky ctrl reached that view's diff flags — GuiInputHandler::
-//     run_history_revert, input_key_dispatch.cpp, past the past-EOF wall and
-//     the duplicate-label grammar check and ahead of its `changed` test). Its
+//     run_history_revert, input_key_dispatch.cpp, past the past-EOF wall,
+//     its one refusal, and ahead of its `changed` test). Its
 //     subject IS a selection — the mode's own, over its diff-flag ordinals
 //     rather than the store's markers — and the act CLOSES THE VIEW, so it
 //     hands the user back to the live lane, where a lamp left lit would make
@@ -13120,7 +13120,8 @@ inline bool warp_row_fields_differ(const GuiWarpMarker& a,
         || a.label_ref      != b.label_ref
         // The session-only BPM fields ride undo snapshots, and row identity
         // means the whole struct for them: a bpm-only undo mutates only these,
-        // so omitting them would leave the same-count matcher finding no
+        // so omitting them would leave the difference with no hint
+        // (restore_touched_indices) finding no
         // touched row and stranding the selection.
         //
         // THE ITERATION BRACKET IS NOT IN ROW IDENTITY (architect 2026-09-10),
@@ -13170,6 +13171,50 @@ inline bool phase_reset_rows_equal(const std::vector<GuiPhaseResetMarker>& a,
     return true;
 }
 
+// THE ONE REWRITTEN MARKER OF A DIFFERENCE WITH NO HINT — THE PAIRING'S ONE
+// STATEMENT (architect 2026-12-30, the one landing of a restore, a held one,
+// Revert Selection and Load in Place): where two stores of one column hold
+// the same count of rows and EXACTLY ONE ROW OF EACH EQUALS NO ROW OF THE
+// OTHER (by identity, each row spent once, the difference's own consume,
+// restore_touched_indices below), THOSE TWO ROWS ARE ONE MARKER, moved,
+// rewritten or both — returned as its row in `before` and its row in
+// `after`; nothing otherwise. WHATEVER FIELDS CHANGED: with no hint a marker
+// nudged and then stepped is the same marker still, and reading the pair as
+// one removal and one addition would drop a hold standing on it and take its
+// flag off the lane to bring it back. ITS COST: a difference that is truly
+// one marker deleted and another dropped reads as that one marker moved
+// (the place deleted is not shown, the flag slides between the two).
+// ITS THREE READERS, THE ONE ENUMERATION, WHICH MUST AGREE: the landing's
+// emptied places (places_emptied, undo.cpp: that marker left no place
+// empty), the hold's predicate (restored_row_before, undo.cpp: its row
+// before the restore), and the flags' motion (ask_flag_restore below: its
+// flag SLIDES where its frame changed, and is a rewrite in place where it
+// did not).
+template <class M, class FieldsDiffer>
+std::optional<std::pair<int, int>> one_rewritten_row(
+        const std::vector<M>& before, const std::vector<M>& after,
+        FieldsDiffer fields_differ) {
+    if (before.size() != after.size()) return std::nullopt;
+    std::vector<char> used(after.size(), 0);
+    int left_before = -1;
+    for (std::size_t b = 0; b < before.size(); ++b) {
+        bool matched = false;
+        for (std::size_t a = 0; a < after.size(); ++a) {
+            if (used[a] || fields_differ(after[a], before[b])) continue;
+            used[a] = 1;
+            matched = true;
+            break;
+        }
+        if (matched) continue;
+        if (left_before >= 0) return std::nullopt;   // two or more differ
+        left_before = static_cast<int>(b);
+    }
+    if (left_before < 0) return std::nullopt;        // the stores are equal
+    for (std::size_t a = 0; a < after.size(); ++a)
+        if (!used[a]) return std::make_pair(left_before, static_cast<int>(a));
+    return std::nullopt;
+}
+
 // THE TOUCHED SET A RESTORE OF `entry` WOULD PRODUCE, in `after` coordinates —
 // `after` being the entry's own snapshot for the column, the state a restore of
 // it writes back, and `before` the store that is live now. PURE: it reads two
@@ -13195,9 +13240,10 @@ inline bool phase_reset_rows_equal(const std::vector<GuiPhaseResetMarker>& a,
 //           filling BOTH coordinate spaces. The GROUP value step
 //           (GuiWarpMarkersOps::adjust_tempo_cents_group; the iteration bound
 //           step pushes nothing, the bracket being outside the undo domain)
-//           fills both with its SURVIVORS alone — a skipped ineligible member
-//           changed nothing and must not be re-selected; its singleton arm
-//           moves one row's fields in place and takes the difference.
+//           fills both with EVERY MEMBER IT STEPPED, the whole selection:
+//           the step is all or nothing (a member that cannot take the whole
+//           step refuses the press), so no member is skipped; its singleton
+//           arm moves one row's fields in place and takes the difference.
 //       (b) A ROW IS ADDED OR REMOVED INSIDE A COINCIDENT GROUP, which the
 //           difference below cannot always tell apart: it consumes equal rows
 //           front-to-back, so with k equal rows at frame F before and k+1
@@ -18161,10 +18207,15 @@ inline void ask_flag_exits(AppState& app, const MarkerVec& before,
 // LANDS the records on the rows'
 // frames first (land_flags_on) and records the stores' generations.
 // Defined in app_state.cpp.
+// `rewritten`: the row's other fields may have changed with its frame (the
+// restore's one rewritten marker, ask_flag_restore's (c)), so its record
+// asks the pass its label's resize of the flag it was (FlagWidthMotions::
+// Move's `rewritten`, render.h).
 struct FlagMoveRow {
     int64_t from_frame = 0;
     int     from_rank  = 0;
     CueKey  to{};
+    bool    rewritten  = false;
 };
 struct FlagMoveBasis {
     const std::vector<WarpFrameMapSegment>* map    = nullptr;
@@ -18277,8 +18328,8 @@ inline void hold_flag_move(AppState& app, const CueKey& key) {
 //           exits or enters is the row the restore selects, a coincident
 //           stack's included;
 //       (a) THE HINTS, where both sides are filled and pair one for one (the
-//           drag and the two nudges, one row; the group tempo step, its
-//           survivors): a pair whose frames differ is A MOVE, a pair on one
+//           drag and the two nudges, one row; the group tempo step, every
+//           member it stepped): a pair whose frames differ is A MOVE, a pair on one
 //           frame a rewrite (its label's change the pass's resize). THE HELD
 //           MARKER OF A TARGET-VIEW NUDGE OR A TEMPO DRAG (the hints' reason
 //           (c), restore_touched_indices) is a pair on one frame whose row
@@ -18289,8 +18340,17 @@ inline void hold_flag_move(AppState& app, const CueKey& key) {
 //           The governor's row, unhinted, is (d)'s rewrite in place;
 //       (b) THE UNTOUCHED: rows equal in every field, frame by frame;
 //       (c) A HINT-LESS MOVE, on an entry that carries no hint on either side
-//           (an edit's commit that types a position, Revert Selection,
-//           Load in Place):
+//           (an edit's commit that types a position, a held undo's or
+//           redo's one restore, an undo or a redo of a Revert Selection's
+//           or a Load in Place's entry): FIRST THE ONE REWRITTEN MARKER,
+//           where one row of each side is all that is left over
+//           (one_rewritten_row above, the pairing's one statement, which
+//           the restore's landing reads too, so the flag and the camera
+//           tell one story): A MOVE where its frame changed, WHATEVER ELSE
+//           OF IT CHANGED — the flag slides wearing its restored row, its
+//           tone at once and its label's change the pass's resize of the
+//           flag it was (FlagMoveRow::rewritten) —, and (d)'s rewrite where
+//           it did not; THEN
 //           a left-over row of `before` and one of `after` equal in every
 //           field but the frame, one for one in the lane's order, A MOVE;
 //       (d) A REWRITE IN PLACE: left-over rows of the two sides on ONE frame,
@@ -18336,12 +18396,13 @@ inline void ask_flag_restore(AppState& app, const MarkerVec& before,
     std::vector<char> used_a(static_cast<std::size_t>(na), 0);
     const uint64_t listing = marker_lane_listing(app);
     std::vector<FlagMoveRow> moved;
-    const auto move_row = [&](int b, int a) {
+    const auto move_row = [&](int b, int a, bool rewritten = false) {
         moved.push_back(FlagMoveRow{
             before[static_cast<std::size_t>(b)].time_frame,
             cue_rank_on_frame(before, b),
             CueKey{listing, after[static_cast<std::size_t>(a)].time_frame,
-                   cue_rank_on_frame(after, a)}});
+                   cue_rank_on_frame(after, a)},
+            rewritten});
     };
     // (0) A ONE-SIDED HINT NAMES ITS ROWS.
     std::vector<int> named_removed;
@@ -18412,8 +18473,24 @@ inline void ask_flag_restore(AppState& app, const MarkerVec& before,
         return !differ(after[static_cast<std::size_t>(a)],
                        before[static_cast<std::size_t>(b)]);
     });
-    // (c) A HINT-LESS MOVE.
+    // (c) A HINT-LESS MOVE. THE ONE REWRITTEN MARKER FIRST (one_rewritten_row,
+    // the pairing's one statement): the one row of each side (b) left over.
+    // (b) spends equal rows one for one, as that statement's consume does,
+    // so where it answers, one row a side is left here.
     if (hint_before.empty() && hint_after.empty()) {
+        if (one_rewritten_row(before, after, differ)) {
+            int b = 0;
+            while (b < nb && used_b[static_cast<std::size_t>(b)]) ++b;
+            int a = 0;
+            while (a < na && used_a[static_cast<std::size_t>(a)]) ++a;
+            if (b < nb && a < na &&
+                before[static_cast<std::size_t>(b)].time_frame !=
+                    after[static_cast<std::size_t>(a)].time_frame) {
+                used_b[static_cast<std::size_t>(b)] = 1;
+                used_a[static_cast<std::size_t>(a)] = 1;
+                move_row(b, a, /*rewritten=*/true);
+            }
+        }
         for (int b = 0; b < nb; ++b) {
             if (used_b[static_cast<std::size_t>(b)]) continue;
             for (int a = 0; a < na; ++a) {

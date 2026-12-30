@@ -315,8 +315,11 @@ struct Undo {
     // hints where both sides pair one for one (the drag, the two position
     // nudges, the target-view nudge and the tempo drag, whose hint names
     // the marker the hand held); with no hint and the same count, the one
-    // before-row no after-row equals (a rewrite in place: a tempo step,
-    // Disable, Toggle Inherit, a label; or a typed position), or among
+    // before-row no after-row equals (one_rewritten_row, app_state.h, the
+    // pairing's one statement, the landing's and the flags' motion's too: a
+    // rewrite in place — a tempo step,
+    // Disable, Toggle Inherit, a label —, a typed position, or a held undo's
+    // net move and rewrite of one marker), or among
     // several the one on the selected marker's frame; and NO ROW where the
     // marker did not exist before (an added row: a drop's redo, a delete's
     // undo, a grown column), which no playhead stood on. `before_w` and
