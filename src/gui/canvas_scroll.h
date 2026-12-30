@@ -1265,9 +1265,8 @@ struct GuiCameraAct {
 // THE CAMERA'S POSE, read from the live fields, and THE SEAT: a pose a
 // chokepoint already settled written back into them with the chokepoint's
 // memory beside it (AppState::camera_posture_identity), so the next compare
-// measures from it — the flight's own road (the rule's 1 and 5), and the
-// walk to a history's end's, which seats the camera before the walk for its
-// one decision (Undo::walk_history, THE CAMERA ONCE). THE SEAT NAMES THE
+// measures from it — the flight's own road (the rule's 1 and 5). THE SEAT
+// NAMES THE
 // POSE'S DOMAIN WITH IT (`domain_total`, AppState::camera_domain_total, whose
 // one writer this is; architect 2026-12-25): 0, the live domain's, which
 // every landing and every camera of a flight over one picture is; the shown
@@ -1875,10 +1874,10 @@ void land_canvas_fade(Viewport& viewport);
 // nudge of target view (the same tail on the focus's governor; architect
 // 2026-12-24), the value drag's lift (the same tail), the flag editor's
 // commit and the label paste (one tail), Disable, Toggle Inherit, Delete
-// and the drop, undo and redo, the car's two, and the held walk (its Moves,
-// asked at its head through the map as painted, re-aimed at its last step
-// at the map it lands on, Undo::walk_history; the walk shows its last map's
-// blend). THE WRITERS THAT STAND UNDER ANOTHER TERM, at once: the history
+// and the drop, undo and redo, the car's two, and the held walk (one
+// restore over its steps, Undo::walk_history: one blend from the map before
+// the hold to the map after it). THE WRITERS THAT STAND UNDER ANOTHER TERM,
+// at once: the history
 // view's warp revert leaves the view, another picture; Load in Place leaves
 // the view too, or, from the render player's page, replaces the stores the
 // map as painted was drawn from, which goes cold with them
@@ -1926,28 +1925,11 @@ void land_canvas_fade(Viewport& viewport);
 // of tab, audio view or the history view's bit, a play, a page, "Remove
 // animations", a hand holding the share): there the live map is painted at
 // once, and the act's camera stands at once with it.
-//   A WALK KEEPS THE MAP AS PAINTED AT ITS HEAD (architect 2026-12-25;
-// keep_act_painted_map, Undo::walk_history's one call). A held Undo or Redo
-// runs every step's switches, and a step of the other audio view between two
-// of this one flips the view twice; the S/T chokepoint clears the displayed
-// map at each flip (the picture it described is the view's it left), and no
-// frame paints inside the walk to promote another. So a walk that begins and
-// ends in target view on one tab would find no map as painted at its end and
-// land its re-warp at once, where its rule is ONE GLIDE FROM THE PICTURE
-// BEFORE THE WALK TO ITS LAST MAP: the picture on the glass is still the one
-// painted before the hold. The walk therefore puts that map in THE ACT'S SEAT
-// at its head (GuiMapBlend's seat, the map a running blend's entry keeps
-// there in any case), and the act's end starts from it through the one
-// reader (act_painted_target_map), under the seat's own picture terms: a
-// walk that ends on another tab, audio view or history bit reads no seat and
-// stands at once by its own term. NO OTHER ROAD KEEPS IT: every writer that
-// stands at once on the cold basis (Load in Place from the render player, a
-// piece's load, a single step that crosses the audio view) is no walk, and a
-// walk's steps reset no basis but through that flip. THE FLAGS OF SUCH A
-// WALK HAVE NO MOTION OF THEIR OWN (Undo::walk_history asks the pairing only
-// where every step stands in the picture and the column it began in): each
-// is laid through the shown map at its committed frame from the first
-// frame, riding the picture as every mark does.
+//   A HELD UNDO OR REDO IS ONE ACT OF ONE RESTORE (architect 2026-12-30;
+// Undo::walk_history): its steps flip no view on the way, so a walk that
+// begins and ends in target view on one tab finds the map as painted at its
+// end as a single step does, and its re-warp is ONE GLIDE FROM THE PICTURE
+// BEFORE THE HOLD TO ITS LAST MAP, its flags' motions the single step's.
 //   AN ACT THAT CHANGED NO MAP STARTS NOTHING OF ITS OWN, AND THAT IS WHY
 // THE TERM IS THE MAP'S OWN WORD and never an ask raised in a tail: with no
 // blend landed at its entry the two maps' words are equal at its end and
@@ -2476,13 +2458,10 @@ struct GuiMapBlend {
     // (GuiSpring::clock, read before
     // the landing cleared it: its own spring's; where flown, the flight's
     // spring's, or the flight's leg's where the blend rode the leg),
-    // handed to the start at the act's end. THE MAP HAS TWO
-    // WRITERS AND CARRIES ITS OWN PICTURE (`seated_tab`, `seated_history`,
-    // in target view): the entry, for a running blend (that blend's picture),
-    // and a walk's head, where none ran (keep_act_painted_map, the displayed
-    // map: the picture
-    // standing; `seated` then stays false, so the start is a fresh one, from
-    // rest). The one reader hands it out only while that picture stands.
+    // handed to the start at the act's end. THE MAP HAS ONE
+    // WRITER AND CARRIES ITS OWN PICTURE (`seated_tab`, `seated_history`,
+    // in target view): the entry, for a running blend (that blend's
+    // picture). The one reader hands it out only while that picture stands.
     // OF A PACED SHARE THE SEAT KEEPS TWO MORE (the rule's THE PACED
     // SHARE): that the blend landed was a run's ride (`seated_paced`), and
     // the time that ride still had at its clock, in seconds (`seated_left`:
@@ -2538,17 +2517,6 @@ GuiRunLeg act_run_leg(AppState& app, double own_left,
 // shares' own stepper is step_paced_share (canvas_scroll.cpp). Defined in
 // canvas_scroll.cpp.
 bool step_paced_place(GuiSpring& place, int64_t now_ns);
-
-// THE MAP AS PAINTED KEPT IN THE ACT'S SEAT (the rule's A WALK KEEPS THE MAP
-// AS PAINTED AT ITS HEAD; architect 2026-12-25) — ITS ONE CALLER the head of
-// a walk to a history's end (Undo::walk_history), inside its act and ahead
-// of its first step: in target view, where the displayed map is warm and
-// the act's entry kept none (no blend ran), the displayed map copied into
-// the seat with the tab and the history bit standing, so the act's end
-// reads the picture before the walk whatever its steps' flips of the audio
-// view cleared. Nothing otherwise. The act's end clears the seat
-// (settle_map_blend). Defined in canvas_scroll.cpp.
-void keep_act_painted_map(AppState& app);
 
 // THE BLEND HELD BY THE HAND (the rule's THE HAND-HELD SHARE; architect
 // 2026-12-24, 2026-12-25) — the held state's one writer, ITS TWO CALLERS,

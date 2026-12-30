@@ -669,8 +669,8 @@ void PhaseResetPropagate::paste_apply() {
         // created_indices already names every materialized reset's FINAL index,
         // which is what the act itself selects at the landing below, so a REDO
         // of the paste re-selects exactly what the paste selected. Without it
-        // the diff matcher's grown arm would consume by time_frame alone and
-        // name the last row of each coincident group — and this act stacks
+        // the hint-less difference would consume equal rows front to back and
+        // name the last of each coincident group's — and this act stacks
         // materialized resets on surviving occupants by construction (the
         // out-of-window rescalings and the zero clamp above). The SNAPSHOT side
         // stays empty: the rows an undo puts back are the ones the per-block
@@ -1104,8 +1104,10 @@ void PhaseResetPropagate::land_paste_in_phase_reset_view(
         // invalidates and the kick, which stays last. Playback stands stopped
         // here whenever the set is non-empty, the land's scanner-inactive
         // premise (the placement paste stopped it at its confirmation's open,
-        // the state paste at its first flip).
-        land_and_frame_active_markers(app, viewport.audio, viewport, changed);
+        // the state paste at its first flip). The paste names the resets it
+        // changed and no emptied place beside them.
+        land_and_frame_active_markers(app, viewport.audio, viewport, changed,
+                                      /*emptied=*/{});
     }
     // NO CHANGED SET — a run that paired blocks and wrote nothing new (a state
     // paste whose every flag already matched, a placement paste whose run

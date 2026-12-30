@@ -3650,15 +3650,12 @@ struct AppState {
     // re-derivation inside clamp_viewport_start itself. THE SEAT
     // (seat_camera_pose, canvas_scroll.h) is the one writer that is no act
     // of the chokepoint's compare: it writes back a camera a chokepoint
-    // already settled with the memory beside it. Its callers: THE CAMERA'S
+    // already settled with the memory beside it. Its caller: THE CAMERA'S
     // FLIGHT (canvas_scroll.h's THE CAMERA IN FLIGHT: the landing, the camera
     // shown), whose frames pass the chokepoint keeping the hold bit as it
     // stood, so a key's move clears and arms at its act, never in flight, and
-    // whose stop under a contact is a changed camera and clears as one; and
-    // THE WALK TO A HISTORY'S END (Undo::walk_history, THE CAMERA ONCE),
-    // which, ending in the tab and the audio view it began in, seats at its
-    // last step the camera and the hold bit it read at its head, so its one
-    // decision reads the picture before the walk. The other
+    // whose stop under a contact is a changed camera and clears as one. The
+    // other
     // clamp_viewport_start callers (the resize, the tick's backstop,
     // kick_waveform_sync) write nothing of their own and clear only if their
     // clamp actually moves the camera. The parked-band writes (a
@@ -3718,14 +3715,13 @@ struct AppState {
     // A REDO HOLDS THE COLUMN, AND RE-ARMS THE BIT ITS OWN LAND PUT OUT,
     // ONLY WHERE IT ACTS ON THE MARKER THE PLAYHEAD STOOD ON
     // (Undo::restored_focus_stood, the one predicate: whose marker the step
-    // restored; a held walk follows that marker through its steps);
+    // restored; a held walk, one restore, asks it of the one marker that
+    // differs across the whole hold);
     // landing on any other marker its camera is the dark hold's and THE BIT
     // FALLS WITH THE LAND — out wherever the land moves the cursor, and
     // KEPT WHERE IT MOVES NONE, the restored marker's image being the very
     // sample the playhead held (a deleted marker brought back under it):
-    // the place did not move and no camera did — for a held walk, the
-    // cursor before the walk, never one an earlier step left, the same
-    // judgment where the walk ends on no marker; (b) A MAP
+    // the place did not move and no camera did; (b) A MAP
     // WRITE ON THE HELD MARKER THAT MOVES THAT MARKER'S OWN PLACE PUTS THE
     // HOLD OUT
     // (Viewport::reseat_playhead_on_written_focus), and one that leaves its
@@ -3842,17 +3838,13 @@ struct AppState {
     //     the hand held and wrote its governor — the bit stays lit, the
     //     camera is the dark hold's (standing while the marker's restored
     //     place is on screen, centered where it is not) and THE CURSOR
-    //     CHANGES COLUMNS with its marker. A WALK TO A HISTORY'S END decides once, at its last step
-    //     (Undo::walk_history, THE CAMERA ONCE): ending in the tab and the
-    //     audio view it began in, on the bit as it stood at its head, seated
-    //     back there, so its earlier steps' lands put out nothing its decision
-    //     reads, and where it ends on another marker than the one the
-    //     playhead stood on, or on none (its last restore selecting
-    //     nothing), that bit stays where the final cursor is the head's and
-    //     goes out where it is not (Undo::restore_visual_tail's dark-hold
-    //     arm and its NO MARKER arm: judged against the head, never an
-    //     earlier step's cursor); ending in another, as a crossed restore,
-    //     never holding.
+    //     CHANGES COLUMNS with its marker. A WALK TO A HISTORY'S END IS ONE
+    //     RESTORE (Undo::walk_history, architect 2026-12-30) and holds as
+    //     one: the column held where the one marker that differs across the
+    //     whole hold is the marker the playhead stood on before it, the bit
+    //     its one land's where it is another, dropped where several differ
+    //     or a place was emptied beside it (the group's body), and never
+    //     held where the walk ends in another tab or audio view.
     //     AND BY THE MARKER DROP OFF THE WORKING ZOOM (architect 2026-10-12,
     //     "if the playhead has a hold bit and a new marker is dropped, it
     //     inherits the hold bit"), the third exemption, a drop under the hold
@@ -3882,10 +3874,7 @@ struct AppState {
     //     rule above, (a)): a movement, and no arm re-arms the bit; the
     //     camera is the landing owner's Restore (Undo::restore_visual_tail).
     //     Where that land moves no cursor the bit stays, the two lands'
-    //     rule below. A WALK'S LAST STEP asks it of the walk's head instead
-    //     (KEPT above, A WALK TO A HISTORY'S END): out where the final
-    //     cursor is not the head's, whether that step lands on another
-    //     marker or selects none. AND BY A MAP
+    //     rule below. AND BY A MAP
     //     WRITE ON THE FOCUS THAT MOVES ITS OWN IMAGE (the rule above, (b);
     //     Viewport::reseat_playhead_on_written_focus, whose definition holds
     //     the one enumeration of its callers, and its twin for a write over
@@ -13077,8 +13066,9 @@ inline bool history_step_actionable(const AppState& a,
 // the single press would restore one after another — each top
 // history_step_actionable in its turn: grid iterations not standing, and
 // the entry's target tab writable. A restore writes neither tab's lock nor
-// the lamp, and pops `stack` alone, so the run is known before the first
-// step. 0 where the single press would refuse. ONE READER: the walk.
+// the lamp, and pops `stack` alone, so the run is known before the walk's
+// one restore takes it. 0 where the single press would refuse. ONE READER:
+// the walk.
 // (The hold line's drop reads the stack's whole size, not this: a walk of
 // one step on a longer stack stops at a refusal it cards, which the tap does
 // not — redesign_button_tooltip_forks.)
@@ -13198,7 +13188,7 @@ inline bool phase_reset_rows_equal(const std::vector<GuiPhaseResetMarker>& a,
 //     owes a hint under any:
 //       (a) A MOVED ROW CAN LAND FIELD-IDENTICAL ON AN UNTOUCHED ROW (a
 //           column-snapped move onto a row-identical marker), which the
-//           same-count arm cannot tell apart: the reposition drag
+//           difference below cannot tell apart: the reposition drag
 //           (marker_drag.cpp) and the two position nudges
 //           (GuiWarpMarkersOps::nudge_selected_markers,
 //           GuiPhaseResetMarkersOps::nudge_selected_phase_resets), all three
@@ -13207,20 +13197,21 @@ inline bool phase_reset_rows_equal(const std::vector<GuiPhaseResetMarker>& a,
 //           step pushes nothing, the bracket being outside the undo domain)
 //           fills both with its SURVIVORS alone — a skipped ineligible member
 //           changed nothing and must not be re-selected; its singleton arm
-//           moves one row's fields in place and takes the same-count arm.
+//           moves one row's fields in place and takes the difference.
 //       (b) A ROW IS ADDED OR REMOVED INSIDE A COINCIDENT GROUP, which the
-//           grown arm below cannot tell apart: it consumes by time_frame alone,
-//           front-to-back, so with k rows at frame F before and k+1 after it
-//           names the LAST row of the group — while insert_marker places by
-//           lower_bound (marker_store.h) and so lands a new marker FIRST in it,
-//           the exact opposite. The drops hint their inserted rows on the
+//           difference below cannot always tell apart: it consumes equal rows
+//           front-to-back, so with k equal rows at frame F before and k+1
+//           after it names the LAST row of the group — while insert_marker
+//           places by lower_bound (marker_store.h) and so lands a new marker
+//           FIRST in it, the exact opposite. The drops hint their inserted rows on the
 //           LIVE side (their
 //           snapshot side is empty by construction — the row does not exist
-//           there — and takes the removal arm) — AS THE EXACT ANSWER RATHER
+//           there — and takes the difference's empty answer) — AS THE EXACT
+//           ANSWER RATHER
 //           THAN A NEEDED ONE (2026-11-11): no drop lands on an occupied
 //           frame (the drop coincidence rule), so a dropped row is
-//           alone on its frame in the state a redo restores and the grown arm
-//           would name the same row — the two deletes
+//           alone on its frame in the state a redo restores and the
+//           difference would name the same row — the two deletes
 //           (delete_selected_marker, delete_selected_phase_reset — the warp
 //           body serving Shift+Delete too, its carried references among the
 //           hinted rows, 2026-10-29) hint their deleted rows on the SNAPSHOT side (their live side is empty for the
@@ -13246,20 +13237,25 @@ inline bool phase_reset_rows_equal(const std::vector<GuiPhaseResetMarker>& a,
 //           which no write of theirs moves (no frame is written, so nothing
 //           reorders). The governor's own row, rewritten in place, is
 //           selected by neither direction.
-//   * A GROWN COLUMN: the after-rows whose time_frame no before-row can be
-//     spent on, one match per row.
-//   * A SHRUNK COLUMN: a removal leaves no touched row at all, so the answer is
-//     EMPTY — which the applier reads as "clear the selection", and the
-//     restore's camera then answers to the places the removal emptied
-//     (Undo::restore_visual_tail's NO MARKER arm, architect 2026-12-30).
-//   * THE SAME COUNT: identity-based row matching. A crossing drag reorders the
-//     store (reorder_markers_by_time), so before and after are a permutation
-//     plus one changed row: comparing before[i] vs after[i] POSITIONALLY would
-//     flag every passed-over marker (each sits at a shifted index and differs
-//     from its counterpart). Match by identity instead, mirroring the
-//     add/remove arms: an after-row is untouched iff it exactly equals some
-//     not-yet-consumed before-row, each before-row consumed at most once. The
-//     unmatched after-rows are the touched set.
+//   * WITH NO HINT, THE DIFFERENCE OF THE TWO STORES, ONE ARM WHATEVER THE
+//     COUNTS (architect 2026-12-30, ONE LANDING for a single undo or redo, a
+//     held one, Revert Selection and Load in Place: "a held, undo, redo,
+//     reverse selection, and load in place, these are all the same concept.
+//     And a single undo, for that matter. They should all take the same
+//     behavior"; every marker that differs is selected and shown): EVERY
+//     AFTER-ROW THAT EQUALS NO BEFORE-ROW, by identity-based row matching —
+//     an after-row is untouched iff it exactly equals some not-yet-consumed
+//     before-row, each before-row consumed at most once, and the unmatched
+//     after-rows are the touched set. So a row ADDED is in it, a row
+//     REWRITTEN IN PLACE or MOVED is in it at the place it now stands, and A
+//     ROW CHANGED AND CHANGED BACK IS NOT (it equals its before-row). A ROW
+//     REMOVED has no after-row to name: the place it left is the restore's
+//     camera's (Undo::RestoreHead::emptied_frames, the visual tail), so a
+//     column that only shrank answers EMPTY, which the applier reads as
+//     "clear the selection". BY IDENTITY, NEVER BY POSITION: a crossing drag
+//     reorders the store (reorder_markers_by_time), so before and after are
+//     a permutation plus one changed row, and comparing before[i] vs
+//     after[i] would flag every passed-over marker.
 //
 //     Plain O(n^2) consume (a used[] flag over `before`, inner scan with
 //     !fields_differ) rather than a std::multiset: marker lists are small, and
@@ -13268,30 +13264,32 @@ inline bool phase_reset_rows_equal(const std::vector<GuiPhaseResetMarker>& a,
 //
 //     Consequences: a pure permutation with no field change (a stable-sort tie
 //     reorder) matches every row and yields an empty touched set — no selection
-//     change, correct; coincident equal rows are handled by the one-match-per-
-//     row consumption exactly like the add/remove arms. This matcher CANNOT
-//     distinguish a moved row that lands field-identical to an untouched row (a
-//     column-snapped move onto a row-identical marker) from that untouched row
-//     — it would flag the wrong subset, which is reason (a) above.
+//     change, correct; coincident equal rows are handled by the
+//     one-match-per-row consumption, so of two equal rows on one frame where
+//     the before store held one, the later is the one named. This matcher
+//     CANNOT distinguish a moved row that lands field-identical to an
+//     untouched row (a column-snapped move onto a row-identical marker) from
+//     that untouched row — it would flag the wrong subset, which is reason (a)
+//     above.
 //
-// THE RECONSTRUCTION IS THE FALLBACK, AND IT HAS PRODUCERS. The grown arm's
-// by-frame consumption stands because three hint-less roads can grow a
-// column: the `h` view's REVERT (GuiInputHandler::run_history_revert),
-// which inserts and removes wholesale under a cleared selection; the
-// render-entry LOAD IN PLACE (push_undo_both, which carries no hint parameters
-// at all — it replaces both stores from a file and has no touched row to
-// name);
-// and the UNDO direction of the propagate paste, whose restored rows are the
-// ones its per-block clear destroyed and which the act does not enumerate. For
-// those three, a coincident group is still resolved by position alone and the
-// answer names the group's last row — accepted, all three being wholesale
-// re-writes. (A Load in Place selects by this same answer at its own act,
-// landing as a redo of its entry, Undo::land_load_in_place.)
+// THE DIFFERENCE IS THE FALLBACK, AND IT HAS PRODUCERS: every edit that
+// rewrites rows in place and owes no hint under (a) to (c), and THE
+// WHOLE-STORE ROADS, whose two ends are no one
+// gesture's and carry no hint by construction: the `h` view's REVERT
+// (GuiInputHandler::run_history_revert), which inserts and removes wholesale;
+// LOAD IN PLACE (push_undo_both, which carries no hint parameters at all — it
+// replaces both stores and has no touched row to name), at its own act as at
+// an undo or a redo of its entry (Undo::land_load_in_place); the UNDO
+// direction of the propagate paste, whose restored rows are the ones its
+// per-block clear destroyed and which the act does not enumerate; and A HELD
+// UNDO OR REDO OF SEVERAL STEPS (Undo::walk_history), ONE RESTORE OVER THE
+// DIFFERENCE OF THE STORES BEFORE AND AFTER THE HOLD. THE HINTS ARE A SINGLE
+// STEP'S ALONE: a walk's two ends carry none, so a hold over target-view
+// nudges or tempo drags selects the marker whose row differs, the governor,
+// where a single step selects the marker the hand held (reason (c)).
 //
 // AN EMPTY ANSWER MEANS "NOTHING TOUCHED" and the applier must not fall through
 // to whatever the user had (the rule's argument is at the applier, undo.cpp).
-// The shrunk-column arm and the nothing-matched tail reach it the same way and
-// mean the same thing, which is why they are one return here.
 template <class M, class FieldsDiffer>
 std::set<int> restore_touched_indices(const UndoEntry& entry,
                                       const std::vector<M>& before,
@@ -13306,21 +13304,6 @@ std::set<int> restore_touched_indices(const UndoEntry& entry,
         }
     }
     if (!target_set.empty()) return target_set;
-
-    if (after.size() > before.size()) {
-        std::multiset<int64_t> before_frames;
-        for (const auto& m : before) before_frames.insert(m.time_frame);
-        for (std::size_t i = 0; i < after.size(); ++i) {
-            auto it = before_frames.find(after[i].time_frame);
-            if (it != before_frames.end()) {
-                before_frames.erase(it);  // consume: one match per row
-            } else {
-                target_set.insert(static_cast<int>(i));
-            }
-        }
-        return target_set;
-    }
-    if (after.size() < before.size()) return target_set;  // a removal: empty
 
     std::vector<char> used(before.size(), 0);
     for (std::size_t i = 0; i < after.size(); ++i) {
@@ -18126,7 +18109,7 @@ inline void ask_flag_enter(AppState& app, const MarkerVec& markers, int row) {
                      markers[static_cast<std::size_t>(row)].time_frame,
                      cue_rank_on_frame(markers, row)};
     m.land_flags_on(key.listing, key.frame);
-    m.asked.push_back(FlagWidthMotions::Ask{key, m.act});
+    m.asked.push_back(FlagWidthMotions::Ask{key});
 }
 template <typename MarkerVec>
 inline void ask_flag_exits(AppState& app, const MarkerVec& before,
@@ -18160,7 +18143,7 @@ inline void ask_flag_exits(AppState& app, const MarkerVec& before,
 // is painted through (`to_map`: the live map, an undo's or a redo's
 // re-warp, whose Moves run in unison with the map's blend, canvas_scroll.h's
 // THE MAP'S BLEND, and the decisions' map, displayed_or_live_target_map,
-// at the nudge and the walk's head; null, the same map), the
+// at the nudge; null, the same map), the
 // at-rest test
 // (a quarter of a device px in displayed frames at the zoom standing) and
 // the painted basis the flag's painted x is read on; `running` the Moves as
@@ -18265,10 +18248,10 @@ inline void hold_flag_move(AppState& app, const CueKey& key) {
     mv->shown_place = mv->spring.value;
 }
 //   ask_flag_restore — the undo / redo restore's (Undo::restore_history_entry,
-//     the one body both keys and the car's console reach; and once at the
-//     head of a walk to the history's end, Undo::walk_history, between the
-//     store before the walk and the one its last entry restores, with no
-//     hints, architect 2026-12-05), on a step that
+//     the one body both keys and the car's console reach; a walk to the
+//     history's end, Undo::walk_history, is that body's one restore over
+//     its steps, between the store before the walk and the one its last
+//     entry restores, with no hints, architect 2026-12-30), on a step that
 //     leaves the lane's listing and its picture standing (no switch of tab,
 //     column or audio view; the caller's gate: the slide or the lane's
 //     switch carries the others): `before` the active column's store as the
@@ -18475,8 +18458,7 @@ inline void ask_flag_restore(AppState& app, const MarkerVec& before,
         for (const int row : added)
             m.asked.push_back(FlagWidthMotions::Ask{
                 CueKey{listing, after[static_cast<std::size_t>(row)].time_frame,
-                       cue_rank_on_frame(after, row)},
-                m.act});
+                       cue_rank_on_frame(after, row)}});
     }
     ask_flag_moves(app, std::move(moved), basis, running);
 }
@@ -18511,7 +18493,8 @@ inline std::size_t lane_listing_items(AppState& app) {
 // nor the audio view (Undo::restore_history_entry, the one body both keys
 // and the car's console reach; architect 2026-12-04; a walk to the
 // history's end that ends in another column of the same tab and audio view
-// asks it once, Undo::walk_history, 2026-12-05), and THE `h` VIEW'S
+// asks it there, as that body's one restore, Undo::walk_history), and THE
+// `h` VIEW'S
 // EDGES (architect 2026-12-04: "it should work like going into warp or
 // phase"): its entry (GuiInputHandler::open_history_mode_fresh), its exit
 // over a standing picture (close_history_mode), a step of its walk and a
@@ -18677,14 +18660,12 @@ displayed_or_live_target_map(const AppState& app, const GuiAudio& audio);
 // an act asks from the picture on screen (architect 2026-12-07;
 // canvas_scroll.h's THE MAP'S BLEND, WHAT LANDS IT AT ONCE). Where the act's
 // seat holds a map (GuiMapBlend's seat: the act's entry landed a running
-// blend and kept that blend's own shown map, seat_map_blend, or a walk to
-// a history's end kept the displayed
-// map at its head, keep_act_painted_map, architect 2026-12-25) and the
+// blend and kept that blend's own shown map, seat_map_blend) and the
 // seat's picture still stands (target view, its tab, its history bit), the
 // map the screen showed then, the seat's; otherwise
 // displayed_or_live_target_map. Its readers, the one enumeration: the
 // blend's start (start_map_blend's `from`) and the Moves' start
-// (FlagMoveBasis::map at each asker — the restore, the walk's head, the
+// (FlagMoveBasis::map at each asker — the restore, the
 // nudge's tail — and the nudge's held column, finish_position_nudge), so a
 // Move's flag and the plate the act's end starts again leave from one
 // picture and no flag moves twice (the put-back of a blend a flight carried

@@ -2388,7 +2388,8 @@ static std::vector<int64_t> active_rows_source_frames(const AppState& app,
 
 void land_and_frame_active_markers(AppState& app, const GuiAudio& audio,
                                    Viewport& viewport,
-                                   const std::set<int>& indices) {
+                                   const std::set<int>& indices,
+                                   const std::vector<int64_t>& emptied) {
     // The group visual language's one body (the contract at the
     // declaration, input_handler.h; architect 2026-11-17). An empty
     // set is no subject: nothing at all, the hold included.
@@ -2409,9 +2410,11 @@ void land_and_frame_active_markers(AppState& app, const GuiAudio& audio,
     // one selector pair (active_marker_count / active_marker_time_frame,
     // app_state.h), both columns; a one-member set's range is exactly the
     // cursor the land just seated. Every index stale (degenerate, unreachable
-    // from the callers) names no place and moves no camera.
-    show_subject_places(app, audio, viewport,
-                        active_rows_source_frames(app, indices));
+    // from the callers) names no place and moves no camera. THE PLACES
+    // EMPTIED BESIDE THE SET JOIN ITS RANGE (`emptied`, the declaration).
+    std::vector<int64_t> places = active_rows_source_frames(app, indices);
+    places.insert(places.end(), emptied.begin(), emptied.end());
+    show_subject_places(app, audio, viewport, places);
 }
 
 // THE GROUP'S CAMERA (the contract and the callers at the declaration,

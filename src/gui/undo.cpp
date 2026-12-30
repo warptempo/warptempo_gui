@@ -489,8 +489,8 @@ namespace {
 //
 // THE RECONSTRUCTION IS NOT THIS FUNCTION'S — restore_touched_indices
 // (app_state.h) owns it, and this is its applier. The classification, the
-// identity hints, the three count arms and the row-equality basis they consume
-// are all stated there.
+// identity hints, the difference with no hint and the row-equality basis it
+// consumes are all stated there.
 //
 // THE TOUCHED SET WINS UNCONDITIONALLY, THE EMPTY CASE INCLUDED — an empty set
 // EMPTIES the selection rather than leaving the prior one standing. Under the
@@ -503,7 +503,7 @@ namespace {
 // this column. Emptying instead makes the standing rule ("the restore's
 // touched set wins over the tab-entry auto-select in every reachable case")
 // true with no exception, and it is not a SELECT. The empty set then reaches
-// the visual tail's empty arm, which lands nothing and, the step having
+// the visual tail's empty arm, which lands nothing and, where the restore
 // emptied no place in this column, frames nothing (restore_visual_tail,
 // NO MARKER; architect 2026-12-07), and the act's end seats the coincidence
 // of the restore's final state (GuiInputHandler::settle_selection_on_playhead,
@@ -593,11 +593,6 @@ bool Undo::history_entry_actionable(const std::vector<UndoEntry>& stack) const {
     return history_step_actionable(app, stack);
 }
 
-// THE MAP THE LANE IS PAINTED THROUGH (render.h's FlagWidthMotions, A MOVE):
-// in target view the warp column's store and the engine block build the time
-// map every place is painted through (target_view_warp_frame_map_cached, its
-// hash the map's identity); 0 off target view. Read by the walk at its head
-// and at its last step (restore_history_entry's re-aim of the walk's Moves).
 namespace {
 // THE ROW A RESTORED MARKER WAS BEFORE THE RESTORE (Undo::
 // restored_focus_stood's term, the rule at its declaration, undo.h): the
@@ -645,79 +640,8 @@ int restored_row_before(const std::vector<int>& hint_before,
     return -1;
 }
 
-// THE MARKERS THE PLAYHEAD STOOD ON, CARRIED ACROSS ONE STEP OF A WALK
-// (Undo::WalkRecord::stood, walk_history's THE CAMERA ONCE; the forward twin
-// of restored_row_before, on the same three arms): each row of `before`
-// whose frame is one of `stood` is traced to its row in `after`, and `stood`
-// becomes those rows' frames there — BY THE STEP'S IDENTITY HINTS where they
-// pair one for one and name the row (a drag, a nudge, the hand's held
-// marker); else THE AFTER-ROW EQUAL TO IT, field for field (a row the step
-// left as it was, its frame with it); else, the counts equal, THE ONE
-// AFTER-ROW NO BEFORE-ROW EQUALS where the row is the one before-row no
-// after-row equals (a rewrite in place: a tempo step, Disable, Toggle
-// Inherit, a label, a typed position), or among several the one on its
-// frame. A ROW THE STEP REMOVED IS DROPPED (a drop's undo, a delete's redo):
-// no marker stands for it after.
-template <class M, class FieldsDiffer>
-void carry_stood_frames(std::vector<int64_t>& stood,
-                        const std::vector<int>& hint_before,
-                        const std::vector<int>& hint_after,
-                        const std::vector<M>& before,
-                        const std::vector<M>& after,
-                        FieldsDiffer fields_differ) {
-    if (stood.empty()) return;
-    const int nb = static_cast<int>(before.size());
-    const int na = static_cast<int>(after.size());
-    std::vector<char> used(after.size(), 0);
-    std::vector<int>  equal_of(before.size(), -1);
-    int left_before = 0;
-    for (int b = 0; b < nb; ++b) {
-        for (int a = 0; a < na; ++a) {
-            if (used[static_cast<std::size_t>(a)] ||
-                fields_differ(after[static_cast<std::size_t>(a)],
-                              before[static_cast<std::size_t>(b)]))
-                continue;
-            used[static_cast<std::size_t>(a)]     = 1;
-            equal_of[static_cast<std::size_t>(b)] = a;
-            break;
-        }
-        if (equal_of[static_cast<std::size_t>(b)] < 0) ++left_before;
-    }
-    std::vector<int> left_after;
-    for (int a = 0; a < na; ++a)
-        if (!used[static_cast<std::size_t>(a)]) left_after.push_back(a);
-    const bool hinted =
-        !hint_before.empty() && hint_before.size() == hint_after.size();
-    std::vector<int64_t> carried;
-    for (int b = 0; b < nb; ++b) {
-        const int64_t frame = before[static_cast<std::size_t>(b)].time_frame;
-        if (std::find(stood.begin(), stood.end(), frame) == stood.end())
-            continue;
-        int a = -1;
-        if (hinted)
-            for (std::size_t k = 0; k < hint_before.size(); ++k)
-                if (hint_before[k] == b) a = hint_after[k];
-        if (a < 0 || a >= na) a = equal_of[static_cast<std::size_t>(b)];
-        if (a < 0 && nb == na) {
-            if (left_before == 1 && left_after.size() == 1) {
-                a = left_after.front();
-            } else {
-                for (const int la : left_after)
-                    if (after[static_cast<std::size_t>(la)].time_frame ==
-                        frame) {
-                        a = la;
-                        break;
-                    }
-            }
-        }
-        if (a >= 0 && a < na)
-            carried.push_back(after[static_cast<std::size_t>(a)].time_frame);
-    }
-    stood = std::move(carried);
-}
-
-// THE PLACES A STEP EMPTIED IN ONE STORE (RestoreHead::emptied_frames, its
-// one use): the authored frames `before` holds and `after` does not, counted
+// THE PLACES A STEP EMPTIED IN ONE STORE (places_emptied's term, below, its
+// one reader): the authored frames `before` holds and `after` does not, counted
 // row for row (a frame two rows stood on and one still stands on is one
 // place emptied). Both stores are in time order (the stores' own invariant,
 // reorder_markers_by_time), so one pass pairs them: a before-row is spent on
@@ -742,7 +666,49 @@ std::vector<int64_t> frames_emptied(const std::vector<M>& before,
     }
     return emptied;
 }
+
+// THE PLACES A RESTORE EMPTIED IN ONE STORE, AS ITS CAMERA ASKS THEM
+// (RestoreHead::emptied_frames; Undo::restore_visual_tail): frames_emptied,
+// BUT NONE WHERE THE TWO STORES DIFFER BY ONE ROW REWRITTEN — the counts
+// equal and exactly one before-row no after-row equals, which is the one
+// marker the restore moved or rewrote (restored_row_before's own pairing,
+// above, of that before-row with the one after-row left): it stands
+// selected, the frame it came from is no place a marker left, and the
+// restore stays a singleton's, its held column with it. Past that one case
+// a marker moved cannot be told from one removed and another added, and the
+// frame it left is among the places.
+template <class M, class FieldsDiffer>
+std::vector<int64_t> places_emptied(const std::vector<M>& before,
+                                    const std::vector<M>& after,
+                                    FieldsDiffer fields_differ) {
+    if (before.size() == after.size()) {
+        std::vector<char> used(after.size(), 0);
+        int left = 0;
+        for (const M& b : before) {
+            bool matched = false;
+            for (std::size_t a = 0; a < after.size(); ++a) {
+                if (used[a] || fields_differ(after[a], b)) continue;
+                used[a] = 1;
+                matched = true;
+                break;
+            }
+            if (!matched) ++left;
+        }
+        if (left == 1) return {};
+    }
+    return frames_emptied(before, after);
+}
 }  // namespace
+
+std::vector<int64_t> Undo::places_emptied_in_column(
+        char column, const std::vector<GuiWarpMarker>& before_w,
+        const std::vector<GuiPhaseResetMarker>& before_t) const {
+    return column == 'P'
+               ? places_emptied(before_t, app.phaseresetmarkers.markers(),
+                                phase_reset_row_fields_differ)
+               : places_emptied(before_w, app.warpmarkers.markers(),
+                                warp_row_fields_differ);
+}
 
 std::vector<int64_t> Undo::frames_under_playhead(char column) const {
     std::vector<int64_t> stood;
@@ -787,94 +753,132 @@ bool Undo::restored_focus_stood(
     return std::find(stood.begin(), stood.end(), frame) != stood.end();
 }
 
-static uint64_t restore_map_hash(const AppState& app, const GuiAudio& audio) {
-    if (app.active_audio_view != 'T') return 0;
-    return target_view_warp_frame_map_cached(
-               app, audio.sample_rate(),
-               static_cast<long>(audio.total_frames()))
-        .hash;
-}
-
-// THE WALK'S RECORD (walk_history below, which writes it at the walk's head
-// and before each step): what the walk's head read, for the presentation
-// the walk asks once, and the walk's place.
-struct Undo::WalkRecord {
-    // THE PICTURE BEFORE THE WALK: the tab and the audio view (the slide's
-    // ends) and the map the lane was painted through.
-    char              tab0  = 'A';
-    char              view0 = 'S';
-    uint64_t          map0 = 0;
-    // AND WHAT THE WALK'S ONE CAMERA DECIDES ON (walk_history's THE CAMERA
-    // ONCE), read at the head: the camera (its landing where a flight stood,
-    // the act's seat) and the hold bit, which the last step seats back where
-    // the walk ends in `tab0` and `view0`; the cursor and the item basis as
-    // painted, the singleton's held column's pair.
-    GuiCameraPose     pose0{};
-    bool              hold0 = false;
-    int64_t           cursor0 = 0;
-    ItemViewportBasis painted0{};
-    // AND THE MARKERS THE PLAYHEAD STOOD ON BEFORE THE WALK, CARRIED TO
-    // THE STEP RUNNING (Undo::restored_focus_stood's `stood`, for the walk's
-    // last step): read at the head as the frames of the rows of the walk's
-    // last entry's store (`stood_column`, its op_mode) whose landed image is
-    // the cursor, and THEN CARRIED ACROSS EVERY STEP BEFORE THE LAST BY THAT
-    // STEP'S OWN PAIRING (carry_stood_frames: its entry's identity hints,
-    // an equal row, a rewrite in place), so at the last step they are those
-    // same markers' frames in the stores that step restores over — a marker
-    // an earlier step of the walk moved is still that marker, and another
-    // marker's edit between two of its own does not lose it. `single`: a
-    // walk of one step, the single press's own act, reads its own head.
-    std::vector<int64_t> stood;
-    char                 stood_column = 'W';
-    bool                 single = false;
-    // THE FLAGS' MOTIONS ASKED AT THE HEAD (the pairing across the walk's
-    // two ends), HELD OUT OF THE LANE WHILE THE WALK RUNS: each step's
-    // selection rebuilds the pass, and a pass spends a Move whose key it does
-    // not lay out (place_moving_cues: the marker an intermediate step has not
-    // yet put at its destination), lands an exit whose frame has no place on
-    // its camera (lay_exits) and spends every ask (an ask it does not lay out
-    // lapses). So the head takes its own records out of the motions —
-    // `moves`, `exits` and `asks`, the head's act's — and the last step seats
-    // them back, after the last stores' writes and ahead of the pass its own
-    // selection writes rebuild, exactly as the head asked them. An earlier
-    // act's records stay in the motions and meet each step's pass as they
-    // would meet as many single presses'. Or the lane's outgoing flags for
-    // its switch at the end.
-    bool                                 flags_asked = false;
-    std::vector<FlagWidthMotions::Move>  moves;
-    std::vector<FlagWidthMotions::Exit>  exits;
-    std::vector<FlagWidthMotions::Ask>   asks;
-    std::shared_ptr<FlagLaneInk> lane0;
-    // THE STEP RUNNING IS THE WALK'S LAST: the presentation's seat and the
-    // camera's one decision.
-    bool last  = false;
-};
-
-// Direction-parameterized restore core shared by do_undo / do_redo, making the
-// two symmetric by construction. Pops the top entry of `from`, records the
-// live-state counter-entry onto `to`, and applies the common restore body;
-// saved_distance moves by `saved_distance_delta` (+1 undo, −1 redo). The caller
-// has already run history_entry_actionable on `from`.
+// Direction-parameterized restore core shared by do_undo / do_redo and the
+// walk to an end (walk_history), making the two directions symmetric by
+// construction. `steps` (1 for a single press; a held Undo's or Redo's
+// several, history_walk_length) entries leave the top of `from`, EACH LEAVING
+// ITS COUNTER-ENTRY ON `to`, and THE COMMON RESTORE BODY RUNS ONCE, over the
+// last of them; saved_distance moves by `saved_distance_delta` (+1 undo, −1
+// redo) an entry. The caller has already run history_entry_actionable on
+// `from`, and a walk has counted its steps.
+//
+// SEVERAL STEPS ARE ONE RESTORE OVER THEIR WHOLE DIFFERENCE (architect
+// 2026-12-30: "Undo, redo, hold should behave as just a single undo, redo
+// step, whatever the accumulated diff is."; "it should basically behave like
+// a load in place"). THE STACKS ARE MOVED ENTRY BY ENTRY AND NOTHING ELSE IS
+// WRITTEN UNTIL THE LAST: the stores, the engine block, the view's three
+// axes, the selection, the playhead and the camera are written once, by the
+// body below, from the last entry's stores, settings and view tags — the
+// state as many single presses end in, each of which replaces both stores
+// and the engine block whole. THAT ONE RESTORE CARRIES NO IDENTITY HINT (a
+// walk's two ends are no one gesture's; the hints are a single step's alone,
+// restore_touched_indices' reason (c), app_state.h) AND ITS STORE IS THE
+// COLUMN IT LANDS IN, so its selection is every marker of that column that
+// differs between the stores before the hold and after it, one changed and
+// changed back not among them, and its camera theirs with the places the hold
+// emptied (restore_visual_tail). So a hold over target-view nudges or tempo
+// drags selects the marker whose row differs, their governor, as a Load in
+// Place of the same two stores does. ITS MOTION IS THE SINGLE STEP'S OWN,
+// asked once below: the slide by the net crossing of tab or audio view, the
+// lane's switch by the net change of column, the flags' pairing between the
+// stores before and after, the map's blend and the camera's flight.
+//
+// EACH COUNTER-ENTRY IS THE ONE AS MANY SINGLE PRESSES WOULD LEAVE, so the
+// history after a hold is theirs entry for entry: a single press builds its
+// counter from the LIVE stores and engine block before its restore, and
+// those are the stores and the block the press before it moved in whole from
+// its own entry (the body's two unconditional assigns and the engine
+// block's, nothing else of a restore writing either), so the k-th counter's
+// snapshots and settings are the live ones for the first and the entry
+// before's for every later one; its op_mode, landing column, tab and audio
+// view are its own entry's verbatim, and its hints its own entry's swapped.
 void Undo::restore_history_entry(std::vector<UndoEntry>& from,
                                  std::vector<UndoEntry>& to,
                                  int saved_distance_delta,
-                                 WalkRecord* walk) {
+                                 int steps) {
+    assert(steps >= 1 && static_cast<std::size_t>(steps) <= from.size());
     playback_lifecycle.stop_playback_if_playing();
     // THE PICTURE BEFORE THE RESTORE (read_restore_head), ahead of every
     // write this restore makes: the view, and the playhead as painted for
-    // the singleton's held column. A WALK'S last step decides against the
-    // picture read at the walk's head instead (WalkRecord, walk_history's
-    // THE CAMERA ONCE), and no earlier step holds at all.
+    // the singleton's held column.
     RestoreHead head = read_restore_head();
     const char tab_before_restore        = head.tab;
     const char audio_view_before_restore = head.audio_view;
-    UndoEntry entry = std::move(from.back());
-    from.pop_back();
     // A restore rewrites BOTH stack tops, so it invalidates the coalesce stamp for
     // the same reason a push does (see coalesce_gesture): the entry the stamp named
     // is no longer the one a later tap would merge into. Neither do_undo nor
     // do_redo is a coalescing route, so this only ever removes a stale merge.
     last_gesture_kind_ = GestureKind::None;
+
+    // THE STORES BEFORE THE RESTORE, what its pairings below compare the
+    // restored ones with (a walk's: the stores before the hold).
+    std::vector<GuiWarpMarker>       before_w = app.warpmarkers.markers();
+    std::vector<GuiPhaseResetMarker> before_t =
+        app.phaseresetmarkers.markers();
+
+    // THE ENTRIES LEAVE `from` AND THEIR COUNTERS LAND ON `to`, one a step
+    // (the head's EACH COUNTER-ENTRY). `standing_*` is the state the step
+    // running finds live: the live one for the first, the entry before's
+    // for each later. Each counter is captured so the opposite direction can
+    // reverse its step, with the same carry-everywhere field list the
+    // push_undo_* helpers use, so every entry round-trips identically.
+    std::vector<GuiWarpMarker>       standing_w = before_w;
+    std::vector<GuiPhaseResetMarker> standing_t = before_t;
+    SettingsSnapshot standing_settings = capture_current_settings(app);
+    UndoEntry entry;
+    for (int k = 0; k < steps; ++k) {
+        entry = std::move(from.back());
+        from.pop_back();
+        UndoEntry counter;
+        counter.snapshot             = std::move(standing_w);
+        counter.phase_reset_snapshot = std::move(standing_t);
+        counter.settings             = std::move(standing_settings);
+        counter.op_mode              = entry.op_mode;
+        counter.landing_column       = entry.landing_column;
+        counter.tab                  = entry.tab;
+        // The three context tags travel VERBATIM onto the counter rather
+        // than being re-captured from live state: they describe the OP, and
+        // the counter is the same op in the opposite direction, so redoing
+        // it must land the same view undoing it did (UndoEntry, app_state.h).
+        counter.audio_view           = entry.audio_view;
+        // THE COUNTER NEEDS NO ITER STRIP OF ITS OWN, though it is built
+        // from the LIVE stores and not from a push helper: a bracket exists
+        // only while grid iterations is lit, and while it is lit
+        // history_step_actionable is false, so neither do_undo nor do_redo
+        // nor a walk can reach this body with one standing (architect
+        // 2026-09-10 — the lock, app_state.h's authoring_locked). Said here
+        // rather than defended with a fifth call, so the reason travels with
+        // the one entry builder that is not a push.
+        // The touched-set identity hints SWAP coordinate spaces on the
+        // counter: the counter's snapshot is the op's after-state, so the
+        // rows touched by a restore of the counter (= redoing this op) are
+        // entry.touched_live, and the rows live when the counter was pushed
+        // (this entry's snapshot state) are entry.touched_snapshot. Empty
+        // stays empty (hint-less producers).
+        counter.touched_snapshot     = entry.touched_live;
+        counter.touched_live         = entry.touched_snapshot;
+        to.push_back(std::move(counter));
+        // No kCap trim here: each step moves one entry between the stacks
+        // (`from` popped above, `to` pushed here), and push — the only
+        // operation that grows the total — clears the redo stack and caps
+        // the undo stack. So undo_stack.size() + redo_stack.size() never
+        // exceeds kCap and the destination cannot overflow.
+        if (app.history.saved_valid)
+            app.history.saved_distance += saved_distance_delta;
+        if (k + 1 < steps) {
+            standing_w        = std::move(entry.snapshot);
+            standing_t        = std::move(entry.phase_reset_snapshot);
+            standing_settings = std::move(entry.settings);
+        }
+    }
+    // SEVERAL STEPS' ONE RESTORE (the head): no hint, and the store it
+    // answers for is the column it lands in. A single step keeps its entry's
+    // hints and its store.
+    if (steps > 1) {
+        entry.touched_snapshot.clear();
+        entry.touched_live.clear();
+        entry.op_mode = entry.landing_column;
+    }
 
     // THE RESTORE'S SLIDE (architect 2026-12-04, his "yes" to a tab or an
     // audio-view switch made by an undo or a redo sliding as the pair's own
@@ -887,9 +891,9 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // — EXCEPT where this step's own slide runs on the flying slide's axis:
     // there it is the pair's second switch mid-slide, and the tail's ask
     // TURNS the flying slide with its velocity, as a second press of the
-    // pair's key does (start_canvas_slide's turn). A WALK lands or keeps a
-    // flying slide once, at its head, and asks its one slide at its last
-    // step, by the walk's net crossing (walk_history).
+    // pair's key does (start_canvas_slide's turn). SEVERAL STEPS' ONE
+    // RESTORE CROSSES WHAT THE HOLD CROSSES IN ALL: the last entry's tab and
+    // audio view against the ones standing.
     const bool restore_crosses_tab  = entry.tab != tab_before_restore;
     const bool restore_crosses_view =
         entry.audio_view != audio_view_before_restore;
@@ -899,47 +903,7 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
              ? app.canvas_slide.axis == GuiSlideAxis::Horizontal
              : restore_crosses_view &&
                    app.canvas_slide.axis == GuiSlideAxis::Vertical);
-    if (walk == nullptr && !restore_turns_slide) land_canvas_slide(viewport);
-
-    // Counter-entry captured from live state so the opposite direction can
-    // reverse this restore. Same carry-everywhere field list the push_undo_*
-    // helpers use, so every entry round-trips identically.
-    UndoEntry counter;
-    counter.snapshot            = app.warpmarkers.markers();
-    counter.phase_reset_snapshot = app.phaseresetmarkers.markers();
-    counter.settings            = capture_current_settings(app);
-    counter.op_mode             = entry.op_mode;
-    counter.landing_column      = entry.landing_column;
-    counter.tab                 = entry.tab;
-    // The three context tags travel VERBATIM onto the counter rather than being
-    // re-captured from live state: they describe the OP, and the counter is the
-    // same op in the opposite direction, so redoing it must land the same
-    // view undoing it did (UndoEntry, app_state.h).
-    counter.audio_view          = entry.audio_view;
-    // THE COUNTER NEEDS NO ITER STRIP OF ITS OWN, though it is built from the
-    // LIVE stores and not from a push helper: a bracket exists only while grid
-    // iterations is lit, and while it is lit history_step_actionable is false,
-    // so neither do_undo nor do_redo can reach this body with one standing
-    // (architect 2026-09-10 — the lock, app_state.h's authoring_locked). Said
-    // here rather than defended with a fifth call, so the reason travels with
-    // the one entry builder that is not a push.
-    // The touched-set identity hints SWAP coordinate spaces on the counter: the
-    // counter's snapshot is the op's after-state, so the rows touched by a
-    // restore of the counter (= redoing this op) are entry.touched_live, and the
-    // rows live when the counter was pushed (this entry's snapshot state) are
-    // entry.touched_snapshot. Empty stays empty (hint-less producers).
-    counter.touched_snapshot    = entry.touched_live;
-    counter.touched_live        = entry.touched_snapshot;
-    std::vector<GuiWarpMarker>       before_w = counter.snapshot;
-    std::vector<GuiPhaseResetMarker> before_t = counter.phase_reset_snapshot;
-
-    to.push_back(std::move(counter));
-    // No kCap trim here: each restore moves one entry between the stacks (`from`
-    // popped above, `to` pushed here), and push — the only operation that grows
-    // the total — clears the redo stack and caps the undo stack. So
-    // undo_stack.size() + redo_stack.size() never exceeds kCap and the
-    // destination cannot overflow.
-    if (app.history.saved_valid) app.history.saved_distance += saved_distance_delta;
+    if (!restore_turns_slide) land_canvas_slide(viewport);
 
     // -- THE VIEW, ALL THREE AXES, EACH THROUGH ITS OWN OWNER ---------------
     //
@@ -1037,10 +1001,8 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // false no copy is made and nothing is asked: a step that also switches
     // the tab or the audio view lands every record at its switch, and its
     // slide carries the entered column whole (THE RESTORE'S SLIDE, above;
-    // nothing enters during a switch of picture). A WALK captures the lane
-    // once, at its head, and asks it at its last step (walk_history).
+    // nothing enters during a switch of picture).
     const bool lane_switch =
-        walk == nullptr &&
         entry.landing_column != app.active_markers_view &&
         entry.tab == tab_before_restore &&
         entry.audio_view == audio_view_before_restore;
@@ -1081,29 +1043,6 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
                                     after_w[static_cast<std::size_t>(a)]);
     }
 
-    // THE MARKERS THE PLAYHEAD STOOD ON BEFORE A WALK, CARRIED ACROSS THIS
-    // STEP (WalkRecord::stood; carry_stood_frames): a step before the
-    // walk's last, in the tab the walk began in (another tab's step writes
-    // another tab's stores), the column's store before the step against the
-    // one just restored, the entry's hints where its store is that column.
-    if (walk != nullptr && !walk->single && !walk->last &&
-        entry.tab == walk->tab0) {
-        static const std::vector<int> kNoHint;
-        const bool own = entry.op_mode == walk->stood_column;
-        const std::vector<int>& hint_before =
-            own ? entry.touched_live : kNoHint;
-        const std::vector<int>& hint_after =
-            own ? entry.touched_snapshot : kNoHint;
-        if (walk->stood_column == 'P')
-            carry_stood_frames(walk->stood, hint_before, hint_after, before_t,
-                               app.phaseresetmarkers.markers(),
-                               phase_reset_row_fields_differ);
-        else
-            carry_stood_frames(walk->stood, hint_before, hint_after, before_w,
-                               app.warpmarkers.markers(),
-                               warp_row_fields_differ);
-    }
-
     // THE FLAGS' MOTIONS (architect 2026-12-04; FlagWidthMotions, render.h,
     // the rule; ask_flag_restore, app_state.h, the pairing): the active
     // column's store before the step against the one just restored, its rows
@@ -1132,53 +1071,11 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // switch of the column alone moves the whole lane instead (THE COLUMN'S
     // SWITCH, above), its restored markers among the incoming flags with no
     // motion of their own.
-    // A WALK ASKS ONCE, AT ITS HEAD (walk_history: the pairing across its two
-    // ends), and nothing here a step; at its last step, after the last
-    // stores' writes, the motions take the stores' generations the walk
-    // left, its enters are asked again of the pass the selection's writes
-    // below rebuild, and WHERE THE WALK CHANGED THE MAP the lane is painted
-    // through, its Moves — asked at the head from the map as painted to the
-    // map the head's decisions read (walk_history's THE MOVES' TWO MAPS) —
-    // are RE-AIMED at their committed places on the map
-    // the walk lands on (frame_to_paint_sample on the live map, the end the
-    // single step's to_map gives), so they run in unison with the map's
-    // blend as the single step's do, or land with it at the act's end where
-    // the blend does not run (canvas_scroll.h's THE MAP'S BLEND,
-    // GuiInputHandler::settle_map_blend). The re-aim moves the spring's end
-    // alone (the pending one where a running Move went on): nothing has
-    // stepped since the head asked. THE SAME UNDER A CAMERA THE WALK'S ONE
-    // DECISION MOVED (architect 2026-12-25: that camera rides the walk's
-    // last map's blend, canvas_scroll.h's THE CAMERA RIDES THE BLEND): the
-    // head's starts and these ends are places of the displayed domain,
-    // which no camera enters, and the motion's first frame is drawn from
-    // the camera shown, so each Move leaves from the x its flag was painted
-    // at before the walk, as the plate does; the head's painted basis gives
-    // the held column's x, and a held Move rides the flight's share.
-    if (walk != nullptr) {
-        if (walk->last && walk->flags_asked) {
-            FlagWidthMotions& m = app.flag_widths;
-            m.warp_generation  = app.warpmarkers.generation();
-            m.phase_generation = app.phaseresetmarkers.generation();
-            m.moves.insert(m.moves.end(), walk->moves.begin(),
-                           walk->moves.end());
-            m.exits.insert(m.exits.end(), walk->exits.begin(),
-                           walk->exits.end());
-            m.asked.insert(m.asked.end(), walk->asks.begin(),
-                           walk->asks.end());
-            if (restore_map_hash(app, viewport.audio) != walk->map0) {
-                const std::vector<WarpFrameMapSegment>& live =
-                    live_warp_frame_map(app, viewport.audio);
-                for (FlagWidthMotions::Move& mv : m.moves) {
-                    if (mv.act != m.act) continue;
-                    const double to = frame_to_paint_sample(
-                        static_cast<double>(mv.key.frame),
-                        live.empty() ? nullptr : &live);
-                    if (mv.spring.pending) mv.spring.pending_position = to;
-                    else                   mv.spring.final_position   = to;
-                }
-            }
-        }
-    } else if (app.active_tab_view == tab_before_restore &&
+    // SEVERAL STEPS' ONE RESTORE ASKS AS A SINGLE STEP DOES, between the
+    // stores before the hold and the ones it lands, with no hint: every
+    // marker the hold moved slides once, every one it took out exits once,
+    // every one it brought in enters once.
+    if (app.active_tab_view == tab_before_restore &&
         entry.landing_column == app.active_markers_view &&
         entry.audio_view == app.active_audio_view) {
         static const std::vector<int> kNoHint;
@@ -1254,31 +1151,30 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // DID THIS STEP ACT ON THE MARKER THE PLAYHEAD STOOD ON
     // (restored_focus_stood, the predicate's one statement, undo.h): asked
     // on the selection just settled, the tail's term for the hold posture.
-    // A WALK OF SEVERAL STEPS asks it once, at its last step, AS THE SINGLE
-    // PRESS ASKS IT — this step's own stores and hints — OF THE MARKERS THE
-    // PLAYHEAD STOOD ON BEFORE THE WALK, carried to this step
-    // (WalkRecord::stood): did the walk end on the marker he was standing
-    // on, whatever other markers its earlier steps restored on the way. A
-    // walk of one step is the single press.
-    if (walk == nullptr || walk->single || walk->last) {
+    // SEVERAL STEPS' ONE RESTORE ASKS IT AS A SINGLE STEP WITH NO HINT DOES,
+    // of the stores before the hold and the markers the playhead stood on
+    // then: did the hold end on the one marker he was standing on.
+    {
         static const std::vector<int> kNone;
         const bool own = entry.op_mode == app.active_markers_view;
-        const bool walked = walk != nullptr && !walk->single;
         head.focus_stood = restored_focus_stood(
             before_w, before_t, own ? entry.touched_live : kNone,
-            own ? entry.touched_snapshot : kNone,
-            walked ? walk->stood : head.stood_frames);
-        // THE PLACES THIS STEP EMPTIED IN THE COLUMN SHOWN
-        // (RestoreHead::emptied_frames; architect 2026-12-30): asked where
-        // the tail decides its camera (a single press, a walk's last step),
-        // of the step's own store where that store is the column shown —
-        // the rows of another column have no place in this lane. The tail's
-        // NO MARKER arm reads them, where the step selected nothing.
-        if (own)
-            head.emptied_frames =
-                entry.op_mode == 'P'
-                    ? frames_emptied(before_t, app.phaseresetmarkers.markers())
-                    : frames_emptied(before_w, app.warpmarkers.markers());
+            own ? entry.touched_snapshot : kNone, head.stood_frames);
+        // THE PLACES THE RESTORE EMPTIED IN THE COLUMN SHOWN
+        // (RestoreHead::emptied_frames; architect 2026-12-30), of its own
+        // store where that store is the column shown — the rows of another
+        // column have no place in this lane. AN ENTRY THAT CARRIES A HINT
+        // NAMES ITS OWN ROWS, and the rows it selects are its whole subject,
+        // as its act's: its emptied places are asked only where it leaves
+        // none selected (a drop's undo, a delete's redo). AN ENTRY WITH NO
+        // HINT, and several steps' one restore, answers by the difference of
+        // its two stores, the places emptied beside the rows selected
+        // (places_emptied).
+        const bool hinted = !entry.touched_live.empty() ||
+                            !entry.touched_snapshot.empty();
+        if (own && (!hinted || app.selected_markers.empty()))
+            head.emptied_frames = places_emptied_in_column(
+                entry.op_mode, before_w, before_t);
     }
 
     // THE S/T RESTORE, through the set-to spelling of the `t` chokepoint (the
@@ -1303,33 +1199,9 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // markers on screen, after the tab / data / column / audio-view restores
     // so it lands in the view the restore ends in, and BEFORE the
     // recompute/invalidate/kick block below so the restore's one sync render
-    // covers the final geometry.
-    //
-    // A WALK DECIDES ITS CAMERA ONCE, AT ITS LAST STEP, AGAINST THE PICTURE
-    // BEFORE THE WALK (the rule at walk_history, THE CAMERA ONCE): a step
-    // before the last lands the playhead and moves no camera of its own
-    // (`decides` false); the last step, where the walk ends in the tab and
-    // the audio view it began in, first seats back the camera and the hold
-    // bit read at the walk's head (seat_camera_pose: a camera the chokepoint
-    // settled there, its memory beside it), and the tail's every term reads
-    // the walk's head where the single press reads this step's
-    // (`decided_from`) — the view crossed, the cursor and the item basis as
-    // painted.
-    if (walk != nullptr && walk->last && app.active_tab_view == walk->tab0 &&
-        app.active_audio_view == walk->view0) {
-        seat_camera_pose(app, walk->pose0);
-        app.camera_hold = walk->hold0;
-    }
-    RestoreHead decided_from = head;
-    if (walk != nullptr) {
-        decided_from.tab        = walk->tab0;
-        decided_from.audio_view = walk->view0;
-        decided_from.cursor     = walk->cursor0;
-        decided_from.painted    = walk->painted0;
-        decided_from.walk_head  = !walk->single;
-    }
-    restore_visual_tail(decided_from,
-                        /*decides=*/walk == nullptr || walk->last);
+    // covers the final geometry. Several steps' one restore decides against
+    // the picture before the hold, the one this body's head read.
+    restore_visual_tail(head);
 
     // (No entry carries an addressed cell — the iteration bracket is outside
     // the undo domain — so every restore comes to rest on the payload, which
@@ -1350,8 +1222,6 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // step changed the map (canvas_scroll.h's THE LADDER); where it does
     // not, the lane moves over the standing picture.
     if (lane_switch) ask_flag_lane(app, lane_outgoing);
-    else if (walk != nullptr && walk->last && walk->lane0 != nullptr)
-        ask_flag_lane(app, walk->lane0);
     // THE RESTORE'S SLIDE ASKED (the rule at its head above): after the
     // switches and every write, so the live panel is the restored picture and
     // the still the last picture presented before the step (no frame paints
@@ -1361,18 +1231,11 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // start says so ("Remove animations", a page over the lanes, no audio).
     // A crossed step asked no lane motion above: the slide carries the
     // entered column whole.
-    // A WALK ASKS ITS ONE SLIDE AT ITS LAST STEP, by its net crossing: the
-    // tab's where the walk ends on another tab, else the audio view's.
-    if (input != nullptr && walk == nullptr) {
+    if (input != nullptr) {
         if (restore_crosses_tab)
             input->slide_tab_switch(tab_before_restore);
         else
             input->slide_view_switch(audio_view_before_restore);
-    } else if (input != nullptr && walk->last) {
-        if (app.active_tab_view != walk->tab0)
-            input->slide_tab_switch(walk->tab0);
-        else
-            input->slide_view_switch(walk->view0);
     }
     // One-shot discrete jump: undo/redo restored markers / phase resets /
     // engine settings, changing the displayed plate (the target-view
@@ -1397,10 +1260,8 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // dispatch_render_now's reuse rungs — cache hit, accepted. In source view
     // it marks the preview stale and advances its dirty generation and
     // dispatches nothing (trigger's own gate), so a later entry into target
-    // view renders this state. A WALK TRIGGERS ONCE, at its last step: the
-    // state it ends in is the one to preview, and its one mark covers every
-    // step's write.
-    if (walk == nullptr || walk->last) target_render.trigger();
+    // view renders this state.
+    target_render.trigger();
 }
 
 // THE PICTURE BEFORE A RESTORE (the struct's contract at its declaration,
@@ -1497,20 +1358,39 @@ void Undo::apply_post_restore_selection(
 }
 
 // THE RESTORE'S VISUAL TAIL (architect 2026-07-25 — undo/redo adopts the group
-// visual language; THE CAMERA RULED 2026-09-24): the restore re-selects the
-// touched set (apply_post_restore_selection, ahead of this) and LANDS the
+// visual language; THE CAMERA RULED 2026-09-24) — THE ONE LANDING OF A SINGLE
+// UNDO OR REDO, A HELD ONE, REVERT SELECTION AND LOAD IN PLACE (architect
+// 2026-12-30: "a held, undo, redo, reverse selection, and load in place,
+// these are all the same concept. And a single undo, for that matter. They
+// should all take the same behavior"). ITS INPUT IS THE ROWS A RESTORE NAMES
+// AND THE PLACES IT EMPTIED — the selection the post-restore rules have just
+// settled (apply_post_restore_selection: the entry's hinted rows, or with no
+// hint every marker of the column shown that differs between the two stores,
+// restore_touched_indices) and RestoreHead::emptied_frames —, WHICH IS WHY
+// THE FOUR SHARE IT AND NOT ONE BODY FOR THEIR WRITES: the rows a restore
+// names are an entry's, the two stores of a load or a revert are an act's
+// own, and each keeps its own motion (a restore's flags, slide and flight;
+// a load's and a revert's lane over the picture its close left); all four
+// end here. The restore re-selects the
+// touched set and LANDS the
 // playhead on its FOCUS — the touched marker for a singleton, the EARLIEST
 // touched member for a group (the focus rule at apply_post_restore_rules_impl)
 // — the members' own selected flags and the always-visible cursor on the
 // focus, its line the focus's stem, being the whole cue. THE CAMERA ANSWERS TO
-// THE RESTORED MARKERS, THROUGH THE LANDING OWNER'S RESTORE
+// THE RESTORED MARKERS AND THE PLACES EMPTIED, THROUGH THE LANDING OWNER'S
+// RESTORE
 // (Viewport::land_subject, LandingKind::Restore, whose answers and ruled-out
 // cameras are at its definition), EXCEPT THAT A SINGLETON UNDER THE HOLD
 // POSTURE HOLDS THE PLAYHEAD'S COLUMN (below):
-//   * ONE MARKER lands the cursor the land just seated (lo == hi):
+//   * ONE MARKER, NOTHING EMPTIED, lands the cursor the land just seated
+//     (lo == hi):
 //     wholly on screen nothing moves; off screen it is centered, at every
 //     zoom, the zoom untouched — while the hold is dark;
-//   * SEVERAL MARKERS land their range the same way — nothing when it is
+//   * SEVERAL MARKERS, OR ANY WITH PLACES EMPTIED BESIDE THEM (a marker the
+//     restore removes cannot be selected, so its place is shown and the
+//     survivors are selected: one subject), land their range the same way —
+//     the selected markers' places and the emptied ones together — nothing
+//     when it is
 //     already wholly on screen, its midpoint centered when it fits — and
 //     when the range plus its edge margins (at most the margin a side, a
 //     side on the song's wall showing what exists there,
@@ -1525,17 +1405,16 @@ void Undo::apply_post_restore_selection(
 //   * NO MARKER (a removal, or an entry that touched nothing in this
 //     column) lands nothing: the only cursor write such a restore makes
 //     is the map-change re-land's translation (reland_playhead_on),
-//     which scrolls nothing. ITS CAMERA ANSWERS TO THE PLACES THE STEP
+//     which scrolls nothing. ITS CAMERA ANSWERS TO THE PLACES THE RESTORE
 //     EMPTIED (architect 2026-12-30, every act that has a subject brings it
 //     on screen centered: the undo of a drop and the redo of a delete
-//     center the place the marker leaves): where an undo's or a redo's
-//     step took markers out of the column shown, the range of the places
-//     they left, as they stand in the view the step ends in, is landed as
+//     center the place the marker leaves): where it
+//     took markers out of the column shown, the range of the places
+//     they left, as they stand in the view the restore ends in, is landed as
 //     a restored range is — wholly on screen nothing moves, else centered
 //     on its midpoint, and where several cannot fit the framer zooms out
 //     (RestoreHead::emptied_frames; the group's camera body,
-//     show_subject_places, input_handler.h). A Load in Place asks the same
-//     of the places it emptied (land_load_in_place). A step that emptied
+//     show_subject_places, input_handler.h). A restore that emptied
 //     nothing in this column moves no camera. AND THE MARKER ON THE
 //     PLAYHEAD IS SELECTED
 //     (architect 2026-12-06 for a Load in Place, 2026-12-07 for an undo's
@@ -1549,23 +1428,11 @@ void Undo::apply_post_restore_selection(
 //     it (GuiInputHandler::settle_selection_on_playhead, architect
 //     2026-12-17; the restore writes the stores, so the act changed the
 //     lane), reading the cursor, the column and the view as the whole act
-//     leaves them — a walk's last step's, a Load in Place's landing — and
+//     leaves them and
 //     moving no camera and no playhead, the hold bit as the tail left it
-//     (the auto-select's reseat is a provable no-op). THE BIT: standing,
-//     on a single press, a walk of one step, a crossed walk and a Load in
-//     Place; BUT ON A WALK'S LAST STEP THAT DECIDES IN THE TAB AND THE AUDIO
-//     VIEW THE WALK BEGAN IN — the head's camera and bit seated back
-//     (restore_history_entry) — JUDGED AGAINST THE WALK'S HEAD, as the
-//     dark-hold singleton's (below; architect 2026-12-25): the bit seated
-//     back stands where the final cursor is the head's (`from.cursor`) and
-//     falls where it is not — an earlier step's land, or in target view the
-//     map's re-land, having moved it — so the walk's bit answers to where
-//     the playhead ends against where it stood at the head, whatever its
-//     steps' lands did on the way. That agrees with as many single presses
-//     where the walk ends off the head's sample (their first land put the
-//     bit out); where the walk leaves the sample and returns to it, the walk
-//     keeps the bit and the single presses have lost it at their first land,
-//     nothing re-arming it. Where a Move's flag on the
+//     (the auto-select's reseat is a provable no-op). THE BIT STANDS AS IT
+//     IS on this arm, a camera the emptied places move putting it out at the
+//     chokepoint as any does. Where a Move's flag on the
 //     playhead is not the one it selects (a coinciding stack's later
 //     member), the selection's publish lets that Move's line go
 //     (release_flag_moves_line) after this tail's line seat below.
@@ -1596,14 +1463,10 @@ void Undo::apply_post_restore_selection(
 //     lands' own rule, AppState::camera_hold: a land onto the sample the
 //     playhead already holds keeps the bit): the column held is still the
 //     playhead's, and the marker now on it is the next nudge's subject.
-//     A WALK'S LAST STEP that decides in the tab and the audio view the
-//     walk began in asks the same question of THE WALK'S HEAD, not of the
-//     cursor an earlier step left: the bit seated back from the head stands
-//     where the final cursor is the head's (`from.cursor`) and falls where
-//     it is not (walk_history's THE CAMERA ONCE), the very judgment the NO
-//     MARKER arm makes of such a step (above). A walk of one step is the
-//     single press and asks its land, as above; a crossed walk keeps what
-//     its switches and land left.
+//     A HELD UNDO OR REDO OF SEVERAL STEPS IS ONE RESTORE AND ASKS THE SAME
+//     OF ITS ONE LAND (architect 2026-12-30; restore_history_entry's head):
+//     no earlier land moves the cursor, so the bit answers to where the
+//     playhead ends against where it stood before the hold.
 //   * A SINGLETON RESTORE OF THE HELD MARKER, THE HOLD STANDING, IS A NUDGE
 //     FOR THE
 //     CAMERA'S PURPOSES: the land runs as with the hold dark, and then, if
@@ -1674,7 +1537,8 @@ void Undo::apply_post_restore_selection(
 //     (land_and_frame_active_markers): a group framing is not a hold, and
 //     a group already wholly on screen moves nothing at the landing owner,
 //     so the chokepoint alone would not put it out. Its camera is the
-//     landing owner's Restore and the framer.
+//     landing owner's Restore and the framer. ONE MARKER SELECTED WITH
+//     PLACES EMPTIED BESIDE IT IS A GROUP HERE, several places one subject.
 // THE RESTORE NEVER ARMS THE POSTURE FROM DARK (architect 2026-09-24):
 // only the walk at the working zoom and the explicit centring acts (the SET
 // list at AppState::camera_hold) arm it as acts, and the singleton's
@@ -1694,27 +1558,20 @@ void Undo::apply_post_restore_selection(
 // outside the undo stacks by ruling.)
 //
 // ITS TWO CALLERS, ONE BODY FOR BOTH: restore_history_entry (an undo's or a
-// redo's step, a walk's every step, `decides` false before the walk's last)
-// and land_load_in_place (a Load in Place, landing as a redo of its own
-// entry; architect 2026-12-06), so the act and a redo of its entry are one
+// redo's step, and a held one's one restore over several)
+// and land_load_in_place (a Load in Place and a Revert Selection, each
+// landing as a redo of its own entry; architect 2026-12-06, 2026-12-30), so
+// the act and a redo of its entry are one
 // in selection, playhead and camera. `from` is the picture the camera is
-// decided against (RestoreHead; a walk's last step reads the walk's head).
-void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
+// decided against (RestoreHead).
+void Undo::restore_visual_tail(const RestoreHead& from) {
     const size_t sel_size = app.selected_markers.size();
     // A CROSSED RESTORE never holds the column (the rule above): the held
-    // column was painted in the view this restore left (a walk's: the view
-    // it began in).
+    // column was painted in the view this restore left.
     const bool crossed =
         app.active_tab_view   != from.tab ||
         app.active_audio_view != from.audio_view;
-    // THE WALK'S JUDGMENT OF THE BIT (the rule above; walk_history's THE
-    // CAMERA ONCE): a walk's last step deciding in the tab and the audio view
-    // the walk began in, its camera and bit seated back from the head
-    // (restore_history_entry). `hold_seated` is the bit before any land of
-    // this tail: on that step, the head's.
-    const bool walk_judges = decides && from.walk_head && !crossed;
-    const bool hold_seated = app.camera_hold;
-    if (sel_size == 1) {
+    if (sel_size == 1 && from.emptied_frames.empty()) {
         const int t = *app.selected_markers.begin();
         // Resolve the touched marker with ONE bounds check up front — an
         // out-of-range t skips the WHOLE singleton visual (land + camera)
@@ -1724,19 +1581,17 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
         // store through its selector pair (active_marker_count,
         // app_state.h), both columns.
         const bool in_range = (t >= 0 && t < active_marker_count(app));
-        if (in_range && !decides) {
-            // A WALK'S STEP BEFORE ITS LAST: the land alone (above).
-            land_playhead_on_marker(app, viewport.audio, viewport, t);
-        } else if (in_range) {
+        if (in_range) {
             // LAND: two-step placement basis, direct cursor write, NO viewport
             // move, through the movement owner, which puts the hold out
             // when it moves the cursor;
             // the camera is read before it through the nudge's one owner
             // of the fork (nudge_camera, app_state.h — the rule above).
             // Playback is already stopped (the restore's head; a Load in
-            // Place's callers), so land's scanner-inactive premise holds
+            // Place's and a Revert Selection's callers), so land's
+            // scanner-inactive premise holds
             // and the camera's subject is the cursor it seats. `crossed`
-            // and `hold_seated` are read at the tail's head (above).
+            // is read at the tail's head (above).
             const NudgeCamera camera = nudge_camera(app);
             land_playhead_on_marker(app, viewport.audio, viewport, t);
             const bool held_marker = camera == NudgeCamera::HoldColumn &&
@@ -1785,17 +1640,6 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
                 // a nudge's flag still flies), THE X ITS FLAG WAS LAST
                 // PAINTED AT, the column the pen saw (the nudge's own
                 // rule, finish_position_nudge).
-                // IN A WALK the pair is the walk's head's and the camera
-                // the one seated back from there (above), so the column
-                // held is the cursor's as painted before the walk; the
-                // Moves are the walk's, asked at its head against that
-                // same picture for its last step's keys and seated back
-                // at that step (WalkRecord), so a running Move's anchor
-                // is that column too, and the paired flag rides the
-                // walk's one flight from the x it was painted at before
-                // the walk into the held column (render.h's A MOVE, THE
-                // HOLD POSTURE: the held Move's shown x on the flight's
-                // share).
                 const FlagWidthMotions::Move* moving =
                     app.flag_widths.find_move(focus_key);
                 const bool flag_moves = moving != nullptr;
@@ -1819,25 +1663,12 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
                 // LANDED ON ANOTHER MARKER THAN THE ONE THE PLAYHEAD STOOD
                 // ON (the rule above): the landing owner's Restore at the
                 // current zoom, a single marker always fitting, so the
-                // verdict is dropped. THE BIT, before that Restore: on a
-                // single press, a walk of one step, a crossed walk or a
-                // Load in Place, as the switches and the land left it — out
+                // verdict is dropped. THE BIT, before that Restore, is as
+                // the switches and the land left it — out
                 // wherever the land moved the cursor, kept where the
-                // restored marker's image is the sample the playhead held;
-                // on A WALK'S LAST STEP DECIDING IN THE TAB AND THE AUDIO
-                // VIEW IT BEGAN IN (`walk_judges`: the bit and the camera
-                // seated back from its head, restore_history_entry), JUDGED
-                // AGAINST THE WALK'S HEAD, NOT THE CURSOR AN EARLIER STEP
-                // LEFT (walk_history's THE CAMERA ONCE; architect
-                // 2026-12-25): the bit as it stood at the head
-                // (`hold_seated`) stands where the final cursor is the
-                // head's (`from.cursor`, under the head's camera the same
-                // painted column) and falls where it is not, whatever this
-                // step's own land compared. The Restore then puts the bit
+                // restored marker's image is the sample the playhead held.
+                // The Restore then puts the bit
                 // out where it centers, as ever.
-                if (walk_judges)
-                    app.camera_hold = hold_seated &&
-                                      app.playhead_cursor_sample == from.cursor;
                 (void)viewport.land_subject(app.playhead_cursor_sample,
                                             app.playhead_cursor_sample,
                                             LandingKind::Restore);
@@ -1858,14 +1689,17 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
             // the flags and the stem it moved, and the invalidates below
             // cover the strip and the waveform whole.
         }
-    } else if (sel_size >= 2) {
-        // GROUP: LAND the playhead on the restore's FOCUS and FRAME THE
+    } else if (sel_size >= 1) {
+        // GROUP — several markers, or any with places emptied beside them
+        // (the rule above): LAND the playhead on the restore's FOCUS and
+        // FRAME THE
         // RESTORED SET (architect 2026-07-25), the group visual language's one
         // body, land_and_frame_active_markers (input_handler.cpp; its
         // contract at the declaration, input_handler.h): THE HOLD DROPPED
         // there explicitly (the rule above), the land on the set's
-        // earliest member, the landing owner's Restore over the set's
-        // ACTIVE-DOMAIN [earliest, latest] extent and the span framer's
+        // earliest member, the landing owner's Restore over the
+        // ACTIVE-DOMAIN [earliest, latest] extent of the set and the places
+        // emptied, and the span framer's
         // margin arm when that range cannot fit. The earliest member IS
         // the restore's focus by construction
         // (apply_post_restore_rules_impl), so the land obeys the universal
@@ -1874,40 +1708,26 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
         // on last_selected_marker, so a sanitize that pruned the focus
         // still lands somewhere live.
         // Playback is already stopped (the restore's head; a Load in
-        // Place's callers: the land's scanner-inactive premise).
-        // A WALK'S STEP BEFORE ITS LAST lands on the same member and
-        // nothing more: no framing, no zoom-out, no explicit drop of the
-        // hold (the land's own rule stands; the rule above).
-        if (decides)
-            land_and_frame_active_markers(app, viewport.audio, viewport,
-                                          app.selected_markers);
-        else
-            land_playhead_on_marker(app, viewport.audio, viewport,
-                                    *app.selected_markers.begin());
+        // Place's and a Revert Selection's callers: the land's
+        // scanner-inactive premise).
+        land_and_frame_active_markers(app, viewport.audio, viewport,
+                                      app.selected_markers,
+                                      from.emptied_frames);
     }
     // NONE SELECTED (the rule above, NO MARKER): no land; the
     // act's end seats the marker standing exactly on the playhead
     // (GuiInputHandler::settle_selection_on_playhead, architect 2026-12-17),
-    // the restore having changed the stores. THE BIT stands as it is, BUT
-    // on a walk's last step deciding in the tab and the audio view it began
-    // in (`walk_judges`), which seated back the head's camera and bit, it is
-    // judged against the walk's head as the dark-hold arm judges it
-    // (architect 2026-12-25): standing where the final cursor is the head's,
-    // falling where an earlier step's land or the map's re-land left it
-    // elsewhere. THEN THE CAMERA, WHERE THE STEP TOOK MARKERS OUT OF THE
+    // the restore having changed the stores. THE BIT stands as it is. THEN
+    // THE CAMERA, WHERE THE RESTORE TOOK MARKERS OUT OF THE
     // COLUMN SHOWN (`from.emptied_frames`; architect 2026-12-30): the group's
-    // camera over the places they left, as they stand in the view the step
+    // camera over the places they left, as they stand in the view the restore
     // ends in — the landing owner's Restore, and the framer where several
     // cannot fit (show_subject_places, input_handler.h) —, a camera move
-    // that puts a standing bit out at the chokepoint as any does. A step
+    // that puts a standing bit out at the chokepoint as any does. A restore
     // that emptied nothing here names no place and moves no camera.
     else {
-        if (walk_judges)
-            app.camera_hold = hold_seated &&
-                              app.playhead_cursor_sample == from.cursor;
-        if (decides)
-            show_subject_places(app, viewport.audio, viewport,
-                                from.emptied_frames);
+        show_subject_places(app, viewport.audio, viewport,
+                            from.emptied_frames);
     }
     // THE MOVES' LINE (render.h's FlagWidthMotions, A MOVE): seated on the
     // land just made, so where the playhead rests on a moving flag the line
@@ -1929,10 +1749,10 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
 // is what the bodies below read, in the restore's own order after its
 // stores' writes: the map-change re-land of the instant the load read ahead
 // of its first write, the post-restore selection (the rows the load changed
-// in the column shown, restore_touched_indices' hint-less arms: a grown
-// column its added rows, one of the same count its rewritten or moved rows,
-// a shrunk one nothing), and the visual
-// tail against the picture the load read there. Nothing crosses the tab or
+// in the column shown, restore_touched_indices' difference with no hint:
+// every row there that equals no row of the store replaced), and the visual
+// tail against the picture the load read there, the places the load emptied
+// beside those rows in its range. Nothing crosses the tab or
 // the audio view, so the tail never takes the crossed arm. Where the
 // restore's selection leaves nothing selected — the load changed nothing in
 // the column shown, or only removed rows there — the tail's empty arm lands
@@ -1943,10 +1763,18 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
 // GuiInputHandler::settle_selection_on_playhead, architect 2026-12-17): the
 // load cleared the selection, so a marker the playhead stood on before the
 // load is selected again where it still stands there.
-void Undo::land_load_in_place(const RestoreHead& head) {
+//
+// A REVERT SELECTION LANDS BY THIS SAME BODY (architect 2026-12-30;
+// GuiInputHandler::run_history_revert): its entry is the one it has just
+// pushed, of the one store it wrote, with no hint, pushed in the view the
+// history view's close has just restored. `reland_instant` IS ITS ONE
+// DIFFERENCE: the map-change re-land is the warp store's (a Load in Place,
+// which may replace it, and a warp revert, passing true); a phase revert
+// leaves the map and the playhead as they stand and passes false.
+void Undo::land_load_in_place(const RestoreHead& head, bool reland_instant) {
     assert(!app.history.undo_stack.empty());
     const UndoEntry& entry = app.history.undo_stack.back();
-    reland_playhead_on(head.instant);
+    if (reland_instant) reland_playhead_on(head.instant);
     apply_post_restore_selection(entry, entry.snapshot,
                                  entry.phase_reset_snapshot);
     // THE MARKER THE PLAYHEAD STOOD ON, as a redo of this entry asks it
@@ -1959,14 +1787,12 @@ void Undo::land_load_in_place(const RestoreHead& head) {
         head.stood_frames);
     // THE PLACES THE LOAD EMPTIED IN THE COLUMN SHOWN, as a redo of this
     // entry asks them (RestoreHead::emptied_frames; restore_history_entry's
-    // own line): the stores the load replaced against the loaded ones.
+    // own line, an entry with no hint): the stores the load replaced
+    // against the loaded ones.
     if (entry.op_mode == app.active_markers_view)
-        from.emptied_frames =
-            entry.op_mode == 'P'
-                ? frames_emptied(entry.phase_reset_snapshot,
-                                 app.phaseresetmarkers.markers())
-                : frames_emptied(entry.snapshot, app.warpmarkers.markers());
-    restore_visual_tail(from, /*decides=*/true);
+        from.emptied_frames = places_emptied_in_column(
+            entry.op_mode, entry.snapshot, entry.phase_reset_snapshot);
+    restore_visual_tail(from);
 }
 
 // SILENT, BOTH OF THEM, AND DELIBERATELY (2026-08-30): the Ctrl+Z / Ctrl+
@@ -1979,121 +1805,58 @@ void Undo::land_load_in_place(const RestoreHead& head) {
 // unmarked.
 void Undo::do_undo() {
     if (!history_entry_actionable(app.history.undo_stack)) return;
-    restore_history_entry(app.history.undo_stack, app.history.redo_stack, +1);
+    restore_history_entry(app.history.undo_stack, app.history.redo_stack, +1,
+                          /*steps=*/1);
 }
 
 void Undo::do_redo() {
     if (!history_entry_actionable(app.history.redo_stack)) return;
-    restore_history_entry(app.history.redo_stack, app.history.undo_stack, -1);
+    restore_history_entry(app.history.redo_stack, app.history.undo_stack, -1,
+                          /*steps=*/1);
 }
 
 // THE WALK TO AN END (the contract at the declaration, undo.h; architect
-// 2026-12-05). ITS LENGTH IS KNOWN AT ITS HEAD (history_walk_length,
-// app_state.h): each step pops the top of `from` and pushes its counter onto
-// `to`, and nothing else in a restore writes either stack, while the one
-// gate a step can meet — the top entry's target tab read-only — reads the
-// tabs' locks, which no restore writes; so the walk restores the `n` entries
-// on top, the last of them `from[size − n]`, whose snapshots are the stores
-// the walk ends on and whose tags its view. Each step is the single step's
-// own body (restore_history_entry); history_entry_actionable stays its belt.
+// 2026-12-05, its landing 2026-12-30). ITS LENGTH IS KNOWN AT ITS HEAD
+// (history_walk_length, app_state.h): a step pops the top of `from` and
+// pushes its counter onto `to`, and nothing else in a restore writes either
+// stack, while the one gate a step can meet — the top entry's target tab
+// read-only — reads the tabs' locks, which no restore writes; so the walk
+// takes the `n` entries on top, the last of them `from[size − n]`, whose
+// snapshots are the stores the walk ends on and whose tags its view.
 //
-// ONE ACT, ONE ANIMATION. What the single step does ONCE A STEP, the walk:
-//   * RUNS EVERY STEP, as as many single presses would: the stop of play
-//     (made at the head, so the head reads what the single press reads after
-//     its own), the stacks and the counter-entries, the saved distance, the
-//     coalesce stamp's clear, the view's three axes through their owners
-//     (each switch moving the camera by its own rule), the post-restore
-//     selection and the land on its focus — so the selection, the playhead,
-//     the view and the dirty state are the last step's — the dirty
-//     recompute, the damage and the plate's kick (a debt paid once, at the
-//     pre-paint hook); BUT NOT THE CAMERA, which is decided once (THE CAMERA
-//     ONCE, below). THE ONE COST OF RUNNING THE VIEW'S AXES
-//     A STEP: a step that switches INTO target view asks the target's
-//     readiness there, as the single step does (switch_active_audio_view_to's
-//     tail, GuiTargetRender::ensure_ready), which may dispatch a preview of
-//     that step's state that a later step's switch or the last step's
-//     trigger then replaces — extra work, the settled preview the walk's;
-//   * ASKS ONCE: the slide, by the net crossing (the walk ends on another
-//     tab: the tab's; else on another audio view: the view's), a slide in
-//     flight landed at the head unless the net crossing turns it; THE
-//     FLAGS: where every step stands in the tab, the audio view and the
-//     column the walk starts in, the pairing of the single step's own rule
-//     (ask_flag_restore) between the active column's store before the walk
-//     and the one its last entry restores, asked at the head while the pass
-//     is still the one last painted (each step's selection rebuilds it) and
-//     with no identity hints (the walk's two ends are no one entry's: the
-//     hint-less road, Revert Selection's and Load in Place's) — BUT A WALK
-//     OF ONE STEP, the single press's own act, with that entry's hints as
-//     the single step takes them (the head's ask) —, its records held out of
-//     the lane while the steps run and seated back at the last step whole
-//     (WalkRecord: no intermediate pass spends, erases or lands them), its
-//     Moves going where the walk changed the map (the last step's seat); where the walk ends
-//     in the same tab and audio view but another column, THE LANE'S SWITCH
-//     (capture_flag_lane at the head, ask_flag_lane at the last step); where
-//     a step crosses the tab, the audio view or the column and the walk does
-//     not end in another column, each switch lands the records, no flag
-//     motion is asked, and the camera, the slide or — where the walk comes
-//     back to the tab and the target view it began in on another map — THE
-//     MAP'S BLEND is the motion, from the picture before the walk (the map
-//     as painted, kept at the head below through the flips that clear it:
-//     keep_act_painted_map), each flag laid through the shown map at its
-//     committed frame from the first frame, a marker the walk re-timed
-//     gliding with the picture, one it moved, added or removed standing at
-//     once on the instant it now marks; the preview's trigger, at the last
-//     step;
-//   * THE CAMERA ONCE (architect 2026-12-06, on his glass, of a hold after
-//     moving a few markers and panning far away: "the 'on screen at all
-//     part' is correct - what i'm seeing is an inconsistent aplpicaiton";
-//     ruled: a held undo or redo moves the camera once, for its final step,
-//     judged against the picture he was looking at before the hold, "show
-//     only the final step's marker"). THE RULE'S ONE STATEMENT: the walk's
-//     camera is ONE RESTORE'S, decided at its LAST step for THAT step's
-//     restored markers alone (its singleton or its group, by the visual
-//     tail's own arms, restore_history_entry) AGAINST THE PICTURE BEFORE
-//     THE WALK — the camera, the zoom, the hold bit, the cursor's painted
-//     column and the tab and audio view of the walk's head (WalkRecord). A
-//     step before the last lands the playhead on its focus and moves no
-//     camera of its own: no centering, no held column, no framing or
-//     zoom-out of a group, no explicit drop of the hold; what it leaves is
-//     no term of the decision. So, where the walk ends in the tab and the
-//     audio view it began in, the last step seats back the head's camera
-//     and hold bit (seat_camera_pose) — undoing what the switches on the way
-//     (a tab or audio view left and re-entered) and the kicks' clamps of a
-//     target domain an earlier step's map changed made of it — and decides
-//     as the single press from the head's picture would: the final marker
-//     wholly on screen there moves nothing, off screen it is centered (the
-//     landing owner's Restore), a group framed by the group's body, and
-//     under the hold the column held is the cursor's as painted before the
-//     walk — HELD ONLY WHERE THE WALK ENDS ON THE MARKER THE PLAYHEAD STOOD
-//     ON BEFORE IT (architect 2026-12-25, AppState::camera_hold;
-//     restored_focus_stood asked at the last step as the single press asks
-//     it, of the markers under the playhead at the head FOLLOWED THROUGH
-//     EVERY STEP by that step's own pairing, WalkRecord::stood: a walk
-//     across two markers' edits that ends on the one he stood on holds its
-//     column as undoing the other's edit first and then that one's would).
-//     WHERE IT ENDS ON ANOTHER MARKER, OR ON NONE (its last restore
-//     selecting nothing), the bit is judged against the head too, never
-//     against a cursor an earlier step's land left: the bit as it stood at
-//     the head stays where the final cursor is the head's and goes out where
-//     it is not (restore_visual_tail's dark-hold arm and its NO MARKER arm;
-//     a walk of one step, the single press, asks its land). A group's
-//     ending drops the bit in the group's body, as the single press's does.
-//     A walk that ends in another tab or audio view decides as a
-//     crossed single restore does, in the view it arrives in, on the camera
-//     the switches on the way left (each by its own rule) and the hold bit
-//     as they and the lands left it, never holding the column. The walk is
-//     inside the one act of the key's tap (begin_camera_act /
-//     end_camera_act), so the act's end flies from the picture shown to that
-//     one landing, or stands at once where the walk ends on another tab,
-//     audio view or history bit
-//     (canvas_scroll.h's THE PICTURE IS THE SAME); the marks are the last
-//     step's alone, as the single press's are (THE LADDER). A WALK THAT
-//     ENDS ON ANOTHER MAP in the view it began in ends in ONE MOTION FOR THE
-//     WHOLE WALK: its camera flies from the picture shown to that landing
-//     WHILE THE WALK'S LAST MAP BLENDS, on the one share, its flags' motions
-//     with both (architect 2026-12-25; canvas_scroll.h's THE LADDER, THE
-//     CAMERA RIDES THE BLEND) — the first frame the picture before the walk
-//     as it stood on the glass.
+// ONE ACT, ONE RESTORE, ONE ANIMATION (architect 2026-12-30: "Undo, redo,
+// hold should behave as just a single undo, redo step, whatever the
+// accumulated diff is."): THE WALK IS THE SINGLE STEP'S OWN BODY CALLED ONCE
+// WITH ITS LENGTH (restore_history_entry, whose head states what several
+// steps' one restore is: the stacks moved entry for entry as as many single
+// presses leave them, everything else written once, the selection every
+// marker that differs across the whole hold, the camera theirs with the
+// places emptied). A WALK OF ONE STEP — one entry on the stack, or the next
+// one refused — IS THE SINGLE PRESS, its entry's hints with it.
+//
+// WHAT THE HOLD DOES ON THE GLASS, each the single step's own answer:
+//   * THE SELECTION AND THE PLAYHEAD: every marker of the column the walk
+//     ends in that differs between the stores before the hold and after it
+//     is selected, the playhead landed on the earliest (a lone one: on it),
+//     as a group's restore and a Load in Place seat it; where none differs
+//     there the playhead keeps its instant and the act's end selects the
+//     marker standing on it.
+//   * THE CAMERA (architect 2026-12-30):
+//     ONE RESTORE'S, decided against the picture before the hold, over those
+//     markers and the places the hold emptied (restore_visual_tail): wholly
+//     on screen nothing moves, off screen centered, a range that cannot fit
+//     zoomed out for.
+//   * THE HOLD POSTURE (architect 2026-12-25, AppState::camera_hold): the
+//     column is held only where the hold's one differing marker is the
+//     marker the playhead stood on before it; another marker's land puts
+//     the bit out, a group's or an emptied place's range drops it, and a
+//     walk that ends in another tab or audio view never holds the column,
+//     as a crossed single restore.
+//   * THE MOTION, ONE: the walk is inside the one act of the key's tap
+//     (begin_camera_act / end_camera_act), so the act's end flies from the
+//     picture shown to that one landing, the flags' motions and the map's
+//     blend beside it, or the slide where the walk ends on another tab or
+//     audio view (canvas_scroll.h's THE LADDER).
 // The card is the caller's, once (GuiInputHandler::run_undo_redo_command).
 void Undo::walk_history(bool redo) {
     std::vector<UndoEntry>& from =
@@ -2102,146 +1865,5 @@ void Undo::walk_history(bool redo) {
         redo ? app.history.undo_stack : app.history.redo_stack;
     const int n = history_walk_length(app, from);
     if (n <= 0) return;
-    const std::size_t size = from.size();
-    const UndoEntry&  last_entry = from[size - static_cast<std::size_t>(n)];
-    playback_lifecycle.stop_playback_if_playing();
-
-    WalkRecord w;
-    w.tab0  = app.active_tab_view;
-    w.view0 = app.active_audio_view;
-    w.map0  = restore_map_hash(app, viewport.audio);
-    // THE MAP AS PAINTED, KEPT FOR THE WALK'S END (canvas_scroll.h's THE
-    // MAP'S BLEND, A WALK KEEPS THE MAP AS PAINTED AT ITS HEAD; architect
-    // 2026-12-25): a step of the other audio view between two of this one
-    // flips the view there and back, and each flip clears the displayed map
-    // with no frame to promote another, so the walk's end would find no
-    // picture to glide from. Kept in the act's seat, the one the head's
-    // Moves below and the end's start both read (act_painted_target_map).
-    keep_act_painted_map(app);
-    // THE PICTURE THE CAMERA IS DECIDED AGAINST (THE CAMERA ONCE): the
-    // camera and the hold bit, the cursor and THE ITEM BASIS AS LAST
-    // PAINTED (also the flags' Moves' basis at the head).
-    w.pose0    = camera_pose(app);
-    w.hold0    = app.camera_hold;
-    w.cursor0  = app.playhead_cursor_sample;
-    w.painted0 = item_viewport_basis(app, viewport.audio);
-    w.single   = n == 1;
-    w.stood_column = last_entry.op_mode;
-    w.stood        = frames_under_playhead(w.stood_column);
-    const ItemViewportBasis& painted0 = w.painted0;
-    const char column0 = app.active_markers_view;
-
-    // THE WALK'S ENDS AND ITS PATH, off the stack: the column it ends in
-    // (its last entry's landing column) and whether every step stands in
-    // the picture and the column it starts in.
-    char column_end = column0;
-    bool stays      = true;
-    for (std::size_t i = size; i-- > size - static_cast<std::size_t>(n);) {
-        const UndoEntry& e = from[i];
-        column_end = e.landing_column;
-        if (e.tab != w.tab0 || e.audio_view != w.view0 ||
-            e.landing_column != column0)
-            stays = false;
-    }
-    const bool crosses_tab  = last_entry.tab != w.tab0;
-    const bool crosses_view = last_entry.audio_view != w.view0;
-
-    // THE SLIDE IN FLIGHT: kept where the walk's own slide runs on its axis
-    // (the last step's ask turns it), landed otherwise (the restore's rule).
-    const bool turns_slide =
-        app.canvas_slide.live &&
-        (crosses_tab ? app.canvas_slide.axis == GuiSlideAxis::Horizontal
-                     : crosses_view &&
-                           app.canvas_slide.axis == GuiSlideAxis::Vertical);
-    if (!turns_slide) land_canvas_slide(viewport);
-
-    if (stays) {
-        // THE HINTS: none for a walk of several steps (its two ends are no
-        // one entry's); A WALK OF ONE STEP (one entry on the stack, or the
-        // next one refused) IS THE SINGLE PRESS'S OWN ACT and pairs its rows
-        // by that entry's identity hints exactly as restore_history_entry's
-        // own ask does — the entry's touched rows where its store is the
-        // column shown — so with coincident equal rows the hold moves the
-        // flag the tap would, the one the selection takes.
-        static const std::vector<int> kNoHint;
-        const bool own_hints = n == 1 && last_entry.op_mode == column0;
-        const std::vector<int>& hint_before =
-            own_hints ? last_entry.touched_live : kNoHint;
-        const std::vector<int>& hint_after =
-            own_hints ? last_entry.touched_snapshot : kNoHint;
-        // THE MOVES' TWO MAPS AT THE HEAD: from the map as painted
-        // (act_painted_target_map, the blend's own start) to the map the
-        // act's decisions read (displayed_or_live_target_map: live inside an
-        // act); one map but where the act met a running blend. The last
-        // step re-aims them where the walk moved the map.
-        const std::vector<WarpFrameMapSegment>& pmap =
-            act_painted_target_map(app, viewport.audio);
-        const std::vector<WarpFrameMapSegment>& dmap =
-            displayed_or_live_target_map(app, viewport.audio);
-        FlagMoveBasis basis;
-        basis.map      = pmap.empty() ? nullptr : &pmap;
-        basis.to_map   = dmap.empty() ? nullptr : &dmap;
-        basis.change   = painted0.spp / 4.0;
-        basis.vp_start = painted0.vp_start;
-        basis.spp      = painted0.spp;
-        basis.origin   = painted0.lattice_origin;
-        if (column0 == 'P')
-            ask_flag_restore(app, app.phaseresetmarkers.markers(),
-                             last_entry.phase_reset_snapshot,
-                             phase_reset_row_fields_differ, hint_before,
-                             hint_after, basis);
-        else
-            ask_flag_restore(app, app.warpmarkers.markers(),
-                             last_entry.snapshot, warp_row_fields_differ,
-                             hint_before, hint_after, basis);
-        // THE HEAD'S RECORDS HELD OUT OF THE LANE until the last step seats
-        // them back (WalkRecord's reason): this act's Moves, exits and asks,
-        // an earlier act's left standing.
-        FlagWidthMotions& m = app.flag_widths;
-        const uint64_t act  = m.act;
-        for (const FlagWidthMotions::Move& mv : m.moves)
-            if (mv.act == act) w.moves.push_back(mv);
-        std::erase_if(m.moves, [&](const FlagWidthMotions::Move& mv) {
-            return mv.act == act;
-        });
-        for (const FlagWidthMotions::Exit& e : m.exits)
-            if (e.act == act) w.exits.push_back(e);
-        std::erase_if(m.exits, [&](const FlagWidthMotions::Exit& e) {
-            return e.act == act;
-        });
-        for (const FlagWidthMotions::Ask& k : m.asked)
-            if (k.act == act) w.asks.push_back(k);
-        std::erase_if(m.asked, [&](const FlagWidthMotions::Ask& k) {
-            return k.act == act;
-        });
-        w.flags_asked = true;
-    } else if (!crosses_tab && !crosses_view && column_end != column0) {
-        w.lane0 = capture_flag_lane(app);
-    }
-
-    // THE DISPLAYED MIRROR, COLD FROM THE SECOND STEP: no frame paints inside
-    // the walk, so after its first step the mirror names a picture the steps
-    // have left (a switch's camera, a domain an earlier step's map changed),
-    // and every item-basis reader inside a later step reads the live fields,
-    // the camera as it then stands (canvas_scroll.h's THE CAMERA IN FLIGHT,
-    // 1 (a): the seat's own cold mirror); the camera's one decision reads
-    // the head's pair from the record, not the mirror (THE CAMERA ONCE).
-    // Put back at the walk's end where the walk left it as it made it
-    // (restore_displayed_mirror's rule: an S/T flip's reset stands), so
-    // input acts on the picture last painted until a frame paints the
-    // walk's.
-    const int64_t mirror_start  = app.displayed_vp_start;
-    const int64_t mirror_end    = app.displayed_vp_end;
-    const int     mirror_w      = app.displayed_area_w;
-    const int64_t mirror_origin = app.displayed_lattice_origin;
-    for (int k = 0; k < n; ++k) {
-        if (!history_entry_actionable(from)) break;
-        if (k > 0) app.displayed_area_w = 0;
-        w.last  = k == n - 1;
-        restore_history_entry(from, to, redo ? -1 : +1, &w);
-    }
-    if (app.displayed_area_w == 0 && app.displayed_vp_start == mirror_start &&
-        app.displayed_vp_end == mirror_end &&
-        app.displayed_lattice_origin == mirror_origin)
-        app.displayed_area_w = mirror_w;
+    restore_history_entry(from, to, redo ? -1 : +1, n);
 }

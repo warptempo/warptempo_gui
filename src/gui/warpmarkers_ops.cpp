@@ -58,8 +58,9 @@
 //      re-lands the playhead's own musical instant instead (its site says how).
 //      THE DELETE'S FORM IS THE WHOLE-MAP REWRITE'S, and it is not this
 //      cluster's alone: the `h` view's WARP REVERT (input_key_dispatch.cpp)
-//      takes the same two lines (2026-09-02) — capture the instant before the
-//      rewrite, re-land after it — arguing its own subject. The reseat's caller
+//      and the restores take the same two lines — capture the instant before
+//      the rewrite, re-land after it — through the restore's no-scroll
+//      translation (Undo::reland_playhead_on). The reseat's caller
 //      inventory is one owner, Viewport::reseat_playhead_to's definition
 //      (viewport.cpp). THE DROP'S IS A MOVEMENT, in both audio views: a drop
 //      is a point command that seats the playhead on the marker it creates
@@ -246,16 +247,16 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     // THE IDENTITY HINT, AND A DROP OWES ONE (the contract and the producer
     // enumeration are at restore_touched_indices, app_state.h). The new row
     // does not exist in the entry's snapshot, so the UNDO side names nothing
-    // and falls to the removal arm's empty answer — which is exactly right, an
+    // and falls to the difference's empty answer — which is exactly right, an
     // undone drop resting no selection. touched_live names the inserted row, so
     // the counter-entry's swap hands the REDO the right index. It is the
     // exact answer rather than a needed one (2026-11-11): the drop's one
     // caller refuses an occupied frame, so the new marker is alone on its
-    // frame and the diff matcher's grown arm would name the same row. (Inside
-    // a coincident group the two differ — insert_marker places by lower_bound,
-    // marker_store.h, and lands a new row FIRST, while the grown arm consumes
-    // by time_frame alone front-to-back and names the LAST — which is the
-    // deletes' reason for their hint.)
+    // frame and the hint-less difference would name the same row. (Inside
+    // a coincident group of equal rows the two differ — insert_marker places
+    // by lower_bound, marker_store.h, and lands a new row FIRST, while the
+    // difference consumes equal rows front-to-back and names the LAST — which
+    // is the deletes' reason for their hint.)
     undo.push_undo_warp(std::move(pre_state),
                         /*touched_snapshot=*/{}, /*touched_live=*/{new_idx});
     undo.recompute_dirty();
@@ -562,9 +563,9 @@ void GuiWarpMarkersOps::delete_selected_body(bool with_references) {
     // the deleted rows in the PRE-delete store — the carried references
     // included on the shifted form — which is precisely this entry's
     // snapshot, so an undo re-selects the rows it just put back. It has to: a
-    // deleted row need not be the LAST of a coincident group, and the diff
-    // matcher's grown arm consumes by time_frame alone front-to-back, so it
-    // would name the group's last row — a surviving twin, silently, both
+    // deleted row need not be the LAST of a coincident group, and the
+    // hint-less difference consumes equal rows front-to-back, so it
+    // would name the last of two equal rows — a surviving twin, silently, both
     // painting at one column. The LIVE side names nothing: the rows are gone,
     // and a redone delete selects none of its own, exactly as the act does;
     // where a marker still stands exactly on the playhead (a twin of a
@@ -759,7 +760,8 @@ void GuiWarpMarkersOps::toggle_inherits() {
     std::vector<GuiWarpMarker> pre_state = mv_const;
     app.warpmarkers.markers_mut() = std::move(proposed);
     // ONE ENTRY PER PRESS FROM THE PRE-STATE, with no identity hint, the
-    // sibling's: the same-count arm of restore_touched_indices (app_state.h)
+    // sibling's: the hint-less difference of restore_touched_indices
+    // (app_state.h)
     // finds every member's row changed, so an undo or a redo re-selects the
     // members (the earliest the focus).
     undo.push_undo_warp(std::move(pre_state));

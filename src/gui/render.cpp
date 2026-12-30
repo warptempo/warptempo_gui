@@ -3143,7 +3143,6 @@ void cue_pass_capture_exits(FlagWidthMotions& m,
         e.spring.animate_to(0.0, 1.0,
                             FlagWidthMotions::kFlagWidthMinVisiblePx / w0);
         e.ink = std::move(ink);
-        e.act = m.act;
         m.exits.push_back(std::move(e));
     }
 }

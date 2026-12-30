@@ -295,9 +295,7 @@ void Viewport::invalidate_standing_scanner() {
 // the column after its land and re-arms the bit (one that lands on another
 // marker takes no exemption: its land puts the bit out where it moves the
 // cursor and keeps it where it moves none, a deleted marker restored under
-// the playhead's own sample — a held walk's last step, ending on another
-// marker or on none, judging the bit against the walk's head instead, the
-// final cursor against the head's — architect 2026-12-25,
+// the playhead's own sample — architect 2026-12-25,
 // AppState::camera_hold's (a); but
 // the restore of a target-view nudge's or a tempo drag's
 // entry, which
@@ -718,14 +716,14 @@ int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
 //
 // THE WRITE ALONE, WITH NO AUDITION END IN IT, and the callers who want it
 // that way are the ones whose write is NOT a movement (2026-08-19) —
-// FOURTEEN ROUTES (counted by route; the four tempo routes
+// THIRTEEN ROUTES (counted by route; the four tempo routes
 // share one body, warp_tempo_write_tail, and the bound's step and its cell's
 // commit have one body a column, so the bodies that call are
-// thirteen). EACH IS A WRITE ON ONE MARKER: the same edit over two markers
+// twelve). EACH IS A WRITE ON ONE MARKER: the same edit over two markers
 // or more, and a delete of two or more, take the translation in its place,
 // their camera a range's (architect 2026-12-30; translate_playhead_to,
 // below):
-//   * NINE MAP-CHANGE RE-LANDS, each in its edit's own tail: both arms of
+//   * EIGHT MAP-CHANGE RE-LANDS, each in its edit's own tail: both arms of
 //     the Up/Down tempo cent step, the Left/Right nudge of target view
 //     (warpmarkers_ops.cpp) and the tempo Value
 //     Drag (value_drag.cpp), all four through warp_tempo_write_tail, and
@@ -734,27 +732,26 @@ int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
 //     tail (flag_editor.cpp's payload_commit_tail, one route: the commit's
 //     and the label paste's), whose shared contract is stated at the head of
 //     warpmarkers_ops.cpp (the drop, that contract's fifth member, seats the
-//     playhead through its own movement, seat_playhead_on_drop); and THE ONE OTHER
-//     WHOLE-MAP REWRITE, which keeps the playhead's INSTANT as the family
-//     does — the `h` view's WARP REVERT
-//     (input_key_dispatch.cpp; its phase arm is carved out, phase resets being
-//     no map input). (The settings editor's engine commit left with the
+//     playhead through its own movement, seat_playhead_on_drop). (The `h`
+//     view's WARP REVERT, the other whole-map rewrite, lands as a Load in
+//     Place does and takes the restore's translation, below; architect
+//     2026-12-30. The settings editor's engine commit left with the
 //     piece's four typed keys, 2026-12-09.) THE WRITES MADE ON THE FOCUS
 //     ITSELF — the tempo step, the value drag, Ctrl+D, Ctrl+N and the
 //     editor's payload tail — come through reseat_playhead_on_written_focus,
 //     below, this write and the hold posture's answer to an image that
 //     moved, AND COME IN BOTH AUDIO VIEWS (architect 2026-12-29): in source
 //     view no image moves, the write is the value the cursor holds and only
-//     the keep-visible acts. In seven of the nine the focus
+//     the keep-visible acts. In seven of the eight the focus
 //     does not change and the
 //     playhead does not leave it — in target view the marker's IMAGE moved
 //     out from under the
 //     cursor and the cursor follows it into the new domain. That is the `t`
 //     flip's translation in another spelling, and a translation is not a
-//     movement. THE OTHER TWO ARE THE WHOLE-STORE ACTS, TARGET VIEW'S ALONE,
-//     AND THEIR SUBJECT
-//     DIFFERS: the delete and the revert clear the
-//     selection outright and so leave no focus at all, and what they follow
+//     movement. THE EIGHTH IS THE DELETE OF ONE MARKER, TARGET VIEW'S ALONE,
+//     AND ITS SUBJECT
+//     DIFFERS: it clears the
+//     selection outright and so leaves no focus at all, and what it follows
 //     into the new domain is the playhead's own musical instant, inverted to a
 //     source frame before the write.
 //   * AND FIVE THAT CHANGE NO MAP, through
@@ -771,7 +768,8 @@ int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
 //     (ValueDragOps::commit's bound arm), and THE TIE TOGGLE on one marker
 //     (GuiInputHandler::run_iter_tie_toggle, input_key_dispatch.cpp;
 //     architect 2026-12-30).
-//   * THE UNDO/REDO RESTORE'S RE-LAND is NOT here: it takes
+//   * THE UNDO/REDO RESTORE'S RE-LAND is NOT here, nor a Load in Place's
+//     nor a warp Revert Selection's, which land as one: it takes
 //     translate_playhead_to below, because the keep-visible edge-align here
 //     would scroll the camera to an offscreen playhead's old instant, and the
 //     restore's camera answers to the markers it restores, never to the
@@ -851,8 +849,8 @@ void Viewport::reseat_playhead_to(int64_t new_sample) {
 // the tow (ValueDragOps::apply_tempo_motion: the bit out at the first tow
 // that moves the cursor), so its lift's call here finds the cursor standing
 // on the image and only its keep-visible is left to act. NOT DELETE, whose
-// re-land is the playhead's own instant with no marker left to hold, nor
-// the history view's warp revert (the reseat's other routes, above).
+// re-land is the playhead's own instant with no marker left to hold (the
+// reseat's other route, above).
 void Viewport::reseat_playhead_on_written_focus(int64_t image) {
     const int64_t cursor_before = app.playhead_cursor_sample;
     reseat_playhead_to(image);
@@ -922,7 +920,7 @@ void Viewport::translate_playhead_on_written_focus(int64_t image) {
 //     glass under the pen, and where the camera calls it off screen (the
 //     window's last half column) the edge column takes it
 //     (place_playhead_to's head);
-//   * THE DELETE OF ONE MARKER AND THE HISTORY VIEW'S WARP REVERT
+//   * THE DELETE OF ONE MARKER
 //     (reseat_playhead_to):
 //     the subject is the playhead's own instant, whose image under the map
 //     as it stood is the cursor;
@@ -1103,7 +1101,8 @@ void Viewport::reseat_playhead(int64_t new_sample, bool own_columns,
 // THREE CALLERS (re-derived by grep 2026-12-30), EACH AN ACT WHOSE CAMERA
 // ANSWERS TO A RANGE OF MARKERS, NEVER TO THE PLAYHEAD: THE RESTORE'S
 // MAP-CHANGE RE-LAND (Undo::reland_playhead_on, undo.cpp — an undo's or a
-// redo's, and a Load in Place's landing as a redo of its entry), the reason
+// redo's, and a Load in Place's and a warp Revert Selection's landing as a
+// redo of its entry), the reason
 // above; AN EDIT OVER A GROUP, through translate_playhead_on_written_focus
 // (above; architect 2026-12-30, A GROUP IS ONE SUBJECT: a scroll toward the
 // focus alone would decide the range's camera ahead of it); and A DELETE OF
@@ -2001,18 +2000,17 @@ void Viewport::center_off_screen_launch() {
 // it out (architect 2026-09-29) —, or landing on another marker than the one
 // the playhead stood on, the bit as the land left it — out where it moved
 // the cursor, kept where that marker's image is the sample the playhead
-// held — but on a held walk's last step in the tab and the audio view it
-// began in as judged against the walk's head, standing only where the final
-// cursor is the head's (architect 2026-12-25, AppState::camera_hold;
-// Undo::restore_visual_tail's `walk_judges`). Under a hold in the view it
+// held (architect 2026-12-25, AppState::camera_hold). Under a hold in the
+// view it
 // started in, restoring that very marker, it takes the nudge's
 // hold_subject_column_after_nudge instead and re-arms the bit itself after
 // that body, as the nudge's dispatch keeps it — the restore's own act, not
 // this owner's — save where the step left that marker's row as it was (a
 // target-view nudge's or a tempo drag's entry), which asks this owner's
 // Restore and then re-arms the bit (architect 2026-12-24). The group body,
-// land_and_frame_active_markers, puts the bit out before it asks. A restore
-// that selects no marker asks this owner of the places its step emptied, the
+// land_and_frame_active_markers, puts the bit out before it asks, over the
+// restored markers and the places emptied beside them. A restore
+// that selects no marker asks this owner of the places it emptied, the
 // bit as its tail left it, and reaches it not at all where it emptied none
 // (architect 2026-12-30). All at undo.cpp,
 // architect 2026-09-25.) AN EDIT OVER A GROUP AND A DELETE ask it with the

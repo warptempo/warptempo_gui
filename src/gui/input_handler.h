@@ -558,7 +558,7 @@ void frame_span_into_view(AppState& app, const GuiAudio& audio,
 // below), the two deletes, each over the places it emptied
 // (GuiWarpMarkersOps::delete_selected_body,
 // GuiPhaseResetMarkersOps::delete_selected_phase_reset), and the restore's
-// visual tail's empty arm, over the places a step emptied
+// visual tail's empty arm, over the places a restore emptied
 // (Undo::restore_visual_tail). Definition in input_handler.cpp.
 void show_subject_places(AppState& app, const GuiAudio& audio,
                          Viewport& viewport,
@@ -607,15 +607,21 @@ void reland_written_group(AppState& app, const GuiAudio& audio,
 // on screen nothing moves, off screen it is centered, the zoom untouched. An
 // empty set does nothing at all. `indices` name rows of the ACTIVE column's
 // store (active_marker_count / active_marker_time_frame), so the caller has
-// settled the column first. ITS CALLERS: the restore's visual tail's
+// settled the column first. `emptied` ARE PLACES THE ACT EMPTIED BESIDE THE
+// SET, authored source frames of the same column, AND THEY JOIN THE RANGE THE
+// CAMERA SHOWS (architect 2026-12-30: a marker a restore removed cannot be
+// selected, so its place is shown with the survivors selected); a caller
+// that removed nothing passes none. ITS CALLERS: the restore's visual tail's
 // group arm (Undo::restore_visual_tail, undo.cpp, over the restored
-// selection: an undo's, a redo's and a Load in Place's) and the phase-reset
+// selection and the places the restore emptied: an undo's, a redo's, a held
+// one's, a Load in Place's and a Revert Selection's) and the phase-reset
 // pastes' landing (PhaseResetPropagate::land_paste_in_phase_reset_view, over
 // the resets the paste changed, after its column switch and selection).
 // Definition in input_handler.cpp.
 void land_and_frame_active_markers(AppState& app, const GuiAudio& audio,
                                    Viewport& viewport,
-                                   const std::set<int>& indices);
+                                   const std::set<int>& indices,
+                                   const std::vector<int64_t>& emptied);
 
 // THE `h` HISTORY MODE'S PURE KEY PREDICATES (bodies in
 // input_key_dispatch.cpp, beside the mode's other keyboard work; the mode itself
@@ -3772,19 +3778,21 @@ private:
     // its own instant across the re-warp (the restore's map-change re-land,
     // which clamps the cursor and the camera into a domain the load
     // changed); the rows the load changed in the column shown selected (the
-    // post-restore rules, hint-less: a grown column its added rows, one of
-    // the same count its rewritten or moved rows, a shrunk one nothing);
+    // post-restore rules with no hint: every row there that equals no row
+    // of the store replaced, restore_touched_indices, app_state.h);
     // the playhead landed on their focus; the camera the landing owner's
-    // Restore over them — nothing moving where they are on screen, a
+    // Restore over them and the places the load emptied beside them
+    // (architect 2026-12-30) — nothing moving where they are on screen, a
     // singleton off screen centered, a group's range centered where it fits
     // and the span framer zooming out where it cannot fit
     // (land_and_frame_active_markers), a singleton under the hold that is
     // the marker the playhead stood on holding the playhead's column
     // (Undo::restored_focus_stood, asked as a redo of the load's entry; a
-    // singleton elsewhere takes the Restore whatever the bit) — and no
-    // camera where the restore selects
+    // singleton elsewhere takes the Restore whatever the bit) — and where
+    // the restore selects
     // nothing, the load having changed nothing in the column shown or only
-    // removed rows there (Undo::restore_visual_tail, the tail's rule). WHERE
+    // removed rows there, the camera of the places it emptied alone, none
+    // where it emptied none (Undo::restore_visual_tail, the tail's rule). WHERE
     // THE RESTORE SELECTS NOTHING, THE MARKER ON THE PLAYHEAD IS SELECTED
     // (architect 2026-12-06: "We do marker selection on view switch by
     // coincidence with the playhead because we don't store the state"), as
@@ -4657,7 +4665,8 @@ private:
     //     nothing from the input layer.
     // THE REVERT ACT is the odd one out and deliberately so:
     //   * run_history_revert applies the SELECTED diff flags backwards into the
-    //     live store of the active column and then closes the view. Its key,
+    //     live store of the active column, closes the view and lands on what
+    //     it changed as a Load in Place lands. Its key,
     //     bare `v`, is NOT part of the mode's own
     //     vocabulary — it is admitted by
     //     the allowlist (conditionally, on a subject standing) and dispatched

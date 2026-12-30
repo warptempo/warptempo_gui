@@ -1008,8 +1008,10 @@ bool no_project_admits_chord(GuiKey key, GuiInputState mods) {
 //   * THE RESTORES, which hand the lane a focus it did not have: BOTH undo/redo
 //     marker arms (undo.cpp's visual tail — the singleton lands on its touched
 //     marker, the group on its focus, which IS the earliest touched member,
-//     through land_and_frame_active_markers, input_handler.cpp; a Load in
-//     Place lands through the same tail, as a redo of its entry) and the
+//     through land_and_frame_active_markers, input_handler.cpp; a held
+//     undo or redo is that tail's one restore, and a Load in
+//     Place and a Revert Selection land through the same tail, each as a
+//     redo of its entry) and the
 //     propagate pastes' CHANGED-SET arm, on the FIRST reset the paste created
 //     or flipped, through the same body (phase_reset_propagate.cpp,
 //     architect 2026-11-17 — its empty arm lands nothing).
@@ -1224,7 +1226,7 @@ static void seat_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
 // its road is THE SEAT at an act's end that changed the lane shown or the
 // picture and left nothing selected (GuiInputHandler::
 // settle_selection_on_playhead, architect 2026-12-17) — a load, a restore
-// selecting nothing (an undo's or a redo's step, a walk's last, a Load in
+// selecting nothing (an undo's or a redo's step, a walk to an end, a Load in
 // Place), the `h` view's exit, a switch, a store edit — whose acts' own
 // moves of the playhead are theirs, the seat moving none; and its two early
 // callers are ENTRIES, the A/B tab switch and the `p` column swap, a switch

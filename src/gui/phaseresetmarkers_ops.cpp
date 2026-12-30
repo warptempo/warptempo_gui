@@ -81,11 +81,11 @@ void GuiPhaseResetMarkersOps::drop_phase_reset_at_position(double time_frame) {
     // THE IDENTITY HINT, the warp drop's twin (drop_marker, warpmarkers_ops.cpp;
     // the contract and the producer enumeration are at restore_touched_indices,
     // app_state.h): the new row is absent from this entry's snapshot, so the
-    // UNDO side names nothing and takes the removal arm's empty answer, while
+    // UNDO side names nothing and takes the difference's empty answer, while
     // touched_live names the inserted row so the counter-entry's swap hands the
     // REDO the right index. It is NEEDED where the new reset lands on a frame
-    // another holds (anything goes, architect 2026-11-17): the diff matcher's
-    // grown arm names the LAST row of a coincident group, where
+    // another holds (anything goes, architect 2026-11-17): the hint-less
+    // difference names the LAST of two equal rows of a coincident group, where
     // insert_marker's lower_bound placement puts a new one FIRST.
     undo.push_undo_phase_reset(std::move(pre_state),
                                /*touched_snapshot=*/{},
@@ -341,8 +341,8 @@ void GuiPhaseResetMarkersOps::delete_selected_phase_reset() {
     // THE IDENTITY HINT, the warp delete's twin (delete_selected_marker,
     // warpmarkers_ops.cpp): live_idx names the deleted rows in the PRE-delete
     // store, which is this entry's snapshot, so an undo re-selects the rows it
-    // put back rather than the last row of each coincident group the diff
-    // matcher's by-frame arm would name. The live side names nothing — the rows
+    // put back rather than the last of each coincident group's equal rows the
+    // hint-less difference would name. The live side names nothing — the rows
     // are gone, and a redone delete selects none of its own, as the act does;
     // where a marker still stands exactly on the playhead, the act's end
     // selects it by coincidence, as a view switch would (Undo::

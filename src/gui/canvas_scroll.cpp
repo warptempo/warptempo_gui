@@ -2562,20 +2562,6 @@ void GuiInputHandler::seat_map_blend() {
     land_map_blend(viewport);
 }
 
-// THE MAP AS PAINTED KEPT IN THE ACT'S SEAT (the declaration, canvas_scroll.h;
-// the rule's A WALK KEEPS THE MAP AS PAINTED AT ITS HEAD). Where the entry
-// already kept one (a blend ran: the map as shown, with its velocity) that
-// one stands, the walk's start as any act's.
-void keep_act_painted_map(AppState& app) {
-    GuiMapBlend& b = app.map_blend;
-    if (app.active_audio_view != 'T' || !b.seated_painted.empty() ||
-        app.displayed_target_warp_frame_map.empty())
-        return;
-    b.seated_painted = app.displayed_target_warp_frame_map;
-    b.seated_tab     = app.active_tab_view;
-    b.seated_history = app.history_mode.active;
-}
-
 // THE ACT'S END (the rule's WHERE IT STARTS and ONE ANIMATION AN ACT;
 // architect 2026-12-25). THE START IS ASKED WHERE THE PICTURE'S TERMS STAND
 // (map_blend_stands_over: no slide, and the tab, the audio view and the

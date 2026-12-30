@@ -903,7 +903,9 @@ void GuiInputHandler::run_iter_tie_toggle() {
 //   * execute_history_pull — the pull, on its Pulled ending and its three
 //     late failures (the walk just changed under the view);
 //   * run_history_revert — bare `v`, which rewrites the state the now side was
-//     measured against and so must not leave the lane describing it;
+//     measured against and so must not leave the lane describing it (its
+//     two closes: the one of a revert that changed nothing, and the one
+//     ahead of its store write);
 //   * load_history_commit_in_place and load_history_local_entry_in_place —
 //     the mode's own `'`, one act per walk (the local one the session
 //     walk's, 2026-10-26).
@@ -922,20 +924,23 @@ void GuiInputHandler::run_iter_tie_toggle() {
 // its instant and clamped into the domain the load left, the rows it
 // changed selected, the camera brought onto them) — the load's own act on
 // the window standing, writing no tab band and no view bit — so there is no
-// restore of the view's window under or over any of them.
+// restore of the view's window under or over any of them. REVERT LANDS BY
+// THAT SAME BODY, after this close (run_history_revert, architect
+// 2026-12-30).
 // AppState::HistoryMode's field block owns the ruling.
 //
 // THE EXIT MOVES THE LANE WHERE THE PICTURE STANDS (architect 2026-12-04;
 // render.h's THE COLUMN'S SWITCH; republish_history_lane_now asks it):
 // `lane_moves` true, the view's items collapse as the live column's flags
 // expand — bare `h`, the scan's failure, the commit act's close on its save
-// and Revert (whose store write the live lane then shows, on the one
-// motion). FALSE, THE CLOSE ASKING NOTHING, where the close is part of a
-// load in place or a pull: the history view's two load-in-places
-// (load_history_commit_in_place, load_history_local_entry_in_place), whose
+// and a Revert that changed nothing. FALSE, THE CLOSE ASKING NOTHING, where
+// the close is part of a load in place, a revert that writes the store, or
+// a pull: the history view's two load-in-places
+// (load_history_commit_in_place, load_history_local_entry_in_place) and
+// Revert's changed arm (run_history_revert), whose
 // motion is the same one asked after their store writes — each captures
-// the view's lane ahead of this close and the apply asks it, the view's
-// items collapsing as the LOADED flags expand (architect 2026-12-06: a Load
+// the view's lane ahead of this close and asks it after its writes, the
+// view's items collapsing as the LOADED or reverted flags expand (architect 2026-12-06: a Load
 // in Place "should be like a mass undo event", and his "shouldn't it slide
 // in?"; apply_recipe_in_place's declaration, IT MOVES AS A RESTORE), an ask
 // here starting it over the live flags the load replaces; and the pull's
@@ -1012,7 +1017,9 @@ void GuiInputHandler::close_history_mode(bool lane_moves) {
     // seat is lowered only at the pre-paint hook, after the act's end.
     // The lane's motion is asked after these writes (the ask in
     // republish_history_lane_now), as a restore asks it after its selection.
-    // A LOAD IN PLACE'S CLOSE runs this too: the republish below lays the
+    // A LOAD IN PLACE'S CLOSE runs this too, and the close of a Revert that
+    // writes the store, which takes the load's order (run_history_revert):
+    // the republish below lays the
     // live lane over the selection this leaves (the flag cache reads it),
     // and that lane is the load's to replace in the same press. Nothing of
     // the load reads that selection: each load captured its outgoing lane,
@@ -1028,10 +1035,12 @@ void GuiInputHandler::close_history_mode(bool lane_moves) {
     // view: "when I hit revert, the cursor stands under the restored marker,
     // but it's not selecting the marker"): wherever the playhead stands on no
     // live focus, not only where a stale selection had to end, so an exit
-    // with the live selection empty — Revert's, whose store write clears it
-    // (run_history_revert), or a plain exit with none standing — re-acquires
+    // with the live selection empty — a plain exit with none standing, and
+    // a Revert whose landing selects nothing (it only deleted, or changed
+    // nothing: run_history_revert) — re-acquires
     // the marker standing exactly on the playhead at the act's end, as a
-    // restore selecting nothing does, no camera and no playhead move. THE ONE
+    // restore selecting nothing does, the seat moving no camera and no
+    // playhead. THE ONE
     // CASE IT DOES NOT: no live selection and A TRIM FLAG SELECTED
     // (AppState::trim_flag_selected): with no live marker selection to return
     // to the screen the flag is the whole selection, and on the main page a
@@ -3696,8 +3705,10 @@ void apply_history_revert_column(GuiMarkerStore<GuiM>&               proposed,
 //
 // BARE `v`, THE HISTORY VIEW'S THIRD MUTATOR (architect 2026-08-05; on the
 // bare letter 2026-09-01): apply the
-// SELECTED diff flags' INVERSES to the live store of the active column, then
-// close the view. The one caller is on_key's own `v` arm, which is reached
+// SELECTED diff flags' INVERSES to the live store of the active column, close
+// the view, and land on what the act changed as a Load in Place lands
+// (architect 2026-12-30; the body's tail). The one caller is on_key's own
+// `v` arm, which is reached
 // only while the mode stands, only past the read-only gate, and only with the
 // allowlist having admitted the chord — which it does only while a subject
 // stands on a WRITABLE tab (history_revert_actionable, app_state.h, whose
@@ -3871,17 +3882,18 @@ void GuiInputHandler::run_history_revert() {
 
     // THE PLAYHEAD'S OWN MUSICAL INSTANT, in SOURCE frames and read while the
     // OLD map still stands — the subject of the target-view re-land at the
-    // tail (architect 2026-09-02), the delete's
-    // own two lines in the warp family's shape (the contract at the head of
-    // warpmarkers_ops.cpp). A WARP revert removes and re-inserts warp
+    // tail (architect 2026-09-02; the landing's instant,
+    // Undo::land_load_in_place). A WARP revert removes and re-inserts warp
     // markers wholesale, which re-warps the target domain under a resting
     // cursor; the act clears the selection below, so it keeps no focus whose
     // image could be the subject and the cursor's own instant is what has to
-    // survive. Read unconditionally — the inverse is the identity in source
+    // survive where the landing then lands the playhead on no marker (the act
+    // only deleted). Read unconditionally — the inverse is the identity in
+    // source
     // view and two compares there — and used only on the warp arm below.
     // WHERE THE VIEW'S FOCUSED ITEM IS ONE THIS ACT RESTORES AND THE PLAYHEAD
     // STANDS ON IT, THE INSTANT IS THAT ITEM'S OWN FRAME (architect
-    // 2026-12-17, the exit's coincidence selecting the restored marker): a
+    // 2026-12-17, the coincidence selecting the restored marker): a
     // focused item of the subject with a then side the act puts back (a
     // removed or a changed item; HistoryDiffFlag::removed), the playhead on
     // its landing by the view's one exact test (history_diff_flag_on_playhead,
@@ -3891,8 +3903,8 @@ void GuiInputHandler::run_history_revert() {
     // landing (a 4.00 segment landing source 1003 at 250.75, so 251; 251
     // inverses to 1004, which the restored map lands at 251.75, so 252, while
     // the restored marker at 1003 lands at 251); the item's frame IS the
-    // restored marker's, so the reseat below lands the cursor through the
-    // same forward map and clamp the exit's scan compares
+    // restored marker's, so the re-land below lands the cursor through the
+    // same forward map and clamp the coincidence scan compares
     // (coincident_marker_at) and the scan finds it. Every other case keeps
     // the inverse.
     const int64_t playhead_source_frame = [&]() -> int64_t {
@@ -4027,74 +4039,98 @@ void GuiInputHandler::run_history_revert() {
     // that found nothing at all does — and no store bump either, the proposed
     // copy being discarded unread. (The stop above is the one effect that does
     // not wait — its own comment says why.)
-    if (changed) {
-        // THE INSTALL, the act's one live write: the proposed column moves into
-        // the store whole. THE ORDER IS ASCENDING BY CONSTRUCTION — the apply
-        // body erased rows and seated restores INSIDE their frame's run
-        // (apply_history_revert_column) — so the store's resting invariant
-        // needs no reorder pass here. markers_mut() is what
-        // bumps the generation, which is what the map memo and the flag cache
-        // read.
-        if (phase) {
-            app.phaseresetmarkers.markers_mut() =
-                std::move(proposed_phase.markers_mut());
-        } else {
-            app.warpmarkers.markers_mut() =
-                std::move(proposed_warp.markers_mut());
-        }
-        // THE LIVE SELECTION GOES, the wholesale-store-change convention (the
-        // load-in-place's own line, and the deletes'): it is a set of STORE
-        // indices, and this act inserts and removes under them. THE EXIT
-        // RE-ACQUIRES BY COINCIDENCE (architect 2026-12-17): the close below
-        // finds the live selection empty and selects the marker standing
-        // exactly on the playhead — the restored one where the view's focus
-        // was the restored item and the playhead stood on it, the instant
-        // above being that item's own frame, so the cursor stands on the
-        // restored marker's own landing (a warp revert in target view: the
-        // reseat below lands it there; in source view and on the phase
-        // column the map is unmoved and it stands there already) (the
-        // first in store where another marker shares that landing,
-        // coincident_marker_at) — no camera and no playhead move
-        // (close_history_mode, the rule).
-        selection.clear_selection();
-        if (phase) undo.push_undo_phase_reset(std::move(phase_pre));
-        else       undo.push_undo_warp(std::move(warp_pre));
-        undo.recompute_dirty();
-        // AND THE PLAYHEAD RE-LANDS ON ITS OWN INSTANT under a standing target
-        // view (2026-09-02): the warp arm has just rewritten the map the
-        // cursor's NUMBER was expressed in, and keeping that number would move
-        // the cursor in the music. THROUGH THE RESEAT and never a movement
-        // owner — an image moving out from under a resting cursor is a
-        // TRANSLATION, not a movement (the rule at Viewport::move_playhead_to,
-        // viewport.cpp). THE PHASE ARM IS CARVED OUT
-        // BY THE MAP: phase resets are no warp-map input, so a phase revert
-        // moves no image and the cursor's number still names the same instant;
-        // a reseat there would only pay the inverse's rounding for nothing.
-        // No kick of its own: the map is memoized on the warp store's
-        // generation, so the forward translation below already reads the
-        // rewritten map, and the close below invalidates the window whole.
-        if (!phase && app.active_audio_view == 'T') {
-            viewport.reseat_playhead_to(
-                source_frame_to_active_domain(app, audio,
-                                              playhead_source_frame));
-        }
-        target_render.trigger();
+    //
+    // THE VIEW CLOSES EITHER WAY, AND WHERE NOTHING CHANGED THAT IS THE WHOLE
+    // ACT — a subject of added flags with no live markers under them, the
+    // always-force rule's own quiet case. The act ran and answered; leaving
+    // the view standing would say it had not. The exit moves the lane, the
+    // view's items collapsing as the live flags expand, and the act's end
+    // seats the marker on the playhead (close_history_mode, the rule).
+    if (!changed) {
+        close_history_mode(/*lane_moves=*/true);
+        return;
     }
 
-    // THEN THE VIEW CLOSES, and the order is the whole reasoning: this act has
-    // just rewritten the very state the session's frozen now side was measured
-    // against, so every flag in the lane now describes a state that no longer
-    // exists — the load-in-place's own argument, applied to a narrower write.
-    // Closing AFTER the mutations is what lets the exit owner's own live-lane
-    // republish run over the FINISHED state — the view owns no navigation state
-    // and puts nothing back (close_history_mode), so the republish is the
-    // whole of what the order buys. It is also why the act needs no damage of its own:
-    // close_history_mode invalidates the window whole.
-    //
-    // IT CLOSES EVEN WHEN NOTHING CHANGED — a subject of added flags with no
-    // live markers under them, the always-force rule's own quiet case. The act
-    // ran and answered; leaving the view standing would say it had not.
-    close_history_mode(/*lane_moves=*/true);
+    // A REVERT THAT CHANGES THE STORE TAKES THE HISTORY VIEW'S LOAD IN
+    // PLACE'S ORDER AND ITS LANDING (architect 2026-12-30: "a held, undo,
+    // redo, reverse selection, and load in place, these are all the same
+    // concept. And a single undo, for that matter. They should all take the
+    // same behavior"): THE VIEW CLOSES FIRST, asking no lane motion, its lane
+    // captured ahead of the close (capture_flag_lane); then the store's
+    // write, the one undo entry and THE LANDING AS A REDO OF THAT ENTRY
+    // (Undo::land_load_in_place); and the lane's motion asked last, the
+    // view's items collapsing as the reverted flags expand
+    // (apply_recipe_in_place's own sequence, whose reasons are there). The
+    // close runs on the first line past the last refusal and the proposed
+    // store is built: `flags` and `subject` name the view's list, which the
+    // close empties, and nothing below reads them.
+    const std::shared_ptr<FlagLaneInk> lane_outgoing = capture_flag_lane(app);
+    close_history_mode(/*lane_moves=*/false);
+
+    // THE CORNERS SEAT, EVERY FLAG RECORD LANDS AND A SLIDE IN FLIGHT LANDS,
+    // as at a load (apply_recipe_in_place): the reverted flags come onto the
+    // lane in their state, and the restore's pairing is not asked, the live
+    // lane never having been on the glass under the view.
+    app.flag_corners.seat_all();
+    app.flag_widths.land_all();
+    land_canvas_slide(viewport);
+    // THE PICTURE BEFORE THE WRITE (Undo::read_restore_head), with the view
+    // down and ahead of the store's write, as the load reads it. ITS INSTANT
+    // IS THE ONE READ ABOVE (2026-12-17): the playhead's own, or the restored
+    // item's frame where the playhead stood on it.
+    Undo::RestoreHead head = undo.read_restore_head();
+    head.instant = playhead_source_frame;
+
+    // THE INSTALL, the act's one live write: the proposed column moves into
+    // the store whole. THE ORDER IS ASCENDING BY CONSTRUCTION — the apply
+    // body erased rows and seated restores INSIDE their frame's run
+    // (apply_history_revert_column) — so the store's resting invariant
+    // needs no reorder pass here. markers_mut() is what
+    // bumps the generation, which is what the map memo and the flag cache
+    // read.
+    if (phase) {
+        app.phaseresetmarkers.markers_mut() =
+            std::move(proposed_phase.markers_mut());
+    } else {
+        app.warpmarkers.markers_mut() =
+            std::move(proposed_warp.markers_mut());
+    }
+    // THE LIVE SELECTION GOES, the wholesale-store-change convention (the
+    // load-in-place's own line, and the deletes'): it is a set of STORE
+    // indices, and this act inserts and removes under them. The landing
+    // below selects what the act changed.
+    selection.clear_selection();
+    if (phase) undo.push_undo_phase_reset(std::move(phase_pre));
+    else       undo.push_undo_warp(std::move(warp_pre));
+    undo.recompute_dirty();
+
+    // THE SELECTION, THE PLAYHEAD AND THE CAMERA ARE A REDO'S OF THIS ACT'S
+    // OWN ENTRY (Undo::land_load_in_place, the rule there and at
+    // Undo::restore_visual_tail): the live markers the act put back or
+    // rewrote are selected, the playhead landed on the earliest, and the
+    // camera shows them with the places the act emptied — a marker it
+    // deleted cannot be selected, so its place is shown; where it only
+    // deleted, the camera shows those places and the act's end selects the
+    // marker standing on the playhead (settle_selection_on_playhead,
+    // architect 2026-12-17). THE PLAYHEAD'S INSTANT FIRST, under a standing
+    // target view, ON THE WARP ARM ALONE: the warp arm has just rewritten
+    // the map the cursor's NUMBER was expressed in, and keeping that number
+    // would move the cursor in the music — a TRANSLATION, not a movement
+    // (the restore's map-change re-land, Undo::reland_playhead_on). THE
+    // PHASE ARM IS CARVED OUT BY THE MAP: phase resets are no warp-map
+    // input, so a phase revert moves no image and the cursor's number still
+    // names the same instant; a re-land there would only pay the inverse's
+    // rounding for nothing. The exit of the view is a switch of picture, so
+    // a camera this landing moves stands at once (canvas_scroll.h's THE
+    // PICTURE IS THE SAME).
+    undo.land_load_in_place(head, /*reland_instant=*/!phase);
+    // THE LANE'S MOTION, asked after every write above and ahead of the
+    // kick, whose rebuild lays the reverted flags at the motion's first
+    // share (ask_flag_lane, app_state.h).
+    ask_flag_lane(app, lane_outgoing);
+    viewport.kick_waveform_sync();
+    viewport.invalidate_waveform_area();
+    target_render.trigger();
 }
 
 // Any text editor consuming printable keys — the settings prompt, the
@@ -5195,7 +5231,8 @@ void GuiInputHandler::apply_recipe_in_place(
     // the cursor and the camera into a domain the load changed is that
     // translation's own, Viewport::translate_playhead_to), the rows the load
     // changed in the column shown selected, the playhead landed on their
-    // focus and the camera brought onto them, the framer zooming out where
+    // focus and the camera brought onto them and the places the load
+    // emptied beside them, the framer zooming out where
     // they cannot fit; where the restore selects nothing (the load changed
     // nothing in the column shown, or only removed rows there) the camera
     // shows the places it emptied there (architect 2026-12-30; none emptied,
@@ -5207,7 +5244,7 @@ void GuiInputHandler::apply_recipe_in_place(
     // touched: the tab switch's restore clamps it on the way in
     // (active_views.cpp), the inventory at clamp_playhead_to_live_domain's
     // declaration.
-    undo.land_load_in_place(head);
+    undo.land_load_in_place(head, /*reland_instant=*/true);
     // THE LANE'S MOTION, where the caller captured the lane the glass shows
     // (the declaration's IT MOVES AS A RESTORE: the history view's two
     // roads): asked here, after every write of this body — the stores, the

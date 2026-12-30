@@ -2449,8 +2449,8 @@ struct FlagCornerMorphs {
 //     song's time on the moving picture, laid through the camera and the
 //     map each frame paints; the held column's Move rides the flight's own
 //     share instead (A MOVE, THE HOLD POSTURE). ONLY A SLIDE OF THE CANVAS
-//     COLUMN LANDS THEM (nothing enters after a switch of picture). A Move,
-//     an exit and an ask carry the act they were asked in (`act`, raised by
+//     COLUMN LANDS THEM (nothing enters after a switch of picture). A Move
+//     carries the act it was asked in (`act`, raised by
 //     each act's entry, 0 outside an act; FlagWidthMotions' struct comment
 //     names its readers).
 //   THE CAPACITY: kCapacity of each, FlagCornerMorphs' bound; an act that
@@ -2504,13 +2504,12 @@ struct FlagLaneInk {
     double      widest  = 0.0;
 };
 struct FlagWidthMotions {
-    // A MOVE, AN EXIT AND AN ASK CARRY `act`, THE ACT THEY WERE ASKED IN
+    // A MOVE CARRIES `act`, THE ACT IT WAS ASKED IN
     // (`act` below while it stands, 0 outside an act) — ITS READERS: a held
     // Move rides the flight of its own act alone (A MOVE, THE HOLD POSTURE;
-    // GuiInputHandler::step_flag_widths), an act's end settles its own
+    // GuiInputHandler::step_flag_widths), and an act's end settles its own
     // Moves under its blend (GuiInputHandler::end_camera_act,
-    // settle_map_blend), and a walk to a history's end holds its own
-    // records out of the lane while its steps run (Undo::walk_history).
+    // settle_map_blend).
     struct Enter {
         CueKey    key{};
         GuiSpring spring;
@@ -2518,7 +2517,6 @@ struct FlagWidthMotions {
     // AN ASK: the key an act asked to enter, read by the next pass.
     struct Ask {
         CueKey   key{};
-        uint64_t act = 0;
     };
     // AN EXIT: its listing and its marker's authored frame (the land rules'
     // terms and its place), `shown` the displayed place it stands at where
@@ -2530,7 +2528,6 @@ struct FlagWidthMotions {
         std::optional<double>        shown;
         GuiSpring                    spring;
         std::shared_ptr<FlagExitInk> ink;
-        uint64_t                     act = 0;
     };
     // A RESIZE: its flag's key, `from_w` the width it was last painted at
     // when the pass found its label changed (device px from its left edge),
