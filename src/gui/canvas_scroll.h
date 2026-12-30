@@ -518,8 +518,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // pointer's hooks carrying none): THE VALUE DRAG'S LIFT
 // (GuiInputHandler::lift_value_drag; his word 2026-12-25, of its re-land
 // paging: "that is a real use case, so good that it's fixed") — its commit's
-// tail is the tempo step's with the other hand, in both audio views, and the
-// contact has left —,
+// tail is the tempo step's with the other hand, in both audio views, or the
+// bound step's re-land in target view, and the contact has left —,
 // and THE EMPTY STRIP'S DOUBLE-TAP DROP
 // (GuiInputHandler::create_marker_at_empty_lane, at the second tap's
 // press; put to him: "The double tap's drop jumps the picture under the

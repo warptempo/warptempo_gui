@@ -1341,7 +1341,9 @@ struct GuiInputHandler {
     // tempo step's act's does; in source view, where no map moves the
     // picture, that camera flies by its own mark (architect 2026-12-29: a
     // flag found off screen at the lift of a drag that changed its tempo is
-    // centered there too). A bound's lift and an unchanged tempo run no tail.
+    // centered there too), and so does the one a bound's re-land moved, no
+    // map moving under a bound in target view either (Grid Iterations'). A
+    // lift that changed neither the tempo nor the bound asks no re-land.
     // A force-end (finalize_active_drags) runs the commit alone, bypassing
     // this wrapper — the let-go and the lift's own act —, and the blend's
     // step lands the hold at once; the close's act still stands around that

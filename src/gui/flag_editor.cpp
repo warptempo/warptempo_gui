@@ -451,9 +451,20 @@ void GuiFlagEditor::commit_iter_bound_edit() {
 
     // NO RENDER AND NO MAP REBUILD: a bracket is not a map input (excluded
     // from build_warp_frame_map and the render recipe alike), so the cell is
-    // the only thing that moved and the strip is the only damage.
+    // the only thing that changed and the strip is its damage.
     text_editor::deactivate(app.top_flag_editor);
     viewport.invalidate_top_strip();
+    // THE EDITED MARKER RE-LANDS, FOR THE KEEP-VISIBLE ALONE (architect
+    // 2026-12-29; the bound's step's own tail,
+    // GuiWarpMarkersOps::adjust_iter_bound_cents' head): it is the session's
+    // target, which is the focus with the playhead on it — the open
+    // single-selected and landed it (enter_iter_bound_edit), and nothing
+    // moves either under the modal editor. So the cursor is written the value
+    // it holds, on screen nothing moves, and a marker found off screen is
+    // centered, flying inside the commit command's act.
+    viewport.reseat_playhead_on_written_focus(source_frame_to_active_domain(
+        app, audio,
+        app.warpmarkers.markers()[static_cast<size_t>(idx)].time_frame));
 }
 
 // THE PHASE ARM OF THE BOUND COMMIT (2026-09-09). The contract is at the
@@ -566,10 +577,15 @@ void GuiFlagEditor::commit_phase_iter_bound_edit(int idx, MarkerCell side,
     app.phaseresetmarkers.markers_mut() = std::move(proposed);
 
     // NO RENDER AND NO MAP REBUILD: a bracket is not a position and not a map
-    // input, so the cell is the only thing that moved and the strip is the
-    // only damage.
+    // input, so the cell is the only thing that changed and the strip is its
+    // damage.
     text_editor::deactivate(app.top_flag_editor);
     viewport.invalidate_top_strip();
+    // THE EDITED RESET RE-LANDS, FOR THE KEEP-VISIBLE ALONE, the warp arm's
+    // own (architect 2026-12-29).
+    viewport.reseat_playhead_on_written_focus(source_frame_to_active_domain(
+        app, audio,
+        app.phaseresetmarkers.markers()[static_cast<size_t>(idx)].time_frame));
 }
 
 // THE PAYLOAD COMMIT'S JUDGMENT AND ITS WRITE, ON A STORE — ONE OWNER FOR ITS

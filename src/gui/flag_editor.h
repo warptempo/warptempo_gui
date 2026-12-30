@@ -136,9 +136,12 @@ struct GuiFlagEditor {
     // the pair is written through that column's one write site
     // (iter_bound_step_write / phase_iter_bound_step_write, so two zeroes
     // clear there too: an erase beside a zero bound is the blank). NOTHING
-    // ELSE MOVES: no undo entry, no dirty
+    // ELSE IS WRITTEN: no undo entry, no dirty
     // re-derive, no render — a bracket is outside the undo domain on both
-    // columns, so the strip's damage is the whole tail — the editor closing on
+    // columns. A COMMIT THAT CHANGED THE BOUND RE-LANDS THE EDITED MARKER for
+    // the keep-visible alone, as the bound's step does (architect 2026-12-29;
+    // GuiWarpMarkersOps::adjust_iter_bound_cents' head): on screen nothing
+    // moves, a marker found off screen is centered. The editor closes on
     // every path except the refusal.
     void commit_iter_bound_edit();
 

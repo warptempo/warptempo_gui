@@ -361,7 +361,8 @@ void GuiPhaseResetMarkersOps::delete_selected_phase_reset() {
 //
 // ITS FOCUS RE-LANDS AS THE WARP COLUMN'S DOES, IN BOTH AUDIO VIEWS, FOR THE
 // KEEP-VISIBLE ALONE (architect 2026-12-29, of the edits on the selected
-// marker, "so that it's not asymmetrical": Disable is the one key on both
+// marker, "so that it's not asymmetrical", and of this column's Disable
+// centering too, put to him: "1 good"; Disable is the one key on both
 // columns; the head of warpmarkers_ops.cpp). A reset is no input of the time
 // map, so its image stands in the song under its own Disable in either view
 // and nothing re-warps: this body kicks nothing, the cursor is written the
@@ -571,13 +572,17 @@ GuiOpRefusal GuiPhaseResetMarkersOps::nudge_selected_phase_resets(
 // bounds written through the one write site (phase_iter_bound_step_write) —
 // which is also where the step and the cell editor's commit meet one rule,
 // that a pair of two zeroes is the cleared bracket. AND NOTHING RENDERS AND
-// NOTHING MOVES: a bracket is not a position and not a map input, so there is
-// no trigger, no re-warp, no re-land and no sort — the reset stays exactly
+// THE RESET DOES NOT MOVE: a bracket is not a position and not a map input, so
+// there is no trigger, no re-warp and no sort — the reset stays exactly
 // where it is and only a SWEEP CELL ever displaces it. AND NOTHING IS
 // RECORDED (architect 2026-09-10, the warp twin's own ruling): no snapshot, no
 // undo entry, no coalesce verdict, no gesture stamp and no dirty re-derive —
-// the bracket is outside the undo domain on both columns — so the damage is
-// the marker lane's and that is the whole tail.
+// the bracket is outside the undo domain on both columns. SO THE TAIL IS TWO
+// THINGS: the marker lane's damage, and THE FOCUS'S RE-LAND FOR ITS
+// KEEP-VISIBLE ALONE (architect 2026-12-29, the warp twin's own; the rule,
+// the held run and the cost, the whole waveform area damaged at each step on
+// screen, at that head): on screen nothing moves, and a reset the step found
+// off screen is centered, flying inside the tap's act.
 
 GuiOpRefusal GuiPhaseResetMarkersOps::adjust_iter_bound_hops(
         MarkerCell side, int delta_hops) {
@@ -625,10 +630,14 @@ GuiOpRefusal GuiPhaseResetMarkersOps::adjust_iter_bound_hops(
         return std::nullopt;
     app.phaseresetmarkers.markers_mut() = std::move(proposed);
     // The marker lane repaints its cells — the store's generation moved, so
-    // the flag cache rebuilds under the top strip's damage. No waveform
-    // damage: a stem reads the class, and a bound changes no class; nothing
-    // moved, so no image moved.
+    // the flag cache rebuilds under the top strip's damage. The bound itself
+    // changes nothing of the waveform: a stem reads the class, and a bound
+    // changes no class; the reset did not move, so no image moved.
     viewport.invalidate_top_strip();
+    // The focus's re-land, for its keep-visible alone (the head).
+    viewport.reseat_playhead_on_written_focus(source_frame_to_active_domain(
+        app, audio,
+        app.phaseresetmarkers.markers()[static_cast<size_t>(f)].time_frame));
     return std::nullopt;
 }
 

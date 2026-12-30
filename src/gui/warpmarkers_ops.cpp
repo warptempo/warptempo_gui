@@ -1860,13 +1860,30 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
 // NOTHING
 // RENDERS: a bracket is not a map input (excluded from build_warp_frame_map
 // and from the render recipe alike, the flag editor's bracket-only commit
-// being the precedent), so there is no trigger, no target-view re-warp and
-// no re-land — the step is target-legal as the
+// being the precedent), so there is no trigger and no target-view re-warp —
+// the step is target-legal as the
 // bracket is.
+//
+// ITS FOCUS RE-LANDS ALL THE SAME, FOR THE KEEP-VISIBLE ALONE (architect
+// 2026-12-29, of a bound stepped on a marker panned off screen, whether it
+// follows the rule of the other edits, centered when found off screen: "2
+// agree."). The bracket moves no marker and no map, so the focus's image
+// stands: the cursor rests on it and is written the value it holds, the hold
+// posture's bit stands, on screen nothing moves, and a focus the step found
+// off screen is centered, flying inside the tap's act
+// (Viewport::reseat_playhead_on_written_focus; ONE METHOD OF PAGING,
+// viewport.cpp). UNDER A HELD UP / DOWN the first step that finds the focus
+// off screen flies it in as a tap does (GuiCameraFlight::found_write), and
+// the later steps, their entry reading that landing, find it on screen and
+// move nothing. THE COST, ACCEPTED, the tempo step's own
+// (warp_tempo_write_tail): on screen the reseat's no-scroll branch damages
+// the whole waveform area at each step. A step that writes nothing (a wall,
+// a tie follower's refusal) re-lands nothing.
 //
 // AND NOTHING IS RECORDED (architect 2026-09-10: "They just don't go in the
 // undo stack at all; they're considered transient by design"). The step writes
-// the store and damages the marker lane; there is no snapshot, no undo entry,
+// the store, damages the marker lane and asks the re-land above; there is no
+// snapshot, no undo entry,
 // no coalesce verdict, no gesture stamp and no dirty re-derive — the bracket
 // is outside the undo domain whole, and the mode it lives in freezes the
 // history while it stands (authoring_locked, app_state.h).
@@ -1983,10 +2000,16 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_iter_bound_cents(
         return std::nullopt;
     app.warpmarkers.markers_mut() = std::move(proposed);
     // The marker lane repaints its cells — the store's generation moved, so
-    // the flag cache rebuilds under the top strip's damage. No waveform
-    // damage: a stem reads the class, and a bound changes no class; no map
-    // moved, so no image moved.
+    // the flag cache rebuilds under the top strip's damage. The bound itself
+    // changes nothing of the waveform: a stem reads the class, and a bound
+    // changes no class; no map moved, so no image moved.
     viewport.invalidate_top_strip();
+    // The focus's re-land, for its keep-visible alone (the head: a focus
+    // found off screen is centered; the whole waveform area damaged where it
+    // stands on screen).
+    viewport.reseat_playhead_on_written_focus(source_frame_to_active_domain(
+        app, audio,
+        app.warpmarkers.markers()[static_cast<size_t>(f)].time_frame));
     return std::nullopt;
 }
 

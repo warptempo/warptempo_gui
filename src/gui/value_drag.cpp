@@ -329,9 +329,9 @@ void ValueDragOps::apply_motion(double mouse_y) {
     // below the crossing, the first up just past half a step above it. THE
     // DEAD BAND is half a step either side of the crossing, the tie going
     // to the lower; a hand wobbling inside it writes nothing. The tempo
-    // arm's cents, a warp bound's cents and a phase reset bound's hops all
-    // count so, in both audio views, so the hand's travel writes the same
-    // value whichever view shows it.
+    // arm's cents, in both audio views, and a warp bound's cents and a phase
+    // reset bound's hops, in target view, where alone the bounds stand (Grid
+    // Iterations', AppState::iteration_mode_enabled), all count so.
     // WHAT DIFFERS BETWEEN THE ARMS IS THE PICTURE ALONE: the tempo arm's
     // picture in target view stands at the real value between two cents —
     // "value drag should stretch the waveform continuously and then round
@@ -406,8 +406,9 @@ void ValueDragOps::apply_motion(double mouse_y) {
     // reads the reset's frame and the seed lattice, never a bracket); the
     // KEYS that read the value — the arrows at a bracket's wall, INHERIT at
     // a pass's freeze, a top-row key that asks the store — are the KEYS
-    // section's, published at the tick. AND NO MAP MOVES UNDER THESE ARMS:
-    // a bound writes none, and in source view no picture reads the tempo.
+    // section's, published at the tick. AND NO MAP MOVES THE PICTURE UNDER
+    // THESE ARMS: a bound, target view's alone, writes none, and in source
+    // view no picture reads the tempo.
     // THEY STAND UNDER THE DISPLAYED-BASIS FREEZE (value_drag_freezes and
     // displayed_basis_frozen, app_state.h, which argue it): the worker's
     // dispatch and its publication are shut for the drag's life, and the
@@ -449,12 +450,38 @@ void ValueDragOps::commit() {
     // and the next drag is armed as this one was.
     app.value_drag_lamp = false;
 
-    // A BOUND DRAG COMMITS NOTHING AT ALL: every write it made already stands
+    // A BOUND DRAG COMMITS NOTHING: every write it made already stands
     // in the store and already damaged its cues, a bracket pushes no undo
     // entry (the iteration lock's rule) and it changes no map, so there is no
-    // re-warp, no re-land, no dirty bit and no preview to trigger. The gesture
-    // simply ends.
-    if (st.cell == MarkerCell::Lower || st.cell == MarkerCell::Upper) return;
+    // re-warp, no dirty bit and no preview to trigger. WHAT ITS LIFT ASKS,
+    // WHERE THE BOUND STANDS CHANGED AGAINST THE BEGIN'S, IS THE PRESSED
+    // MARKER'S RE-LAND, FOR THE KEEP-VISIBLE ALONE (architect 2026-12-29, the
+    // bound's step's own tail with the other hand,
+    // GuiWarpMarkersOps::adjust_iter_bound_cents' head): the press landed the
+    // playhead on that marker, so the cursor is written the value it holds and
+    // on screen nothing moves, and a flag whose place stands off screen (a
+    // stem left of the window, grabbed by its cell) is centered, flying inside
+    // the lift's act (GuiInputHandler::lift_value_drag). A drag that came back
+    // to the begin's bound asks nothing.
+    if (st.cell == MarkerCell::Lower || st.cell == MarkerCell::Upper) {
+        const auto reland = [&](int64_t bound_now, int64_t source_frame) {
+            if (bound_now == st.start_value) return;
+            viewport.reseat_playhead_on_written_focus(
+                source_frame_to_active_domain(app, audio, source_frame));
+        };
+        const std::size_t idx = static_cast<std::size_t>(st.marker);
+        if (st.column == 'P') {
+            const std::vector<GuiPhaseResetMarker>& pv =
+                app.phaseresetmarkers.markers();
+            if (st.marker < 0 || idx >= pv.size()) return;
+            reland(phase_bound_now(pv[idx], st.cell), pv[idx].time_frame);
+        } else {
+            const std::vector<GuiWarpMarker>& mv = app.warpmarkers.markers();
+            if (st.marker < 0 || idx >= mv.size()) return;
+            reland(warp_bound_now(mv[idx], st.cell), mv[idx].time_frame);
+        }
+        return;
+    }
 
     // THE TEMPO ARM'S ONE ENTRY, THROUGH THE POINTER'S ONE COMMIT BODY
     // (warp_tempo_drag_commit, warpmarkers_ops.h, which the tempo drag's

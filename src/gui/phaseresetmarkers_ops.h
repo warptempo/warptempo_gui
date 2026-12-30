@@ -74,7 +74,9 @@ struct GuiPhaseResetMarkersOps {
     // coalescing kind and no dirty re-derive. Its write goes through phase_iter_bound_step_write
     // (app_state.h), which is where a pair landing on two zeroes clears back
     // to the blank bracket. It changes no map and no position: no render
-    // trigger, no re-land, no damage but the top strip's. Never stops
+    // trigger. A step that changed the bound re-lands its focus for the
+    // keep-visible alone, the warp twin's own: on screen nothing moves, a
+    // reset found off screen is centered (architect 2026-12-29). Never stops
     // playback, the warp twin's reason: a bracket is session-only iteration
     // state that changes nothing that plays, outside the marker mutations the
     // keyboard stop rule stops on (stop_playback_if_playing's declaration).

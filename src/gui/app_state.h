@@ -18771,9 +18771,9 @@ inline bool map_blend_hand_holds(const AppState& app) {
 // hand moves — and the freeze protects the SCREEN from the store: motion
 // damages the cues its step changed alone (the flag cache's rebuild in the
 // event, value_drag.cpp) and the flags keep sitting on the DISPLAYED basis.
-// ITS ARMS THAT STAND UNDER IT: EVERY ARM IN SOURCE VIEW, where no picture
-// reads the tempo, and THE TWO BOUND ARMS in both columns and both audio
-// views, a bound changing no map. The commit clears app.value_drag before
+// ITS ARMS THAT STAND UNDER IT: THE TEMPO ARM IN SOURCE VIEW, where no picture
+// reads the tempo, and THE TWO BOUND ARMS in both columns, target view's
+// alone (Grid Iterations'), a bound changing no map. The commit clears app.value_drag before
 // its tail, so whatever the tail rebuilds lands in the ordinary unfrozen
 // way, and a staged pair the deferral held promotes at the first frame that
 // carries the repair damage — the marker drag's own road out.

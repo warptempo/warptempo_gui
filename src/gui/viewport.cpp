@@ -597,21 +597,24 @@ int64_t centred_viewport_start(int64_t target, int64_t visible) {
 //     (above); and the target-view tempo drag ends with no keep-visible
 //     either (TempoDragOps). THE VALUE DRAG'S LIFT IS NO SUCH END: the pen
 //     sets a number there and the flag leaves the window as a side effect,
-//     so the lift of a drag that changed the tempo finds that flag and
-//     centers it (reseat_playhead, below, A DRAG'S END; a bound's lift and an
-//     unchanged tempo run no tail, ValueDragOps::commit).
+//     so the lift of a drag that changed the value, a tempo or an iteration
+//     bound, finds that flag and centers it (reseat_playhead, below, A DRAG'S
+//     END; an unchanged value asks no re-land, ValueDragOps::commit).
 //   * ONE RULE IN BOTH AUDIO VIEWS (architect 2026-12-29: "number 2 agree"),
 //     AND WHICH ACTS CENTER THE SELECTED MARKER, THE ONE STATEMENT: an edit
 //     that WRITES on it and re-lands — the Left / Right nudge, the tempo
 //     step, Disable, Toggle Inherit, the flag editor's changed commit, the
-//     label paste, the value drag's changed lift — centers it where it found
+//     label paste, AN ITERATION BOUND'S STEP AND ITS CELL'S CHANGED COMMIT on
+//     either column, the value drag's changed lift, the tempo's and a bound's
+//     — centers it where it found
 //     it off screen, and the playhead's own step centers the playhead so, in
 //     source view as in target view, though no image moves in the song in
-//     source view (the head of warpmarkers_ops.cpp). AN ITERATION BOUND'S
-//     STEP AND ITS CELL'S COMMIT RE-LAND NOTHING, on either column (the
-//     bounds are Grid Iterations', target view's alone,
-//     AppState::iteration_mode_enabled), and an edit that writes nothing (a
-//     wall, an unchanged commit) runs no tail: the camera stands.
+//     source view (the head of warpmarkers_ops.cpp). THE BOUNDS' ARE TARGET
+//     VIEW'S ALONE, the bounds being Grid Iterations'
+//     (AppState::iteration_mode_enabled), and no image moves under them there
+//     either (architect 2026-12-29, of a bound stepped on a marker panned off
+//     screen: "2 agree."). LEFT OUT is an edit that writes nothing (a
+//     wall, an unchanged commit): it runs no tail and the camera stands.
 //   * WHO CENTERS is stated once at land_subject, below (WHO CENTERS): this
 //     rule's found case beside the walk's landing, the restore, the
 //     centering acts and playback's camera, the launch's.
@@ -701,9 +704,10 @@ int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
 //
 // THE WRITE ALONE, WITH NO AUDITION END IN IT, and the callers who want it
 // that way are the ones whose write is NOT a movement (2026-08-19) —
-// TEN ROUTES (counted by route; the four tempo routes
-// share one body, warp_tempo_write_tail, so the bodies that call are
-// seven):
+// THIRTEEN ROUTES (counted by route; the four tempo routes
+// share one body, warp_tempo_write_tail, and the bound's step and its cell's
+// commit have one body a column, so the bodies that call are
+// twelve):
 //   * NINE MAP-CHANGE RE-LANDS, each in its edit's own tail: both arms of
 //     the Up/Down tempo cent step, the Left/Right nudge of target view
 //     (warpmarkers_ops.cpp) and the tempo Value
@@ -736,10 +740,18 @@ int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
 //     selection outright and so leave no focus at all, and what they follow
 //     into the new domain is the playhead's own musical instant, inverted to a
 //     source frame before the write.
-//   * AND ONE THAT CHANGES NO MAP: Ctrl+D on the phase-reset column
-//     (toggle_phase_reset_disabled, phaseresetmarkers_ops.cpp), through
-//     reseat_playhead_on_written_focus too, in both audio views — no input
-//     of the time map, so the image stands and only the keep-visible acts.
+//   * AND FOUR THAT CHANGE NO MAP, through
+//     reseat_playhead_on_written_focus too — no input
+//     of the time map, so the image stands and only the keep-visible acts:
+//     Ctrl+D on the phase-reset column
+//     (toggle_phase_reset_disabled, phaseresetmarkers_ops.cpp), in both audio
+//     views; and, in target view alone, THE THREE WRITES OF AN ITERATION
+//     BOUND (Grid Iterations', either column; architect 2026-12-29): its
+//     step (GuiWarpMarkersOps::adjust_iter_bound_cents,
+//     GuiPhaseResetMarkersOps::adjust_iter_bound_hops), its cell editor's
+//     commit (GuiFlagEditor::commit_iter_bound_edit,
+//     commit_phase_iter_bound_edit) and its value drag's lift
+//     (ValueDragOps::commit's bound arm).
 //   * THE UNDO/REDO RESTORE'S RE-LAND is NOT here: it takes
 //     translate_playhead_to below, because the keep-visible edge-align here
 //     would scroll the camera to an offscreen playhead's old instant, and the
@@ -784,14 +796,22 @@ void Viewport::reseat_playhead_to(int64_t new_sample) {
 // MOVE ACROSS THE RESEAT, so a playhead that did not rest on the focus and
 // is brought to it puts the bit out too, as a movement does.
 // ITS CALLERS, THE ONE ENUMERATION — the writes made on the marker
-// itself, EACH ASKING IT IN BOTH AUDIO VIEWS (architect 2026-12-29): the
+// itself, EACH ASKING IT IN EVERY AUDIO VIEW IT IS MADE IN (architect
+// 2026-12-29). In both: the
 // tempo step, Up and Down, singleton and group, and the value
-// drag's lift (warp_tempo_write_tail's OutWhereTheImageMoves), Disable and
+// drag's lift on a tempo (warp_tempo_write_tail's OutWhereTheImageMoves),
+// Disable and
 // Toggle Inherit (warpmarkers_ops.cpp), the flag editor's commit, the
 // label paste among it (flag_editor.cpp), and THE PHASE RESET'S DISABLE
-// (toggle_phase_reset_disabled, phaseresetmarkers_ops.cpp), no map write.
+// (toggle_phase_reset_disabled, phaseresetmarkers_ops.cpp), no map write. In
+// target view alone, Grid Iterations' (AppState::iteration_mode_enabled), no
+// map writes either: AN ITERATION BOUND'S STEP on either column
+// (adjust_iter_bound_cents, adjust_iter_bound_hops), ITS CELL EDITOR'S COMMIT
+// (commit_iter_bound_edit, commit_phase_iter_bound_edit) and THE VALUE DRAG'S
+// LIFT ON A BOUND (ValueDragOps::commit).
 // WHERE NO IMAGE CAN MOVE — source view, the identity domain, for every one
-// of them, and a phase reset's in either view, being no input of the time
+// made there, and in either view a phase reset's Disable and a bound's three
+// writes, being no input of the time
 // map — the cursor is written the value it holds, so the test never puts
 // the bit out and THE KEEP-VISIBLE IS THE WHOLE OF THE ACT: a focus on
 // screen moves nothing, one found off screen is centered (ONE METHOD OF
@@ -843,13 +863,15 @@ void Viewport::reseat_playhead_on_written_focus(int64_t image) {
 // drag, which are `placed` and never ask) it is the cursor before this
 // body's write on the camera this body finds: nothing has written either
 // since the picture was decided on. THE ONE DRAG COMMIT THAT RESEATS (the
-// value drag's, through its tempo arm's tail, in both audio views) ALSO RUNS
+// value drag's, through its tempo arm's tail in both audio views and its
+// bound arms' re-land in target view) ALSO RUNS
 // ON A FORCE-END (finalize_active_drags),
 // on the side its caller stands: inside the close's act, outside any act
 // from a resize, the history view's asynchronous close and a file drop's
 // take; either way the cursor already stands on the subject's place (the
-// drag's tow in target view, the arming press's land in source view, where no
-// image moves), so it is read as the side it runs on says. THE CURSOR
+// tempo arm's tow in target view, the arming press's land where no
+// image moves, in source view and under a bound), so it is read as the side
+// it runs on says. THE CURSOR
 // BEFORE IS THE SUBJECT'S PLACE BEFORE IN EVERY ROUTE BUT THE PEN'S
 // PLACEMENTS, EACH BY ITS OWN REASON, THE ONE ENUMERATION:
 //   * THE ARROW'S PLAYHEAD STEP (move_playhead_to): the subject is the
@@ -865,8 +887,9 @@ void Viewport::reseat_playhead_on_written_focus(int64_t image) {
 //     as it stood is the cursor;
 //   * THE RESEATS ONTO A FOCUS'S IMAGE (the tempo step, singleton and
 //     group, Disable on either column, Toggle Inherit, the flag
-//     editor's commit and the label paste, in both audio views, and the
-//     target-view nudge; the value drag's lift is the
+//     editor's commit and the label paste, in both audio views, and, in
+//     target view alone, the nudge and an iteration bound's step and its
+//     cell's commit on either column; the value drag's lift is the
 //     drag's end, next) AND THE POSITION NUDGE'S FOLLOW
 //     (finish_position_nudge, through move_playhead_to): the subject is the
 //     focus, AND THE PLAYHEAD RESTS ON IT — the main page holds no
@@ -877,12 +900,12 @@ void Viewport::reseat_playhead_on_written_focus(int64_t image) {
 //     a 2+ nudge collapses and lands first), so the cursor before the write
 //     is the focus's own image under the map as it stood, to the frame;
 //   * A DRAG'S END (the value drag's lift alone, and only of a drag that
-//     changed the tempo; a marker drag's end takes
+//     changed the tempo or the bound; a marker drag's end takes
 //     no reseat, seat_playhead_on_drag_end): the cursor already stands on
-//     the pressed flag's place — towed there in target view
-//     (tow_playhead_to), landed there by the press in source view, where no
-//     image moves —, so before and after are one place and a flag
-//     let go off screen (a stem that stood left of the window; in target
+//     the pressed flag's place — towed there by the tempo arm in target view
+//     (tow_playhead_to), landed there by the press where no image moves, in
+//     source view and under a bound —, so before and after are one place and
+//     a flag let go off screen (a stem that stood left of the window; in target
 //     view a flag the pen's own tempo rode off it) is FOUND there, and
 //     centered.
 void Viewport::reseat_playhead(int64_t new_sample, bool own_columns,

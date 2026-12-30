@@ -87,15 +87,17 @@ struct GuiTargetRender;
 // either). THE BOUND ARM PUSHES NOTHING AT ALL: a
 // bracket is outside the undo
 // domain whole (the iteration lock's own rule), so a bound drag is a session
-// act from end to end.
+// act from end to end; what the commit asks for it is the pressed marker's
+// re-land (below).
 //
 // THE COUNT IS READ OFF THE HAND'S VERTICAL TRAVEL ALONE, AND IT IS ONE
 // COUNT FOR THE WHOLE GESTURE (architect 2026-12-25: one count for every arm
 // of the value drag; stated at ValueDragOps::apply_motion): every arm, the
-// tempo's and the two bounds', in both columns and both audio views, takes
-// the step NEAREST the hand's real travel, a tie to the lower, so every
+// tempo's in both audio views and the two bounds' in both columns (in target
+// view alone, the bounds Grid Iterations', AppState::iteration_mode_enabled),
+// takes the step NEAREST the hand's real travel, a tie to the lower, so every
 // value drag's first step comes half a step from the crossing and the
-// store's number is the same whichever view shows the drag. The arms differ
+// tempo's number is the same whichever view shows the drag. The arms differ
 // in the picture alone: the tempo arm's in target view stands at the real
 // value between two cents; a bound has no picture to stand between two
 // values, so it shows whole steps.
@@ -160,13 +162,16 @@ struct GuiTargetRender;
 //     where the last motion's mix was painted, a camera the tail moved
 //     riding it. A force-end runs the commit alone, outside the lift's
 //     wrapper, and the blend's step lands the hold at once.
-// IN SOURCE VIEW NO PICTURE READS THE TEMPO, AND A BOUND MOVES NO MAP IN
-// EITHER VIEW: those arms' motions damage the cues their step changed and
-// nothing else, under the displayed-basis freeze (apply_motion's tail). THE
-// TEMPO ARM'S LIFT ASKS THE PAGE IN SOURCE VIEW TOO (architect 2026-12-29):
+// IN SOURCE VIEW NO PICTURE READS THE TEMPO, AND A BOUND, WHICH STANDS IN
+// TARGET VIEW ALONE, MOVES NO MAP: those arms' motions damage the cues their
+// step changed and
+// nothing else, under the displayed-basis freeze (apply_motion's tail). THEIR
+// LIFT ASKS THE PAGE TOO (architect 2026-12-29):
 // a pressed flag whose place stands off screen at the lift of a drag that
-// changed its tempo is centered there, flying, as in target view (the
-// commit's tail, warp_tempo_write_tail).
+// changed its value is centered there, flying, as under the tempo arm in
+// target view — the tempo arm's in source view through the commit's tail
+// (warp_tempo_write_tail), a bound's through its own re-land in the commit
+// (Viewport::reseat_playhead_on_written_focus).
 //
 // WHAT THE TWO TEMPO GESTURES OF THE POINTER SHARE (the tempo drag,
 // tempo_drag.h, writes the tempo of the marker BEFORE the pressed one, its
@@ -209,7 +214,8 @@ struct ValueDragOps {
     // real value (the head's THE TEMPO ARM IN TARGET VIEW).
     void apply_tempo_motion(double steps);
     // End the gesture, pushing the tempo arm's one undo entry iff the
-    // marker's tempo pair moved (the rule is above), and SPEND THE LAMP
+    // marker's tempo pair moved (the rule is above), re-landing the pressed
+    // marker where the drag changed its value, and SPEND THE LAMP
     // (AppState::value_drag_lamp, 2026-10-11) — a drag began, so the one-shot
     // goes dark (under grid iterations nothing is spent: the mode arms every
     // drag, value_drag_armed). Called by the release, by the lost-button arm and by the

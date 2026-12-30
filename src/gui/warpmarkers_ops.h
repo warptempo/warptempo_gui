@@ -251,8 +251,11 @@ struct GuiWarpMarkersOps {
     // dirty re-derive — the iteration bracket is outside the undo domain.
     // Its write goes through iter_bound_step_write (app_state.h),
     // which is where a pair landing on two zeroes clears back to the blank
-    // bracket. It changes no map: no render trigger, no re-land, no
-    // target-view refusal — a bracket is target-legal. Never stops playback:
+    // bracket. It changes no map: no render trigger, no
+    // target-view refusal — a bracket is target-legal. A step that changed
+    // the bound re-lands its focus for the keep-visible alone: on screen
+    // nothing moves, a focus found off screen is centered (architect
+    // 2026-12-29; the definition's head). Never stops playback:
     // a bracket is session-only iteration state, no map or render input, so
     // the step changes nothing that plays and stands outside the marker
     // mutations the keyboard stop rule stops on (stop_playback_if_playing's

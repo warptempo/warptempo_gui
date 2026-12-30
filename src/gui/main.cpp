@@ -2235,12 +2235,13 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // THE GATE IS THE DISPLAYED-BASIS FREEZE'S LIVE-TOTAL TWIN FOR THE
         // VALUE DRAG THAT STANDS UNDER IT (value_drag_freezes, app_state.h,
         // the one term of both; 2026-09-10): a drag whose picture stands
-        // through the gesture — every arm in source view, the two bound
-        // arms — is never clamped into, since a synchronous clamp+rebuild
+        // through the gesture — the tempo arm in source view, and the two
+        // bound arms, target view's alone — is never clamped into, since a
+        // synchronous clamp+rebuild
         // mid-drag would move the picture under a hand whose gesture's rule
         // is "a step repaints the cues it changed and nothing else"
-        // (value_drag.cpp). NEITHER OF THOSE ARMS MOVES THE LIVE TOTAL
-        // TODAY (source view's domain is the identity's, and a bound writes
+        // (value_drag.cpp). NONE OF THOSE ARMS MOVES THE LIVE TOTAL
+        // (source view's domain is the identity's, and a bound writes
         // no map), so the gate defers nothing in fact and stands as the
         // freeze's statement on this side; the commit clears app.value_drag
         // and the first tick after the release reads the total as ever.

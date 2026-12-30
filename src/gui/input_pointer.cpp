@@ -4212,8 +4212,9 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
     if (app.value_drag.active) {
         // THE VALUE DRAG'S OWN END, beside the marker drag's below and on the
         // same rule: the release commits what the motion wrote — the tempo
-        // arm's one undo entry, or nothing at all on a bound — and in target
-        // view the picture glides from the mix the pen held to the live
+        // arm's one undo entry, or none on a bound —, a pressed flag
+        // standing off screen is centered where its value changed, and in
+        // target view the picture glides from the mix the pen held to the live
         // map, the nearest cent's (lift_value_drag, canvas_scroll.cpp).
         lift_value_drag();
         return;

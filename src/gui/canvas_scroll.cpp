@@ -2837,10 +2837,11 @@ void GuiInputHandler::lift_tempo_drag() {
 // live zoom, which no drag writes. WHAT THE ACT'S END READS: the gesture
 // has ended — the commit clears app.value_drag ahead of its tail —, so no
 // freeze stands and no hand holds the share. A lift that moved no map the
-// picture reads starts no blend: a bound's drag, which moves no camera
-// either, and a drag in source view, WHERE THE COMMIT'S TAIL MAY STILL
+// picture reads starts no blend: a bound's drag, and a drag in source view,
+// WHERE THE COMMIT'S RE-LAND MAY STILL
 // CENTER THE FLAG (architect 2026-12-29: its place found off screen, a stem
-// left of the window grabbed by its label): the picture is the one the act
+// left of the window grabbed by its label or its cell): the picture is the
+// one the act
 // began on, so that camera flies by its own mark (end_camera_act's
 // `by_marks`), the flight the playhead's own step off screen takes there. A
 // riding drag brought back to the
