@@ -25,14 +25,14 @@
      every mtrl_slider_tick_min_spacing, 8 dp, of the track between its
      first and last stop (BaseSlider.updateTicksCoordinates,
      getMaxTickCount; Material Components 1.14.0, read). The playback
-     trim's 61 stops lie 1088 dp apart end to end on the tablet (the
+     trim's 31 stops lie 1088 dp apart end to end on the tablet (the
      1104 dp column less the 8 dp from each end of the track to its
-     outermost stop), 18 dp a stop, where the limit would be 137: 61 dots
-     of 4 dp (trackStopIndicatorSize), about 14 dp of track between two.
+     outermost stop), 36 dp a stop, where the limit would be 137: 31 dots
+     of 4 dp (trackStopIndicatorSize), about 32 dp of track between two.
      The one the handle stands on is not drawn (a dot inside the handle's
      gap is skipped, BaseSlider.drawTicks and isOverlappingThumb: 8 dp of
      gap and half the handle, 10 dp, to each side), so its neighbors,
-     18 dp off, always are.
+     36 dp off, always are.
 
      THE TRACK'S TWO ENDS STAND ON THE ROW'S TEXT COLUMN, left and right
      alike, so THE VIEW OVERHANGS THE COLUMN BY 14 dp AT EACH SIDE, a

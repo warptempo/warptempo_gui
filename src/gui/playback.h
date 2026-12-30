@@ -16,7 +16,7 @@
 //
 // THE DEVICE CARRIES ONE VOICE, the engine's own, AT 0 dB PLUS THE PLAYBACK
 // TRIM OF THE BLUETOOTH OUTPUT IT SOUNDS THROUGH (architect 2026-12-29: one
-// gain, 0.0 down to -6.0 dB, multiplied into each block the engine sounds;
+// gain, 0.0 down to -3.0 dB, multiplied into each block the engine sounds;
 // THE OUTPUT AND ITS TRIM, at GuiPlayback::OutputAsks below), clipped to
 // [-1, 1] on every callback, playing or silent (playback_common.h's head).
 //

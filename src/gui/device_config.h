@@ -82,7 +82,7 @@
 //                            `<key>:<trim>` entries, `454E:-1.5`: the
 //                            output's key (THE OUTPUT'S KEY below, the last
 //                            two bytes of its address, no name) and its
-//                            trim, one of the 60 words `-6.0` to `-0.1`
+//                            trim, one of the 30 words `-3.0` to `-0.1`
 //                            (parse_playback_trim below, where the range and
 //                            its reason are stated), held as whole tenths of
 //                            a dB. AN OUTPUT WITH NO ENTRY IS AT 0.0, and an
@@ -475,18 +475,21 @@ inline std::optional<int> parse_frame_beat(std::string_view v) {
 
 // ONE TRIM'S GRAMMAR (architect 2026-12-29) — the one owner the list's
 // grammar below and the settings page's slider read (format_playback_trim,
-// parse_playback_trim): A DECIMAL IN dB FROM -6.0 TO 0.0 IN STEPS OF 0.1,
+// parse_playback_trim): A DECIMAL IN dB FROM -3.0 TO 0.0 IN STEPS OF 0.1,
 // ONE SPELLING, THE WRITER'S: one digit, the point, one digit, a `-` ahead
-// of every value under zero and of no other — `0.0`, `-0.1` ... `-6.0`, 61
+// of every value under zero and of no other — `0.0`, `-0.1` ... `-3.0`, 31
 // words, the slider's stops (`0.0` the one the file never spells: the
 // list's grammar, below). No `+`, no `-0.0`, no second digit either side of
 // the point, no space: the reader admits exactly what the writer spells.
-// THE RANGE SPANS ONE
-// STEP OF THE COARSEST VOLUME CONTROL HE TRIMS UNDER (architect 2026-12-29:
-// the trim's two uses, "the in-between spot between knob 29 and 30 in my
-// Honda 21 Accord" and his AirPods Pro at "max, then ... down to 6 clicks
-// on my Galaxy Tab"; one click of the tablet's media volume is about 3 dB,
-// which 6 dB spans with room), and kPlaybackTrimMinTenths below is its one
+// THE RANGE SPANS MORE THAN ONE STEP OF THE CAR'S VOLUME KNOB (architect
+// 2026-12-30: "we also reduce the playback gain range to -3db. I tested it
+// in the car, and 3dB is larger than the incremental step of the volume
+// knob. And since we've decoupled the AirPods from the car, we no longer
+// need the fine grain tuning to go all the way down to -6 dB."), which is
+// the whole of the trim's use there, "the in-between spot between knob 29
+// and 30 in my Honda 21 Accord" (architect 2026-12-29); each output having a
+// trim of its own, the headphones' coarser clicks ask nothing of the range.
+// kPlaybackTrimMinTenths below is its one
 // owner: the reader, the writer's belt and the slider's stops all read it
 // (settings_slider_stops, settings_editor.cpp). THE VALUE IS HELD AS
 // WHOLE TENTHS OF A dB, an int from kPlaybackTrimMinTenths to
@@ -496,7 +499,7 @@ inline std::optional<int> parse_frame_beat(std::string_view v) {
 // (playback_set_trim, playback_common.cpp), and that gain is a float the
 // audio thread holds against the one it last applied
 // (playback_trim_block).
-inline constexpr int kPlaybackTrimMinTenths = -60;
+inline constexpr int kPlaybackTrimMinTenths = -30;
 inline constexpr int kPlaybackTrimMaxTenths = 0;
 // The word of `tenths`, a value inside the range by the reader's own
 // admission (every value the struct holds came through parse_playback_trim
@@ -587,7 +590,7 @@ inline std::string playback_output_key_of_address(std::string_view address) {
 inline constexpr const char* kPlaybackTrimsGrammarReason =
     "must be empty or key:trim entries, comma-separated, sorted by key, each "
     "key four upper-case hex digits and at most once, each trim a level in "
-    "dB from -6.0 to -0.1 with one digit after the point";
+    "dB from -3.0 to -0.1 with one digit after the point";
 inline std::string format_playback_trims(const PlaybackTrims& trims) {
     std::string s;
     for (const auto& [key, tenths] : trims) {

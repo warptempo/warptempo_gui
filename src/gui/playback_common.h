@@ -48,7 +48,7 @@
 // the engine are untouched ... the voice is now 0 dB plus this trim.
 // Purpose: car knob at 30, trimmed down by ear."): the render body writes
 // every sample as it is, and the trim — the one of the Bluetooth output the
-// stream stands on, `playback_trims`, 0.0 down to -6.0 dB (device_config.h),
+// stream stands on, `playback_trims`, 0.0 down to -3.0 dB (device_config.h),
 // 0.0 on every other output (playback.h's THE OUTPUT AND ITS TRIM) — is ONE
 // GAIN multiplied into the block
 // that body wrote, just ahead of the clip (playback_trim_block below, where
@@ -502,7 +502,7 @@ void playback_level_trim(GuiPlaybackState& state);
 // from the applied gain to the published one across its frames, its last
 // frame standing at the new gain, which the next block goes on at — so a
 // trim moved while it sounds never steps the waveform (a tap on the slider's
-// track can move it 6 dB at once). A gain published between two plays of
+// track can move it 3 dB at once). A gain published between two plays of
 // one stream is met by the next play's first block, which ramps the same
 // way; a new stream starts leveled (playback_level_trim). It reads no
 // sample of the bound buffer (the block is the output's own), which is what
