@@ -827,7 +827,9 @@ bool apply_iter_tie(std::vector<GuiM>& v, const std::set<int>& selected,
 //
 // THE DAMAGE IS THE TOP STRIP'S ALONE: the cells' numbers and their grey are
 // all that moved, the store's generation carrying the flag cache's rebuild. No
-// map input changed, so no image and no render.
+// map input changed, so no image and no render. ITS CAMERA SHOWS THE
+// SELECTION IT TIED OR UNTIED (architect 2026-12-30; the body's tail), a
+// camera that moves paying its own damage and rebuild.
 void GuiInputHandler::run_iter_tie_toggle() {
     const IterTieVerdict verdict = iter_tie_toggle_verdict(app);
     if (verdict.refusal) {
@@ -853,7 +855,29 @@ void GuiInputHandler::run_iter_tie_toggle() {
         changed = apply_iter_tie(proposed, app.selected_markers, untie);
         if (changed) app.warpmarkers.markers_mut() = std::move(proposed);
     }
-    if (changed) viewport.invalidate_top_strip();
+    if (!changed) return;
+    viewport.invalidate_top_strip();
+    // THE CAMERA SHOWS WHAT THE TIE WAS MADE ON (architect 2026-12-30, every
+    // act that has a subject brings it on screen centered, the tie toggle
+    // as an edit over a group). The subject is the
+    // selection the press tied or untied. ONE MARKER re-lands as a bound's
+    // step does, for the keep-visible alone (Viewport::
+    // reseat_playhead_on_written_focus: no image moves, a tie being no map
+    // input, so the cursor is written the value it holds; on screen nothing
+    // moves, found off screen it is centered). TWO OR MORE take the group's
+    // camera, the restore's answer over their range (reland_written_group,
+    // input_handler.h, the rule). The selection, the focus and the playhead
+    // stand either way.
+    std::vector<int> tied;
+    const int n = active_marker_count(app);
+    for (const int idx : app.selected_markers)
+        if (idx >= 0 && idx < n) tied.push_back(idx);
+    const int f = app.last_selected_marker;
+    if (tied.size() >= 2)
+        reland_written_group(app, audio, viewport, tied);
+    else if (f >= 0 && f < n)
+        viewport.reseat_playhead_on_written_focus(source_frame_to_active_domain(
+            app, audio, active_marker_time_frame(app, f)));
 }
 
 // -- THE HISTORY MODE'S OWN KEYS AND ITS ONE KEYBOARD ALLOWLIST -------------
@@ -5173,7 +5197,9 @@ void GuiInputHandler::apply_recipe_in_place(
     // changed in the column shown selected, the playhead landed on their
     // focus and the camera brought onto them, the framer zooming out where
     // they cannot fit; where the restore selects nothing (the load changed
-    // nothing in the column shown, or only removed rows there) no camera,
+    // nothing in the column shown, or only removed rows there) the camera
+    // shows the places it emptied there (architect 2026-12-30; none emptied,
+    // no camera),
     // and the act's end seats the marker standing on the playhead as a view
     // switch selects it, as a redo of the entry does (Undo::
     // restore_visual_tail's empty arm; settle_selection_on_playhead,

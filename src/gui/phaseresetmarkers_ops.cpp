@@ -1,6 +1,8 @@
 #include "phaseresetmarkers_ops.h"
 
 #include "audio.h"
+#include "input_handler.h"  // the group's camera (reland_written_group,
+                            // show_subject_places)
 #include "notifications.h"  // kMarkerNudgeOffEdgeCard, kMarkerDropOffEdgeCard
 #include "position_nudge.h"  // the shared position-nudge flesh (prologue,
                                   // step, commit tail) + the movement doctrine
@@ -317,6 +319,11 @@ void GuiPhaseResetMarkersOps::delete_selected_phase_reset() {
     // delete's clause: past both returns, ahead of the first removal.
     playback_lifecycle.stop_playback_if_playing();
     std::vector<GuiPhaseResetMarker> pre_state = app.phaseresetmarkers.markers();
+    // THE PLACES THE DELETE EMPTIES, its camera's subject (the tail below).
+    std::vector<int64_t> emptied;
+    emptied.reserve(live_idx.size());
+    for (int idx : live_idx)
+        emptied.push_back(pre_state[static_cast<size_t>(idx)].time_frame);
     // Descending order so earlier indices stay valid (live_idx is ascending —
     // app.selected_markers is an ordered set and the skip above preserves it).
     for (auto it = live_idx.rbegin(); it != live_idx.rend(); ++it) {
@@ -345,6 +352,14 @@ void GuiPhaseResetMarkersOps::delete_selected_phase_reset() {
                                /*touched_live=*/{});
     undo.recompute_dirty();
     viewport.invalidate_waveform_area();
+    // DELETE CENTERS THE PLACE IT EMPTIES, the warp delete's clause (architect
+    // 2026-12-30; delete_selected_body, warpmarkers_ops.cpp, the rule): the
+    // group's camera over the places removed, in both audio views — on
+    // screen nothing moves; found off screen, centered, flying; several, their
+    // range as a restore's. A reset is no input of the time map, so nothing
+    // re-warps and NO CURSOR IS WRITTEN in either view: the playhead stands
+    // where it stood.
+    show_subject_places(app, audio, viewport, emptied);
     target_render.trigger();
 }
 
@@ -395,10 +410,20 @@ void GuiPhaseResetMarkersOps::toggle_phase_reset_disabled() {
     undo.recompute_dirty();
     viewport.invalidate_waveform_area();
     // The focus's re-land (the head): the land's own image of it, a selection
-    // resting without a focus skipping it, as on the warp column.
+    // resting without a focus skipping it, as on the warp column. A GROUP IS
+    // ONE SUBJECT (architect 2026-12-30): two resets or more written take the
+    // group's camera, the restore's answer over their range, the playhead
+    // and the hold the focus's as ever (reland_written_group,
+    // input_handler.h, the rule).
     const auto& tv_post = app.phaseresetmarkers.markers();
     const int f = app.last_selected_marker;
-    if (f >= 0 && f < static_cast<int>(tv_post.size()))
+    std::vector<int> written;
+    for (int idx : app.selected_markers)
+        if (idx >= 0 && idx < static_cast<int>(tv_post.size()))
+            written.push_back(idx);
+    if (written.size() >= 2)
+        reland_written_group(app, audio, viewport, written);
+    else if (f >= 0 && f < static_cast<int>(tv_post.size()))
         viewport.reseat_playhead_on_written_focus(
             source_frame_to_active_domain(app, audio, tv_post[f].time_frame));
     target_render.trigger();

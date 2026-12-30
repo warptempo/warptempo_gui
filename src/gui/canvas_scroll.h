@@ -462,13 +462,17 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //     landing owners that land a subject: Viewport::land_subject — the walk,
 //     the restore (a Load in Place's landing among it), the drop's
 //     landing, the skips' (Go to Start and Go to End, whose camera is the
-//     walk's, architect 2026-12-18) —, center_viewport_on_playhead — `c` —,
+//     walk's, architect 2026-12-18), and the restore's answer asked by an
+//     edit over a group, by a delete of the places it emptied and by an
+//     undo's or a redo's step of those it emptied (architect 2026-12-30;
+//     show_subject_places, input_handler.h) —, center_viewport_on_playhead — `c` —,
 //     the reseat's keep-visible
 //     edge-align — a step that pages, an edit that finds its marker off
 //     screen, in either audio view (architect 2026-12-29) —,
 //     apply_zoom_change — `c` —,
 //     apply_zoom_to_start — the span framer: a
-//     preset's apply, a group restore's zoom-out — and A MOVING FLAG'S
+//     preset's apply, the zoom-out of a group restored, written or deleted
+//     that cannot fit — and A MOVING FLAG'S
 //     HELD COLUMN, Viewport::hold_subject_column_after_nudge asked to fly by
 //     the marker nudge and by the undo / redo singleton restore of the
 //     marker the playhead stood on (Undo::restored_focus_stood; the rule at
@@ -786,7 +790,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // or the stepped playhead carried past an edge: Viewport's ONE METHOD OF
 // PAGING, the carried placement). NOT PACED: a step that FOUND its subject
 // off screen (GuiCameraFlight::found_write: its centering is a tap's
-// flight on the spring); the playhead's held column, an at-once write
+// flight on the spring; a group step's landing of its range among it,
+// centered or zoomed out, reland_written_group); the playhead's held column, an at-once write
 // (WHICH MOVES); and a period never sent (act_is_paced_run_step). OVER A
 // SPRING'S FLIGHT IN THE AIR (a found step's centering, a tap's tail the run
 // begins inside) NO STEP TOUCHES THE SPRING: a step that moves its camera
@@ -1137,7 +1142,9 @@ struct GuiCameraFlight {
     bool          at_once_write  = false;
     // THE ACT'S THIRD MARK: ITS KEEP-VISIBLE FOUND ITS SUBJECT OFF SCREEN
     // (Viewport::reseat_playhead's found branch, ONE METHOD OF PAGING,
-    // viewport.cpp) and centered it. Lowered with the two above, and by
+    // viewport.cpp) and centered it, OR AN EDIT OVER A GROUP FOUND ITS RANGE
+    // NOT WHOLLY ON SCREEN and landed it (reland_written_group,
+    // input_handler.cpp; architect 2026-12-30). Lowered with the two above, and by
     // the held column's write, the last word over that centering
     // (Viewport::hold_subject_column_after_nudge); read at the act's end,
     // where a run's step that found its subject does not pace its camera (A

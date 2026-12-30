@@ -1,6 +1,8 @@
 #include "warpmarkers_ops.h"
 
 #include "audio.h"
+#include "input_handler.h"   // the group's camera (reland_written_group,
+                             // show_subject_places)
 #include "position_nudge.h"  // the shared position-nudge flesh (prologue,
                                   // step, commit tail) + the movement doctrine
 #include "notifications.h"      // kTabReadOnlyCard (the value steps' lock),
@@ -64,6 +66,14 @@
 //      (Viewport::seat_playhead_on_drop), and in target view the seat is the
 //      new marker's image under the map as it stands AFTER the insert, taken
 //      past the kick.
+//      AND THE CAMERA OF A SUBJECT OF SEVERAL MARKERS IS THE GROUP'S, IN BOTH
+//      AUDIO VIEWS (architect 2026-12-30, A GROUP IS ONE SUBJECT): where
+//      Ctrl+D, Ctrl+N or the label paste writes two markers or more the
+//      cursor is translated onto the focus's image with no keep-visible and
+//      the camera is the restore's answer over the range written
+//      (reland_written_group, input_handler.h, the rule); and THE DELETE'S
+//      CAMERA ANSWERS TO THE PLACES IT EMPTIED, one or several, the playhead
+//      re-landing on its own instant as above (delete_selected_body's tail).
 //   3. target_render.trigger(), view-independent.
 // SOURCE VIEW ASKS NO RE-WARP OF THE MAP, AND THE FOCUS'S RE-LAND IS ASKED
 // THERE TOO, FOR ITS KEEP-VISIBLE ALONE (architect 2026-12-29, of the tempo
@@ -78,8 +88,10 @@
 // page does (Viewport::reseat_playhead's moved branch), and the images' screen
 // columns move with it. SO OF THE CONTRACT ABOVE SOURCE VIEW SHARES item 3
 // and, of item 2, THE THREE SITES THAT KEEP A FOCUS, through
-// Viewport::reseat_playhead_on_written_focus; the delete, which keeps none,
-// re-lands nothing there, and the drop's movement is both views' already. It
+// Viewport::reseat_playhead_on_written_focus (a group's write through its
+// twin and the group's camera, item 2's last paragraph); the delete, which
+// keeps none, re-lands no cursor there and shows the places it emptied
+// (architect 2026-12-30), and the drop's movement is both views' already. It
 // is the cent step's own split, and the TEMPO WRITE'S TAIL
 // (warp_tempo_write_tail, below) argues the re-land in full as the precedent
 // these take. That body is not theirs to call: it is the TEMPO
@@ -522,6 +534,13 @@ void GuiWarpMarkersOps::delete_selected_body(bool with_references) {
     // Capture the snapshot before mutating so the undo can restore the pre-delete
     // state.
     std::vector<GuiWarpMarker> pre_state = app.warpmarkers.markers();
+    // THE PLACES THE DELETE EMPTIES, its camera's subject (the tail below):
+    // the authored frame of every row it removes, the carried references
+    // among them on the shifted form.
+    std::vector<int64_t> emptied;
+    emptied.reserve(live_idx.size());
+    for (int idx : live_idx)
+        emptied.push_back(pre_state[static_cast<size_t>(idx)].time_frame);
     // Delete in descending order so earlier indices stay valid (live_idx is
     // ascending — app.selected_markers is an ordered set and the skip above
     // preserves its order; the shifted form's union is rebuilt from a set).
@@ -568,11 +587,30 @@ void GuiWarpMarkersOps::delete_selected_body(bool with_references) {
     // map changed and starts the blend, a camera the re-land below pages
     // riding it. (THE HOLD POSTURE is left to the chokepoint here as at
     // every reseat: the delete leaves no held marker to ask of.)
+    // DELETE CENTERS THE PLACE IT EMPTIES, IN BOTH AUDIO VIEWS (architect
+    // 2026-12-30, every act that has a subject brings it on screen centered;
+    // the phase-reset delete the same, so both columns): the camera is the
+    // group's over the places removed, each as it stands in the view shown
+    // after the act (show_subject_places, input_handler.h: on screen nothing
+    // moves; found off screen, centered, flying; a range of several removed,
+    // the carried references of the shifted form among them, centered on its
+    // midpoint, or zoomed out where it cannot fit). THE PLAYHEAD IS AS IT
+    // WAS: in source view no cursor is written; in target view it re-lands
+    // on its own instant, and where ONE marker went, whose place is that
+    // instant (the playhead rests on the focus), through the reseat and its
+    // keep-visible, which is then the camera's whole answer, the place it
+    // shows standing on screen behind it; where SEVERAL went, through the
+    // translation, no scroll toward the playhead deciding the range's camera
+    // first. The selection the act leaves is the coincidence rule's, at the
+    // act's end.
     if (app.active_audio_view == 'T') {
         viewport.kick_waveform_sync();
-        viewport.reseat_playhead_to(
-            source_frame_to_active_domain(app, audio, playhead_source_frame));
+        const int64_t instant =
+            source_frame_to_active_domain(app, audio, playhead_source_frame);
+        if (emptied.size() >= 2) viewport.translate_playhead_to(instant);
+        else                     viewport.reseat_playhead_to(instant);
     }
+    show_subject_places(app, audio, viewport, emptied);
     target_render.trigger();
 }
 
@@ -635,8 +673,9 @@ void GuiWarpMarkersOps::toggle_inherits() {
     // 2026-12-07). So this verb, like DISABLE, leaves the playhead where it
     // stands in source view (architect 2026-11-20: agreed), the camera alone
     // moving there, to center a focus the press found off screen (architect
-    // 2026-12-29). In target view the focus's IMAGE moves with the map. The
-    // tail below re-lands it in both.
+    // 2026-12-29) or, over a selection of several, to show their whole range
+    // (architect 2026-12-30). In target view the focus's IMAGE moves with the
+    // map. The tail below re-lands it in both.
     const auto& mv_const = app.warpmarkers.markers();
     std::vector<GuiWarpMarker> proposed = mv_const;
     // Resolve via marker_effective (slice once, from the PRE-PRESS store —
@@ -734,10 +773,20 @@ void GuiWarpMarkersOps::toggle_inherits() {
     // (architect 2026-12-29). The focus is a member of the toggled selection
     // by the never-parked rule; a selection resting without one simply skips
     // the re-land, the toggle having nothing to follow.
+    // A GROUP IS ONE SUBJECT (architect 2026-12-30): a selection of two
+    // markers or more, every one of them written, takes the group's camera,
+    // the restore's answer over their range, the playhead and the hold the
+    // focus's as ever (reland_written_group, input_handler.h, the rule).
     if (app.active_audio_view == 'T') viewport.kick_waveform_sync();
     const auto& mv_post = app.warpmarkers.markers();
     const int f = app.last_selected_marker;
-    if (f >= 0 && f < static_cast<int>(mv_post.size())) {
+    std::vector<int> written;
+    for (int idx : app.selected_markers)
+        if (idx >= 0 && idx < static_cast<int>(mv_post.size()))
+            written.push_back(idx);
+    if (written.size() >= 2) {
+        reland_written_group(app, audio, viewport, written);
+    } else if (f >= 0 && f < static_cast<int>(mv_post.size())) {
         // The hold goes out where the write moved the focus's own image
         // (Viewport::reseat_playhead_on_written_focus).
         viewport.reseat_playhead_on_written_focus(
@@ -821,8 +870,14 @@ void GuiWarpMarkersOps::toggle_disabled_body(bool with_references) {
         return it == carried.end() ? nullptr : &it->second;
     };
     bool changed = false;
+    // THE ACT'S SUBJECT, for its camera (the tail below): every selected
+    // marker and, on the carrying form, every reference it wrote, selected or
+    // not (architect 2026-12-30: Disable's hold shows every reference it
+    // wrote, "Number 7, correct"). Ascending and duplicate-free.
+    std::set<int> subject;
     for (int idx : app.selected_markers) {
         if (idx < 0 || idx >= static_cast<int>(proposed.size())) continue;
+        subject.insert(idx);
         if (carried_state(proposed[idx])) continue;  // its definition's, below
         proposed[idx].disabled = !proposed[idx].disabled;
         // (No bracket clear rides this loop: Ctrl+D is one of the acts the
@@ -833,10 +888,12 @@ void GuiWarpMarkersOps::toggle_disabled_body(bool with_references) {
     // The carried references (Ctrl+Shift+D, the ruling above): every
     // reference to a toggled definition's label, selected or not, is written
     // to the label's carried state.
-    for (GuiWarpMarker& m : proposed) {
+    for (int i = 0; i < static_cast<int>(proposed.size()); ++i) {
+        GuiWarpMarker& m = proposed[static_cast<size_t>(i)];
         const bool* state = carried_state(m);
         if (!state || m.disabled == *state) continue;
         m.disabled = *state;
+        subject.insert(i);
         changed = true;
     }
     if (!changed) return;
@@ -862,10 +919,18 @@ void GuiWarpMarkersOps::toggle_disabled_body(bool with_references) {
     // phaseresetmarkers_ops.cpp, touches no warp map and asks no re-warp; its
     // focus re-lands for the same keep-visible, in both audio views, a page of
     // it kicking the plate as every page does.)
+    // A GROUP IS ONE SUBJECT (architect 2026-12-30): where the act wrote two
+    // markers or more — a selection of several, or the carrying form's
+    // definition with the references it wrote — the camera is the group's,
+    // the restore's answer over their range, the playhead and the hold the
+    // focus's as ever (reland_written_group, input_handler.h, the rule).
     if (app.active_audio_view == 'T') viewport.kick_waveform_sync();
     const auto& mv_post = app.warpmarkers.markers();
     const int f = app.last_selected_marker;
-    if (f >= 0 && f < static_cast<int>(mv_post.size())) {
+    if (subject.size() >= 2) {
+        reland_written_group(app, audio, viewport,
+                             std::vector<int>(subject.begin(), subject.end()));
+    } else if (f >= 0 && f < static_cast<int>(mv_post.size())) {
         // The hold goes out where the write moved the focus's own image
         // (Viewport::reseat_playhead_on_written_focus).
         viewport.reseat_playhead_on_written_focus(
@@ -1025,6 +1090,25 @@ void GuiWarpMarkersOps::flatten_tempo_deviations() {
 // screen centered.) The target-view nudge is the hold's own case: its re-land keeps
 // the bit, the cursor changing columns with its marker.
 //
+// THE GROUP STEP'S CAMERA IS THE GROUP'S (`group`; architect 2026-12-30, A
+// GROUP IS ONE SUBJECT): the group arm hands the rows it stepped, two or
+// more, and the re-land is then reland_written_group's (input_handler.h, the
+// rule): the cursor on the focus's image and the hold out where it moved, as
+// for one marker, with no keep-visible of the focus's own, and the camera the
+// restore's answer over the rows' range as the step left it — wholly on
+// screen nothing moves, else centered on its midpoint, and where it cannot
+// fit the framer's zoom-out. The three writes on one marker hand an empty
+// list. UNDER A HELD UP OR DOWN OVER A GROUP EVERY STEP ASKS THAT SAME
+// QUESTION AND NOTHING WAITS ON AN EARLIER STEP: the step that finds the
+// range not wholly on screen lands it, a tap's flight on the spring (the
+// found mark, GuiCameraFlight::found_write); each later step decides on that
+// landing (canvas_scroll.h's THE CAMERA IN FLIGHT, 1), finds the range
+// standing on it and moves no camera, so the flight goes on and, in target
+// view, the step's blend paces under it (THE PACED SHARE's THE LONG WAY IN);
+// and where the steps' own map carries an end of the range past an edge, the
+// step that does it answers again, the range re-centered or the zoom let out
+// one more fit, a tap's flight retargeted in the air.
+//
 // NO REGION WORK AT ALL, and none is owed: the region is the trim, whose
 // scrim paints from its source-frame bounds every frame. (The group arm's own
 // extent re-derive died with the SPAN FORM on 2026-07-30.)
@@ -1037,11 +1121,17 @@ void GuiWarpMarkersOps::flatten_tempo_deviations() {
 void warp_tempo_write_tail(AppState& app, const GuiAudio& audio,
                            Viewport& viewport,
                            GuiTargetRender& target_render,
-                           TempoTailHold hold) {
+                           TempoTailHold hold,
+                           const std::vector<int>& group) {
     if (app.active_audio_view == 'T') viewport.kick_waveform_sync();
     const std::vector<GuiWarpMarker>& mv_post = app.warpmarkers.markers();
     const int f = app.last_selected_marker;
-    if (f >= 0 && f < static_cast<int>(mv_post.size())) {
+    if (group.size() >= 2) {
+        // THE GROUP STEP'S RE-LAND (`group`, above): the cursor on the
+        // focus's image and the hold out where it moved, as below, with the
+        // camera the group's.
+        reland_written_group(app, audio, viewport, group);
+    } else if (f >= 0 && f < static_cast<int>(mv_post.size())) {
         const int64_t image =
             source_frame_to_active_domain(app, audio, mv_post[f].time_frame);
         // GOES WITH THE MARKER is the target-view nudge's alone
@@ -1439,7 +1529,8 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
     // the waveform area and carries the flag to its new column with the
     // image, the playhead's line with it where it is that flag's stem.
     warp_tempo_write_tail(app, audio, viewport, target_render,
-                          TempoTailHold::OutWhereTheImageMoves);
+                          TempoTailHold::OutWhereTheImageMoves,
+                          kTempoTailOneMarker);
     return std::nullopt;
 }
 
@@ -1806,13 +1897,18 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
     // The group's REACH is what differs from the singleton's, not the rule — the
     // singleton runs the same re-land, for the rarer label-definition
     // repricing that can move even its own image. In source view (identity
-    // domain, no image moves) both ask it for its keep-visible alone: a focus
-    // the press found off screen is centered (architect 2026-12-29).
+    // domain, no image moves) the cursor is written the value it holds, and
+    // the camera alone is left to act: the singleton's keep-visible (a focus
+    // the press found off screen is centered, architect 2026-12-29), the
+    // group's range (architect 2026-12-30).
     // THE TAIL IS THE SINGLETON'S, THROUGH THE ONE BODY (warp_tempo_write_tail
-    // above, which carries the re-land argument and the stem's silence). Only
-    // the REACH differs from the singleton, never the rule.
+    // above, which carries the re-land argument and the stem's silence). The
+    // REACH differs from the singleton, and THE CAMERA: the stepped rows are
+    // handed over, and where they are two or more the camera is the group's,
+    // their whole range shown (architect 2026-12-30; the tail's THE GROUP
+    // STEP'S CAMERA).
     warp_tempo_write_tail(app, audio, viewport, target_render,
-                          TempoTailHold::OutWhereTheImageMoves);
+                          TempoTailHold::OutWhereTheImageMoves, touched);
     return std::nullopt;
 }
 
@@ -2175,7 +2271,8 @@ GuiOpRefusal GuiWarpMarkersOps::nudge_governor_tempo(HorizontalArrowStep step) {
     // The governor's own flag shows its new number (the cent step's damage).
     viewport.invalidate_top_strip();
     warp_tempo_write_tail(app, audio, viewport, target_render,
-                          TempoTailHold::GoesWithTheMarker);
+                          TempoTailHold::GoesWithTheMarker,
+                          kTempoTailOneMarker);
     return std::nullopt;
 }
 

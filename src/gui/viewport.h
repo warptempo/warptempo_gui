@@ -26,9 +26,12 @@ class GuiPlayback;
 //     paired marches do not come
 //     here: each of their steps centres through bare `c`'s own act, 2026-09-26);
 //   * `Restore` — the undo / redo restore, a Load in Place's landing
-//     among it (Undo::restore_visual_tail), singleton or group, and the
+//     among it (Undo::restore_visual_tail), singleton or group, the
 //     phase-reset pastes' landing by the group's body
-//     (land_and_frame_active_markers): nothing wholly on screen, and a
+//     (land_and_frame_active_markers), and, by the group's camera
+//     (show_subject_places, input_handler.h; architect 2026-12-30), an edit
+//     over a group, a delete's emptied places and a restore's step's that
+//     selects none: nothing wholly on screen, and a
 //     subject not wholly on screen that fits centered on its midpoint, at
 //     every zoom (architect 2026-12-28).
 // The full answers, the hold rule and the ruled-out cameras are at the
@@ -517,10 +520,23 @@ struct Viewport {
     // either (architect 2026-09-22): the cursor follows its own musical
     // instant into a rebuilt domain and the camera stays where it stands,
     // however far off screen the cursor lands. Named rather than a flag on the
-    // reseat, the movement owners' convention. ONE CALLER, the undo/redo
-    // restore's map-change re-land (undo.cpp), with the whole waveform
+    // reseat, the movement owners' convention. ITS CALLERS, each one whose
+    // camera answers to a range of markers and never to the playhead: the
+    // undo/redo restore's map-change re-land (undo.cpp), a group edit's
+    // re-land of its focus (translate_playhead_on_written_focus, next) and
+    // a group delete's of the playhead's instant
+    // (GuiWarpMarkersOps::delete_selected_body), with the whole waveform
     // area's damage; the contract is at the definition (viewport.cpp).
     void translate_playhead_to(int64_t new_sample);
+    // THE TRANSLATION ONTO THE FOCUS A GROUP'S WRITE WAS MADE ON (architect
+    // 2026-12-30, A GROUP IS ONE SUBJECT): reseat_playhead_on_written_focus's
+    // cursor write and its hold test (the bit out where the write moved the
+    // focus's own image), with NO KEEP-VISIBLE: the camera of an edit over
+    // a group answers to the range of the markers written, the restore's
+    // answer (reland_written_group, input_handler.h, its one caller), and a
+    // scroll toward the focus alone ahead of it would decide that camera
+    // first.
+    void translate_playhead_on_written_focus(int64_t image);
     // THE TOW — the translation's write for A FLAG DRAG'S PLAYHEAD (no scroll
     // under a held hand, architect 2026-09-24),
     // WITH THE PLAYHEAD'S OWN NARROW DAMAGE (architect 2026-11-16): the

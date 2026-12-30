@@ -2368,6 +2368,22 @@ void frame_span_into_view(AppState& app, const GuiAudio& audio,
     }
 }
 
+// THE AUTHORED FRAMES OF ROWS OF THE ACTIVE COLUMN'S STORE, a stale index
+// skipped (the stale-index belt's skip): the places show_subject_places takes,
+// for its two callers that name standing markers by row
+// (land_and_frame_active_markers, reland_written_group).
+template <class Rows>
+static std::vector<int64_t> active_rows_source_frames(const AppState& app,
+                                                      const Rows& rows) {
+    std::vector<int64_t> frames;
+    const int n = active_marker_count(app);
+    for (const int idx : rows) {
+        if (idx < 0 || idx >= n) continue;
+        frames.push_back(active_marker_time_frame(app, idx));
+    }
+    return frames;
+}
+
 void land_and_frame_active_markers(AppState& app, const GuiAudio& audio,
                                    Viewport& viewport,
                                    const std::set<int>& indices) {
@@ -2386,21 +2402,29 @@ void land_and_frame_active_markers(AppState& app, const GuiAudio& audio,
     // viewport, so the camera below is this body's own; the callers have
     // stopped playback or play nothing (the land's scanner-inactive premise).
     land_playhead_on_marker(app, audio, viewport, *indices.begin());
-    // THE RANGE IS THE SET'S OWN [earliest, latest] ACTIVE-DOMAIN EXTENT,
-    // each member through the LAND'S formula —
+    // THE CAMERA IS THE GROUP'S, OVER THE SET'S OWN PLACES (show_subject_
+    // places, below): the members' authored frames from the active column's
+    // one selector pair (active_marker_count / active_marker_time_frame,
+    // app_state.h), both columns; a one-member set's range is exactly the
+    // cursor the land just seated. Every index stale (degenerate, unreachable
+    // from the callers) names no place and moves no camera.
+    show_subject_places(app, audio, viewport,
+                        active_rows_source_frames(app, indices));
+}
+
+// THE GROUP'S CAMERA (the contract and the callers at the declaration,
+// input_handler.h).
+void show_subject_places(AppState& app, const GuiAudio& audio,
+                         Viewport& viewport,
+                         const std::vector<int64_t>& source_frames) {
+    if (source_frames.empty()) return;
+    // THE RANGE IS THE PLACES' OWN [earliest, latest] ACTIVE-DOMAIN EXTENT,
+    // each through the LAND'S formula —
     // clamp_playhead_to_live_domain(source_frame_to_active_domain(...)) —
-    // so the endpoints are the playable frames the land would seat, and a
-    // one-member range is exactly the cursor the land just seated. `have`
-    // false (every index stale — degenerate, unreachable from the callers)
-    // moves no camera. The index bound and the frame from the active
-    // column's one selector pair (active_marker_count /
-    // active_marker_time_frame, app_state.h), both columns.
+    // so the endpoints are the playable frames a land would seat.
     int64_t lo = 0, hi = 0;
     bool    have = false;
-    const int n = active_marker_count(app);
-    for (int idx : indices) {
-        if (idx < 0 || idx >= n) continue;   // defensive
-        const int64_t src_f = active_marker_time_frame(app, idx);
+    for (const int64_t src_f : source_frames) {
         const int64_t pos = clamp_playhead_to_live_domain(
             source_frame_to_active_domain(app, audio, src_f), app, audio);
         if (!have) { lo = hi = pos; have = true; }
@@ -2410,13 +2434,38 @@ void land_and_frame_active_markers(AppState& app, const GuiAudio& audio,
     // and the answers at Viewport::land_subject, viewport.cpp), zooming out
     // only when the range's margined window cannot fit: the false verdict
     // hands it to the span framer's margin arm, which then only ever zooms
-    // out (the argument is at the fit test). A one-member range always fits.
+    // out (the argument is at the fit test). A one-place range always fits.
     // ACCEPTED COST: the landing's changed path and the framer each owe one
     // synchronous rebuild, and each caller's own tail kicks again over the
     // same final state — the debt is one, paid at the pre-paint hook
     // (Viewport::kick_waveform_sync), on a discrete act.
-    if (have && !viewport.land_subject(lo, hi, LandingKind::Restore))
+    if (!viewport.land_subject(lo, hi, LandingKind::Restore))
         frame_span_into_view(app, audio, viewport, lo, hi, /*margin=*/true);
+}
+
+// AN EDIT OVER A GROUP RE-LANDS (the contract and the callers at the
+// declaration, input_handler.h).
+void reland_written_group(AppState& app, const GuiAudio& audio,
+                          Viewport& viewport, const std::vector<int>& rows) {
+    // THE EDIT'S OWN HALF: the cursor onto the focus's image under the map
+    // as written, the hold out where it moved, and no scroll toward it.
+    const int f = app.last_selected_marker;
+    if (f >= 0 && f < active_marker_count(app))
+        viewport.translate_playhead_on_written_focus(
+            source_frame_to_active_domain(
+                app, audio, active_marker_time_frame(app, f)));
+    // THE RESTORE'S HALF: the camera over the rows' range. A camera it moved
+    // found its subject off screen (GuiCameraFlight::found_write, lowered at
+    // the act's entry): a step of a held key's run then lands as a tap does.
+    const int64_t start_before  = app.viewport_start_sample;
+    const int64_t origin_before = app.viewport_lattice_origin;
+    const double  level_before  = app.zoom_level;
+    show_subject_places(app, audio, viewport,
+                        active_rows_source_frames(app, rows));
+    if (app.viewport_start_sample != start_before ||
+        app.viewport_lattice_origin != origin_before ||
+        app.zoom_level != level_before)
+        app.camera_flight.found_write = true;
 }
 
 void GuiInputHandler::run_span_framing_command() {

@@ -531,5 +531,6 @@ void ValueDragOps::commit() {
     // target view a trigger kills the running preview and dispatches
     // another (GuiTargetRender::trigger).
     warp_tempo_write_tail(app, audio, viewport, target_render,
-                          TempoTailHold::OutWhereTheImageMoves);
+                          TempoTailHold::OutWhereTheImageMoves,
+                          kTempoTailOneMarker);
 }

@@ -152,10 +152,11 @@ inline int64_t working_column_frames(int sample_rate, int display_width_px) {
 // window a span fills with its margins:
 //   * Viewport::land_subject — THE LANDING OWNER (the Tab walk in both
 //     audio views and the marker drop's landing, the undo/redo restore, the
-//     phase-reset pastes' landing): its fit test
+//     phase-reset pastes' landing, an edit over a group and a delete's
+//     emptied places): its fit test
 //     asks whether the range's MARGINED WINDOW is at most the live painted
-//     window (else its one caller that can meet the verdict, the group body
-//     land_and_frame_active_markers, zooms out through the framer's margin
+//     window (else its one caller that can meet the verdict, the group's
+//     camera body show_subject_places, zooms out through the framer's margin
 //     arm below);
 //   * frame_span_into_view's `margin` arm (input_handler.cpp) — the span
 //     framer fits the span's MARGINED WINDOW: at most this fraction OF THE
@@ -3887,7 +3888,8 @@ struct AppState {
     //     marker or selects none. AND BY A MAP
     //     WRITE ON THE FOCUS THAT MOVES ITS OWN IMAGE (the rule above, (b);
     //     Viewport::reseat_playhead_on_written_focus, whose definition holds
-    //     the one enumeration of its callers): Up / Down, the value drag's
+    //     the one enumeration of its callers, and its twin for a write over
+    //     a group, translate_playhead_on_written_focus): Up / Down, the value drag's
     //     lift, the flag editor's commit, Disable and Toggle Inherit in
     //     target view, on a marker something before it re-times with the
     //     write.
@@ -13247,7 +13249,8 @@ inline bool phase_reset_rows_equal(const std::vector<GuiPhaseResetMarker>& a,
 //     spent on, one match per row.
 //   * A SHRUNK COLUMN: a removal leaves no touched row at all, so the answer is
 //     EMPTY — which the applier reads as "clear the selection", and the
-//     restore's camera then stays put.
+//     restore's camera then answers to the places the removal emptied
+//     (Undo::restore_visual_tail's NO MARKER arm, architect 2026-12-30).
 //   * THE SAME COUNT: identity-based row matching. A crossing drag reorders the
 //     store (reorder_markers_by_time), so before and after are a permutation
 //     plus one changed row: comparing before[i] vs after[i] POSITIONALLY would

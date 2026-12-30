@@ -196,9 +196,12 @@ struct GuiFlagEditor {
     // and the label paste one road each): the refusal's one sentence on
     // stderr and the card, and the changed write's tail — the dirty mark,
     // the lanes' repaint, the target-view re-warp, the re-land on
-    // `reland_idx` in both audio views, the render trigger.
+    // `reland_idx` in both audio views, the render trigger. `group` is the
+    // rows a paste over a selection was made on: two or more, the camera is
+    // the group's (architect 2026-12-30; reland_written_group,
+    // input_handler.h); the editor's commit, one marker's, hands none.
     void card_payload_refusal(const std::string& err);
-    void payload_commit_tail(int reland_idx);
+    void payload_commit_tail(int reland_idx, const std::vector<int>& group);
     // The phase-reset arm of commit_iter_bound_edit above, split out so the
     // two columns' walls and grammars each read straight through. Called with
     // the session's target, side and pending; every belt, refusal and tail is

@@ -617,8 +617,18 @@ int64_t centred_viewport_start(int64_t target, int64_t visible) {
 //     VIEW'S ALONE, the bounds being Grid Iterations'
 //     (AppState::iteration_mode_enabled), and no image moves under them there
 //     either (architect 2026-12-29, of a bound stepped on a marker panned off
-//     screen: "2 agree."). LEFT OUT is an edit that writes nothing (a
+//     screen: "2 agree."), AND SO IS THE TIE TOGGLE'S, on one marker
+//     (architect 2026-12-30; GuiInputHandler::run_iter_tie_toggle). LEFT OUT
+//     is an edit that writes nothing (a
 //     wall, an unchanged commit): it runs no tail and the camera stands.
+//   * AN EDIT OVER A GROUP IS NOT THIS RULE'S (architect 2026-12-30, A GROUP
+//     IS ONE SUBJECT): where Disable, Toggle Inherit, the tempo step, the
+//     label paste or the tie toggle writes two markers or more, the cursor is
+//     translated onto the focus's image with no keep-visible
+//     (translate_playhead_on_written_focus) and the camera is the restore's
+//     over the range written (reland_written_group, input_handler.h; WHO
+//     CENTERS, at land_subject). NOR IS A DELETE'S CAMERA, which answers to
+//     the places it emptied (the same paragraph).
 //   * WHO CENTERS is stated once at land_subject, below (WHO CENTERS): this
 //     rule's found case beside the walk's landing, the restore, the
 //     centering acts and playback's camera, the launch's.
@@ -708,10 +718,13 @@ int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
 //
 // THE WRITE ALONE, WITH NO AUDITION END IN IT, and the callers who want it
 // that way are the ones whose write is NOT a movement (2026-08-19) —
-// THIRTEEN ROUTES (counted by route; the four tempo routes
+// FOURTEEN ROUTES (counted by route; the four tempo routes
 // share one body, warp_tempo_write_tail, and the bound's step and its cell's
 // commit have one body a column, so the bodies that call are
-// twelve):
+// thirteen). EACH IS A WRITE ON ONE MARKER: the same edit over two markers
+// or more, and a delete of two or more, take the translation in its place,
+// their camera a range's (architect 2026-12-30; translate_playhead_to,
+// below):
 //   * NINE MAP-CHANGE RE-LANDS, each in its edit's own tail: both arms of
 //     the Up/Down tempo cent step, the Left/Right nudge of target view
 //     (warpmarkers_ops.cpp) and the tempo Value
@@ -744,18 +757,20 @@ int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
 //     selection outright and so leave no focus at all, and what they follow
 //     into the new domain is the playhead's own musical instant, inverted to a
 //     source frame before the write.
-//   * AND FOUR THAT CHANGE NO MAP, through
+//   * AND FIVE THAT CHANGE NO MAP, through
 //     reseat_playhead_on_written_focus too — no input
 //     of the time map, so the image stands and only the keep-visible acts:
 //     Ctrl+D on the phase-reset column
 //     (toggle_phase_reset_disabled, phaseresetmarkers_ops.cpp), in both audio
-//     views; and, in target view alone, THE THREE WRITES OF AN ITERATION
-//     BOUND (Grid Iterations', either column; architect 2026-12-29): its
+//     views; and, Grid Iterations' (either column), THE THREE WRITES OF AN
+//     ITERATION BOUND, in target view alone (architect 2026-12-29): its
 //     step (GuiWarpMarkersOps::adjust_iter_bound_cents,
 //     GuiPhaseResetMarkersOps::adjust_iter_bound_hops), its cell editor's
 //     commit (GuiFlagEditor::commit_iter_bound_edit,
 //     commit_phase_iter_bound_edit) and its value drag's lift
-//     (ValueDragOps::commit's bound arm).
+//     (ValueDragOps::commit's bound arm), and THE TIE TOGGLE on one marker
+//     (GuiInputHandler::run_iter_tie_toggle, input_key_dispatch.cpp;
+//     architect 2026-12-30).
 //   * THE UNDO/REDO RESTORE'S RE-LAND is NOT here: it takes
 //     translate_playhead_to below, because the keep-visible edge-align here
 //     would scroll the camera to an offscreen playhead's old instant, and the
@@ -799,10 +814,10 @@ void Viewport::reseat_playhead_to(int64_t new_sample) {
 // glides to its new place with the picture. THE TEST IS THE CURSOR'S OWN
 // MOVE ACROSS THE RESEAT, so a playhead that did not rest on the focus and
 // is brought to it puts the bit out too, as a movement does.
-// ITS CALLERS, THE ONE ENUMERATION — the writes made on the marker
+// ITS CALLERS, THE ONE ENUMERATION — the writes made on ONE marker
 // itself, EACH ASKING IT IN EVERY AUDIO VIEW IT IS MADE IN (architect
 // 2026-12-29). In both: the
-// tempo step, Up and Down, singleton and group, and the value
+// tempo step, Up and Down, and the value
 // drag's lift on a tempo (warp_tempo_write_tail's OutWhereTheImageMoves),
 // Disable and
 // Toggle Inherit (warpmarkers_ops.cpp), the flag editor's commit, the
@@ -811,8 +826,16 @@ void Viewport::reseat_playhead_to(int64_t new_sample) {
 // target view alone, Grid Iterations' (AppState::iteration_mode_enabled), no
 // map writes either: AN ITERATION BOUND'S STEP on either column
 // (adjust_iter_bound_cents, adjust_iter_bound_hops), ITS CELL EDITOR'S COMMIT
-// (commit_iter_bound_edit, commit_phase_iter_bound_edit) and THE VALUE DRAG'S
-// LIFT ON A BOUND (ValueDragOps::commit).
+// (commit_iter_bound_edit, commit_phase_iter_bound_edit), THE VALUE DRAG'S
+// LIFT ON A BOUND (ValueDragOps::commit) and THE TIE TOGGLE
+// (GuiInputHandler::run_iter_tie_toggle, architect 2026-12-30).
+// WHERE ONE OF THEM WRITES TWO MARKERS OR MORE (the tempo step's group arm,
+// Disable, Toggle Inherit, the label paste and the tie toggle over a
+// selection of several, Disable's hold with the references it writes) IT
+// TAKES THE TWIN BELOW INSTEAD, translate_playhead_on_written_focus, this
+// write and this test with no keep-visible, its camera the group's
+// (architect 2026-12-30, A GROUP IS ONE SUBJECT; reland_written_group,
+// input_handler.h).
 // WHERE NO IMAGE CAN MOVE — source view, the identity domain, for every one
 // made there, and, being no input of the time map, a phase reset's Disable in
 // either view and a bound's three writes in target view alone — the cursor is
@@ -833,6 +856,19 @@ void Viewport::reseat_playhead_to(int64_t new_sample) {
 void Viewport::reseat_playhead_on_written_focus(int64_t image) {
     const int64_t cursor_before = app.playhead_cursor_sample;
     reseat_playhead_to(image);
+    if (app.playhead_cursor_sample != cursor_before) app.camera_hold = false;
+}
+
+// THE SAME WRITE AND THE SAME TEST WITH NO KEEP-VISIBLE, A GROUP EDIT'S (the
+// declaration; architect 2026-12-30, A GROUP IS ONE SUBJECT): the cursor
+// through the translation (translate_playhead_to, below: no scroll toward
+// the cursor), the hold out where the cursor moved. Its one caller,
+// reland_written_group (input_handler.cpp), then asks the group's camera of
+// the range written. The callers have stopped playback (every group edit's
+// own stop), the translation's premise.
+void Viewport::translate_playhead_on_written_focus(int64_t image) {
+    const int64_t cursor_before = app.playhead_cursor_sample;
+    translate_playhead_to(image);
     if (app.playhead_cursor_sample != cursor_before) app.camera_hold = false;
 }
 
@@ -886,15 +922,16 @@ void Viewport::reseat_playhead_on_written_focus(int64_t image) {
 //     glass under the pen, and where the camera calls it off screen (the
 //     window's last half column) the edge column takes it
 //     (place_playhead_to's head);
-//   * THE DELETE AND THE HISTORY VIEW'S WARP REVERT (reseat_playhead_to):
+//   * THE DELETE OF ONE MARKER AND THE HISTORY VIEW'S WARP REVERT
+//     (reseat_playhead_to):
 //     the subject is the playhead's own instant, whose image under the map
 //     as it stood is the cursor;
-//   * THE RESEATS ONTO A FOCUS'S IMAGE (the tempo step, singleton and
-//     group, Disable on either column, Toggle Inherit, the flag
+//   * THE RESEATS ONTO A FOCUS'S IMAGE (each a write on one marker: the
+//     tempo step, Disable on either column, Toggle Inherit, the flag
 //     editor's commit and the label paste, in both audio views, and, in
-//     target view alone, the nudge and an iteration bound's step and its
-//     cell's commit on either column; the value drag's lift is the
-//     drag's end, next) AND THE POSITION NUDGE'S FOLLOW
+//     target view alone, the nudge, an iteration bound's step and its
+//     cell's commit on either column and the tie toggle; the value drag's
+//     lift is the drag's end, next) AND THE POSITION NUDGE'S FOLLOW
 //     (finish_position_nudge, through move_playhead_to): the subject is the
 //     focus, AND THE PLAYHEAD RESTS ON IT — the main page holds no
 //     selection off the playhead, every road that seats a focus landing the
@@ -1063,9 +1100,16 @@ void Viewport::reseat_playhead(int64_t new_sample, bool own_columns,
 // write moves neither the camera nor the audition (no audition end, the
 // reseat's own exemption).
 //
-// ONE CALLER (re-derived by grep 2026-12-06): THE RESTORE'S MAP-CHANGE
-// RE-LAND (Undo::reland_playhead_on, undo.cpp — an undo's or a redo's, and a
-// Load in Place's landing as a redo of its entry), the reason above. (The
+// THREE CALLERS (re-derived by grep 2026-12-30), EACH AN ACT WHOSE CAMERA
+// ANSWERS TO A RANGE OF MARKERS, NEVER TO THE PLAYHEAD: THE RESTORE'S
+// MAP-CHANGE RE-LAND (Undo::reland_playhead_on, undo.cpp — an undo's or a
+// redo's, and a Load in Place's landing as a redo of its entry), the reason
+// above; AN EDIT OVER A GROUP, through translate_playhead_on_written_focus
+// (above; architect 2026-12-30, A GROUP IS ONE SUBJECT: a scroll toward the
+// focus alone would decide the range's camera ahead of it); and A DELETE OF
+// TWO MARKERS OR MORE on the warp column in target view
+// (GuiWarpMarkersOps::delete_selected_body), the playhead's own instant
+// carried across the re-warp under the camera of the places emptied. (The
 // flag drags' tow is tow_playhead_to below: the same write under the
 // playhead's own narrow damage.)
 // The live-domain clamp is the shared ruling (clamp_playhead_to_live_domain);
@@ -1084,9 +1128,9 @@ void Viewport::translate_playhead_to(int64_t new_sample) {
     // Full waveform-area damage for the no-scroll branch's reason above (the
     // cursor's pixels are plate-registered; rule at playhead_pixel_x).
     invalidate_waveform_area();
-    // NO PREDICTOR RESYNC, unlike the reseat: the caller runs with playback
-    // stopped (restore_history_entry's head), so there is no play in flight
-    // to re-anchor.
+    // NO PREDICTOR RESYNC, unlike the reseat: every caller runs with playback
+    // stopped (restore_history_entry's head; a group edit's and a delete's
+    // own stop), so there is no play in flight to re-anchor.
 }
 
 // tow_playhead_to: A FLAG DRAG'S PLAYHEAD TOW (its callers are enumerated at
@@ -1868,6 +1912,21 @@ void Viewport::center_off_screen_launch() {
 // below); and PLAYBACK'S ONE CAMERA, a launch from an off-screen place
 // (architect 2026-12-08: "they should just use center i think";
 // center_off_screen_launch).
+// EVERY ACT THAT HAS A SUBJECT BRINGS IT ON SCREEN CENTERED, AND A GROUP IS
+// ONE SUBJECT (architect 2026-12-30: "Couldn't we just make a simpler rule
+// that everything centers the subject also? ... centering is subject based.
+// It's based on the subject. The 3 switches don't have a subject. The whole
+// window is its subject, the whole viewport."). So the RESTORE's answer,
+// next, is also the camera of AN EDIT OVER A GROUP (Disable, Toggle Inherit,
+// the tempo step, the label paste, the tie toggle, wherever one writes two
+// markers or more: their range), of A DELETE (the places it emptied, one or
+// several, in both audio views and on both columns) and of AN UNDO'S OR A
+// REDO'S STEP THAT TAKES MARKERS OUT AND SELECTS NONE (the places they
+// left), each through the group's one camera body (show_subject_places,
+// input_handler.h, whose declaration enumerates its callers). An act whose
+// subject is the whole window or the whole piece moves nothing: the three
+// switches, the Grid Iterations lamp, the history view's walk, Flatten, a
+// project's open.
 // RESTORE — undo / redo, a singleton (lo == hi) or a group's [earliest,
 // latest], a Load in Place's landing among them, and the phase-reset pastes'
 // changed set (architect 2026-11-17); EVERY RESTORE ONE RULE (architect
@@ -1951,8 +2010,12 @@ void Viewport::center_off_screen_launch() {
 // target-view nudge's or a tempo drag's entry), which asks this owner's
 // Restore and then re-arms the bit (architect 2026-12-24). The group body,
 // land_and_frame_active_markers, puts the bit out before it asks. A restore
-// that selects no marker never reaches this owner. All at undo.cpp,
-// architect 2026-09-25.) WHY: an automatic arm on arrival at
+// that selects no marker asks this owner of the places its step emptied, the
+// bit as its tail left it, and reaches it not at all where it emptied none
+// (architect 2026-12-30). All at undo.cpp,
+// architect 2026-09-25.) AN EDIT OVER A GROUP AND A DELETE ask it with the
+// bit as their own re-land left it (reland_written_group; the deletes'
+// tails). WHY: an automatic arm on arrival at
 // the centre would freeze the viewport under a run of nudges that happened to
 // reach the middle; `c` then nudging means "I'm looking for a place to drop a
 // marker" and wants the hold, `c` then panning means "I want the working zoom
@@ -2025,15 +2088,15 @@ void Viewport::center_off_screen_launch() {
 //     TAB OR AUDIO-VIEW SWITCH, OR ON ANOTHER MARKER THAN THE ONE THE
 //     PLAYHEAD STOOD ON
 //     (otherwise the arm holds the column instead, 2026-09-25; a crossed
-//     restore never does, 2026-09-29), and the group body
-//     land_and_frame_active_markers (input_handler.cpp) on its set's
-//     [earliest, latest] extent — THE ONE CALLER THAT CAN MEET THE FALSE
-//     VERDICT, which runs the span framer's margin arm on it. Its two
-//     callers: the restore's visual tail's group arm over the restored
-//     markers (an undo's, a redo's and a Load in Place's),
-//     and the phase-reset pastes' landing
-//     (PhaseResetPropagate::land_paste_in_phase_reset_view) over the resets
-//     the paste changed, one member included (architect 2026-11-17).
+//     restore never does, 2026-09-29), and THE GROUP'S CAMERA BODY
+//     show_subject_places (input_handler.cpp) on its places' [earliest,
+//     latest] extent — THE ONE CALLER THAT CAN MEET THE FALSE VERDICT, which
+//     runs the span framer's margin arm on it. Its callers are enumerated at
+//     its declaration (input_handler.h): a restored group and the
+//     phase-reset pastes' changed set, one member included (architect
+//     2026-11-17; land_and_frame_active_markers), and, architect 2026-12-30,
+//     an edit over a group, a delete's emptied places and those of a
+//     restore's step that selects none.
 // NOT READERS, by ruling: bare `c`, the paired marches (each step running
 // `c`'s act, 2026-09-26), Ctrl+J and the A/B audition (its three
 // centrings `c`'s act too, 2026-09-29), which

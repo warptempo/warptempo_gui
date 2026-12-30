@@ -269,6 +269,17 @@ struct Undo {
     // the playhead stood on or on none (restore_visual_tail's dark-hold arm
     // and its NO MARKER arm, `walk_judges`). False for a single press, a
     // walk of one step and a Load in Place.
+    // AND THE PLACES THE STEP EMPTIED (`emptied_frames`; architect
+    // 2026-12-30, every act that has a subject brings it on screen centered:
+    // the undo of a drop and the redo of a delete center the place the
+    // marker leaves): the authored frames of the rows an undo's or a redo's
+    // step took out of the column shown, written by restore_history_entry
+    // after its stores' swap and its column's write, and by
+    // land_load_in_place for a load, as a redo of its entry (frames_emptied,
+    // the step's two stores compared; empty where the step's store is not
+    // the column shown and on a walk's step before its last). ONE READER:
+    // the visual tail's NO MARKER arm, whose camera they are
+    // (restore_visual_tail).
     struct RestoreHead {
         char              tab        = 'A';
         char              audio_view = 'S';
@@ -279,6 +290,7 @@ struct Undo {
         std::vector<int64_t> stood_frames;
         bool              focus_stood = false;
         bool              walk_head = false;
+        std::vector<int64_t> emptied_frames;
     };
     RestoreHead read_restore_head() const;
     // THE MARKERS THE PLAYHEAD STANDS ON IN `column` ('W' or 'P'), as their
@@ -338,10 +350,12 @@ struct Undo {
     // decided against `head`, read by the load ahead of its first write).
     // The view's three axes are not written: the load switches none, so a
     // redo of its entry would write each back as it stands. WHERE THAT
-    // SELECTION IS EMPTY, the tail's empty arm moves nothing and the act's
+    // SELECTION IS EMPTY, the tail's empty arm lands nothing, its camera
+    // shows the places the load emptied in the column shown (architect
+    // 2026-12-30; none emptied, no camera) and the act's
     // end seats the marker on the playhead (GuiInputHandler::
     // settle_selection_on_playhead; architect 2026-12-06, 2026-12-17),
-    // moving no camera, as for an undo's or a redo's step (architect
+    // as for an undo's or a redo's step (architect
     // 2026-12-07): the act and a redo of its entry are one. ONE
     // CALLER, GuiInputHandler::apply_recipe_in_place.
     void land_load_in_place(const RestoreHead& head);

@@ -530,12 +530,64 @@ void auto_select_history_item_at_playhead(AppState& app, const GuiAudio& audio,
 // start is rounded, the viewport grid being clamp_viewport_start's. A
 // floor-saturated span rests CENTERED, or on the wall it is near. Shared by
 // run_span_framing_command (both arms) and the cannot-fit arm of
-// land_and_frame_active_markers below (on a false verdict from the landing
+// show_subject_places below (on a false verdict from the landing
 // owner Viewport::land_subject, whose fit test guarantees that arm only ever
 // zooms out). Definition in input_handler.cpp.
 void frame_span_into_view(AppState& app, const GuiAudio& audio,
                           Viewport& viewport, int64_t lo, int64_t hi,
                           bool margin);
+
+// A SUBJECT OF SEVERAL PLACES BROUGHT ON SCREEN — THE GROUP'S CAMERA, ONE
+// BODY (architect 2026-12-30: "Couldn't we just make a simpler rule that
+// everything centers the subject also? ... centering is subject based";
+// A GROUP IS ONE SUBJECT, "Number 6, correct"). `source_frames` are the
+// subject's places as AUTHORED SOURCE FRAMES, one or several, of markers
+// that stand or of markers an act has just removed; the range is their
+// [earliest, latest] extent in the ACTIVE DOMAIN, each through the land's own
+// formula (clamp_playhead_to_live_domain(source_frame_to_active_domain(...)),
+// under the map as it stands at the call), and THE CAMERA IS THE LANDING
+// OWNER'S RESTORE OVER IT (Viewport::land_subject, LandingKind::Restore):
+// wholly on screen, nothing moves; else centered on its midpoint at the zoom
+// standing; and where the range with its edge margin cannot fit, the span
+// framer's margin arm above, which only ever zooms out. One place always
+// fits. An empty list is no subject and does nothing. IT WRITES NO PLAYHEAD,
+// NO SELECTION AND NO HOLD of its own (a camera it moves puts a standing
+// hold out at the chokepoint, as any does). ITS CALLERS, THE ONE ENUMERATION:
+// land_and_frame_active_markers (a restore's group and the phase-reset
+// pastes' changed set, below), reland_written_group (an edit over a group,
+// below), the two deletes, each over the places it emptied
+// (GuiWarpMarkersOps::delete_selected_body,
+// GuiPhaseResetMarkersOps::delete_selected_phase_reset), and the restore's
+// visual tail's empty arm, over the places a step emptied
+// (Undo::restore_visual_tail). Definition in input_handler.cpp.
+void show_subject_places(AppState& app, const GuiAudio& audio,
+                         Viewport& viewport,
+                         const std::vector<int64_t>& source_frames);
+
+// AN EDIT OVER A GROUP RE-LANDS (architect 2026-12-30, A GROUP IS ONE
+// SUBJECT: an edit that writes on two markers or more lands its camera as
+// the group's restore does). `rows` are the rows of the ACTIVE column's
+// store the edit wrote, two or more (a caller with one keeps the
+// singleton's re-land, Viewport::reseat_playhead_on_written_focus). THE
+// PLAYHEAD, THE SELECTION, THE FOCUS AND THE HOLD ARE THE EDIT'S OWN, AS A
+// SINGLETON'S: the cursor is written the focus's image under the map as
+// written, the hold out where that image moved
+// (Viewport::translate_playhead_on_written_focus; a selection resting
+// without a focus skips the write) — with no keep-visible. THE CAMERA ALONE
+// IS THE RESTORE'S, over the rows' range as the write left it
+// (show_subject_places, above). AND A CAMERA IT MOVES IS A SUBJECT FOUND OFF
+// SCREEN (GuiCameraFlight::found_write): under a held key's run that landing
+// is a tap's flight on the spring, never the run's pace (canvas_scroll.h's A
+// RUN'S STEP PACES ITS CAMERA). ITS CALLERS, THE ONE ENUMERATION: Disable
+// and its hold on the warp column (GuiWarpMarkersOps::toggle_disabled_body,
+// the hold's rows the references it wrote with the selection), Toggle
+// Inherit (toggle_inherits), the tempo step's group arm
+// (warp_tempo_write_tail), the phase reset's Disable
+// (GuiPhaseResetMarkersOps::toggle_phase_reset_disabled), the label paste
+// (GuiFlagEditor::payload_commit_tail) and the tie toggle
+// (GuiInputHandler::run_iter_tie_toggle). Definition in input_handler.cpp.
+void reland_written_group(AppState& app, const GuiAudio& audio,
+                          Viewport& viewport, const std::vector<int>& rows);
 
 // LAND ON AND FRAME A SET OF THE ACTIVE COLUMN'S MARKERS — the group visual
 // language's one body, the group undo / redo restore's and the phase-reset
@@ -545,12 +597,13 @@ void frame_span_into_view(AppState& app, const GuiAudio& audio,
 // not a hold), the
 // playhead landed on the set's earliest member (land_playhead_on_marker), and
 // the set's [earliest, latest] ACTIVE-DOMAIN extent, each member through the
-// land's own formula, brought on screen by the landing owner's Restore
-// (Viewport::land_subject: wholly on screen moves nothing, and a range not
-// wholly on screen that fits is centered at the current zoom), and, when the
+// land's own formula, brought on screen by THE GROUP'S CAMERA
+// (show_subject_places, above: the landing owner's Restore,
+// Viewport::land_subject — wholly on screen moves nothing, and a range not
+// wholly on screen that fits is centered at the current zoom —, and, when the
 // range plus the
-// edge margin cannot fit, by the span framer's margin arm above, which only
-// ever zooms out. A one-member set is its marker's cursor, which always fits:
+// edge margin cannot fit, the span framer's margin arm, which only
+// ever zooms out). A one-member set is its marker's cursor, which always fits:
 // on screen nothing moves, off screen it is centered, the zoom untouched. An
 // empty set does nothing at all. `indices` name rows of the ACTIVE column's
 // store (active_marker_count / active_marker_time_frame), so the caller has
@@ -3735,11 +3788,13 @@ private:
     // THE RESTORE SELECTS NOTHING, THE MARKER ON THE PLAYHEAD IS SELECTED
     // (architect 2026-12-06: "We do marker selection on view switch by
     // coincidence with the playhead because we don't store the state"), as
-    // a view switch selects it, the playhead unmoved and no camera moving:
+    // a view switch selects it, the playhead unmoved and the seat moving no
+    // camera:
     // by the act's end's seat (settle_selection_on_playhead, architect
     // 2026-12-17), for a redo or an undo of an entry as for the load
-    // (Undo::restore_visual_tail's empty arm moving nothing; architect
-    // 2026-12-07). The camera flies or stands at once
+    // (Undo::restore_visual_tail's empty arm, whose own camera shows the
+    // places the step emptied in the column shown, architect 2026-12-30;
+    // architect 2026-12-07). The camera flies or stands at once
     // by the act's own terms (canvas_scroll.h's THE CAMERA IN FLIGHT): the history roads
     // change the picture and the render player's caller marks its camera at
     // once (both above), so on every road that reaches this body today the

@@ -503,7 +503,8 @@ namespace {
 // this column. Emptying instead makes the standing rule ("the restore's
 // touched set wins over the tab-entry auto-select in every reachable case")
 // true with no exception, and it is not a SELECT. The empty set then reaches
-// the visual tail's empty arm, which lands and frames nothing (restore_visual_tail,
+// the visual tail's empty arm, which lands nothing and, the step having
+// emptied no place in this column, frames nothing (restore_visual_tail,
 // NO MARKER; architect 2026-12-07), and the act's end seats the coincidence
 // of the restore's final state (GuiInputHandler::settle_selection_on_playhead,
 // architect 2026-12-17): a marker standing exactly on the final playhead
@@ -713,6 +714,33 @@ void carry_stood_frames(std::vector<int64_t>& stood,
             carried.push_back(after[static_cast<std::size_t>(a)].time_frame);
     }
     stood = std::move(carried);
+}
+
+// THE PLACES A STEP EMPTIED IN ONE STORE (RestoreHead::emptied_frames, its
+// one use): the authored frames `before` holds and `after` does not, counted
+// row for row (a frame two rows stood on and one still stands on is one
+// place emptied). Both stores are in time order (the stores' own invariant,
+// reorder_markers_by_time), so one pass pairs them: a before-row is spent on
+// the first after-row of its frame not yet spent, and what finds none is a
+// place the step took a marker from. A PLACE, NOT AN IDENTITY: which row of
+// a coincident group went is not asked, the camera's subject being where a
+// marker left. A row the step MOVED answers with the frame it left (a
+// whole-store rewrite's undo); a step that only rewrote rows in place, or
+// only added some, answers nothing.
+template <class M>
+std::vector<int64_t> frames_emptied(const std::vector<M>& before,
+                                    const std::vector<M>& after) {
+    std::vector<int64_t> emptied;
+    std::size_t a = 0;
+    for (const M& b : before) {
+        while (a < after.size() && after[a].time_frame < b.time_frame) ++a;
+        if (a < after.size() && after[a].time_frame == b.time_frame) {
+            ++a;
+            continue;
+        }
+        emptied.push_back(b.time_frame);
+    }
+    return emptied;
 }
 }  // namespace
 
@@ -1240,6 +1268,17 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
             before_w, before_t, own ? entry.touched_live : kNone,
             own ? entry.touched_snapshot : kNone,
             walked ? walk->stood : head.stood_frames);
+        // THE PLACES THIS STEP EMPTIED IN THE COLUMN SHOWN
+        // (RestoreHead::emptied_frames; architect 2026-12-30): asked where
+        // the tail decides its camera (a single press, a walk's last step),
+        // of the step's own store where that store is the column shown —
+        // the rows of another column have no place in this lane. The tail's
+        // NO MARKER arm reads them, where the step selected nothing.
+        if (own)
+            head.emptied_frames =
+                entry.op_mode == 'P'
+                    ? frames_emptied(before_t, app.phaseresetmarkers.markers())
+                    : frames_emptied(before_w, app.warpmarkers.markers());
     }
 
     // THE S/T RESTORE, through the set-to spelling of the `t` chokepoint (the
@@ -1413,7 +1452,8 @@ int64_t Undo::playhead_instant() const {
 // the replaced map minted. The subject is the PLAYHEAD's own instant rather
 // than a focus's image, for the delete's reason: a restore may leave no
 // focus at all (a removal empties the selection), and then this is the
-// whole of what happens to the cursor and the camera stays put.
+// whole of what happens to the cursor, the camera answering to the places
+// the removal emptied (restore_visual_tail's NO MARKER arm).
 // NO KICK OF ITS OWN, unlike the family's other members: the target map
 // cache rebuilds on demand for the conversion, and the caller's tail
 // renders the plate synchronously once for the finished state.
@@ -1483,9 +1523,21 @@ void Undo::apply_post_restore_selection(
 //     which the phase-reset pastes' landing shares (architect
 //     2026-11-17);
 //   * NO MARKER (a removal, or an entry that touched nothing in this
-//     column) moves NO CAMERA: the only cursor write such a restore makes
+//     column) lands nothing: the only cursor write such a restore makes
 //     is the map-change re-land's translation (reland_playhead_on),
-//     which scrolls nothing. AND THE MARKER ON THE PLAYHEAD IS SELECTED
+//     which scrolls nothing. ITS CAMERA ANSWERS TO THE PLACES THE STEP
+//     EMPTIED (architect 2026-12-30, every act that has a subject brings it
+//     on screen centered: the undo of a drop and the redo of a delete
+//     center the place the marker leaves): where an undo's or a redo's
+//     step took markers out of the column shown, the range of the places
+//     they left, as they stand in the view the step ends in, is landed as
+//     a restored range is — wholly on screen nothing moves, else centered
+//     on its midpoint, and where several cannot fit the framer zooms out
+//     (RestoreHead::emptied_frames; the group's camera body,
+//     show_subject_places, input_handler.h). A Load in Place asks the same
+//     of the places it emptied (land_load_in_place). A step that emptied
+//     nothing in this column moves no camera. AND THE MARKER ON THE
+//     PLAYHEAD IS SELECTED
 //     (architect 2026-12-06 for a Load in Place, 2026-12-07 for an undo's
 //     and a redo's step: "give Undo and Redo the same fallback wherever
 //     their own rule selects nothing"), as a view switch selects it
@@ -1833,7 +1885,7 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
             land_playhead_on_marker(app, viewport.audio, viewport,
                                     *app.selected_markers.begin());
     }
-    // NONE SELECTED (the rule above, NO MARKER): no land and no camera; the
+    // NONE SELECTED (the rule above, NO MARKER): no land; the
     // act's end seats the marker standing exactly on the playhead
     // (GuiInputHandler::settle_selection_on_playhead, architect 2026-12-17),
     // the restore having changed the stores. THE BIT stands as it is, BUT
@@ -1842,10 +1894,21 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
     // judged against the walk's head as the dark-hold arm judges it
     // (architect 2026-12-25): standing where the final cursor is the head's,
     // falling where an earlier step's land or the map's re-land left it
-    // elsewhere.
-    else if (walk_judges)
-        app.camera_hold = hold_seated &&
-                          app.playhead_cursor_sample == from.cursor;
+    // elsewhere. THEN THE CAMERA, WHERE THE STEP TOOK MARKERS OUT OF THE
+    // COLUMN SHOWN (`from.emptied_frames`; architect 2026-12-30): the group's
+    // camera over the places they left, as they stand in the view the step
+    // ends in — the landing owner's Restore, and the framer where several
+    // cannot fit (show_subject_places, input_handler.h) —, a camera move
+    // that puts a standing bit out at the chokepoint as any does. A step
+    // that emptied nothing here names no place and moves no camera.
+    else {
+        if (walk_judges)
+            app.camera_hold = hold_seated &&
+                              app.playhead_cursor_sample == from.cursor;
+        if (decides)
+            show_subject_places(app, viewport.audio, viewport,
+                                from.emptied_frames);
+    }
     // THE MOVES' LINE (render.h's FlagWidthMotions, A MOVE): seated on the
     // land just made, so where the playhead rests on a moving flag the line
     // is its stem and rides its shown place (playhead_rides_move).
@@ -1872,8 +1935,10 @@ void Undo::restore_visual_tail(const RestoreHead& from, bool decides) {
 // tail against the picture the load read there. Nothing crosses the tab or
 // the audio view, so the tail never takes the crossed arm. Where the
 // restore's selection leaves nothing selected — the load changed nothing in
-// the column shown, or only removed rows there — the tail's empty arm moves
-// nothing and the act's end seats the coincidence, no camera moving, as for
+// the column shown, or only removed rows there — the tail's empty arm lands
+// nothing, its camera answers to the places the load emptied there, none
+// where it emptied none (architect 2026-12-30), and the act's end seats the
+// coincidence, as for
 // an undo's or a redo's step (restore_visual_tail, NO MARKER;
 // GuiInputHandler::settle_selection_on_playhead, architect 2026-12-17): the
 // load cleared the selection, so a marker the playhead stood on before the
@@ -1892,6 +1957,15 @@ void Undo::land_load_in_place(const RestoreHead& head) {
     from.focus_stood = restored_focus_stood(
         entry.snapshot, entry.phase_reset_snapshot, kNone, kNone,
         head.stood_frames);
+    // THE PLACES THE LOAD EMPTIED IN THE COLUMN SHOWN, as a redo of this
+    // entry asks them (RestoreHead::emptied_frames; restore_history_entry's
+    // own line): the stores the load replaced against the loaded ones.
+    if (entry.op_mode == app.active_markers_view)
+        from.emptied_frames =
+            entry.op_mode == 'P'
+                ? frames_emptied(entry.phase_reset_snapshot,
+                                 app.phaseresetmarkers.markers())
+                : frames_emptied(entry.snapshot, app.warpmarkers.markers());
     restore_visual_tail(from, /*decides=*/true);
 }
 

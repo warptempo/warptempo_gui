@@ -843,7 +843,8 @@ void GuiFlagEditor::card_payload_refusal(const std::string& err) {
 // paste's alike, run after a store write that moved a serialized field.
 // `reland_idx` is the marker the re-land is asked of, in both audio views:
 // the editor's target, or the paste's focus.
-void GuiFlagEditor::payload_commit_tail(int reland_idx) {
+void GuiFlagEditor::payload_commit_tail(int reland_idx,
+                                        const std::vector<int>& group) {
     // Unconditional by ruling — rationale at GuiTargetRender::trigger. Any
     // store change repaints and triggers.
     undo.recompute_dirty();
@@ -876,10 +877,17 @@ void GuiFlagEditor::payload_commit_tail(int reland_idx) {
     // serves both. THE LABEL PASTE
     // re-lands on ITS FOCUS (app.last_selected_marker, a member of the pasted
     // selection), the group verbs' own re-land (toggle_disabled_body and
-    // toggle_inherits, warpmarkers_ops.cpp).
+    // toggle_inherits, warpmarkers_ops.cpp), AND OVER TWO MARKERS OR MORE ITS
+    // CAMERA IS THE GROUP'S (`group`; architect 2026-12-30, A GROUP IS ONE
+    // SUBJECT): the restore's answer over the pasted rows' range, the
+    // playhead and the hold the focus's as ever (reland_written_group,
+    // input_handler.h, the rule).
     if (app.active_audio_view == 'T') viewport.kick_waveform_sync();
     const auto& mv_post = app.warpmarkers.markers();
-    if (reland_idx >= 0 && reland_idx < static_cast<int>(mv_post.size())) {
+    if (group.size() >= 2) {
+        reland_written_group(app, audio, viewport, group);
+    } else if (reland_idx >= 0 &&
+               reland_idx < static_cast<int>(mv_post.size())) {
         // The hold goes out where the write moved the focus's own image
         // (Viewport::reseat_playhead_on_written_focus).
         viewport.reseat_playhead_on_written_focus(
@@ -944,7 +952,7 @@ void GuiFlagEditor::commit_top_flag_edit() {
 
     if (!canonical_changed) return;
 
-    payload_commit_tail(idx);
+    payload_commit_tail(idx, /*group=*/{});
 }
 
 // THE LABEL PASTE (architect 2026-11-10: EDIT's hold "replaces the whole
@@ -974,8 +982,10 @@ void GuiFlagEditor::commit_top_flag_edit() {
 // re-land, the render trigger). THE SELECTION, THE FOCUS AND THE PLAYHEAD
 // STAND: nothing here selects or moves (the re-land is a translation onto
 // the focus's own image, the family's contract at warpmarkers_ops.cpp's
-// head; the camera alone moves with it, to center a focus the paste found
-// off screen, in both audio views, architect 2026-12-29).
+// head; the camera alone moves with it, in both audio views: over one marker
+// to center a focus the paste found off screen, architect 2026-12-29, and
+// over two or more to show the pasted selection's whole range, as its undo
+// does, architect 2026-12-30).
 void GuiFlagEditor::paste_payload_onto_selection(
         const std::string& clipboard_text) {
     // AN EMPTY CLIPBOARD PASTES NOTHING, silently.
@@ -1026,7 +1036,15 @@ void GuiFlagEditor::paste_payload_onto_selection(
     for (const std::string& line : rename_lines)
         std::fprintf(stderr, "warptempo_gui: %s\n", line.c_str());
     undo.push_undo_warp(std::move(pre_state));
-    payload_commit_tail(app.last_selected_marker);
+    // THE PASTE'S SUBJECT IS THE SELECTION IT WAS MADE OVER, every member
+    // (one whose line already said the pasted one among them): two or more,
+    // the tail's camera is the group's.
+    std::vector<int> pasted;
+    for (const int idx : app.selected_markers)
+        if (idx >= 0 &&
+            idx < static_cast<int>(app.warpmarkers.markers().size()))
+            pasted.push_back(idx);
+    payload_commit_tail(app.last_selected_marker, pasted);
 }
 
 // Wipe BOTH STORES' session-only iter brackets (2026-09-09, with the mode's

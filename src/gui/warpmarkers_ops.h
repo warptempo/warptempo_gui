@@ -44,11 +44,19 @@ int find_immediate_prior(const std::vector<GuiWarpMarker>& mv,
 // (Viewport::reseat_playhead_on_written_focus) —, and GOES WITH THE MARKER
 // for the target-view nudge, the hold's own case: the bit stays lit and the
 // cursor changes columns with its marker (the plain reseat).
+// `group`, THE ROWS A GROUP STEP WROTE (architect 2026-12-30, A GROUP IS ONE
+// SUBJECT): two or more, handed by the group cent step alone, whose camera is
+// then the group's, the restore's answer over their range
+// (reland_written_group, input_handler.h; the definition's THE GROUP STEP'S
+// CAMERA); the three writes on one marker hand kTempoTailOneMarker, the
+// empty list. Required, so every caller says which it is.
 enum class TempoTailHold { OutWhereTheImageMoves, GoesWithTheMarker };
+inline const std::vector<int> kTempoTailOneMarker{};
 void warp_tempo_write_tail(AppState& app, const GuiAudio& audio,
                            Viewport& viewport,
                            GuiTargetRender& target_render,
-                           TempoTailHold hold);
+                           TempoTailHold hold,
+                           const std::vector<int>& group);
 
 // WHERE A TEMPO STEP STARTS FROM — the cents it walks from and the typed scale
 // it carries with it, for ONE warp marker. FOUR CALLERS AND THE SAME REASON
