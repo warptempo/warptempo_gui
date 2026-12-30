@@ -233,6 +233,13 @@ Closed 2026-12-29 with Session 291 (the section "Session 291" below):
 - An edit on the selected marker that moves no camera in source view: it centers what it finds off screen there too (built as CENTER 02, installed and driven).
 - The phase reset's Disable, or Grid Iterations' bounds (a step, a typed bound, a value drag on a cell), left out of that rule: both center what they find off screen (CENTER 02 and CENTER 03, `00a6dcab`, installed and driven).
 
+Closed 2026-12-30 with Session 292 (the section "Session 292" below):
+
+- A Restrict that acts with the screen out: left as it is; the lamp is the glass's, and in the car he wants the long play.
+- An exception to the play rule for a page or a key (the Settings page's open that stopped no play): reversed; every key press stops a live play (ruled, not built).
+- Every key lit under a live play because its press would stop it: not taken; a greyed key stays greyed.
+- The two sweeps stopping a play at their begin: withdrawn; the canvas stands as built.
+
 Closed 2026-12-29 with Session 286 (the section "Session 286" below):
 
 - A pop-up for a setting's slider: a setting with a slider is a permanent row of the Settings page.
@@ -2391,3 +2398,11 @@ HIS OPEN, "read the welcome back and proceed, OK to build, commit, install, driv
 - **An edit on the selected marker moving no camera in source view (the tempo step, the value drag's lift, Disable, Toggle Inherit, the flag editor's commit, the label paste: re-landed in target view alone, no image moving in source view)** — REVERSED BY HIS WORD, architect 2026-12-29, BUILT AS CENTER 02 (`9bc1a12f`, 2026-12-29, session 291), installed and driven the same session: of the tempo step "number 2 agree" (session 290), of the others "so that it's not asymmetrical". One rule in both audio views: found off screen the marker is centered, on screen nothing moves. NEVER RE-PROPOSE A SOURCE VIEW THAT STANDS STILL FOR THEM. Owner: `warp_tempo_write_tail` and warpmarkers_ops.cpp's head.
 - **The phase reset's Disable moving no camera (the warp column's alone centering)** — closed, architect 2026-12-29: "1 good", to the planner's reading of "not asymmetrical", built in CENTER 02 (`9bc1a12f`) and put to him: Disable on either column centers the selected marker it finds off screen, in both audio views. Owner: `GuiPhaseResetMarkersOps::toggle_phase_reset_disabled`.
 - **Grid Iterations' bounds moving no camera (a bound's Up / Down step, its cell editor's commit, the value drag's lift on a bound: a bound changes no map and stands outside undo)** — REVERSED BY HIS WORD, architect 2026-12-29: "2 agree.", BUILT AS CENTER 03 (`00a6dcab`, 2026-12-29, session 291), installed and driven the same session. They center what they find off screen as every other edit on the selected marker does, on both columns, in target view, where alone the bounds stand; a bound still records nothing, moves no map and triggers no render. NEVER RE-PROPOSE. Owner: `GuiWarpMarkersOps::adjust_iter_bound_cents`' head; viewport.cpp's ONE METHOD OF PAGING.
+
+## Session 292 (2026-12-30)
+
+- RESTRICT'S STOP AT THE WINDOW'S EDGE WHILE THE SCREEN IS OUT: left as it is. A play started on the tablet under a lit Restrict runs past the window's edge while the screen is out (the edge test lives in the pre-paint hook, main.cpp's RESTRICT'S STOP; measured on the tablet, the stop coming at the wake); the planner recommended moving the test so it holds in the dark; his answer: "Restrict being limited to the GUI interface and not touching the car works for me. That's my use case. In the car, there's no use for me listening to a 2.4 second stretch of audio. I want to listen to 10, 30, a minute, whatever." Never re-propose a Restrict that acts with the screen out.
+- THE TWO SWEEPS STOPPING A LIVE PLAY AT THEIR BEGIN (the selection sweep, the trim sweep): withdrawn by the planner on his point that a sweep begins only after its lamp's key, which stops the play under the rule ruled the same day ("Think about number 3 again. I think it doesn't make sense."): the canvas stands as built.
+- THE SETTINGS PAGE AS THE ONE OPEN THAT STOPS NO PLAY (the ruling of 2026-12-29): reversed by him; Settings stops as every key does (`ruled_not_built.md`, section 1's first item). Never re-propose an exception to the play rule for a page or a key.
+- EVERY KEY LIT UNDER A LIVE PLAY BECAUSE ITS PRESS WOULD STOP IT: not taken; a greyed key stays greyed and does nothing ("Number 2, agree").
+
