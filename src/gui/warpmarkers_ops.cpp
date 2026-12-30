@@ -289,9 +289,8 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     // in the helper don't double-paint with the ones above.
     const int64_t sample = source_frame_to_active_domain(app, audio, drop_frame);
     // The seat is a movement owner, and the drop then lands as Tab does —
-    // centered at every zoom (architect 2026-12-29), arming the hold at the
-    // working zoom (architect 2026-10-29); off it a standing hold is
-    // inherited (Viewport::seat_playhead_on_drop).
+    // centered at the working zoom, arming the hold (architect 2026-10-29);
+    // off it a standing hold is inherited (Viewport::seat_playhead_on_drop).
     viewport.seat_playhead_on_drop(sample);
     // A DROP IS A POINT COMMAND (architect 2026-07-29): it seats the playhead
     // on the marker it creates and single-selects it, the seat above being a

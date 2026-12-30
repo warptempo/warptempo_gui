@@ -2600,8 +2600,10 @@ private:
     // about the camera beyond what `frame` states and reads no preference of
     // its own. The two Tab arms pass
     // MarkerLandingFrame::Land, the landing owner's walk
-    // (Viewport::land_subject, LandingKind::Walk): centered, on screen or
-    // not, at every zoom (architect 2026-12-29); the zoom never
+    // (Viewport::land_subject, LandingKind::Walk): centered at the working
+    // zoom, as painted, on screen or not; at every other zoom, finer or
+    // coarser, nothing on screen and centered where found off screen
+    // (architect 2026-12-30); the zoom never
     // written. The two steps of each
     // paired march (Ctrl+Tab, Ctrl+Shift+Tab) pass MarkerLandingFrame::Center, `c`'s own
     // statement, each running bare `c`'s act behind it (2026-09-26: the
@@ -2751,9 +2753,9 @@ private:
     // 2026-12-04) — and land through
     // Viewport::seat_playhead_on_skip, the skip's seat: a movement with no
     // viewport write, then THE CAMERA IS THE WALK'S, the landing owner's
-    // walk over the landing (land_subject, LandingKind::Walk: centered, on
-    // screen or not, at every zoom, architect 2026-12-29, arming the hold at
-    // the working zoom alone; the
+    // walk over the landing (land_subject, LandingKind::Walk: centered at the
+    // working zoom, arming the hold; elsewhere centered only where found off
+    // screen, architect 2026-12-30; the
     // zoom never written; architect 2026-12-18, the rule at the definition).
     // `forward` picks End over
     // Home; `whole_piece` asks the landing owner for the piece's own ends

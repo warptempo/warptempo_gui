@@ -18,9 +18,11 @@ class GuiPlayback;
 //   * `Walk` — the Tab walk in both audio views, live and `h`, the
 //     marker drop's landing (architect 2026-10-29) and the skips' (Go to
 //     Start and Go to End, tap and hold, live and `h`; architect
-//     2026-12-18): centered, on screen or not, at every zoom (architect
-//     2026-12-29), arming the hold at the working zoom as painted alone
-//     (architect 2026-12-08) (the
+//     2026-12-18): centered at
+//     the working zoom, as painted, whether on screen or not, arming the
+//     hold; at every other zoom, finer or coarser, nothing on screen and
+//     centered where found off screen, arming no hold (architect 2026-12-08;
+//     2026-12-30) (the
 //     paired marches do not come
 //     here: each of their steps centres through bare `c`'s own act, 2026-09-26);
 //   * `Restore` — the undo / redo restore, a Load in Place's landing
@@ -612,8 +614,11 @@ struct Viewport {
     // THE LANDING OWNER (architect 2026-09-24): the one camera that brings a
     // walked or restored subject — the active-domain range [lo, hi], lo == hi
     // for a single marker — on screen, READING THE ZOOM at the discrete act,
-    // its answers chosen by `kind`. WALK: the subject is CENTERED, on screen
-    // or not, at every zoom (architect 2026-12-29). RESTORE: a subject WHOLLY
+    // its answers chosen by `kind`. WALK: at the working zoom, as painted,
+    // the subject is CENTERED, on screen or not; at every other zoom, finer or
+    // coarser, an on-screen subject moves nothing and one found off screen is
+    // CENTERED (architect 2026-12-08; 2026-12-30, the working zoom a category
+    // of its own, the rule at the definition). RESTORE: a subject WHOLLY
     // ON SCREEN moves
     // nothing at every zoom; one not wholly on screen that fits is CENTERED
     // on its midpoint, at every zoom (architect 2026-12-28); a range that

@@ -2514,8 +2514,9 @@ enum class RedesignButton {
     // where the forward step would land nothing (marker_walk_landing, the
     // `h` view's diff-flag cycle in there — redesign_button_enabled). Its
     // landing's camera is the landing owner's walk (Viewport::land_subject,
-    // LandingKind::Walk): centered, on screen or not, at every zoom
-    // (architect 2026-12-29).
+    // LandingKind::Walk): centered at the working zoom, on screen or not; at
+    // every other zoom, finer or coarser, nothing on screen and centered
+    // where found off screen (architect 2026-12-08; 2026-12-30).
     //
     // The `h` view's DERIVED partition needs no hand entry for it: its bare
     // chord is the mode's own vocabulary in there (history_mode_owns_key), so
@@ -3746,8 +3747,8 @@ struct AppState {
     //     arms the hold from dark as a Tab step does, and THE SKIPS, Go to
     //     Start and Go to End, tap and hold, live and in the `h` view, which
     //     land as Tab does too — architect 2026-12-18,
-    //     Viewport::seat_playhead_on_skip; its centering
-    //     at every other zoom arms nothing, architect
+    //     Viewport::seat_playhead_on_skip; its centering of a landing found
+    //     off screen at every other zoom arms nothing, architect
     //     2026-12-08, kept 2026-12-29). A
     //     centring act that cannot centre (a wall) still arms: the bit means
     //     "hold the column the subject is in", not "the subject is at the
@@ -3806,8 +3807,8 @@ struct AppState {
     //     landing owner's LandingKind::Restore never arms), by THE
     //     KEEP-VISIBLE'S CENTERING of what an edit or the playhead's own step
     //     found off screen (Viewport::reseat_playhead, architect 2026-12-29),
-    //     by the walk's centering off the working zoom (architect
-    //     2026-12-08, kept 2026-12-29), or by a launch's own camera. The undo / redo singleton's re-arm
+    //     by the walk's no-move answer and its centering off the working zoom
+    //     (architect 2026-12-08, kept 2026-12-29), or by a launch's own camera. The undo / redo singleton's re-arm
     //     under the hold (below) keeps a bit that already stood; it never
     //     arms one from dark — though a tab switch the restore runs derives
     //     the bit on arrival as every tab switch does, and a restore that
@@ -3868,10 +3869,10 @@ struct AppState {
     //     center becomes the held column and the walk arms the bit, so the
     //     exemption covers what the walk leaves — off the working zoom the
     //     hold stands only on a file too short for it (`c`'s clamped level,
-    //     above), where the whole song is on screen, so the walk's centering
-    //     moves nothing; where a lengthened domain lets it move under the
-    //     bit, the held column is the last word for a seat that moved the
-    //     cursor, and the center is what a seat that moved none re-arms on
+    //     above), where the seat ordinarily paints on screen, the walk moves
+    //     nothing and the exemption is unchanged; where the walk does center
+    //     a seat found off screen under the bit, the held column is the last
+    //     word
     //     (architect 2026-12-08; the meeting at the seat's definition). A
     //     dark bit there is not re-armed.
     //   * CLEARED BY AN UNDO OR A REDO THAT LANDS ON ANOTHER MARKER THAN THE
@@ -12854,10 +12855,11 @@ inline char march_refusing_tab(const AppState& a, const GuiAudio& audio,
 //     step of each paired march (the main page's alone), which runs `c`'s
 //     own act behind it (2026-09-26);
 //   * `Land` hands the landing to THE LANDING OWNER'S WALK
-//     (Viewport::land_subject, LandingKind::Walk, architect 2026-09-24): the
-//     landing is centered, on screen or not, at every zoom (architect
-//     2026-12-29), arming the hold posture at the working zoom as painted
-//     alone (architect 2026-12-08);
+//     (Viewport::land_subject, LandingKind::Walk, architect 2026-09-24): at
+//     the working zoom, as painted, the landing is centered, on screen or not,
+//     arming the hold posture; at every other zoom, finer or coarser, an
+//     on-screen landing moves nothing and one found off screen is centered,
+//     arming nothing (architect 2026-12-08; 2026-12-30);
 //     the zoom never written — THE TAB WALK'S IN BOTH AUDIO VIEWS, live and
 //     in the `h` view.
 // (The cameras ruled out for the walk are recorded at the owner's definition,
@@ -12926,9 +12928,11 @@ bool hold_derived_on_arrival(const AppState& a, const GuiAudio& audio);
 // itself — a zoom-derived magnification pops during zoom gestures. A
 // LANDING MAY READ THE ZOOM AT A DISCRETE ACT (architect 2026-09-23): a zoom
 // read at a keystroke does not pop, so the landing owner
-// (Viewport::land_subject) reads it, for the hold its walk arms at the
-// working zoom alone (the walk's centering is one answer at every zoom,
-// architect 2026-12-29) and for a range's fit. The nudge
+// (Viewport::land_subject) reads it: its walk centers at the working zoom,
+// arming the hold there alone, and centers at every other zoom, finer or
+// coarser, a landing found off screen alone (architect 2026-12-30, the rule
+// and his reason at the definition, viewport.cpp); and it reads it for a
+// range's fit. The nudge
 // reads no zoom (nudge_camera above).
 
 // THE SELECTION HAS BEEN SPENT (architect 2026-09-12, the lamps resolved by use
@@ -15714,8 +15718,8 @@ inline bool redesign_button_enabled(const AppState& a,
         // which is why those side acts are terms of the owner: a greyed skip
         // forgoes nothing of the jump. ITS CAMERA, THE WALK'S (architect
         // 2026-12-18, at run_playhead_end_jump), IS NO TERM: a playhead
-        // already on its landing with the landing off the center, on screen
-        // or off it, greys the skip all the same, the
+        // already on its landing with the landing off screen, or off the
+        // center at the working zoom, greys the skip all the same, the
         // Center key beside it being the road to a centred camera. A live whole-piece jump keeps the face lit
         // with the long press reachable. NEITHER LOCK GREYS THEM (navigation:
         // read_only_key_blocked admits both forms, the iteration gate

@@ -379,9 +379,10 @@ void Viewport::place_playhead_to(int64_t new_sample) {
 // every call — then the cursor on the live-domain clamp with the reseat's
 // no-scroll damage, the whole waveform area (seat_playhead_unscrolled, below,
 // the seats' shared core), and NO keep-visible edge-align
-// (ONE METHOD OF PAGING, below: the edits' camera, not the walk's), a camera
-// the walk below, which centers wherever the seat stands, would only write
-// over; so THE LANDING OWNER DECIDES THE CAMERA, as
+// (ONE METHOD OF PAGING, below: the edits' camera, not the walk's), which
+// would follow a seat carried past an edge in that edge's column, and the
+// walk below would then find it on screen; so THE LANDING OWNER DECIDES THE
+// CAMERA, as
 // the walk's own seat leaves it to (land_playhead_on_marker,
 // input_pointer.cpp). A second entry rather than a flag on the mover, the
 // movement owners' convention (drag_playhead_to above). No predictor resync:
@@ -391,10 +392,12 @@ void Viewport::place_playhead_to(int64_t new_sample) {
 // another action that centers when you're at working zoom … like Tab"): the
 // landing owner's walk (land_subject, LandingKind::Walk) over the playhead
 // AFTER the seat — the new marker, and on the P column's lead-in drop the
-// reset itself, the playhead seated back onto it. THE MARKER IS CENTERED, ON
-// SCREEN OR NOT, AT EVERY ZOOM (architect 2026-12-29, the whole walk class);
-// the walk ARMS THE HOLD at the working zoom as painted alone (architect
-// 2026-12-08, kept 2026-12-29).
+// reset itself, the playhead seated back onto it. AT THE WORKING ZOOM AS
+// PAINTED (the walk's own term) the marker is CENTERED, on screen or not, and
+// the hold ARMED by the walk; at every other zoom, finer or coarser, an
+// on-screen marker moves nothing and one found off screen is centered by the
+// walk's own rule, arming nothing (architect 2026-12-08; 2026-12-30, the
+// walk class, the rule at land_subject).
 // A single sample always fits, so the verdict is dropped, as the walk's other
 // callers drop it.
 // THE HOLD POSTURE'S THIRD EXEMPTION (architect 2026-10-12, "if the playhead
@@ -406,8 +409,9 @@ void Viewport::place_playhead_to(int64_t new_sample) {
 // seat having put it out) and the exemption asks nothing — no column is held
 // only to be centered over. Off the working zoom the hold stands only on a
 // file too short for it (`c`'s clamped level, AppState::camera_hold), where
-// the level shows the whole song, so the walk's centering clamps onto the
-// walls the camera already stands on and moves nothing, and the
+// the seat ordinarily paints on screen (every pan and zoom having put a
+// standing bit out, and the level showing the whole song), so the walk,
+// which centers there only a landing found off screen, moves nothing, and the
 // exemption runs as ruled: the bit, the
 // cursor and the AS-PAINTED item basis are read BEFORE the seat; a seat that
 // moved the cursor (the lead-in drop seats the playhead
@@ -423,18 +427,15 @@ void Viewport::place_playhead_to(int64_t new_sample) {
 // rounding, or further where the drop cut a label reference's piece or a
 // label definition's with a reference before it
 // (GuiWarpMarkersOps::drop_marker), the moved-cursor arm then.)
-// WHERE THE WALK DOES MOVE THE CAMERA THERE UNDER A BIT THAT STOOD (the
-// level shows less than the whole song only once a target-view map
+// WHERE THE WALK DOES CENTER THERE UNDER A BIT THAT STOOD (a lead-in seat
+// left of the window, which that level reaches only once a target-view map
 // edit has lengthened the domain under the standing level and camera, the
-// bit kept): UNDER A SEAT THAT MOVED THE CURSOR THE HELD COLUMN IS THE LAST
-// WORD: its write follows the walk's
+// bit kept), THE HELD COLUMN IS THE LAST WORD: its write follows the walk's
 // in the one act, and its at-once mark outranks the walk's animated one, so
 // the act's camera stands at once on the held column (canvas_scroll.h's THE
 // CAMERA IN FLIGHT), the playhead in the column it was held in. (Where the
 // drop's map moves the picture the camera rides that blend whatever its
-// mark: canvas_scroll.h's THE CAMERA RIDES THE BLEND.) UNDER ONE THAT MOVED
-// NOTHING no held column is written: the walk's centering stands, and the
-// bit re-armed holds the marker where that centering put it.
+// mark: canvas_scroll.h's THE CAMERA RIDES THE BLEND.)
 // A dark bit off the working zoom leaves the movement and the walk's answer.
 void Viewport::seat_playhead_on_drop(int64_t new_sample) {
     const bool held = app.camera_hold;
@@ -466,13 +467,16 @@ void Viewport::seat_playhead_on_drop(int64_t new_sample) {
 // A/B audition's end, then the cursor on the live-domain clamp with the
 // whole waveform area's damage (seat_playhead_unscrolled), and NO
 // keep-visible edge-align (ONE METHOD OF PAGING, below: the edits' camera,
-// not the walk's), a camera the walk below would only write over; so THE
-// LANDING
+// not the walk's), which would follow a landing the skip carries past an
+// edge in that edge's column, and the walk below would then find it on
+// screen; so THE LANDING
 // OWNER DECIDES THE CAMERA (land_subject, LandingKind::Walk, over the seated
-// playhead): the landing is CENTERED, on screen or not, AT EVERY ZOOM, the
-// walls resting it (architect 2026-12-29, the whole walk class), and the
-// hold ARMED by the walk at the working zoom as painted alone (architect
-// 2026-12-08, kept 2026-12-29). THE ZOOM IS NEVER WRITTEN.
+// playhead): AT THE WORKING ZOOM AS PAINTED the landing is CENTERED, on
+// screen or not, the walls resting it, and the hold ARMED by the walk; at
+// every other zoom, finer or coarser, an on-screen landing moves nothing and
+// one found off screen is centered, arming nothing (architect 2026-12-08;
+// 2026-12-30, the walk class, the rule at land_subject). THE ZOOM IS NEVER
+// WRITTEN.
 // A single sample always fits, so the verdict is dropped.
 // THE HOLD POSTURE IS THE WALK'S SEAT'S (land_playhead_on_marker,
 // input_pointer.cpp): put out where the cursor moves, kept where it does not
@@ -1810,24 +1814,49 @@ void Viewport::center_off_screen_launch() {
 // zoom-derived picture did during a zoom gesture (the rule at nudge_camera's
 // neighbour, app_state.h). THE ZOOM IS NEVER WRITTEN HERE.
 //
-// WALK — the Tab walk, the marker drop's landing (architect 2026-10-29,
-// the drop lands as Tab does) and the skips' (architect 2026-12-18), always
-// a single frame: the subject is CENTERED, ON SCREEN OR NOT, AT EVERY ZOOM,
-// in both directions, the centring body's own placement (architect
-// 2026-12-29, the whole walk class: "the prohibition on next and previous
-// centering was more to do with the animation that was jarring, but now we
-// do have a smooth glide, so maybe everything should center by default"):
-// every landing frames alike, so no half of the screen is skipped. The walls
-// win, and a landing already centered, or held where it stands by the walls,
-// moves nothing. Its one zoom term is the hold's arm, below.
-// WHO CENTERS, THE ONE STATEMENT (architect 2026-12-25, 2026-12-28 and
-// 2026-12-29). The rule's reading: WHAT AN ACT BRINGS ON SCREEN IS CENTERED;
-// WHAT IT CARRIES PAST AN EDGE IS FOLLOWED AT THAT EDGE; A GROUP RESTORED
-// THAT CANNOT FIT TAKES THE FRAMER'S ZOOM-OUT, with its margins. WHY: he
+// WALK — THE WALK CLASS: the Tab walk (Next and Previous Marker, live and
+// the `h` view's walk of its items), the marker drop's landing, by its key
+// and by the double tap (architect 2026-10-29, the drop lands as Tab does),
+// and the two skips' (architect 2026-12-18), always a single frame. ITS
+// CAMERA READS THE ZOOM, AND THE WORKING ZOOM IS A CATEGORY OF ITS OWN
+// (architect 2026-12-30: "There is a big distinction between working zoom
+// and other forms of zoom. Working zoom is where I define horizontal
+// placement for the warp markers. ... I consider centering a crucial part of
+// my workflow in establishing warp markers. It's the way that I establish
+// sanity for example, the distance between a warp marker and the onset of
+// the transient. Part of it is visual. And when, for example, placing a
+// label reference, I need to make it relative to the label definition. And
+// so a working zoom is crucial. And so giving it special rules is not
+// antithetical to the overall goal of simplicity and parsimony. It simply
+// means a different category, and we apply centering only on that
+// category."):
+//   * AT THE WORKING ZOOM, AS PAINTED (architect 2026-09-28: the painted
+//     step q EQUALS the working column, audio.working_column(); `c`'s level
+//     2.0 paints q = column exactly, and a rest a hair either side of it
+//     that rounds to the same sixteenth-frame grid point paints the same
+//     picture and walks like it) the subject is CENTERED, ON SCREEN OR NOT,
+//     in both directions, the centring body's own placement: every landing
+//     frames alike, so no half of the screen is skipped. The walls win, and
+//     a landing already centered, or held where it stands by the walls,
+//     moves nothing. The hold is armed there (THE HOLD POSTURE, below).
+//   * AT EVERY OTHER ZOOM, FINER OR COARSER, the walk takes the answer of
+//     every act that has a subject (WHO CENTERS, next): an on-screen subject
+//     moves NOTHING and one found off screen is CENTERED, in both directions
+//     (architect 2026-12-08: "next/prev marker should always center when a
+//     marker is offscreen ..."), arming nothing, the cost accepted with it:
+//     walking forward, a centered landing leaves the next markers in the
+//     right half until one is off screen.
+// WHO CENTERS, THE ONE STATEMENT (architect 2026-12-25, 2026-12-28,
+// 2026-12-29 and 2026-12-30). The rule's reading: WHAT AN ACT BRINGS ON
+// SCREEN IS CENTERED; WHAT IT CARRIES PAST AN EDGE IS FOLLOWED AT THAT EDGE;
+// A GROUP RESTORED THAT CANNOT FIT TAKES THE FRAMER'S ZOOM-OUT, with its
+// margins; AND, OF THIS OWNER'S ANSWERS, THE WALK'S AT THE WORKING ZOOM
+// ALONE CENTERS A LANDING THAT ALREADY STANDS ON SCREEN (WALK, above). WHY: he
 // works at the center of the screen (architect 2026-12-29: "I have poor
 // eyesight, so I tend to turn the zoom up"). The cameras that center:
 // THE WALK'S LANDING — Next and Previous Marker, the skips, the drop — at
-// every zoom, on screen or not, as above (architect 2026-12-25: "next,
+// the working zoom on screen or not, and at every other zoom where it is
+// found off screen, as above (architect 2026-12-25: "next,
 // previous, the
 // skips, and drop are all ways of traveling to a marker and singling it out
 // in working view, working zoom ... Keep centering."); THE EDITS' AND THE
@@ -1851,11 +1880,11 @@ void Viewport::center_off_screen_launch() {
 // singleton, the group and the landings that share this body: "a return to
 // the way things were, right? If so, agree. I think that was better."). ITS
 // PLACEMENT IS THE WALK'S; it differs from the walk in two things: it moves
-// nothing that stands wholly on screen, at every zoom, and it never arms the
-// hold (below):
+// nothing that stands wholly on screen at the working zoom either, and it
+// never arms the hold (below):
 //   * WHOLLY ON SCREEN (lo and hi each painted in the columns [0, w) of
-//     the live viewport, displayed_frame_on_screen): NOTHING MOVES, at every
-//     zoom;
+//     the live viewport, displayed_frame_on_screen — the walk's on-screen
+//     test is the same one): NOTHING MOVES, at every zoom;
 //   * CANNOT FIT: the range's MARGINED WINDOW (edge_margined_window_frames,
 //     app_state.h: the span plus at most the edge margin of empty space a
 //     side, a side on the song's wall showing what exists there; architect
@@ -1889,11 +1918,7 @@ void Viewport::center_off_screen_launch() {
 //     placement).
 // THE HOLD POSTURE (AppState::camera_hold) IS ARMED, OF THIS OWNER'S ANSWERS,
 // BY THE WALK AT THE WORKING ZOOM ALONE (architect 2026-09-24; 2026-12-08;
-// kept 2026-12-29), AS PAINTED (architect 2026-09-28: the painted
-// step q EQUALS the working column, audio.working_column(); `c`'s level
-// 2.0 paints q = column exactly, and a rest a hair either side of it
-// that rounds to the same sixteenth-frame grid point paints the same
-// picture and arms like it),
+// kept 2026-12-29), AS PAINTED (WALK's first arm, above),
 // after the chokepoint — a walked marker centred at the working zoom is
 // expected to hold its column, and it arms even where a wall keeps it off
 // the centre. THE WALK'S CENTERING OFF THE WORKING ZOOM ARMS NOTHING, as the
@@ -1936,9 +1961,10 @@ void Viewport::center_off_screen_launch() {
 // switch is the one arrival that derives it, being a discrete arrival at a
 // tab the user last left, not a run of nudges; architect 2026-09-29,
 // hold_derived_on_arrival.) A walk's centering off the working zoom passes
-// the chokepoint, which puts a standing hold out as at any camera move; one
-// that moves no camera, and the restore's no-move answer, leave the posture
-// as it stands. Degenerate geometry (no
+// the chokepoint, which puts a standing hold out as at any camera move; its
+// no-move answer there (a landing on screen, or one the walls hold where it
+// stands) and the restore's leave the posture as it stands. Degenerate
+// geometry (no
 // strip width, no sample rate, nothing visible) writes nothing and answers true. clamp_viewport_start
 // owns the song's two ends and RESTS THE START AS ASKED (ViewportLattice::
 // Exact, architect 2026-11-15, the no-grid arc: the centered midpoint stands
@@ -1955,11 +1981,13 @@ void Viewport::center_off_screen_launch() {
 //
 // RULED OUT, never to be re-proposed (architect 2026-09-24):
 //   * FOR THE WALK, ANY CAMERA BUT ITS CENTERING — least movement (it
-//     "sounds good but it actually doesn't feel good in practice"), a
+//     "sounds good but it actually doesn't feel good in practice"), or a
 //     page-in that lands its subject the edge margin in from an edge
 //     (architect 2026-12-25: "next, previous, skips, and drop. Keep
-//     centering."), or standing still for a landing already on screen
-//     (architect 2026-12-29);
+//     centering.");
+//   * THE WALK CENTERING A LANDING THAT STANDS ON SCREEN OFF THE WORKING
+//     ZOOM (architect 2026-12-30: "The rule that centering only applies at
+//     working zoom to these ... I believe that rule worked quite well.");
 //   * A PAGE-IN FOR A RESTORE, of a singleton or of a range (architect
 //     2026-12-28, tried on his glass: his finding at RESTORE, above);
 //   * A PAGE-IN THE MARGIN'S WIDTH FOR WHAT AN EDIT FINDS OFF SCREEN
@@ -1976,8 +2004,10 @@ void Viewport::center_off_screen_launch() {
 //     WHY above, a run of nudges.
 //   * THE WALK ARMING OFF THE WORKING ZOOM (architect 2026-12-08 and
 //     2026-12-29: "Because it's finer than working, the [hold] bit also
-//     doesn't apply."): the hold stands only at the working zoom (architect
-//     2026-09-28), so there the center alone is the landing's answer.
+//     doesn't apply."): off it the walk centers only a landing found off
+//     screen, so an arm would come and go by where the next marker happened
+//     to stand; the hold stands only at the working zoom (architect
+//     2026-09-28).
 //
 // ITS READERS:
 //   * WALK: jump_playhead_to_focused_marker's MarkerLandingFrame::Land arm
@@ -2021,18 +2051,18 @@ bool Viewport::land_subject(int64_t lo, int64_t hi, LandingKind kind) {
     const double q = painter_samples_per_pixel(app, audio, waveform_area(app));
     if (q <= 0.0) return true;
     // On screen AS PAINTED, both ends (displayed_frame_on_screen): the
-    // Restore's term alone.
+    // Restore's term at every zoom, the Walk's off the working zoom.
     const double vp = static_cast<double>(app.viewport_start_sample);
     const bool on_screen =
         displayed_frame_on_screen(static_cast<double>(lo), vp, q,
                                   app.viewport_lattice_origin, W) &&
         displayed_frame_on_screen(static_cast<double>(hi), vp, q,
                                   app.viewport_lattice_origin, W);
-    // The working-zoom read, inline by ruling: the walk's one zoom term, the
-    // hold's arm. AS
+    // The working-zoom read, inline by ruling: the walk's one zoom term, for
+    // its on-screen landing and for the hold's arm. AS
     // PAINTED, q against the working column, not the level against 2.0: a
     // rest a hair either side of level 2 (spp under a 1/32 frame from the
-    // column, over or under) paints the working picture exactly and arms
+    // column, over or under) paints the working picture exactly and walks
     // like it. AN EXACT EQUALITY IS
     // LEGITIMATE HERE: q is on the sixteenth-frame grid (n/16, exact in a
     // double) and the column is whole frames, so the painted working picture
@@ -2040,7 +2070,10 @@ bool Viewport::land_subject(int64_t lo, int64_t hi, LandingKind kind) {
     const bool at_working = q == static_cast<double>(audio.working_column());
     switch (kind) {
         case LandingKind::Walk:
-            break;   // centered, on screen or not, at every zoom
+            // Off the working zoom a landing on screen stands where it is,
+            // the hold as it stood (WALK, above).
+            if (!at_working && on_screen) return true;
+            break;
         case LandingKind::Restore:
             if (on_screen) return true;
             break;

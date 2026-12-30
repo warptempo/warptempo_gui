@@ -1343,7 +1343,7 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
     // the flight's spring never touched — and nothing is re-based. THE LINE
     // ALONE IS JUDGED AGAIN (judge_map_blend_line, while no blend stands):
     // it is the playhead's and the lane's, and such an act may have moved
-    // the one (a walk onto a flag whose centering the walls refuse) or
+    // the one (a walk onto a flag on screen that moves no camera) or
     // switched the other's column, so flag, stem and line stay one thing on
     // the flag the playhead rests on now.
     if (a.flying && !moved && b.seated_flown && now == a.picture &&

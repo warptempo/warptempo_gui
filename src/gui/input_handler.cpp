@@ -2065,14 +2065,17 @@ bool GuiInputHandler::jump_playhead_to_focused_marker(MarkerLandingFrame frame) 
     // no-op) needs none.
     //
     // `frame` IS THE CALLER'S TOO (architect 2026-09-04), and it selects among the switch's arms and nothing else:
-    // the land above already happened, so a Land that moves no camera (its
-    // landing at the center already, or held where it stands by the walls)
-    // still moves the focus and the playhead.
+    // the land above already happened, so a Land that moves no camera (off
+    // the working zoom a landing on screen; at it one at the center already,
+    // or held where it stands by the walls) still moves the focus and the
+    // playhead.
     // THE Land ARM IS THE LANDING OWNER'S WALK (Viewport::land_subject,
     // LandingKind::Walk, architect 2026-09-24) over the cursor just seated
-    // (lo == hi; playback is stopped above): it centers the landing, on
-    // screen or not, at every zoom (architect 2026-12-29), arming the hold
-    // posture at the working zoom as painted alone (architect 2026-12-08). A single marker always
+    // (lo == hi; playback is stopped above): at the working zoom, as painted,
+    // it centers the landing, on screen or not, arming the hold posture; at
+    // every other zoom, finer or coarser, an on-screen landing moves nothing
+    // and one found off screen is centered, arming nothing (architect
+    // 2026-12-08; 2026-12-30). A single marker always
     // fits, so the owner's cannot-fit verdict is dropped.
     //
     // WHO PASSES WHAT: `c` (run_center_command) states

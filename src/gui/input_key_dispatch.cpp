@@ -1933,9 +1933,10 @@ void GuiInputHandler::cycle_history_diff_flag_focus(bool forward,
     // view should be", 2026-09-22): the mode's Tab arm states Land, the
     // landing owner's walk (Viewport::land_subject,
     // LandingKind::Walk, architect 2026-09-24) over the cursor just seated —
-    // it centers the flag, on screen or not, at every zoom (architect
-    // 2026-12-29), arming the hold posture at the working zoom as painted
-    // alone; the zoom is never written. A single
+    // at the working zoom, as painted, it centers the flag, on screen or not
+    // (arming the hold posture); at every other zoom, finer or coarser, an
+    // on-screen flag moves nothing and one found off screen is centered
+    // (architect 2026-12-30); the zoom is never written. A single
     // flag always fits, so the owner's cannot-fit verdict is dropped. The
     // Center arm centres at the standing zoom, as the live jump's does; no
     // caller in the view states it today (the view runs no march, architect
@@ -2341,9 +2342,9 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
         // THE CAMERA IS THE WALK'S, as on the main page (architect
         // 2026-12-18, the rule at run_playhead_end_jump): the skip's seat,
         // a movement with no viewport write, then the landing owner's walk
-        // over the landing — centered, on screen or not, at every zoom
-        // (architect 2026-12-29), arming the hold at the working zoom alone;
-        // the zoom never written. The
+        // over the landing — centered at the working zoom, arming the hold;
+        // elsewhere centered only where found off screen (architect
+        // 2026-12-30); the zoom never written. The
         // view's diff-flag Tab walk lands by the same walk.
         viewport.seat_playhead_on_skip(
             playhead_skip_landing_frame(app, audio, key == GuiKeys::End,
@@ -9651,10 +9652,11 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
     // Bare Tab / Shift+Tab: cycle focus onto the next/prev
     // marker, moving the playhead to it through THE LANDING OWNER
     // (MarkerLandingFrame::Land — Viewport::land_subject's walk, architect
-    // 2026-09-24), in both audio views alike: the landing is centered, on
-    // screen or not, at every zoom (architect 2026-12-29), arming the hold
-    // posture at the working zoom as painted alone (architect 2026-12-08).
-    // The zoom is never written. Grid iterations
+    // 2026-09-24), in both audio views alike: at the working zoom, as
+    // painted, the landing is centered, on screen or not, arming the hold
+    // posture; at every other zoom, finer or coarser, an on-screen landing
+    // moves nothing and one found off screen is centered, arming nothing
+    // (architect 2026-12-08; 2026-12-30). The zoom is never written. Grid iterations
     // changes nothing here: the walk steps markers only (architect
     // 2026-11-02, marker_walk_landing).
     //
@@ -9726,9 +9728,11 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
 // just regular flags being tabbed next or previous onto"): the landing is
 // seated by the skip's seat (Viewport::seat_playhead_on_skip), a movement
 // with no viewport write, and THE LANDING OWNER'S WALK over it is the act's
-// camera (Viewport::land_subject, LandingKind::Walk): the landing is
-// CENTERED, on screen or not, at every zoom (architect 2026-12-29), arming
-// the hold posture at the working zoom as painted alone. THE ZOOM
+// camera (Viewport::land_subject, LandingKind::Walk): at the working zoom,
+// as painted, the landing is CENTERED, on screen or not, arming the hold
+// posture; at every other zoom, finer or coarser, an on-screen landing
+// moves nothing and one found off screen is centered, arming nothing
+// (architect 2026-12-30, the walk class). THE ZOOM
 // IS NEVER WRITTEN. Only the camera is the walk's: the landings, the stop
 // and the selection are the skips' own, and the walk keys still stop at
 // markers alone. Nothing else in the body writes the camera (the stop and
@@ -9738,8 +9742,8 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
 // greying and this body's refusal stay the jump's own terms: a skip whose
 // playhead already rests on its landing, nothing playing and the selection
 // already the one it leaves (its flag alone, or nothing), is greyed and
-// silent though its landing may stand off the center or off screen — Center
-// is the key beside it.
+// silent though its landing may stand off screen, or off the center at the
+// working zoom — Center is the key beside it.
 void GuiInputHandler::run_playhead_end_jump(bool forward, bool whole_piece) {
     // A FORM THAT WOULD CHANGE NOTHING IS SILENT (architect 2026-08-31): a
     // benign one-dimensional refusal

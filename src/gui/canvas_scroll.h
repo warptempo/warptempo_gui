@@ -527,7 +527,7 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // move during the last moment of a contact; nothing is armed after that
 // tap, so nothing can be mis-aimed."; his word: "Number 3, I agree."), in
 // both audio views: its camera is the drop's seat's, the walk's centering
-// of the new marker, at every zoom (Viewport::seat_playhead_on_drop,
+// of the new marker at the working zoom (Viewport::seat_playhead_on_drop,
 // land_subject), an animated writer. THE DROP'S FLIGHT IS THE ONE CAMERA
 // THAT MOVES UNDER A CONTACT, and the rule it departs from (WHAT ENDS A
 // FLING, at this file's head: the camera never moves under a contact; 5,
